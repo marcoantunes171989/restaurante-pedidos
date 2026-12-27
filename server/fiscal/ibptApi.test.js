@@ -84,6 +84,11 @@ describe("serviço", () => {
     expect(d.removerToken).not.toHaveBeenCalled();
     expect((await processarIbpt({ acao: "fiscal_ibpt_rotina" }, d)).status).toBe(403);
   });
+  it("integração em Não: não consulta a API", async () => {
+    const d = deps({ paraAtualizar: async () => ({ ok: false, code: "INTEGRACAO_DESLIGADA" }) });
+    expect((await processarIbpt({ acao: "ibpt_atualizar", lojaId: 9 }, d)).corpo).toMatchObject({ ok: false, code: "INTEGRACAO_DESLIGADA" });
+    expect(d.consultar).not.toHaveBeenCalled();
+  });
   it("rotina: o problema de uma loja não impede a outra", async () => {
     const d = deps({ paraAtualizar: vi.fn(async (id) => { if (id === 1) throw new Error("banco"); return { ok: true, token: TOKEN, documento: "11222333000181", uf: "SP", ncms: ["21069090"] }; }) });
     expect((await processarIbpt({ acao: "fiscal_ibpt_rotina" }, d, { agendado: true })).corpo).toEqual({ ok: true, lojas: 2, atualizadas: 1, comErro: 1 });

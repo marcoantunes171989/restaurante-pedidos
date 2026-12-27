@@ -30,7 +30,7 @@ export const BLOCOS = [
       { id: "tributacao", titulo: "Regras fiscais", texto: "Importe as regras da Biblioteca Fiscal Prime e vincule cada produto a uma regra (NCM, CFOP, CSOSN ou CST, PIS e COFINS).", tela: "config-fiscal" },
       { id: "produtos", titulo: "Cadastro do produto", texto: "No produto, aba Fiscal: origem da mercadoria, unidade e, se o CSOSN for 101, o Crédito do Simples (%).", tela: "products" },
       { id: "emissao", titulo: "Certificado, CSC e séries", texto: "Envie o certificado digital A1, cadastre o CSC e as séries e informe o código fiscal de cada forma de pagamento.", tela: "emissao-fiscal" },
-      { id: "ibpt", titulo: "Tributos (IBPT)", texto: "Conecte a loja ao IBPT com o seu token: os tributos aproximados do cupom (Lei 12.741) ficam sempre atualizados.", tela: "tributos-ibpt" },
+      { id: "ibpt", titulo: "Tributos (IBPT)", texto: "Marque Sim em Integração com a tabela IBPT e informe o token da loja: os tributos aproximados do cupom (Lei 12.741) ficam sempre atualizados.", tela: "tributos-ibpt" },
       { id: "testes", titulo: "Testar sem enviar", texto: "Monte uma nota com uma venda real e veja o que falta, sem enviar nada à SEFAZ.", tela: "testes-fiscais" },
       { id: "ligar", titulo: "Ligar em homologação", texto: "Em Emissão, teste a conexão com a SEFAZ e ligue a emissão em homologação (notas de teste, sem valor fiscal).", tela: "emissao-fiscal" },
     ],
