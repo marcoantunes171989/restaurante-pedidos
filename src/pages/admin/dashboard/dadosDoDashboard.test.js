@@ -322,6 +322,13 @@ describe("T-023: dia incompleto não vira aviso de queda", () => {
     const d = montarDadosDoDashboard({ orders, periodo, agora });
     expect(d.alertas.filter((a) => a.texto.includes("caiu"))).toEqual([]);
     expect(d.indicadores.faturamento[1]).toBeCloseTo(d.indicadores.faturamento[0]);
-    if (periodo === "mes") expect(d.indicadores.resultado[1]).toBeNull();
+    if (periodo === "mes") {
+      // Controle: às 23h59 o mesmo dia anterior tem o que comparar; às 11h, a despesa dele viria inteira.
+      const lancamentos = [{ tipo: "despesa", status: "pago", valor: 40, data: "2026-11-30", pagoEm: "2026-11-30", categoria: "Aluguel" }];
+      const produtos = [{ name: "Burger", price: 30, cost: 10 }];
+      const comDespesa = (quando) => montarDadosDoDashboard({ orders, products: produtos, periodo, agora: quando, financeiro: { situacao: "ok", lancamentos } });
+      expect(comDespesa(new Date(2026, 11, 1, 23, 59, 59, 999)).indicadores.resultado[1]).not.toBeNull();
+      expect(comDespesa(agora).indicadores.resultado[1]).toBeNull();
+    }
   });
 });
