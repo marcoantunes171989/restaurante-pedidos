@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const confirmar = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/confirmar.js", () => ({ confirmar }));
 import AuditoriaMesmaPessoa from "../../components/admin/AuditoriaMesmaPessoa.jsx";
-import { alertasDoRecebimento, buscarRecebimentos, linhaCsv, mensagemDaAuditoria, textoDaSequencia, textoDoTipo, textoValido, trilhaDoRecebimento } from "../../lib/auditoriaRecebimentos.js";
+import { alertasDoRecebimento, buscarRecebimentos, filtrosNaTela, linhaCsv, mensagemDaAuditoria, textoDaDiferenca, textoDaSequencia, textoDoTipo, textoValido, trilhaDoRecebimento } from "../../lib/auditoriaRecebimentos.js";
 import { TELA_DA_TESOURARIA, SECOES_ADMIN_RECONHECIDAS } from "../../lib/historicoNavegacao.js";
 import { planoIncluiTela } from "../../lib/plans.js";
 import AuditoriaRecebimentosAdmin from "./AuditoriaRecebimentosAdmin.jsx";
@@ -82,6 +82,47 @@ describe("tela", () => {
       { p_loja_id: 9, p_referencias: ["REC-000001"], p_observacao: null }, { p_loja_id: 9, p_referencias: ["REC-000002"], p_observacao: "conferi com a Marta" }]);
     expect(chamadas(s, "app_auditoria_recebimentos")).toHaveLength(3); // abriu e atualizou depois de cada validação
   });
+  describe("tesouraria que não bateu (405)", () => {
+    const tesouraria = { diferenca: -86.8, justificativa: "Sangria não lançada", formas: [{ forma: "Dinheiro", diferenca: -96.8 }, { forma: "PIX", diferenca: 10 }] };
+    const comDiferenca = { ...LISTA, filtros: { ...LISTA.filtros, diferenca: 2 },
+      caixas: [{ ...LISTA.caixas[0], juntos: [], comDiferenca: ["REC-000001", "REC-000003"], tesouraria }], linhas: [receb(1, { alertas: ["tesouraria_diferenca"], tesourariaResultado: tesouraria })] };
+    it("mostra quanto faltou e por quê, e não oferece a validação sem observação", async () => {
+      await abre(banco({ app_auditoria_recebimentos: { data: comDiferenca } }));
+      const caixa = reais(document.querySelector('[data-testid="auditoria-caixa"]').textContent);
+      expect(caixa).toContain("Tesouraria não bateu. Faltaram R$ 86,80");
+      expect(caixa).toContain("Justificativa: Sangria não lançada");
+      expect(caixa).not.toContain("sem diferença");
+      expect(botao("sem pendência")).toBeFalsy();
+      expect(reais(linha(1).textContent)).toContain("Tesouraria não bateuNo caixa: faltaram R$ 86,80");
+      expect(botao("Tesouraria não bateu")).toBeTruthy();
+    });
+    it("uma observação obrigatória vale para todos do caixa", async () => {
+      const s = banco({ app_auditoria_recebimentos: { data: comDiferenca } });
+      await abre(s);
+      confirmar.mockResolvedValueOnce("conferi com a sangria");
+      await clica(botao("Validar os 2 com observação"));
+      const { campo, mensagem } = confirmar.mock.calls[0][0];
+      expect([campo.obrigatorio, campo.valido("ok"), campo.valido("conferi")]).toEqual([true, false, true]);
+      expect(reais(mensagem)).toContain("Faltaram R$ 86,80");
+      expect(chamadas(s, "app_auditoria_validar")).toEqual([{ p_loja_id: 9, p_referencias: ["REC-000001", "REC-000003"], p_observacao: "conferi com a sangria" }]);
+      confirmar.mockResolvedValueOnce(null);
+      await clica(botao("Validar os 2 com observação"));
+      expect(chamadas(s, "app_auditoria_validar")).toHaveLength(1);
+    });
+    it("o detalhe conta forma por forma", () => {
+      const t = trilhaDoRecebimento({ ...DETALHE, tesourariaResultado: tesouraria }).find((e) => e.titulo.startsWith("Tesouraria"));
+      expect([t.titulo, t.tom, ...t.linhas].map(reais)).toEqual(["Tesouraria conferida com diferença por Bia", "perigo", "Faltaram R$ 86,80.", "Dinheiro: faltaram R$ 96,80", "PIX: sobraram R$ 10,00", "Justificativa: Sangria não lançada"]);
+    });
+    it("sobra, e total zero com formas trocadas", () => {
+      expect(reais(textoDaDiferenca({ diferenca: 5 }))).toBe("Sobraram R$ 5,00");
+      expect(textoDaDiferenca({ diferenca: 0 })).toContain("valores trocados entre as formas");
+    });
+  });
+  it("só mostra os filtros que têm o que mostrar, e o escolhido", () => {
+    const ids = (escolhido) => filtrosNaTela(LISTA.filtros, escolhido).map((f) => f.id);
+    expect(ids("")).toEqual(["", "validar", "aguarda", "validado", "sem_caixa", "autorizado"]);
+    expect(ids("estornado")).toContain("estornado");
+  });
   it("desistir não grava", async () => {
     const s = banco();
     await abre(s);
@@ -115,10 +156,10 @@ describe("tela", () => {
   it("filtro e caixa vão para o banco e voltam para a página 1", async () => {
     const s = banco();
     await abre(s);
-    await clica([...document.querySelectorAll('[role="group"] button')].find((b) => b.textContent.startsWith("Estornados")));
+    await clica([...document.querySelectorAll('[role="group"] button')].find((b) => b.textContent.startsWith("Sem caixa")));
     const seletor = document.querySelector('select[aria-label="Caixa"]');
     await act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(seletor, "0"); seletor.dispatchEvent(new Event("change", { bubbles: true })); });
-    expect(chamadas(s, "app_auditoria_recebimentos").at(-1)).toMatchObject({ p_filtro: "estornado", p_caixa: 0, p_pagina: 1 });
+    expect(chamadas(s, "app_auditoria_recebimentos").at(-1)).toMatchObject({ p_filtro: "sem_caixa", p_caixa: 0, p_pagina: 1 });
   });
   it("banco sem a 404, sem acesso e sequência com falta", async () => {
     await abre(banco({ app_auditoria_recebimentos: { data: null, error: { code: "PGRST202" } } }));
@@ -138,7 +179,7 @@ describe("detalhe", () => {
     await abre(s);
     await clica(botao("REC-000004", linha(4)));
     expect([...document.querySelectorAll('[data-testid="trilha"] li')].map((li) => reais(li.querySelector("p").textContent))).toEqual([
-      "R$ 50,00 recebidos em PIX", "Caixa fechado sem diferença", "Tesouraria conferida por Bia", "Validado por Caio"]);
+      "R$ 50,00 recebidos em PIX", "Caixa fechado pelo operador sem diferença", "Tesouraria conferida por Bia", "Validado por Caio"]);
     confirmar.mockResolvedValueOnce("conferido errado");
     await clica(botao("Desfazer a validação"));
     expect(chamadas(s, "app_auditoria_reabrir")).toEqual([{ p_loja_id: 9, p_referencia: "REC-000004", p_motivo: "conferido errado" }]);
@@ -199,12 +240,12 @@ describe("encaixe no sistema", () => {
     expect(planoIncluiTela("auditoria-recebimentos", ctx(["dashboard"]))).toBe(false);
     expect(SECOES_ADMIN_RECONHECIDAS).toEqual(expect.arrayContaining(["auditoria-recebimentos", TELA_DA_TESOURARIA]));
   });
-  it("migration 404 é única, fecha o visitante e não expõe a tabela", () => {
-    const arquivos = readdirSync("supabase/migrations").filter((a) => a.startsWith("404_"));
+  it.each(["404", "405"])("migration %s é única, fecha o visitante e não expõe a tabela", (numero) => {
+    const arquivos = readdirSync("supabase/migrations").filter((a) => a.startsWith(`${numero}_`));
     expect(arquivos).toHaveLength(1);
     const sql = readFileSync(`supabase/migrations/${arquivos[0]}`, "utf8");
     const criadas = [...sql.matchAll(/create or replace function public\.(\w+)/g)].map((m) => m[1]);
     for (const f of criadas) expect(sql, f).toMatch(new RegExp(`revoke all on function public\\.${f}\\([^)]*\\) from public, anon`));
-    expect(sql).toContain("revoke all on table public.tab_recebimento_auditoria from public, anon, authenticated;");
+    if (numero === "404") expect(sql).toContain("revoke all on table public.tab_recebimento_auditoria from public, anon, authenticated;");
   });
 });

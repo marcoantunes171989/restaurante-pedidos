@@ -1,6 +1,6 @@
 /**
- * Auditoria de recebimentos (migration 404): depois da tesouraria, o financeiro valida cada recebimento.
- * Os sem alerta podem ir juntos, por caixa; os com alerta são um a um e com observação. Quem decide é o banco.
+ * Auditoria de recebimentos (migrations 404 e 405): depois da tesouraria, o financeiro valida cada recebimento.
+ * Os sem alerta podem ir juntos, por caixa. Se a tesouraria não bateu, vão juntos com uma observação; os outros alertas são um a um. Quem decide é o banco.
  */
 import { useEffect, useState } from "react";
 import { Check, Download, RefreshCw, Search, TriangleAlert } from "lucide-react";
@@ -8,7 +8,7 @@ import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import { CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PageHeader, PrimeButton } from "../../components/Prime.jsx";
 import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, GradeIndicadores, Indicador, Paginador, Vazio } from "../../components/graficos/Graficos.jsx";
 import {
-  CABECALHO_CSV, FILTROS, POR_PAGINA, TEXTO_MINIMO, alertasDoRecebimento, buscarRecebimentos, desfazerValidacao, linhaCsv, mensagemDaAuditoria, resumoDosAlertas, textoDaSequencia,
+  CABECALHO_CSV, POR_PAGINA, TEXTO_MINIMO, alertasDoRecebimento, buscarRecebimentos, desfazerValidacao, filtrosNaTela, linhaCsv, mensagemDaAuditoria, resumoDosAlertas, textoDaDiferenca, textoDaSequencia,
   textoDasFormas, textoDoTipo, textoValido, validarRecebimentos,
 } from "../../lib/auditoriaRecebimentos.js";
 import { confirmar } from "../../lib/confirmar.js";
@@ -34,7 +34,7 @@ function Situacao({ r, ocupado, onValidar }) {
   );
 }
 
-function CaixasDoPeriodo({ caixas, ocupado, onValidarJuntos, onTesouraria }) {
+function CaixasDoPeriodo({ caixas, ocupado, onValidarJuntos, onValidarComObservacao, onTesouraria }) {
   const [todos, setTodos] = useState(false);
   if (!caixas.length) return null;
   const naTela = todos ? caixas : caixas.slice(0, 4);
@@ -45,14 +45,20 @@ function CaixasDoPeriodo({ caixas, ocupado, onValidarJuntos, onTesouraria }) {
           <li key={c.id} data-testid="auditoria-caixa" className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-[13px]">
             <div className="min-w-0 flex-[1_1_11rem]">
               <p className="font-semibold text-[var(--pp-text)]">{c.nome}</p>
-              <p className="text-xs text-[var(--pp-text-muted)]">{c.aberto ? "Ainda aberto" : `Fechado em ${dataHora(c.fechadoEm)}, ${Number(c.diferenca) ? `diferença de ${formatCurrency(c.diferenca)}` : "sem diferença"}`}</p>
+              <p className="text-xs text-[var(--pp-text-muted)]">{c.aberto ? "Ainda aberto" : `Fechado em ${dataHora(c.fechadoEm)}${Number(c.diferenca) ? `, com diferença de ${formatCurrency(c.diferenca)} no fechamento` : ""}`}</p>
             </div>
             <div className="min-w-0 flex-[2_1_14rem]">
               {c.conferido
-                ? <><p className="font-semibold text-[#1F7A3D]">Tesouraria conferida</p><p className="text-xs text-[var(--pp-text-muted)]">{[c.conferidoPor && `Por ${c.conferidoPor}`, dataHora(c.conferidoEm)].filter(Boolean).join(", ")}</p></>
+                ? <>
+                  {c.tesouraria
+                    ? <><p className="font-semibold text-[#A0173B]">Tesouraria não bateu. {textoDaDiferenca(c.tesouraria)}</p>{c.tesouraria.justificativa && <p className="break-words text-[var(--pp-text)]">Justificativa: {c.tesouraria.justificativa}</p>}</>
+                    : <p className="font-semibold text-[#1F7A3D]">Tesouraria conferida</p>}
+                  <p className="text-xs text-[var(--pp-text-muted)]">{[c.conferidoPor && `Por ${c.conferidoPor}`, dataHora(c.conferidoEm)].filter(Boolean).join(", ")}</p>
+                </>
                 : <><p className="font-semibold text-[var(--pp-text)]">{c.aberto ? "Aguardando o fechamento" : "Aguardando a tesouraria"}</p><p className="text-xs text-[var(--pp-text-muted)]">A validação libera depois da conferência</p></>}
             </div>
             {c.conferido && c.juntos.length > 0 && <PrimeButton className="min-h-11 max-sm:w-full" disabled={ocupado} onClick={() => onValidarJuntos(c)}>{c.juntos.length === 1 ? "Validar o sem pendência" : `Validar os ${c.juntos.length} sem pendência`}</PrimeButton>}
+            {c.conferido && c.comDiferenca?.length > 0 && <PrimeButton variante="ghost" className="min-h-11 max-sm:w-full" disabled={ocupado} onClick={() => onValidarComObservacao(c)}>{c.comDiferenca.length === 1 ? "Validar com observação" : `Validar os ${c.comDiferenca.length} com observação`}</PrimeButton>}
             {!c.conferido && !c.aberto && <PrimeButton variante="ghost" className="min-h-11 max-sm:w-full" onClick={onTesouraria}>Ir para a tesouraria</PrimeButton>}
           </li>
         ))}
@@ -127,13 +133,24 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
     return observacao === null ? false : fazer(() => validarRecebimentos(supabase, lojaId, [r.referencia], observacao), () => `${r.referencia} validado.`);
   }
 
+  const textoDoLote = (r) => `${plural(r.validados, "recebimento validado", "recebimentos validados")}.${r.pulados ? ` ${plural(r.pulados, "mudou e ficou", "mudaram e ficaram")} para conferir um a um.` : ""}`;
   async function validarJuntos(c) {
     const n = c.juntos.length;
     const sim = await confirmar({
       titulo: `Validar ${plural(n, "recebimento", "recebimentos")}`, confirmar: "Marcar como conferidos", desistir: "Cancelar", perigo: false,
       mensagem: `São os recebimentos de ${c.nome} sem nenhuma pendência no período escolhido. Os que têm algo a conferir continuam na lista. Fica gravado o seu nome, com data e hora.`,
     });
-    if (sim !== null) await fazer(() => validarRecebimentos(supabase, lojaId, c.juntos), (r) => `${plural(r.validados, "recebimento validado", "recebimentos validados")}.${r.pulados ? ` ${plural(r.pulados, "mudou e ficou", "mudaram e ficaram")} para conferir um a um.` : ""}`);
+    if (sim !== null) await fazer(() => validarRecebimentos(supabase, lojaId, c.juntos), textoDoLote);
+  }
+
+  // A diferença é do caixa, não de uma venda: uma observação vale para todos os que só têm esse alerta.
+  async function validarComObservacao(c) {
+    const observacao = await confirmar({
+      titulo: `Validar ${plural(c.comDiferenca.length, "recebimento", "recebimentos")}`, confirmar: "Marcar como conferidos", desistir: "Cancelar", perigo: false,
+      mensagem: `A tesouraria de ${c.nome} não bateu. ${textoDaDiferenca(c.tesouraria)}.${c.tesouraria?.justificativa ? ` Justificativa: ${c.tesouraria.justificativa.replace(/[.\s]+$/, "")}.` : ""} A sua observação fica gravada em cada recebimento, com o seu nome, data e hora.`,
+      campo: { rotulo: `Observação (pelo menos ${TEXTO_MINIMO} letras)`, obrigatorio: true, valido: textoValido },
+    });
+    if (observacao !== null) await fazer(() => validarRecebimentos(supabase, lojaId, c.comDiferenca, observacao), textoDoLote);
   }
 
   async function desfazer(r) {
@@ -173,7 +190,7 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
             <Indicador rotulo="Aguardam a tesouraria" valor={r.aguarda.qtd} detalhe={formatCurrency(r.aguarda.valor)} />
             <Indicador rotulo="Validados" valor={r.validado.qtd} detalhe={formatCurrency(r.validado.valor)} />
           </GradeIndicadores>
-          <CaixasDoPeriodo caixas={dados.caixas} ocupado={ocupado} onValidarJuntos={validarJuntos} onTesouraria={onTesouraria} />
+          <CaixasDoPeriodo caixas={dados.caixas} ocupado={ocupado} onValidarJuntos={validarJuntos} onValidarComObservacao={validarComObservacao} onTesouraria={onTesouraria} />
           <Cartao titulo="Recebimentos" descricao="Pagamento parcial e fechamento da conta aparecem separados, cada um com o que entrou naquele momento."
             acao={sequencia && (
               <p data-testid="auditoria-sequencia" role={sequencia.completa ? undefined : "alert"} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold ${sequencia.completa ? "bg-[#ECFDF3] text-[#1F7A3D]" : "bg-[#FDECEF] text-[#A0173B]"}`}>
@@ -198,7 +215,7 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
               </div>
             </div>
             <div role="group" aria-label="Situação" className="mb-3 flex flex-wrap gap-2">
-              {FILTROS.map((f) => <BotaoAcao key={f.id} ativo={filtro === f.id} aria-pressed={filtro === f.id} onClick={() => escolher(setFiltro)(f.id)}>{f.rotulo} <span className="font-medium text-[var(--pp-text-muted)]">{dados.filtros[f.conta]}</span></BotaoAcao>)}
+              {filtrosNaTela(dados.filtros, filtro).map((f) => <BotaoAcao key={f.id} ativo={filtro === f.id} aria-pressed={filtro === f.id} onClick={() => escolher(setFiltro)(f.id)}>{f.rotulo} <span className="font-medium text-[var(--pp-text-muted)]">{dados.filtros[f.conta]}</span></BotaoAcao>)}
             </div>
             {dados.linhas.length === 0 ? <Vazio titulo="Nenhum recebimento neste filtro." dica="Altere o período, a busca ou a situação." /> : (
               <div className="overflow-hidden rounded-xl border border-[var(--pp-border)]">
