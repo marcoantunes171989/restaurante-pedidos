@@ -1,8 +1,8 @@
-import { Camera, Check, Circle, Copy, ExternalLink, Lock, MapPin, Monitor, Pencil, Plus, Printer, QrCode, Shuffle, Smartphone, TriangleAlert, X } from "lucide-react";
+import { Camera, Check, Circle, Copy, ExternalLink, Lock, MapPin, Pencil, Plus, Printer, QrCode, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { estiloFonteImpressao } from "../lib/fonteImpressao.js";
 import LojaCadastroModal from "../components/admin/loja/LojaCadastroModal";
-import { IconCardapio } from "../components/PrimeIcons";
+import { AcaoDaLinha } from "../components/Lista.jsx";
 import { FilterChip, PageHeader, PrimeButton, BotaoIcone } from "../components/Prime";
 import { CARTAO_ADMIN } from "../lib/estilosAdmin.js";
 import { avaliarFuncionamentoLoja, gradeDoCanal, normalizarFuncionamento } from "../lib/horarioFuncionamentoService";
@@ -223,7 +223,6 @@ function AbaPedidoExterno({ cfg, alterar, rodape }) {
   const inverter = (campo) => () => alterar(campo, !cfg[campo]);
   return (
     <div className={CLASSE_PAINEL_ABA}>
-      <h3 className="text-base font-semibold text-[var(--pp-text)]">Pedido externo</h3>
       <Toggle on={cfg.aceitaPedidoExterno} onClick={inverter("aceitaPedidoExterno")} label="Aceitar pedido externo" hint="Cliente pode pedir pelo link/QR de divulgação" />
       <Toggle on={cfg.consumoLocal} onClick={inverter("consumoLocal")} label="Aceita consumo no local" hint="Pedido para consumir no estabelecimento" />
       <Toggle on={cfg.retirada} onClick={inverter("retirada")} label="Aceita retirada" hint="Cliente retira no balcão" />
@@ -241,7 +240,6 @@ function AbaPagamento({ cfg, alterar, rodape }) {
   const inverter = (campo) => () => alterar(campo, !cfg[campo]);
   return (
     <div className={CLASSE_PAINEL_ABA}>
-      <h3 className="text-base font-semibold text-[var(--pp-text)]">Pagamento</h3>
       <Toggle on={cfg.pagOnline} onClick={inverter("pagOnline")} label="Aceita pagamento online" hint="Cobrança no momento do pedido" />
       <Toggle on={cfg.pagEntrega} onClick={inverter("pagEntrega")} label="Pagamento na entrega" />
       <Toggle on={cfg.pagRetirada} onClick={inverter("pagRetirada")} label="Pagamento na retirada" />
@@ -270,7 +268,6 @@ function AbaEntrega({ cfg, alterar, novaArea, aoDigitarArea, aoAdicionarArea, ao
   const areas = cfg.areasAtendimento || [];
   return (
     <div className={CLASSE_PAINEL_ABA}>
-      <h3 className="text-base font-semibold text-[var(--pp-text)]">Entrega e retirada</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="cardapio-externo-taxa-de-entrega" className={CLASSE_ROTULO}>Taxa de entrega (R$)</label>
@@ -383,38 +380,14 @@ function AbaHorarios({ lojaInfo, horariosPadrao, aoEditar }) {
 }
 
 function CartaoModoDeUso({ modo, ativo, aoEditar }) {
-  const Icone = modo === "externo" ? Smartphone : modo === "ambos" ? Shuffle : Monitor;
-  const nome = modo === "externo" ? "Externo" : modo === "ambos" ? "Ambos" : "Interno";
-  let descricao = "Uso por tablets e dispositivos dentro do estabelecimento.";
-  if (modo === "externo") descricao = "Cardápio digital acessado pelo celular do cliente através de link ou QR Code.";
-  else if (modo === "ambos") descricao = "Atendimento interno e pedidos pelo cardápio digital externo.";
-
+  const nome = modo === "externo" ? "Externo" : modo === "ambos" ? "Interno e externo" : "Interno";
   return (
-    <div className={CARTAO_ADMIN}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.06)] text-[#012E46]"><Icone className="h-5 w-5" aria-hidden="true" /></span>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Modo de uso</p>
-            <p className="text-base font-semibold text-[var(--pp-text)]">{nome}</p>
-            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{descricao}</p>
-            <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Configurado no Cadastro da Empresa.</p>
-          </div>
-        </div>
-        <PrimeButton onClick={aoEditar} variante="ghost" className="max-w-full"><Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />Alterar no Cadastro da Empresa</PrimeButton>
-      </div>
-      {/* Aviso conforme o modo (derivado do mesmo campo) */}
-      {!ativo && (
-        <div className="mt-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2.5">
-          <p className="text-xs font-semibold text-[#012E46]"><TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Cardápio externo desativado</p>
-          <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">O estabelecimento está configurado somente para atendimento interno. Altere para Externo ou Ambos para disponibilizar link e QR Code aos clientes.</p>
-        </div>
-      )}
-      {ativo && (
-        <p className="mt-3 rounded-xl border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-3 py-2 text-xs font-semibold text-[#3F6420]">
-          <Check className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{modo === "ambos" ? "Atendimento interno e externo ativos — o link abaixo abre para o cliente." : "Cardápio externo ativo — clientes acessam pelo link ou QR Code."}
-        </p>
-      )}
+    <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border px-4 py-2.5 ${ativo ? "border-[var(--pp-border)] bg-white" : "border-[#F38525] bg-[#FFF4E5]"}`}>
+      <p className="min-w-0 flex-[1_1_16rem] text-sm text-[var(--pp-text)]">
+        <span className="font-semibold">Modo de uso: {nome}.</span>{" "}
+        {ativo ? "O cliente já pode abrir o cardápio pelo link ou pelo QR." : "O link e o QR do cliente estão desligados. Mude para Externo ou Ambos para ligar."}
+      </p>
+      <AcaoDaLinha onClick={aoEditar}>Alterar no cadastro da empresa</AcaoDaLinha>
     </div>
   );
 }
@@ -560,12 +533,7 @@ export function CardapioExternoAdmin({ lojaInfo, editarLoja = async () => {}, em
 
   return (
     <main className="space-y-5">
-      <PageHeader
-        icone={<IconCardapio />}
-        titulo="Cardápio Digital Externo"
-        descricao={`Cardápio do cliente no celular — visualizar, pedir e acompanhar. Empresa: ${lojaInfo?.nome || "—"}.`}
-        indicadores={[{ valor: ativo ? "Ativo" : "Inativo", rotulo: "canal externo", tom: ativo ? "ok" : "alerta" }, { valor: modo === "ambos" ? "Interno e externo" : modo === "externo" ? "Externo" : "Interno", rotulo: "modo de operação" }]}
-      />
+      <PageHeader titulo="Cardápio externo" descricao={`Cardápio que o cliente de ${lojaInfo?.nome || "sua loja"} abre no celular para ver, pedir e acompanhar.`} />
 
       {/* Modo de uso — SOMENTE LEITURA. Fonte única: Cadastro da Empresa → Operação.
           Esta tela apenas CONSULTA; a edição acontece no cadastro unificado. */}
