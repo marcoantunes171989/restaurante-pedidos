@@ -45,3 +45,10 @@ it("é a única 394 e não abre nada ao visitante", () => {
   const sql = readFileSync("supabase/migrations/394_varios_caixas_abertos.sql", "utf8").split("-- Rollback:")[0];
   expect(sql).not.toMatch(/grant [^;]*\banon\b/);
 });
+
+// Provado em supabase/tests/caixas-394-sem-ifood.sql.
+it("não exige o iFood (345), que só existe em homologação", () => {
+  const sql = readFileSync("supabase/migrations/394_varios_caixas_abertos.sql", "utf8").split("-- Rollback:")[0];
+  expect(sql).not.toMatch(/precheck 394:[^']*345/);
+  expect(sql).toContain("if to_regprocedure('public.app_ifood_baixar(bigint)') is null then return; end if;");
+});
