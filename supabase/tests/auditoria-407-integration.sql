@@ -47,7 +47,8 @@ select pg_temp.vale('formas trocadas: total zero, mas não bateu', pg_temp.caixa
 select pg_temp.vale('caixa que bateu segue como antes', pg_temp.caixa(96502) -> 'tesouraria' = 'null' and pg_temp.caixa(96502) -> 'juntos' = '["REC-000004"]' and pg_temp.linha('REC-000004') -> 'alertas' = '[]');
 select pg_temp.vale('caixa que não bateu sai da validação sem observação', pg_temp.caixa(96501) -> 'juntos' = '[]' and pg_temp.caixa(96501) -> 'comDiferenca' = '["REC-000001", "REC-000002"]' and pg_temp.caixa(96501) ->> 'umAUm' = '1');
 select pg_temp.vale('lote que ficou com um só não leva o que tem desconto', public.app_auditoria_conferir(9651, jsonb_build_array(jsonb_build_object('referencia', 'REC-000003', 'visto', pg_temp.linha('REC-000003') ->> 'visto'), '{"referencia": "REC-000001", "visto": "velho"}'::jsonb), 'observação do lote') = '{"validados": 0, "pulados": 2}');
-select pg_temp.vale('filtro', (pg_temp.lista() #>> '{filtros,diferenca}')::int = 5 and (pg_temp.lista('diferenca') ->> 'total')::int = 5);
+select pg_temp.vale('filtro', (pg_temp.lista() #>> '{filtros,diferenca}')::int = 5 and (pg_temp.lista('diferenca') ->> 'total')::int = 5
+  and pg_temp.lista('um_a_um') ->> 'total' = '1' and pg_temp.lista('um_a_um') #>> '{linhas,0,referencia}' = 'REC-000003' and pg_temp.lista() #>> '{filtros,um_a_um}' = '1');
 select pg_temp.vale('linha e detalhe trazem o resultado', (pg_temp.linha('REC-000001') #>> '{tesourariaResultado,diferenca}')::numeric = -20 and pg_temp.linha('REC-000004') -> 'tesourariaResultado' = 'null'
   and (public.app_auditoria_recebimento(9651, 'REC-000001') #>> '{tesourariaResultado,justificativa}') = 'Sangria não lançada');
 

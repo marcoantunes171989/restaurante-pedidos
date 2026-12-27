@@ -142,7 +142,8 @@ begin
              when '' then true when 'validar' then r.situacao = 'validar' when 'aguarda' then r.situacao = 'aguarda' when 'validado' then r.situacao = 'validado'
              when 'sem_caixa' then 'sem_caixa' = any(r.alertas) when 'estornado' then 'estornado' = any(r.alertas)
              when 'autorizado' then r.alertas && array['desconto_autorizado', 'acrescimo_autorizado'] when 'parcial' then r.tipo = 'parcial'
-             when 'diferenca' then 'tesouraria_diferenca' = any(r.alertas) else false end
+             when 'diferenca' then 'tesouraria_diferenca' = any(r.alertas)
+             when 'um_a_um' then r.situacao = 'validar' and not r.alertas <@ array['tesouraria_diferenca'] and not r.proprio else false end
   ), numeros as materialized (
     -- Só o formato do banco entra na conta; "nosso" é o intervalo do período.
     select substr(x.referencia, 5)::bigint as n from public.tab_pagamentos x where x.loja_id = p_loja_id and x.referencia ~ '^REC-[0-9]{1,15}$'
@@ -169,7 +170,8 @@ begin
     'filtros', (select jsonb_build_object('todos', count(*), 'validar', count(*) filter (where r.situacao = 'validar'), 'aguarda', count(*) filter (where r.situacao = 'aguarda'),
         'validado', count(*) filter (where r.situacao = 'validado'), 'sem_caixa', count(*) filter (where 'sem_caixa' = any(r.alertas)), 'estornado', count(*) filter (where 'estornado' = any(r.alertas)),
         'autorizado', count(*) filter (where r.alertas && array['desconto_autorizado', 'acrescimo_autorizado']), 'parcial', count(*) filter (where r.tipo = 'parcial'),
-        'diferenca', count(*) filter (where 'tesouraria_diferenca' = any(r.alertas))) from base r),
+        'diferenca', count(*) filter (where 'tesouraria_diferenca' = any(r.alertas)),
+        'um_a_um', count(*) filter (where r.situacao = 'validar' and not r.alertas <@ array['tesouraria_diferenca'] and not r.proprio)) from base r),
     'sequencia', (select jsonb_build_object('de', e.de, 'ate', e.ate, 'faltam', (select count(*) from faltando), 'faltando', coalesce((select jsonb_agg(f.n order by f.n) from (select n from faltando order by n limit 20) f), '[]'::jsonb)) from esperados e),
     -- Os caixas do período inteiro, sem a busca: é daqui que sai a opção de escolher um.
     'caixas', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'nome', public.app_pp_auditoria_nome_do_caixa(k.id), 'aberto', k.status is distinct from 'fechado', 'fechadoEm', k.fechado_em,

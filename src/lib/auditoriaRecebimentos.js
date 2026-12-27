@@ -67,10 +67,10 @@ export async function mesmaPessoa(supabase, lojaId, permitir = null) {
 
 export const FILTROS = [
   ["", "Todos", "todos"], ["validar", "A validar"], ["aguarda", "Aguardam tesouraria"], ["validado", "Validados"],
-  ["sem_caixa", "Sem caixa"], ["estornado", "Estornados"], ["autorizado", "Com autorização"], ["parcial", "Parciais"], ["diferenca", "Tesouraria não bateu"],
+  ["sem_caixa", "Sem caixa"], ["estornado", "Estornados"], ["autorizado", "Com autorização"], ["parcial", "Parciais"], ["diferenca", "Tesouraria não bateu"], ["um_a_um", "Conferir um a um"],
 ].map(([id, rotulo, conta = id]) => ({ id, rotulo, conta }));
-/** As quatro situações sempre aparecem; os outros filtros, só quando têm o que mostrar. */
-export const filtrosNaTela = (contas, escolhido) => FILTROS.filter((f, i) => i < 4 || f.id === escolhido || contas[f.conta] > 0);
+/** As quatro situações sempre aparecem; os outros filtros, só quando têm o que mostrar. "Um a um" só aparece pelo botão do caixa. */
+export const filtrosNaTela = (contas, escolhido) => FILTROS.filter((f, i) => i < 4 || f.id === escolhido || (f.id !== "um_a_um" && contas[f.conta] > 0));
 
 const hora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const soma = (lista) => lista.reduce((s, a) => s + (Number(a.valor) || 0), 0);

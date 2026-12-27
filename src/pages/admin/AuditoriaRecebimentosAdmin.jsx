@@ -171,7 +171,7 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
   }
 
   function verResto(c) {
-    setCaixa(String(c.id)); setFiltro("validar"); setPagina(1); setDigitado(""); setBusca("");
+    setCaixa(String(c.id)); setFiltro("um_a_um"); setPagina(1); setDigitado(""); setBusca("");
     lista.current?.scrollIntoView?.({ block: "start" });
   }
 

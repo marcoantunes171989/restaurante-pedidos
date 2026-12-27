@@ -123,7 +123,8 @@ describe("tela", () => {
       const s = banco({ app_auditoria_recebimentos: { data: comDiferenca } });
       await abre(s);
       await clica(botao("Ver 1 para conferir um a um"));
-      expect(chamadas(s, "app_auditoria_recebimentos").at(-1)).toMatchObject({ p_caixa: 7, p_filtro: "validar", p_pagina: 1 });
+      expect(chamadas(s, "app_auditoria_recebimentos").at(-1)).toMatchObject({ p_caixa: 7, p_filtro: "um_a_um", p_pagina: 1 });
+      expect(botao("Conferir um a um")).toBeTruthy();
     });
     it("o detalhe conta forma por forma", () => {
       const t = trilhaDoRecebimento({ ...DETALHE, tesourariaResultado: tesouraria }).find((e) => e.titulo.startsWith("Tesouraria"));
