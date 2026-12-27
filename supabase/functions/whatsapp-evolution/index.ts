@@ -616,6 +616,12 @@ async function processarEvento(lojaId: number, instancia: string, cfg: any, ev: 
   // Funil e atendimento têm botões independentes. Na demonstração liberada, o robô de pedidos atende essa
   // pessoa mesmo com o atendimento desligado ou pausado.
   let contatoDoFunil = await agente.donoDaConversa({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid });
+  // A mesma pessoa pode ser do funil e cliente da loja: se o assunto é pedido, quem responde é o atendimento da loja
+  // (com as regras dele: robô ligado e sem atendente na conversa).
+  if (contatoDoFunil && !contatoDoFunil.demo && cfg.robo_ativo && texto && pedidoOptOut !== "parar") {
+    const [ultimoPedido] = await pedidosDoCliente(lojaId, telefoneDoPedido(ev.telefone || conversa.telefone) || "").catch(() => []);
+    if (await agente.escreveuParaLoja({ lead: contatoDoFunil.lead, texto, pedidoEm: ultimoPedido?.criado_em || null, agora })) contatoDoFunil = null;
+  }
   // Link ou QR Code de vendas: quem escreveu a frase do link entra no funil e não cai no atendimento de pedidos.
   if (!contatoDoFunil && texto && !pedidoOptOut && !opts.recuperacao) {
     const porLink = await agente.entradaPeloLink({ lojaId, telefone: chaveTelefone(ev.telefone || conversa.telefone), jid: ev.jid, nome: nomeDeTratamento({ conversa }), texto, agora });

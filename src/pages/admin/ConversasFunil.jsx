@@ -3,7 +3,7 @@ import { ArrowLeft, Bot, MessageCircle, User } from "lucide-react";
 import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import { EmptyState, FilterChip, PrimeButton, BotaoIcone, CampoMoeda } from "../../components/Prime";
-import { DESTINOS, MOTIVOS_PERDA, apresentacaoAberta, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, formatarCnpj, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
+import { DESTINOS, MOTIVOS_PERDA, apresentacaoAberta, FORMAS_DE_AUTORIZAR, naFila, colunaDoEstado, conversaDoCliente, ehFixo, emDemonstracao, estaNaLoja, formatarCnpj, formatarTelefone, linkAplicativo, linkWhatsApp, avisaAssistente, mensagemPronta, primeiraMensagem, dadosColhidos, retornoPronto } from "../../lib/funilVendas";
 import { atendenteAssumiu, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import { horaLocal, nomeAmigavel, rotuloHorario } from "../../../supabase/functions/whatsapp-evolution/agenteVendas.js";
 
@@ -174,6 +174,7 @@ function Chat({ lead, reuniao, conversa, lojaId, api, conectado, numero, roboLig
             <PrimeButton variante="ghost" disabled={ocupado || !conectado} onClick={() => executar(() => api.enviarLink(lojaId, lead.id), "Link da reunião enviado ao cliente.")}>{lead.perfil?.reuniao?.link ? "Enviar o link de novo" : "Criar reunião e enviar o link"}</PrimeButton>
           </div>
         )}
+        {!demo && estaNaLoja(lead) && <p className="text-xs font-semibold text-[#3F6420]">Falando de pedido com a loja: quem responde é o atendimento da loja, até {horaLocal(new Date(lead.perfil.loja_ate))} ou até o cliente voltar a falar do Pedido Prime.</p>}
         {demo && <p className="text-xs font-semibold text-[#3F6420]">Demonstração até {horaLocal(new Date(lead.perfil.demo_ate))}: quem responde é o robô de pedidos da loja.</p>}
         {lead.motivo_equipe && <p className="text-xs font-semibold text-[#8A5200]">{lead.motivo_equipe}</p>}
       </header>
