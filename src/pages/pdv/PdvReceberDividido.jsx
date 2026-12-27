@@ -129,6 +129,7 @@ export default function PdvReceberDividido({
   onImprimirPreContaPorParte,
   onEmitirUmaNfcePorParte,
   onDeixarParteEmAberto,
+  recusarPagamento,
   mesa = "",
   operadorNome = "",
   caixaNumero = "",
@@ -211,10 +212,12 @@ export default function PdvReceberDividido({
   const aLancar = nadaAReceber ? 0 : Math.min(valorAReceber, falta);
   const permiteTroco = formaPermiteTroco(formaSel) && !formaSel.pontos;
   const troco = permiteTroco && aLancar > 0 ? Math.max(0, Math.round((valorRecebido - aLancar) * 100) / 100) : 0;
+  // Convênio sem cliente vinculado, bloqueado ou acima do limite não entra como parcela.
+  const motivoDaRecusa = aLancar > 0 ? recusarPagamento?.(formaSel, aLancar) || null : null;
   const percentualPago = total > 0 ? Math.min(100, Math.round((recebido / total) * 100)) : 0;
 
   function lancarPagamento() {
-    if (!formaSel || nadaAReceber) return;
+    if (!formaSel || nadaAReceber || motivoDaRecusa) return;
     const valor = valorAReceber;
     if (!(valor > 0)) return;
     // Identificação desta parte no cupom: os produtos escolhidos ou, na falta deles, a fração da conta.
@@ -418,7 +421,10 @@ export default function PdvReceberDividido({
         <div className="mx-auto grid w-full max-w-[1176px] grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="space-y-2 lg:col-start-2">
             {!quitada && troco > 0 && <Troco rotulo="Troco" valor={formatCurrency(troco)} data-testid="dividir-troco" />}
-            <BotaoGuardado acao={pagamentos.length} data-testid="dividir-lancar" onClick={lancarPagamento} disabled={!formaSel || nadaAReceber || !(valorAReceber > 0)}
+            {motivoDaRecusa && (
+              <p role="alert" data-testid="dividir-recusa" className="text-[13px] font-semibold text-[var(--pp-warning-text)]">{motivoDaRecusa}</p>
+            )}
+            <BotaoGuardado acao={pagamentos.length} data-testid="dividir-lancar" onClick={lancarPagamento} disabled={!formaSel || nadaAReceber || !(valorAReceber > 0) || !!motivoDaRecusa}
               className={botao("primario", "grande", quitada ? "!hidden" : "w-full")}>
               {/* A forma vai no botão: no celular as formas ficam fora da tela e a primeira já vem marcada. */}
               Lançar pagamento{aLancar > 0 ? ` · ${formatCurrency(aLancar)}` : ""}{formaSel ? ` em ${formaSel.nome}` : ""}

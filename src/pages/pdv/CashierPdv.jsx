@@ -706,11 +706,14 @@ function CashierPdv({
     const formasDeConvenio = (formasPagamento || []).filter((forma) => forma.tipo === "convenio");
     return new Set(formasDeConvenio.map((forma) => nomeNormalizadoDaForma(forma.nome)));
   }, [formasPagamento]);
+  // A janela de divisão escolhe a forma por conta própria: com ela aberta e convênio cadastrado,
+  // o bloqueio e o limite são consultados mesmo que a forma da tela de baixo seja outra.
+  const consultarConvenio = formaEscolhida?.tipo === "convenio" || (janelaAtual === "dividir" && formasConvenioNomes.size > 0);
   const avisoConvenioPdv = avisoDoConvenio({ forma: formaEscolhida, telefone: telefoneConta, clientes });
   // Convênio exige cliente vinculado (pedido de 04/12/2026): este aviso trava o "Registrar"
   // (confirmarDesabilitado) e oferece o botão que abre o cadastro/vínculo na hora.
   // Lote vencido da empresa (371): consultado ao escolher Convênio, para avisar antes de fechar.
-  const empresaDaContaId = formaEscolhida?.tipo === "convenio" && telefoneConta
+  const empresaDaContaId = consultarConvenio && telefoneConta
     ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telefoneConta)?.empresaConvenioId ?? null : null;
   const [empresaBloqueadaId, setEmpresaBloqueadaId] = useState(null);
   useEffect(() => {
@@ -742,7 +745,7 @@ function CashierPdv({
   } = somaDosPagamentos(pagamentosDaConta, valorACobrar);
   const trocoLiberado = formaPermiteTroco(formaEscolhida);
   // Limite do convênio: avisa já na escolha da forma, com a mesma conta que o banco faz ao fechar.
-  const clienteDoConvenio = formaEscolhida?.tipo === "convenio" && telefoneConta
+  const clienteDoConvenio = consultarConvenio && telefoneConta
     ? clientes.find((c) => String(c.telefone || "").replace(/\D/g, "") === telefoneConta) : null;
   const titulosDoConvenio = useTitulosAbertosDoConvenio(clienteDoConvenio?.empresaConvenioId ?? null, contaAtual?.key);
   const limiteConvenio = limiteDoConvenio({
@@ -751,6 +754,17 @@ function CashierPdv({
     titulos: titulosDoConvenio,
     jaNaConta: pagamentosDaConta.filter((p) => formasConvenioNomes.has(nomeNormalizadoDaForma(p.forma))).reduce((t, p) => t + (Number(p.valor) || 0), 0),
   });
+  // Mesmas travas do recebimento, para a forma escolhida na divisão: devolve o motivo ou null.
+  const recusarNaDivisao = (forma, valor) => {
+    if (forma?.tipo !== "convenio") return null;
+    const motivo = avisoDoConvenio({ forma, telefone: telefoneConta, clientes }) || recusaDoConvenio({
+      forma, telefone: telefoneConta, clientes, empresas: empresasConvenio, hoje: hojeISO(),
+      empresaBloqueada: !!empresaDaContaId && empresaBloqueadaId === empresaDaContaId,
+    });
+    if (motivo) return motivo;
+    return passaDoLimite(limiteConvenio, valor)
+      ? `Valor passa do limite no convênio. Disponível: ${formatCurrency(limiteConvenio.disponivel)}.` : null;
+  };
   const mensagemClientePdv = mensagemClienteDoCaixa({
     recusaConvenio: recusaConvenioPdv, avisoConvenio: avisoConvenioPdv,
     avisoLimite: avisoDeLimiteDoConvenio({ limite: limiteConvenio, restante: restanteDaConta }),
@@ -2291,6 +2305,7 @@ function CashierPdv({
         />
       )}
       <PdvJanelasDaConta
+        recusarNaDivisao={recusarNaDivisao}
         vincularClienteAoConvenio={vincularClienteAoConvenio}
         valorPorPonto={valorPorPonto}
         valorACobrar={valorACobrar}
