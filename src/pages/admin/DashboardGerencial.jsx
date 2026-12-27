@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { AvisoErro, Carregando } from "../../components/graficos/Graficos.jsx";
 import { useDadosVendas } from "../../components/graficos/contextoDados.js";
 import { buscarMetas } from "../../lib/metaFaturamento.js";
-import { fetchLancamentosCompletos } from "../../lib/supabase.js";
+import { completarSeries, fetchLancamentosCompletos } from "../../lib/supabase.js";
 import DashboardPainel from "./dashboard/DashboardPainel.jsx";
 import { janelaDoPeriodo, montarDadosDoDashboard } from "./dashboard/dadosDoDashboard.js";
 import { buscarNotas, useAvisoDeLancamentos, useBusca, useDepoisDeParar, useRelogio } from "./dashboard/useDadosAoVivo.js";
@@ -24,7 +24,7 @@ export default function DashboardGerencial({ orders = [], products = [], supabas
   const doisMinutos = useRelogio(120000);
   const cincoMinutos = useRelogio(300000);
   const vendas = useDepoisDeParar(dados.atualizadoEm?.getTime() ?? 0, 4000);
-  const avisoFinanceiro = useAvisoDeLancamentos(temFinanceiro ? supabase : null, lojaId);
+  const avisoFinanceiro = useDepoisDeParar(useAvisoDeLancamentos(temFinanceiro ? supabase : null, lojaId), 1500); // 60 parcelas criadas de uma vez são uma leitura só
   const hoje = new Date(minuto).toDateString();
 
   // "Tudo" não tem começo: as notas são lidas até acabar.
@@ -34,7 +34,7 @@ export default function DashboardGerencial({ orders = [], products = [], supabas
   );
 
   const lancamentos = useBusca(temLoja && temFinanceiro ? `fin:${lojaId}` : "", `${avisoFinanceiro}:${cincoMinutos}`,
-    async () => ({ situacao: "ok", lancamentos: await fetchLancamentosCompletos(lojaId) }));
+    async () => { await completarSeries(lojaId); return { situacao: "ok", lancamentos: await fetchLancamentosCompletos(lojaId) }; });
   const notas = useBusca(temLoja && temFiscal ? `fis:${lojaId}:${desde ? desde.getTime() : "tudo"}` : "", `${vendas}:${doisMinutos}`,
     (anterior) => buscarNotas(supabase, lojaId, desde, anterior));
   // Banco ainda sem a migration 367 devolve null: o cartão fica como "não cadastrada".

@@ -19,7 +19,7 @@ function repartir(valor, pesos) {
 }
 
 /**
- * Map(id do pedido → { total, taxa, entrega, convenio }) em reais. Conta com algum pedido não carregado fica de fora.
+ * Map(id do pedido → { total, taxa, entrega, convenio, pontos, recebimentos }) em reais. Conta com algum pedido não carregado fica de fora.
  * A taxa de entrega (migration 291) vai para o pedido que a tem — não entra como acréscimo nem é rateada pelos itens.
  */
 export function distribuirPagamentos(composicoes, pedidos) {
@@ -40,10 +40,22 @@ export function distribuirPagamentos(composicoes, pedidos) {
     const totais = itens.map((v, i) => v + taxas[i] + entregas[i] + ajustes[i]);
     // Parte vendida em convênio, ainda a receber (migration 391). Sem o campo, o banco ainda não informa.
     const convenios = c.convenio == null ? null : repartir(Math.min(emCentavos(c.convenio), emCentavos(c.total)), totais);
+    // Pontos e formas com taxa ou prazo (migration 398): não entram no caixa no dia da venda pelo valor cheio.
+    let livre = emCentavos(c.total) - (convenios || []).reduce((s, v) => s + v, 0);
+    const parte = (valor) => { const v = Math.max(0, Math.min(emCentavos(valor), livre)); livre -= v; return repartir(v, totais); };
+    const pontos = parte(c.pontos);
+    const recebimentos = (c.recebimentos || []).map((r) => {
+      const valores = parte(r.valor);
+      return { forma: r.forma, dia: r.dia, valores, taxas: repartir(emCentavos(r.taxa), valores) };
+    });
     doPagamento.forEach((o, i) => mapa.set(String(o.id), {
       total: totais[i] / 100, taxa: taxas[i] / 100,
       ...(entregas[i] > 0 ? { entrega: entregas[i] / 100 } : {}),
       ...(convenios ? { convenio: convenios[i] / 100, pagamentoId: c.id ?? null } : {}),
+      ...(pontos[i] > 0 ? { pontos: pontos[i] / 100 } : {}),
+      ...(recebimentos.some((r) => r.valores[i] > 0) ? {
+        recebimentos: recebimentos.filter((r) => r.valores[i] > 0).map((r) => ({ forma: r.forma, dia: r.dia, valor: r.valores[i] / 100, taxa: r.taxas[i] / 100 })),
+      } : {}),
     }));
   }
   return mapa;

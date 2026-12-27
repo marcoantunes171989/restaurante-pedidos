@@ -17,10 +17,10 @@ const montar = (props) => {
   el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
   act(() => root.render(<ImpressoesCozinhaAdmin {...props} />));
 };
-const botao = (t) => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === t || b.getAttribute("aria-label") === t);
+const botao = (t) => [...el.querySelectorAll("button")].find((b) => b.textContent.trim() === t || b.getAttribute("aria-label") === t || (b.hasAttribute("aria-pressed") && b.textContent.startsWith(t)));
 const clicar = (b) => act(async () => { b.click(); });
 const job = (id, extra) => ({ id, status: "pendente", setorNome: `Setor ${id}`, pedidoId: `P${id}`, ...extra });
-const cartoes = () => el.querySelectorAll("li.rounded-xl");
+const cartoes = () => el.querySelectorAll('ul[aria-label="Impressões"] > li');
 
 describe("ImpressoesCozinhaAdmin", () => {
   it("conta, avisa o que precisa de manutenção e filtra", async () => {
@@ -34,17 +34,17 @@ describe("ImpressoesCozinhaAdmin", () => {
       categorias: ["a", "b", "c", "d", "e"].map((nome, id) => ({ id, nome })),
     });
     const texto = el.textContent;
-    expect(texto).toContain("Precisam atenção2");
+    expect(texto).toContain("Atenção2");
     expect(texto).toContain("Impressas2");
     expect(texto).toContain("2 impressão(ões) pendente(s) ou com erro");
     expect(texto).toContain("Nenhuma impressora ativa");
-    expect(texto).toContain("+1 outras categorias sem impressora.");
+    expect(texto).toContain("Categorias sem impressora: a, b, c, d e mais 1.");
     expect(texto).toContain("Mesa Nº 3 · Comanda Nº H-1 · — · Imp.: Bar · Origem: tablet");
     expect(texto).toContain("2x Suco");
     expect(texto).toContain("sem papel");
     expect(cartoes()).toHaveLength(2);
     await clicar(botao("Impressas"));
-    expect(cartoes()).toHaveLength(1);
+    expect(cartoes()).toHaveLength(2); // impressa e reimpressa, igual à quantidade do filtro
     await clicar(botao("Todas"));
     expect(cartoes()).toHaveLength(4);
   });
@@ -60,14 +60,14 @@ describe("ImpressoesCozinhaAdmin", () => {
 
   it("pagina de 10 em 10 e volta à primeira ao trocar o filtro", async () => {
     montar({ impressoes: Array.from({ length: 23 }, (_, i) => job(i + 1)) });
-    expect(el.textContent).toContain("Página 1 de 3 · 23 registro(s)");
-    await clicar(botao("Próxima página"));
+    expect(el.textContent).toContain("1–10 de 23 impressões · página 1/3");
+    await clicar(botao("Próxima ›"));
     await clicar(botao("3"));
     expect(cartoes()).toHaveLength(3);
-    await clicar(botao("Página anterior"));
-    expect(el.textContent).toContain("Página 2 de 3");
+    await clicar(botao("‹ Anterior"));
+    expect(el.textContent).toContain("página 2/3");
     await clicar(botao("Todas"));
-    expect(el.textContent).toContain("Página 1 de 3");
+    expect(el.textContent).toContain("página 1/3");
   });
 
   it("reimprimir, marcar impresso e cancelar gravam o status certo", async () => {

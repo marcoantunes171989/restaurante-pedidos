@@ -237,6 +237,21 @@ describe("funil no mesmo número da loja modelo", () => {
     expect(await chega(m, "oi", { telefone: "18999990002" })).toBe("loja");
   });
 
+  it("venda fechada: o robô não responde, e PARAR bloqueia sem desfazer a venda", async () => {
+    const m = montarFunil([cartao(1, "convertido", "18999990001")]);
+    await chega(m, "quero remarcar", { telefone: "18999990001" });
+    expect(m.enviados).toHaveLength(0);
+    await chega(m, "parar", { telefone: "18999990001" });
+    expect(m.db.tabelas.tab_agente_lead[0].estado).toBe("convertido");
+    expect(m.db.tabelas.tab_whatsapp_crm_contato).toEqual([expect.objectContaining({ telefone: "18999990001", nao_contatar: true })]);
+  });
+
+  it("a captação antiga não responde no número que o funil divide com os pedidos", async () => {
+    const m = montarFunil([]);
+    expect(await m.agente.numeroTemFunil(LOJA)).toBe(true);
+    expect(await m.agente.numeroTemFunil(999)).toBe(false);
+  });
+
   it("resposta automática do estabelecimento não gera conversa entre robôs", async () => {
     const m = montarFunil([cartao(1, "contatado", "18999990001")]);
     expect(await chega(m, "Olá! A Pizzaria agradece seu contato. Faça seu pedido pelo link.", { telefone: "18999990001" })).toBe("resposta_automatica");

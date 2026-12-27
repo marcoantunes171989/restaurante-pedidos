@@ -13,7 +13,7 @@ const lancamentos = [
   despesa(8, "Insumos", 30), despesa(8, "Aluguel", 10),
 ];
 
-vi.mock("../../lib/supabase.js", async (original) => ({ ...(await original()), fetchLancamentosCompletos: vi.fn(async () => lancamentos) }));
+vi.mock("../../lib/supabase.js", async (original) => ({ ...(await original()), completarSeries: vi.fn(async () => "ok"), fetchLancamentosCompletos: vi.fn(async () => lancamentos) }));
 vi.mock("../../lib/fiscal/vendaCaixa.js", async (original) => ({ ...(await original()), listarVendasCaixa: vi.fn(async () => ({ ok: true, vendas: [] })) }));
 vi.mock("../../lib/fiscal/notasFiscais.js", async (original) => ({ ...(await original()), listarDocumentosFiscais: vi.fn(async () => []) }));
 

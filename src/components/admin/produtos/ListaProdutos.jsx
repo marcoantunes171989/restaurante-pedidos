@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Search, X, Pencil, Star, Trash2, Plus } from "lucide-react";
-import { BotaoIcone, PrimeButton } from "../../Prime.jsx";
+import { FiltroContado } from "../../Lista.jsx";
+import { BotaoIcone, CAMPO_SELECT_CLS, PrimeButton } from "../../Prime.jsx";
 import { canaisOcultos, filtrarProdutos, filtrosDeSituacao, margemDoProduto, paginar, semFoto, semParametroFiscal, situacaoEstoque } from "../../../lib/listaProdutos";
 
 // Lista de produtos: busca sempre à mão, atalhos por situação e por categoria, e cartões que cabem do celular ao computador.
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const chip = (ligado) => `min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold transition ${ligado ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46]"}`;
 const selo = "rounded-md px-1.5 py-0.5 text-xs font-semibold";
-const fileira = "flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden";
 
 function CartaoProduto({ p, imagemPadrao, usaParametroFiscal, onEditar, onOpcoes, onExcluir, onAlternar }) {
   const estoque = situacaoEstoque(p);
@@ -82,21 +81,17 @@ export default function ListaProdutos({ produtos = [], categorias = [], imagemPa
         <PrimeButton onClick={onNovo} className="shrink-0" data-testid="novo-produto-barra"><Plus size={16} aria-hidden="true" /> Novo</PrimeButton>
       </div>
 
-      <div className={fileira} role="group" aria-label="Situação">
-        {situacoes.map((s) => (
-          <button key={s.id} type="button" aria-pressed={s.id === situacao.id} className={chip(s.id === situacao.id)} onClick={() => mudar({ situacao: s.id })} data-testid={`situacao-${s.id}`}>
-            {s.rotulo} <span className="tabular-nums">{s.total}</span>
-          </button>
-        ))}
-      </div>
+      <div className="flex flex-wrap items-center gap-3">
+      <FiltroContado valor={situacao.id} onMudar={(id) => mudar({ situacao: id })} prefixoDeTeste="situacao-"
+        opcoes={situacoes.map((s) => [s.id, s.rotulo, s.total])} />
       {categorias.length > 0 && (
-        <div className={fileira} role="group" aria-label="Categoria">
-          {["Todas", ...categorias].map((c) => (
-            <button key={c} type="button" aria-pressed={filtro.categoria === c} className={chip(filtro.categoria === c)} onClick={() => mudar({ categoria: c })}>{c === "Todas" ? "Todas as categorias" : c}</button>
-          ))}
+        <div className="w-full sm:ml-auto sm:w-56">
+          <select aria-label="Categoria" value={filtro.categoria} onChange={(e) => mudar({ categoria: e.target.value })} className={CAMPO_SELECT_CLS}>
+            {["Todas", ...categorias].map((c) => <option key={c} value={c}>{c === "Todas" ? "Todas as categorias" : c}</option>)}
+          </select>
         </div>
       )}
-
+      </div>
       <p className="text-xs text-[var(--pp-text-muted)]" role="status" data-testid="contagem-produtos">
         {filtrados.length} de {produtos.length} produto(s){filtrando && <> · <button type="button" onClick={limpar} className="font-semibold text-[#012E46] underline">limpar filtros</button></>}
       </p>

@@ -7,7 +7,8 @@ import {
 } from "../../../lib/relatorios/analiseVendas.js";
 import { filtrarPorAmbiente, naoUsada, resumoContingencia, resumoFiscalPeriodo } from "../../../lib/fiscal/notasFiscais.js";
 import { chaveDoCliente } from "../../../lib/chaveDoCliente.js";
-import { categoriaPadrao, convenioRecebido, diaDoDinheiro, recebidoNaVenda, vendasComConvenioInformado } from "../../../lib/financeiro.js";
+import { diasParaVencer } from "../../../lib/contas.js";
+import { categoriaPadrao, convenioRecebido, diaDoDinheiro, haConvenioNaoConferido, jaEhVenda, recebidoNaVenda, recebimentosDasVendas, vendasComConvenioInformado } from "../../../lib/financeiro.js";
 import { metaDoPeriodo } from "../../../lib/metaFaturamento.js";
 import { MOTIVOS_DE_CANCELAMENTO } from "../../../lib/motivosCancelamento.js";
 import { dataLocal, diasAte } from "../../../lib/periodos.js";
@@ -197,7 +198,6 @@ function formasDePagamento(pagos) {
 
 // ── Financeiro ────────────────────────────────────────────────
 const vale = (l) => l.status !== "cancelado";
-const jaEhVenda = (l) => !!(l.documentoFiscalId || l.pagamentoId || l.empresaConvenioId || l.fechamentoConvenioId);
 const diaDe = (l) => { const dia = diaDoDinheiro(l); return dia ? dataLocal(dia) : null; }; // o dia em que foi pago
 const pagasNoPeriodo = (lancamentos, janela) => lancamentos.filter((l) => l.status === "pago" && dentro(diaDe(l), janela));
 
@@ -223,10 +223,11 @@ export function resultadoDoPeriodo(resumo, lancamentos, janela) {
   const taxas = receita - subtotal;
   const impostos = valorDe((l) => l.categoria === "Impostos");
   const operacionais = valorDe((l) => l.categoria !== "Impostos" && l.categoria !== "Insumos");
+  const tarifas = soma(recebimentosDasVendas(resumo.pagos || []), (r) => r.taxa); // taxa do cartão, no dia da venda (migration 398)
   const gastoSemVenda = receita === 0 && impostos + operacionais > 0 ? -(impostos + operacionais) : null;
   return {
-    receita, vendaComCusto, produtos, margem, margemPct: resumo.margemPct, semCusto, taxas, impostos, despesas: operacionais,
-    resultado: margem == null ? gastoSemVenda : margem + semCusto + taxas - impostos - operacionais,
+    receita, vendaComCusto, produtos, margem, margemPct: resumo.margemPct, semCusto, taxas, tarifas, impostos, despesas: operacionais,
+    resultado: margem == null ? gastoSemVenda : margem + semCusto + taxas - tarifas - impostos - operacionais,
   };
 }
 
@@ -239,15 +240,20 @@ function despesasPorCategoria(lancamentos, janela) {
   return lista.length ? comDemais(lista.map((x) => ({ rotulo: x.rotulo, valor: x.total })), 8, "valor", "Demais categorias") : null;
 }
 
-/** Dinheiro que entrou e saiu. Venda em convênio só entra quando a empresa conveniada paga o fechamento. */
-function fluxoDeCaixa(pagos, lancamentos, blocos, informadas) {
+/**
+ * Dinheiro que entrou e saiu. Venda em convênio só entra quando a empresa conveniada paga o fechamento; cartão com taxa ou
+ * prazo cadastrados, no dia em que cai (`todosPagos`: a venda pode ser de antes do período).
+ */
+function fluxoDeCaixa(pagos, todosPagos, lancamentos, blocos, informadas) {
+  const recebimentos = recebimentosDasVendas(todosPagos);
   const entrou = (l) => l.tipo === "receita" && (!jaEhVenda(l) || convenioRecebido(l, informadas));
   const lista = blocos.map((b) => {
     const doBloco = pagasNoPeriodo(lancamentos, [b.inicio, b.fim]);
     return {
       rotulo: b.dica,
       entradas: soma(pagos.filter((o) => dentro(new Date(o.createdAtISO), [b.inicio, b.fim])), recebidoNaVenda)
-        + soma(doBloco.filter(entrou), (l) => l.valor),
+        + soma(doBloco.filter(entrou), (l) => l.valor)
+        + soma(recebimentos.filter((r) => dentro(dataLocal(r.dia), [b.inicio, b.fim])), (r) => r.liquido),
       saidas: soma(doBloco.filter((l) => l.tipo === "despesa"), (l) => l.valor),
     };
   });
@@ -256,16 +262,21 @@ function fluxoDeCaixa(pagos, lancamentos, blocos, informadas) {
 
 const FAIXAS = [["Vencidas", -Infinity, -1], ["Hoje", 0, 0], ["Em até 7 dias", 1, 7], ["De 8 a 15 dias", 8, 15], ["De 16 a 30 dias", 16, 30]];
 
-/** Contas pendentes por vencimento, contadas a partir de hoje (não dependem do período). */
-export function contasPorVencimento(lancamentos, agora = new Date()) {
+/**
+ * Contas pendentes por vencimento, contadas a partir de hoje (não dependem do período). Conta sem vencimento não está vencida:
+ * tem linha própria. `recebimentos`: vendas no cartão que ainda vão cair entram como a receber, já sem a taxa.
+ */
+export function contasPorVencimento(lancamentos, agora = new Date(), recebimentos = []) {
   const abertas = lancamentos
-    .filter((l) => vale(l) && l.status === "pendente" && !l.documentoFiscalId && (l.vencimento || l.data))
-    .map((l) => ({ ...l, dias: diasAte(l.vencimento || l.data, agora) }));
-  const lista = FAIXAS.map(([rotulo, de, ate]) => {
-    const daFaixa = abertas.filter((l) => l.dias >= de && l.dias <= ate);
+    .filter((l) => vale(l) && l.status === "pendente" && !l.documentoFiscalId)
+    .map((l) => ({ ...l, dias: diasParaVencer(l, agora) }));
+  const aCair = recebimentos.map((r) => ({ dias: diasAte(r.dia, agora), valor: r.liquido })).filter((r) => r.dias > 0);
+  const semVencimento = abertas.some((l) => l.dias == null) ? [["Sem vencimento", null, null]] : [];
+  const lista = [...FAIXAS, ...semVencimento].map(([rotulo, de, ate]) => {
+    const daFaixa = abertas.filter((l) => (de == null ? l.dias == null : l.dias != null && l.dias >= de && l.dias <= ate));
     return {
       rotulo,
-      receber: soma(daFaixa.filter((l) => l.tipo === "receita"), (l) => l.valor),
+      receber: soma(daFaixa.filter((l) => l.tipo === "receita"), (l) => l.valor) + (de == null ? 0 : soma(aCair.filter((r) => r.dias >= de && r.dias <= ate), (r) => r.valor)),
       pagar: soma(daFaixa.filter((l) => l.tipo === "despesa"), (l) => l.valor),
     };
   });
@@ -329,15 +340,25 @@ function falhasDeLeitura(financeiro, fiscal) {
 // ── Comparação justa ──────────────────────────────────────────
 /**
  * Com o que o período pode ser comparado. Loja que ainda não vendia no primeiro dia do período anterior não tem base
- * completa: comparar daria um crescimento que não existiu. Em "Hoje", ontem vai só até a mesma hora de agora.
+ * completa: comparar daria um crescimento que não existiu. Período em andamento vai só até o mesmo dia e hora.
  */
 export function baseDeComparacao({ orders, periodo, ini, fim, agora = new Date() }) {
   const janela = intervaloAnterior(periodo, ini, fim, agora);
   if (!janela) return { pedidos: [], janela: null, semHistorico: false };
   const limite = ultimoInstante(janela[0]).getTime();
   if (!orders.some((o) => o.createdAtISO && new Date(o.createdAtISO).getTime() <= limite)) return { pedidos: [], janela, semHistorico: true };
-  const corte = periodo === "hoje" ? mais(agora, -1) : janela[1];
-  return { pedidos: pedidosNoIntervalo(orders, [janela[0], corte]), janela, semHistorico: false };
+  return { pedidos: pedidosNoIntervalo(orders, janela), janela, semHistorico: false };
+}
+
+/**
+ * "Sobrou" do período anterior. Lançamento só tem data: com um dia só e cortado na hora, a despesa viria inteira contra
+ * parte da venda; nesse caso não há o que comparar.
+ */
+export function resultadoAnterior(antes, lancamentos, janelaAnterior) {
+  const resultado = resultadoDoPeriodo(antes, lancamentos, janelaAnterior);
+  const [a, b] = janelaAnterior;
+  const umDiaCortado = chaveDia(a) === chaveDia(b) && b.getTime() < ultimoInstante(b).getTime();
+  return umDiaCortado ? { ...resultado, impostos: null, despesas: null, resultado: null } : resultado;
 }
 
 // ── Montagem ──────────────────────────────────────────────────
@@ -400,28 +421,27 @@ export function montarDadosDoDashboard({
   const lancamentos = temFin ? financeiro.lancamentos.filter(vale) : [];
   const informadas = vendasComConvenioInformado(orders);
   // Venda do período com título de convênio, mas sem a parte dele informada: conta inteira, e a tela avisa.
-  const daJanela = new Set(pagos.filter((o) => o.cobrado?.convenio == null).flatMap((o) => [chaveDia(o.createdAtISO), chaveDia(mais(o.createdAtISO, 1))])); // a conta pode fechar depois da meia-noite
-  const convenioNaoConferido = lancamentos.some((l) => l.empresaConvenioId && l.pagamentoId && !informadas.has(String(l.pagamentoId)) && l.data && daJanela.has(l.data));
+  const convenioNaoConferido = haConvenioNaoConferido(pagos, lancamentos, informadas);
   const porDocumento = resumoFiscalPeriodo(notas, [], janela);
 
   // A mesma conta alimenta o indicador do topo e a tabela do Financeiro. A margem não depende dos lançamentos.
   const resultado = resultadoDoPeriodo(atual, lancamentos, janela);
-  let resultadoAntes = antes ? resultadoDoPeriodo(antes, lancamentos, janelaAnterior) : null;
-  // Lançamento só tem data: em "Hoje" a despesa de ontem viria inteira contra a venda até esta hora.
-  if (resultadoAntes && periodo === "hoje") resultadoAntes = { ...resultadoAntes, impostos: null, despesas: null, resultado: null };
+  const resultadoAntes = antes ? resultadoAnterior(antes, lancamentos, janelaAnterior) : null;
 
   const preparo = tempoDePreparo(pedidos);
   const canais = canaisComparados(pagos, antes?.pagos ?? null);
   const produtos = produtosComparados(pagos, antes?.pagos ?? null, products);
-  const contas = temFin ? contasPorVencimento(lancamentos, agora) : null;
+  const todosPagos = orders.filter((o) => o.paymentStatus === "paid" && !ehCancelado(o));
+  const recebimentos = recebimentosDasVendas(todosPagos);
+  const contas = temFin ? contasPorVencimento(lancamentos, agora, recebimentos) : null;
   const situacaoNotas = temNotas ? situacaoDasNotas(emitidas) : null;
   const intervaloEmTexto = ([a, b]) => (chaveDia(a) === chaveDia(b) ? `${dd(a)}/${a.getFullYear()}` : `${dd(a)}${a.getFullYear() === b.getFullYear() ? "" : `/${a.getFullYear()}`} a ${dd(b)}/${b.getFullYear()}`);
 
   return {
     atualizado: atualizadoEm ? `Atualizado às ${new Date(atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "",
     intervalo: intervaloEmTexto(janela),
-    comparacao: antes ? `comparado com ${periodo === "hoje" ? "ontem até esta mesma hora" : intervaloEmTexto(janelaAnterior)}`
-      : periodo === "tudo" ? "todo o histórico" : periodo === "periodo" && !ini ? "escolha a data inicial para comparar" : periodo === "hoje" && !semHistorico && pedidosNoIntervalo(orders, janelaAnterior).length ? "ontem até esta hora ainda não tinha vendas" : semHistorico ? "ainda não há histórico completo para comparar" : "sem vendas no período anterior para comparar",
+    comparacao: antes ? `comparado com ${periodo === "hoje" ? "ontem até esta mesma hora" : `${intervaloEmTexto(janelaAnterior)}${janelaAnterior[1].getTime() < ultimoInstante(janelaAnterior[1]).getTime() ? " até esta mesma hora" : ""}`}`
+      : periodo === "tudo" ? "todo o histórico" : periodo === "periodo" && !ini ? "escolha a data inicial para comparar" : periodo === "hoje" && !semHistorico && pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim, agora, { inteiro: true })).length ? "ontem até esta hora ainda não tinha vendas" : semHistorico ? "ainda não há histórico completo para comparar" : "sem vendas no período anterior para comparar",
     granularidade: serie.granularidade === "mes" ? "mês" : serie.granularidade,
     avisos,
     faturamento: atual.faturamento,
@@ -453,8 +473,9 @@ export function montarDadosDoDashboard({
     pagamentos: formasDePagamento(pagos),
     resultado: temFin ? { atual: resultado, anterior: resultadoAntes } : null,
     despesas: temFin ? despesasPorCategoria(lancamentos, janela) : null,
-    fluxo: temFin ? fluxoDeCaixa(pagos, lancamentos, blocos, informadas) : null,
+    fluxo: temFin ? fluxoDeCaixa(pagos, todosPagos, lancamentos, blocos, informadas) : null,
     convenioNaoConferido,
+    temTaxas: recebimentos.length > 0,
     contas,
     notasDia: temNotas ? notasDia : null,
     notas: situacaoNotas,

@@ -1,9 +1,10 @@
 import { PageHeader, PrimeButton } from "../../components/Prime";
+import Paginacao from "../../components/Paginacao.jsx";
+import { AcaoDaLinha, AcoesDaLinha, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, Situacao } from "../../components/Lista.jsx";
 import { useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
-  Printer,
   RefreshCw,
   XCircle,
 } from "lucide-react";
@@ -25,43 +26,9 @@ const FILTROS_DA_FILA = [
   { id: "atencao", label: "Atenção", inclui: exigeAtencao },
   { id: "pendente", label: "Pendentes", inclui: temStatus("pendente") },
   { id: "erro", label: "Erros", inclui: temStatus("erro") },
-  { id: "impresso", label: "Impressas", inclui: temStatus("impresso") },
+  { id: "impresso", label: "Impressas", inclui: (fila) => ["impresso", "reimpresso"].includes(fila.status) },
   { id: "todos", label: "Todas", inclui: () => true },
 ];
-
-// ---- Aparência (classes por extenso para o Tailwind enxergar) --------------------------------
-const BORDA_PADRAO = "border border-[var(--pp-border)]";
-const CARTAO_BRANCO = `rounded-xl ${BORDA_PADRAO} bg-white`;
-const TEXTO_APOIO_PEQUENO = "text-xs text-[var(--pp-text-muted)]";
-const ROTULO_SELO = "rounded-full px-2 py-0.5 text-xs font-semibold uppercase";
-
-const ESTILO_BOTAO_REIMPRIMIR = {
-  borda: "border-[rgba(243,133,37,0.3)]",
-  texto: "text-[#012E46]",
-  hover: "hover:bg-[rgba(243,133,37,0.08)]",
-};
-const ESTILO_BOTAO_MARCAR = {
-  borda: "border-[rgba(47,158,82,0.3)]",
-  texto: "text-[#1F7A3D]",
-  hover: "hover:bg-[rgba(47,158,82,0.08)]",
-};
-const ESTILO_BOTAO_CANCELAR = {
-  borda: "border-[var(--pp-border)]",
-  texto: "text-[var(--pp-text-body)]",
-  hover: "hover:bg-[rgba(1,46,70,0.04)]",
-};
-
-const CHIP_SELECIONADO = "border-[#012E46] bg-[#012E46] text-white";
-const CHIP_COMUM = "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]";
-
-const BOTAO_SETA_PAGINA = [
-  "flex h-9 min-w-9 items-center justify-center rounded-lg border border-[var(--pp-border)]",
-  "bg-white px-2 text-sm font-semibold text-[var(--pp-text-body)] transition",
-  "hover:bg-[rgba(1,46,70,0.04)] disabled:cursor-not-allowed disabled:opacity-40",
-].join(" ");
-const BOTAO_NUMERO_PAGINA = "flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-xs font-semibold transition";
-const NUMERO_PAGINA_ATUAL = "bg-[#012E46] text-white";
-const NUMERO_PAGINA_OUTRO = "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]";
 
 const RESOLVIDA = { precisaIntervencao: false };
 
@@ -108,31 +75,11 @@ function useAcoesDaFila(lojaInfo, atualizarStatus) {
 }
 
 // ---- Peças da tela ------------------------------------------------------------------------------
-function FiltrosDeStatus({ selecionado, onEscolher }) {
-  const classeDoChip = (id) => (id === selecionado ? CHIP_SELECIONADO : CHIP_COMUM);
-  return (
-    <div
-      className="flex flex-wrap gap-2"
-    >
-      {FILTROS_DA_FILA.map((filtro) => (
-        <button
-          key={filtro.id}
-          type="button"
-          onClick={() => onEscolher(filtro.id)}
-          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${classeDoChip(filtro.id)}`}
-        >
-          {filtro.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 const TEXTO_CABECALHO = "Acompanhe se as comandas saíram automaticamente por setor. Itens em atenção precisam de manutenção ou reimpressão manual.";
 
 function Cabecalho({ onRecarregar }) {
   return (
-    <PageHeader icone={<Printer aria-hidden="true" />} titulo="Impressões Setores" descricao={TEXTO_CABECALHO}
+    <PageHeader titulo="Impressões Setores" descricao={TEXTO_CABECALHO}
       acao={<PrimeButton variante="ghost" onClick={() => onRecarregar?.()}><RefreshCw size={16} aria-hidden="true" /> Atualizar</PrimeButton>} />
   );
 }
@@ -167,46 +114,18 @@ function AvisoManutencao({ emAtencao, impressoras, categorias }) {
             Nenhuma impressora ativa — cadastre em Operação → Setor Impressoras e faça o teste de impressão.
           </li>
         )}
-        {categoriasSemDestino.slice(0, MAX_CATEGORIAS_LISTADAS).map((categoria) => (
-          <li key={categoria.id}>
-            Categoria <b className="font-semibold">{categoria.nome}</b> sem impressora — vincule em Gestão → Categorias.
+        {categoriasSemDestino.length > 0 && (
+          <li>
+            Categorias sem impressora: <b className="font-semibold">{categoriasSemDestino.slice(0, MAX_CATEGORIAS_LISTADAS).map((categoria) => categoria.nome).join(", ")}</b>
+            {naoListadas > 0 && ` e mais ${naoListadas}`}. Vincule em Gestão → Categorias.
           </li>
-        ))}
-        {naoListadas > 0 && <li>+{naoListadas} outras categorias sem impressora.</li>}
+        )}
       </ul>
     </div>
   );
 }
 
-function Resumo({ impressoes, emAtencao }) {
-  const contar = (status) => impressoes.filter(temStatus(status)).length;
-  const indicadores = [
-    { rotulo: "Precisam atenção", valor: emAtencao, cor: "#F38525" },
-    { rotulo: "Pendentes", valor: contar("pendente"), cor: "#012E46" },
-    { rotulo: "Com erro", valor: contar("erro"), cor: "#C81E4A" },
-    { rotulo: "Impressas", valor: contar("impresso") + contar("reimpresso"), cor: "#2F9E52" },
-  ];
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {indicadores.map(({ rotulo, valor, cor }) => (
-        <div key={rotulo} className={`${CARTAO_BRANCO} p-3.5`}>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{rotulo}</p>
-          <p className="mt-1.5 text-xl font-semibold tabular-nums" style={{ color: cor }}>{valor}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function BotaoDaFila({ estilo, travado, onClick, children }) {
-  const classe = `rounded-xl border ${estilo.borda} bg-white min-h-9 px-3 py-1.5 text-xs font-semibold ${estilo.texto} transition ${estilo.hover} disabled:opacity-50`;
-  return (
-    <button type="button" disabled={travado} onClick={onClick} className={classe}>
-      {children}
-    </button>
-  );
-}
+const TOM_DO_STATUS = { erro: "erro", pendente: "destaque", impresso: "ok", reimpresso: "ok" };
 
 function ItemDaFila({ fila, travado, onReimprimir, onMarcarImpresso, onCancelar }) {
   const situacao = rotuloDoStatus(fila.status);
@@ -214,106 +133,40 @@ function ItemDaFila({ fila, travado, onReimprimir, onMarcarImpresso, onCancelar 
   const resumoDosItens = (fila.itens || []).map((item) => `${item.quantity}x ${item.name}`).join(" · ");
   const podeMarcar = estaPendenteOuComErro(fila);
   const podeCancelar = fila.status !== "cancelado" && fila.status !== "impresso";
+  // Erro já pede intervenção: só repete a palavra quando a situação não diz isso sozinha.
+  const avisaIntervencao = fila.precisaIntervencao && fila.status !== "erro";
 
   return (
-    <li className={`${CARTAO_BRANCO} p-4`}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div
-          className="min-w-0"
-        >
-          <div
-            className="flex flex-wrap items-center gap-2"
-          >
-            <span className={`${ROTULO_SELO} ${situacao.chip}`}>{situacao.label}</span>
-            {fila.precisaIntervencao && (
-              <span className="rounded-full bg-[rgba(200,30,74,0.12)] px-2 py-0.5 text-xs font-semibold uppercase text-[#C81E4A]">
-                Intervenção</span>
-            )}
-            <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">
-              {fila.setorNome} · #{fila.pedidoId}
-            </p>
-          </div>
-          <p className={`mt-1 ${TEXTO_APOIO_PEQUENO}`}>
-            {origemDoPedido} · {fila.atendimento || "—"}
-            {fila.impressoraNome ? ` · Imp.: ${fila.impressoraNome}` : " · Sem impressora"}
-            {fila.origem ? ` · Origem: ${fila.origem}` : ""}
+    <li className={CLASSE_LINHA}>
+      <div className="min-w-0 flex-[1_1_16rem]">
+        <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{fila.setorNome} · #{fila.pedidoId}</p>
+        <p className="pp-cabe text-[13px] text-[var(--pp-text)]">{resumoDosItens || "Sem itens"}</p>
+        <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">
+          {origemDoPedido} · {fila.atendimento || "—"}
+          {fila.impressoraNome ? ` · Imp.: ${fila.impressoraNome}` : " · Sem impressora"}
+          {fila.origem ? ` · Origem: ${fila.origem}` : ""}
+        </p>
+        {fila.erroMsg && (
+          <p className="flex items-start gap-1 text-[13px] text-[#C81E4A]">
+            <XCircle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+            {fila.erroMsg}
           </p>
-          <p className={`mt-1 pp-cabe ${TEXTO_APOIO_PEQUENO}`}>{resumoDosItens || "Sem itens"}</p>
-          {fila.erroMsg && (
-            <p className="mt-1 flex items-start gap-1 text-xs font-semibold text-[#C81E4A]">
-              <XCircle
-                size={12}
-                className="mt-0.5 shrink-0"
-                aria-hidden="true"
-              />
-              {fila.erroMsg}
-            </p>
-          )}
-        </div>
-        <div
-          className="flex shrink-0 flex-wrap gap-1.5"
-        >
-          <BotaoDaFila estilo={ESTILO_BOTAO_REIMPRIMIR} travado={travado} onClick={() => onReimprimir(fila)}>
-            {travado ? "…" : "Reimprimir"}
-          </BotaoDaFila>
-          {podeMarcar && (
-            <BotaoDaFila estilo={ESTILO_BOTAO_MARCAR} travado={travado} onClick={() => onMarcarImpresso(fila)}>
-              Marcar impresso
-            </BotaoDaFila>
-          )}
-          {podeCancelar && (
-            <BotaoDaFila estilo={ESTILO_BOTAO_CANCELAR} travado={travado} onClick={() => onCancelar(fila)}>
-              Cancelar
-            </BotaoDaFila>
-          )}
-        </div>
+        )}
       </div>
+      <span className="shrink-0 sm:min-w-24"><Situacao tom={TOM_DO_STATUS[fila.status]}>{situacao.label}{avisaIntervencao && ", precisa de intervenção"}</Situacao></span>
+      <AcoesDaLinha>
+        <AcaoDaLinha disabled={travado} onClick={() => onReimprimir(fila)}>{travado ? "…" : "Reimprimir"}</AcaoDaLinha>
+        {podeMarcar && <AcaoDaLinha disabled={travado} onClick={() => onMarcarImpresso(fila)}>Marcar impresso</AcaoDaLinha>}
+        {podeCancelar && <AcaoDaLinha perigo disabled={travado} onClick={() => onCancelar(fila)}>Cancelar</AcaoDaLinha>}
+      </AcoesDaLinha>
     </li>
-  );
-}
-
-function Paginacao({ atual, total, registros, onIr }) {
-  const paginas = Array.from({ length: total }, (_, posicao) => posicao + 1);
-  const classeDoNumero = (numero) => (numero === atual ? NUMERO_PAGINA_ATUAL : NUMERO_PAGINA_OUTRO);
-
-  return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-3">
-      <p className="text-xs text-[var(--pp-text-muted)]">Página {atual} de {total} · {registros} registro(s)</p>
-      <div className="flex flex-wrap items-center justify-center gap-1.5">
-        <button
-          onClick={() => onIr((pagina) => Math.max(1, pagina - 1))}
-          disabled={atual <= 1}
-          aria-label="Página anterior"
-          className={BOTAO_SETA_PAGINA}
-        >
-          ‹
-        </button>
-        {paginas.map((numero) => (
-          <button
-            key={numero}
-            onClick={() => onIr(numero)}
-            className={`${BOTAO_NUMERO_PAGINA} ${classeDoNumero(numero)}`}
-          >
-            {numero}
-          </button>
-        ))}
-        <button
-          onClick={() => onIr((pagina) => Math.min(total, pagina + 1))}
-          disabled={atual >= total}
-          aria-label="Próxima página"
-          className={BOTAO_SETA_PAGINA}
-        >
-          ›
-        </button>
-      </div>
-    </div>
   );
 }
 
 function ListaVazia() {
   return (
     <div
-      className="py-10 text-center"
+      className="rounded-xl border border-dashed border-[var(--pp-border)] py-10 text-center"
     >
       <CheckCircle2 className="mx-auto text-[#1F7A3D]" size={28} aria-hidden="true" />
       <p className="mt-2 font-semibold text-[var(--pp-text)]">Nada pendente neste filtro</p>
@@ -328,35 +181,6 @@ function paginarFilas(filas, paginaPedida) {
   const atual = Math.min(paginaPedida, total);
   const inicio = (atual - 1) * REGISTROS_POR_PAGINA;
   return { atual, total, daPagina: filas.slice(inicio, inicio + REGISTROS_POR_PAGINA) };
-}
-
-// Quadro branco com as filas da página (ou o aviso de lista vazia) e a paginação.
-function QuadroDasFilas({ filas, pagina, acoes, processandoId, onIrParaPagina }) {
-  return (
-    <div className={`rounded-xl ${BORDA_PADRAO} bg-white p-5`}>
-      {filas.length === 0 ? (
-        <ListaVazia />
-      ) : (
-        <>
-          <ul className="space-y-3">
-            {pagina.daPagina.map((fila) => (
-              <ItemDaFila
-                key={fila.id}
-                fila={fila}
-                travado={processandoId === fila.id}
-                onReimprimir={acoes.reimprimir}
-                onMarcarImpresso={acoes.marcarImpresso}
-                onCancelar={acoes.cancelar}
-              />
-            ))}
-          </ul>
-          {pagina.total > 1 && (
-            <Paginacao atual={pagina.atual} total={pagina.total} registros={filas.length} onIr={onIrParaPagina} />
-          )}
-        </>
-      )}
-    </div>
-  );
 }
 
 /**
@@ -385,14 +209,22 @@ export default function ImpressoesCozinhaAdmin({
   };
 
   return (
-    <main
-      className="space-y-5"
-    >
+    <main className="space-y-5">
       <Cabecalho onRecarregar={onRecarregar} />
       <AvisoManutencao emAtencao={emAtencao} impressoras={impressoras} categorias={categorias} />
-      <Resumo impressoes={impressoes} emAtencao={emAtencao} />
-      <FiltrosDeStatus selecionado={filtroAtivo} onEscolher={escolherFiltro} />
-      <QuadroDasFilas filas={filasDoFiltro} pagina={pagina} acoes={acoes} processandoId={processandoId} onIrParaPagina={setPaginaPedida} />
+      <FiltroContado valor={filtroAtivo} onMudar={escolherFiltro}
+        opcoes={FILTROS_DA_FILA.map(({ id, label, inclui }) => [id, label, impressoes.filter(inclui).length])} />
+      {filasDoFiltro.length === 0 ? <ListaVazia /> : (
+        <>
+          <ul className={CLASSE_LISTA} aria-label="Impressões">
+            {pagina.daPagina.map((fila) => (
+              <ItemDaFila key={fila.id} fila={fila} travado={processandoId === fila.id}
+                onReimprimir={acoes.reimprimir} onMarcarImpresso={acoes.marcarImpresso} onCancelar={acoes.cancelar} />
+            ))}
+          </ul>
+          <Paginacao pagina={pagina.atual} totalPaginas={pagina.total} total={filasDoFiltro.length} porPagina={REGISTROS_POR_PAGINA} onMudar={setPaginaPedida} rotulo="impressões" />
+        </>
+      )}
     </main>
   );
 }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { PageHeader, EmptyState, PrimeButton } from "../../components/Prime";
+import { Plus, Trash2 } from "lucide-react";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, SemResultado, Situacao } from "../../components/Lista.jsx";
+import { PageHeader, EmptyState, PrimeButton, PrimeModal } from "../../components/Prime";
 import { IconPromocao } from "../../components/PrimeIcons";
 import ConfirmModal from "../../components/ConfirmModal.jsx";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -81,45 +83,53 @@ function CampoOpcoes({ label, valor, onChange, opcoes }) {
   );
 }
 
-function CartaoCupom({ cupom: c, onEditar, onAlternar, onExcluir }) {
+const cupomEsgotado = (c) => { const s = saldoDoCupom(c); return s != null && s <= 0; };
+const FILTROS = [
+  ["todos", "Todos", () => true],
+  ["ativos", "Ativos", (c) => c.ativo !== false],
+  ["inativos", "Inativos", (c) => c.ativo === false],
+  ["esgotados", "Esgotados", cupomEsgotado],
+];
+
+function LinhaDoCupom({ cupom: c, onEditar, onAlternar, onExcluir }) {
   const restantes = saldoDoCupom(c);
-  const esgotado = restantes != null && restantes <= 0;
-  const canalLabel = ROTULO_CANAL[c.canal] || "Interno e externo";
+  const esgotado = cupomEsgotado(c);
+  const dia = (iso) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "—");
+  const uso = [
+    c.quantidadeTotal != null ? `${c.quantidadeUsada || 0} de ${c.quantidadeTotal} usados, ${restantes} disponíveis` : `${c.quantidadeUsada || 0} usados, sem limite`,
+    ROTULO_CANAL[c.canal] || "Interno e externo",
+    c.minimoCompra > 0 && `Mínimo ${formatCurrency(c.minimoCompra)}`,
+  ].filter(Boolean).join(" · ");
+  const quando = [
+    (c.inicioEm || c.fimEm) && `${dia(c.inicioEm)} a ${dia(c.fimEm)}`,
+    (c.horaInicio || c.horaFim) && `${c.horaInicio || "00:00"} às ${c.horaFim || "23:59"}`,
+  ].filter(Boolean).join(" · ");
   return (
-    <article className={`flex flex-col rounded-xl border bg-white p-5 ${c.ativo && !esgotado ? "border-[rgba(1,46,70,0.35)]" : "border-[var(--pp-border)] opacity-75"}`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="pp-cabe font-semibold tracking-wide text-[#012E46]">{c.codigo}</p>
-          <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{c.descricao || "Sem descrição"}</p>
-        </div>
-        <span className="shrink-0 rounded-lg bg-[rgba(243,133,37,0.12)] px-2.5 py-1 text-xs font-semibold text-[#012E46]">
-          {c.tipo === "valor" ? formatCurrency(c.valor) : `${c.valor}%`}
-        </span>
+    <li className={CLASSE_LINHA} data-cupom={c.codigo}>
+      <div className="min-w-0 flex-[1_1_16rem]">
+        <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{c.codigo} <span className="font-normal text-[var(--pp-text-muted)]">· {c.tipo === "valor" ? formatCurrency(c.valor) : `${c.valor}%`}{c.descricao && ` · ${c.descricao}`}</span></p>
+        <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{uso}</p>
+        {quando && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{quando}</p>}
       </div>
-      <ul className="mt-3 flex-1 space-y-1 text-xs leading-5 text-[var(--pp-text-muted)]">
-        <li>Utilização: <strong className="text-[#012E46]">{canalLabel}</strong></li>
-        <li>Usados: <strong className="text-[#012E46]">{c.quantidadeUsada || 0}</strong>{c.quantidadeTotal != null ? ` de ${c.quantidadeTotal}` : " (ilimitado)"}</li>
-        {restantes != null && <li className={esgotado ? "text-[#C81E4A]" : ""}>Disponíveis: <strong>{restantes}</strong></li>}
-        {c.minimoCompra > 0 && <li>Mínimo: {formatCurrency(c.minimoCompra)}</li>}
-        {(c.inicioEm || c.fimEm) && (
-          <li>
-            Vigência: {c.inicioEm ? new Date(c.inicioEm).toLocaleDateString("pt-BR") : "—"}
-            {" → "}
-            {c.fimEm ? new Date(c.fimEm).toLocaleDateString("pt-BR") : "—"}
-          </li>
-        )}
-        {(c.horaInicio || c.horaFim) && (
-          <li>
-            Horário: {c.horaInicio || "00:00"} → {c.horaFim || "23:59"}
-          </li>
-        )}
-      </ul>
-      <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--pp-border)] pt-3">
-        <PrimeButton compacto variante="ghost" onClick={onEditar}>Editar</PrimeButton>
-        <PrimeButton compacto variante="ghost" onClick={onAlternar}>{c.ativo ? "Desativar" : "Ativar"}</PrimeButton>
-        <PrimeButton compacto variante="danger" onClick={onExcluir}>Excluir</PrimeButton>
-      </div>
-    </article>
+      <span className="w-24 shrink-0"><Situacao tom={!c.ativo ? "neutro" : esgotado ? "erro" : "ok"}>{!c.ativo ? "Inativo" : esgotado ? "Esgotado" : "Ativo"}</Situacao></span>
+      <AcoesDaLinha>
+        <AcaoDaLinha onClick={onEditar}>Editar</AcaoDaLinha>
+        <AcaoDaLinha onClick={onAlternar} className="sm:w-20">{c.ativo ? "Desativar" : "Ativar"}</AcaoDaLinha>
+        <AcaoDaLinha perigo onClick={onExcluir} title="Excluir" aria-label={`Excluir cupom ${c.codigo}`}><Trash2 className="h-4 w-4" aria-hidden="true" /></AcaoDaLinha>
+      </AcoesDaLinha>
+    </li>
+  );
+}
+
+function AvisoDoCupom({ aviso }) {
+  if (!aviso) return null;
+  return (
+    <p role={aviso.tipo === "ok" ? "status" : "alert"}
+      className={`rounded-xl border px-3 py-2 text-sm font-semibold ${aviso.tipo === "ok"
+        ? "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"
+        : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>
+      {aviso.texto}
+    </p>
   );
 }
 
@@ -131,6 +141,9 @@ function CartaoCupom({ cupom: c, onEditar, onAlternar, onExcluir }) {
 export default function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, editarCupom, toggleCupom, removerCupom }) {
   const [form, setForm] = useState(FORM_VAZIO);
   const [editandoId, setEditandoId] = useState(null);
+  const [formAberto, setFormAberto] = useState(false); // janela de cadastro e edição
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("todos");
   const [salvando, setSalvando] = useState(false);
   // Feedback na própria tela — o toast global fica atrás do Admin fullscreen. { tipo: 'ok'|'erro', texto }
   const [feedback, setFeedback] = useState(null);
@@ -150,8 +163,9 @@ export default function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, ed
   const emEdicao = editandoId != null;
   const percentualInvalido = form.tipo === "percentual" && lerValor(form.valor) > 100;
   const podeSalvar = String(form.codigo).trim().length >= 3 && lerValor(form.valor) > 0 && !percentualInvalido && !salvando;
-  const totalAtivos = cupons.filter((c) => c.ativo !== false).length;
-  const totalEsgotados = cupons.filter((c) => { const s = saldoDoCupom(c); return s != null && s <= 0; }).length;
+  const termo = busca.trim().toLowerCase();
+  const passaNoFiltro = FILTROS.find(([id]) => id === filtro)[2];
+  const visiveis = cupons.filter((c) => passaNoFiltro(c) && (!termo || `${c.codigo} ${c.descricao || ""}`.toLowerCase().includes(termo)));
 
   const mudar = (campo) => (valor) => setForm({ ...form, [campo]: valor });
   const avisar = (tipo, texto) => setFeedback({ tipo, texto });
@@ -160,8 +174,17 @@ export default function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, ed
     setFeedback(null);
     setEditandoId(c.id);
     setForm(formularioDoCupom(c));
+    setFormAberto(true);
   }
-  function cancelarEdicao() {
+  function iniciarCadastro() {
+    setFeedback(null);
+    setEditandoId(null);
+    setForm(FORM_VAZIO);
+    setFormAberto(true);
+  }
+  function fecharFormulario() {
+    if (salvando) return; // não fecha no meio da gravação
+    setFormAberto(false);
     setEditandoId(null);
     setForm(FORM_VAZIO);
     setFeedback(null);
@@ -185,6 +208,7 @@ export default function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, ed
       if (r === true || r?.ok === true) {
         setForm(FORM_VAZIO);
         setEditandoId(null);
+        setFormAberto(false);
         avisar("ok", emEdicao
           ? "Cupom atualizado no banco."
           : r?.local ? `Cupom ${dados.codigo} criado em modo local.` : `Cupom ${dados.codigo} criado e gravado no banco.`);
@@ -232,20 +256,23 @@ export default function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, ed
 
   return (
     <main className="space-y-5">
-      <PageHeader icone={<IconPromocao />} titulo="Cupons" descricao="Crie códigos de desconto, controle limites de uso e defina onde e quando cada benefício poderá ser aplicado."
-        indicadores={[
-          { valor: cupons.length, rotulo: cupons.length === 1 ? "cupom" : "cupons" },
-          { valor: totalAtivos, rotulo: "ativos", tom: "ok" },
-          { valor: cupons.length - totalAtivos, rotulo: "inativos" },
-          { valor: totalEsgotados, rotulo: "esgotados", tom: totalEsgotados ? "erro" : "gold" },
-        ]} />
+      <PageHeader titulo="Cupons" descricao="Crie códigos de desconto, controle limites de uso e defina onde e quando cada benefício poderá ser aplicado."
+        acao={<PrimeButton onClick={iniciarCadastro}><Plus className="h-4 w-4" aria-hidden="true" /> Novo cupom</PrimeButton>} />
 
-      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label={emEdicao ? "Editar cupom" : "Novo cupom"}>
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-          <div><h3 className="text-base font-semibold text-[#012E46]">{emEdicao ? "Editar cupom" : "Novo cupom"}</h3><p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Campos com regras de aplicação são conferidos novamente no fechamento.</p></div>
-          {emEdicao && <span className="rounded-full bg-[rgba(1,46,70,0.08)] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#012E46]">Modo de edição</span>}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {!formAberto && <AvisoDoCupom aviso={feedback} />}
+
+      {formAberto && (
+        <PrimeModal titulo={emEdicao ? "Editar cupom" : "Novo cupom"} onFechar={fecharFormulario} maxWidth="max-w-2xl"
+          footer={(
+            <>
+              <PrimeButton variante="ghost" onClick={fecharFormulario}>Cancelar</PrimeButton>
+              <PrimeButton disabled={!podeSalvar} carregando={salvando} onClick={salvar}>
+                {salvando ? "Salvando…" : emEdicao ? "Salvar cupom" : "Criar cupom"}
+              </PrimeButton>
+            </>
+          )}>
+          <div className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <CampoCupom label="Código" valor={form.codigo} onChange={(v) => mudar("codigo")(v.toUpperCase().replace(/\s/g, ""))} placeholder="PRIME10" />
           <CampoOpcoes label="Tipo de desconto" valor={form.tipo} onChange={mudar("tipo")}
             opcoes={[["percentual", "Percentual (%)"], ["valor", "Valor fixo (R$)"]]} />
@@ -261,28 +288,11 @@ export default function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, ed
           <CampoCupom label="Descrição" valor={form.descricao} onChange={mudar("descricao")} placeholder="Campanha Pedido Prime" />
         </div>
         {percentualInvalido && <p className="mt-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.12)] px-3 py-2 text-xs font-semibold text-[#012E46]">O percentual máximo permitido é 100%.</p>}
-        {feedback && (
-          <p
-            role="status"
-            className={`mt-3 rounded-xl border px-3 py-2 text-sm font-semibold ${
-              feedback.tipo === "ok"
-                ? "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"
-                : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"
-            }`}
-          >
-            {feedback.texto}
-          </p>
-        )}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <PrimeButton disabled={!podeSalvar} carregando={salvando} onClick={salvar}>
-            {salvando ? "Salvando…" : emEdicao ? "Salvar cupom" : "Criar cupom"}
-          </PrimeButton>
-          {emEdicao && (
-            <PrimeButton variante="ghost" onClick={cancelarEdicao}>Cancelar</PrimeButton>
-          )}
-        </div>
-        <p className="mt-3 rounded-xl bg-[rgba(1,46,70,0.04)] px-3 py-2 text-xs leading-5 text-[var(--pp-text-muted)]"><b className="text-[#012E46]">Como funciona:</b> o código é salvo em maiúsculas. O PDV valida canal, vigência, horário, consumo mínimo e quantidade ao aplicar e no fechamento. Horário vazio significa qualquer hora do dia.</p>
-      </section>
+            <AvisoDoCupom aviso={feedback} />
+            <p className="text-[13px] leading-5 text-[var(--pp-text-muted)]">O caixa confere utilização, datas, horário, consumo mínimo e quantidade ao aplicar e de novo no fechamento. Horário vazio vale o dia todo.</p>
+          </div>
+        </PrimeModal>
+      )}
 
       {cuponsErro ? (
         <div className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] py-14 text-center">
@@ -293,11 +303,18 @@ export default function CuponsAdmin({ cupons = [], cuponsErro = "", addCupom, ed
       ) : cupons.length === 0 ? (
         <EmptyState icone={<IconPromocao />} titulo="Nenhum cupom cadastrado." dica="Crie um código para o caixa aplicar no fechamento da conta." />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {cupons.map((c) => (
-            <CartaoCupom key={c.id} cupom={c} onEditar={() => iniciarEdicao(c)} onAlternar={() => aoAlternar(c)} onExcluir={() => pedirExclusao(c)} />
+        <>
+          <BarraDaLista>
+            <CampoBusca rotulo="Buscar cupom" placeholder="Buscar cupom" valor={busca} onMudar={setBusca} />
+            <FiltroContado valor={filtro} onMudar={setFiltro} opcoes={FILTROS.map(([id, nome, passa]) => [id, nome, cupons.filter(passa).length])} />
+          </BarraDaLista>
+          <ul className={CLASSE_LISTA} aria-label="Cupons">
+          {visiveis.length === 0 && <li><SemResultado>Nenhum cupom encontrado.</SemResultado></li>}
+          {visiveis.map((c) => (
+            <LinhaDoCupom key={c.id} cupom={c} onEditar={() => iniciarEdicao(c)} onAlternar={() => aoAlternar(c)} onExcluir={() => pedirExclusao(c)} />
           ))}
-        </div>
+          </ul>
+        </>
       )}
 
       {excluirAlvo && (

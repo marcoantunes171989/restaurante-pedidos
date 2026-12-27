@@ -1,13 +1,10 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { PageHeader, PrimeButton, PrimeModal, BotaoIcone, EmptyState } from "../../components/Prime";
-import { IconBusca, IconCategorias } from "../../components/PrimeIcons";
+import { PageHeader, PrimeButton, PrimeModal, EmptyState } from "../../components/Prime";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, SemResultado, Situacao } from "../../components/Lista.jsx";
 import ConfirmModal from "../../components/ConfirmModal.jsx";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { PP_INP, PP_LBL } from "../../lib/classesCampoAdmin.js";
-
-// Caixa que envolve o campo de busca da lista.
-const CAIXA_BUSCA = "relative mb-4";
 
 const CLASSE_AVISO_SEM_IMPRESSORA = "rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]";
 const CLASSE_DICA = "mt-1 text-xs text-[var(--pp-text-muted)]";
@@ -194,26 +191,24 @@ function ExclusaoBloqueada({ categoria, usos, onFechar }) {
 
 function LinhaCategoria({ categoria: c, usos, nomeSetor, nomeImpressora, onEditar, onToggle, onExcluir }) {
   const ativa = c.active !== false;
+  const detalhes = [
+    `${usos} produto(s)`,
+    c.setorId ? `Setor: ${nomeSetor(c.setorId) || c.setorId}` : "Sem setor",
+    c.impressoraId ? `Impressora: ${nomeImpressora(c.impressoraId) || c.impressoraId}` : null,
+  ].filter(Boolean).join(" · ");
   return (
-    <div onClick={onEditar}
-      className="group flex cursor-pointer flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-3 transition hover:border-[#012E46]/40 hover:bg-[rgba(1,46,70,0.03)] sm:flex-nowrap">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(1,46,70,0.08)] text-[#012E46] transition group-hover:bg-[rgba(1,46,70,0.14)]"><IconCategorias /></span>
-      <div className="min-w-0 flex-[1_1_11rem]">
-        <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
-        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--pp-text-muted)]">
-          <span><b className="text-[var(--pp-text)]">{usos}</b> produto(s)</span>
-          <span>{c.setorId ? `Setor: ${nomeSetor(c.setorId) || c.setorId}` : "Sem setor definido"}</span>
-          <span className={!c.impressoraId ? "font-semibold text-[#012E46]" : ""}>{c.impressoraId ? `Impressora: ${nomeImpressora(c.impressoraId) || c.impressoraId}` : "Sem impressora"}</span>
-        </div>
+    <li className={CLASSE_LINHA}>
+      <div className="min-w-0 flex-[1_1_12rem]">
+        <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{c.nome}</p>
+        <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{detalhes}{!c.impressoraId && <> · <span className="font-semibold text-[#8A5200]">Sem impressora</span></>}</p>
       </div>
-      <span className="shrink-0 text-xs font-semibold text-[#012E46]/70 transition group-hover:text-[#012E46]">Editar</span>
-      <button onClick={(e) => { e.stopPropagation(); onToggle(); }}
-        aria-label={`${ativa ? "Inativar" : "Ativar"} categoria ${c.nome}`}
-        className={`min-h-9 shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${ativa ? "bg-[#1F7A3D] text-white hover:brightness-110" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]"}`}>
-        {ativa ? "Ativa" : "Inativa"}
-      </button>
-      <BotaoIcone perigo onClick={(e) => { e.stopPropagation(); onExcluir(); }} title="Excluir" aria-label={`Excluir categoria ${c.nome}`}><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
-    </div>
+      <span className="w-20 shrink-0"><Situacao tom={ativa ? "ok" : "neutro"}>{ativa ? "Ativa" : "Inativa"}</Situacao></span>
+      <AcoesDaLinha>
+        <AcaoDaLinha onClick={onEditar} aria-label={`Editar categoria ${c.nome}`}>Editar</AcaoDaLinha>
+        <AcaoDaLinha onClick={onToggle} aria-label={`${ativa ? "Inativar" : "Ativar"} categoria ${c.nome}`} className="sm:w-16">{ativa ? "Inativar" : "Ativar"}</AcaoDaLinha>
+        <AcaoDaLinha perigo onClick={onExcluir} title="Excluir" aria-label={`Excluir categoria ${c.nome}`}><Trash2 className="h-4 w-4" aria-hidden="true" /></AcaoDaLinha>
+      </AcoesDaLinha>
+    </li>
   );
 }
 
@@ -223,6 +218,7 @@ export default function CategoriaAdmin({ categoriasDb, produtos, setores = [], i
   const [criando, setCriando] = useState(false);
   const [editando, setEditando] = useState(null); // categoria sendo editada
   const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("todas");
 
   // Migration 068: vínculo real por categoriaId; produto ainda sem ele cai no nome da categoria.
   // String(): bigint pode vir como number OU string — nunca comparar por === direto.
@@ -234,7 +230,8 @@ export default function CategoriaAdmin({ categoriasDb, produtos, setores = [], i
 
   const termo = busca.trim().toLowerCase();
   const casaComBusca = (c) => [c.nome, nomeImp(c.impressoraId), nomeSetor(c.setorId), c.active === false ? "inativa" : "ativa"].join(" ").toLowerCase().includes(termo);
-  const filtradas = (termo ? categoriasDb.filter(casaComBusca) : [...categoriasDb])
+  const passaNoFiltro = (c) => filtro === "todas" || (filtro === "ativas") === (c.active !== false);
+  const filtradas = categoriasDb.filter((c) => passaNoFiltro(c) && (!termo || casaComBusca(c)))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
   async function salvarNova(dados) {
@@ -254,44 +251,33 @@ export default function CategoriaAdmin({ categoriasDb, produtos, setores = [], i
 
   return (
     <main className="space-y-5">
-      {/* ── Cabeçalho padronizado (PageHeader) ─────────────── */}
       <PageHeader
-        icone={<IconCategorias />}
         titulo="Categorias"
-        descricao="Organize o cardápio em categorias exibidas no tablet, QR Code e cardápio externo."
-        indicadores={[
-          { valor: categoriasDb.length, rotulo: categoriasDb.length === 1 ? "categoria" : "categorias" },
-          { valor: totalAtivas, rotulo: "ativas", tom: "ok" },
-          { valor: categoriasDb.length - totalAtivas, rotulo: "inativas" },
-          { valor: produtos.length, rotulo: "produtos vinculados", tom: "gold" },
-        ]}
+        descricao="Organize o cardápio do tablet, do QR Code e do cardápio externo. A categoria define o setor e a impressora dos produtos."
         acao={<PrimeButton onClick={abrirCadastro}><Plus className="h-4 w-4" aria-hidden="true" /> Cadastrar categoria</PrimeButton>}
       />
 
-      {/* Busca + lista */}
-      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5" aria-label="Lista de categorias">
-        <div className={CAIXA_BUSCA}>
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar categoria..."
-            aria-label="Buscar por categoria, impressora, setor ou status"
-            className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-3 pl-11 pr-4 text-[13px] text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:border-[#012E46]" />
-          {busca && <button type="button" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.05)]">Limpar</button>}
-        </div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-          <p className="text-xs font-semibold text-[var(--pp-text-muted)]">{filtradas.length} {filtradas.length === 1 ? "categoria encontrada" : "categorias encontradas"}</p>
-          <p className="text-xs text-[var(--pp-text-muted)]"><span className="font-semibold text-[#012E46]">Fluxo:</span> categoria → setor → impressora</p>
-        </div>
-        <div className="space-y-2">
-          {categoriasDb.length === 0 && (
-            <EmptyState titulo="Nenhuma categoria cadastrada." dica={null} acao={<PrimeButton onClick={abrirCadastro}><Plus className="h-4 w-4" aria-hidden="true" /> Cadastrar categoria</PrimeButton>} />
-          )}
-          {categoriasDb.length > 0 && filtradas.length === 0 && <EmptyState compacto titulo="Nenhuma categoria encontrada." dica={null} />}
-          {filtradas.map((c) => (
-            <LinhaCategoria key={c.id} categoria={c} usos={contagem(c)} nomeSetor={nomeSetor} nomeImpressora={nomeImp}
-              onEditar={() => setEditando(c)} onToggle={() => toggleCategoria(c.id)} onExcluir={() => setExcluir(c)} />
-          ))}
-        </div>
-      </section>
+      {categoriasDb.length === 0 ? (
+        <EmptyState titulo="Nenhuma categoria cadastrada." dica={null} acao={<PrimeButton onClick={abrirCadastro}><Plus className="h-4 w-4" aria-hidden="true" /> Cadastrar categoria</PrimeButton>} />
+      ) : (
+        <>
+          <BarraDaLista>
+            <CampoBusca rotulo="Buscar por categoria, impressora, setor ou status" placeholder="Buscar categoria" valor={busca} onMudar={setBusca} />
+            <FiltroContado valor={filtro} onMudar={setFiltro} opcoes={[
+              ["todas", "Todas", categoriasDb.length],
+              ["ativas", "Ativas", totalAtivas],
+              ["inativas", "Inativas", categoriasDb.length - totalAtivas],
+            ]} />
+          </BarraDaLista>
+          <ul className={CLASSE_LISTA} aria-label="Lista de categorias">
+            {filtradas.length === 0 && <li><SemResultado>Nenhuma categoria encontrada.</SemResultado></li>}
+            {filtradas.map((c) => (
+              <LinhaCategoria key={c.id} categoria={c} usos={contagem(c)} nomeSetor={nomeSetor} nomeImpressora={nomeImp}
+                onEditar={() => setEditando(c)} onToggle={() => toggleCategoria(c.id)} onExcluir={() => setExcluir(c)} />
+            ))}
+          </ul>
+        </>
+      )}
 
       {criando && <CategoriaCadastroModal setores={setores} impressoras={impressoras} onSalvar={salvarNova} onFechar={() => setCriando(false)} />}
       {editando && (

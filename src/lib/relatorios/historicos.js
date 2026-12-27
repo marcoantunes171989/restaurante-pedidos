@@ -31,7 +31,7 @@ export function textoDaNota(nota) {
   return `${modelo} ${nota.numero} · ${STATUS_NOTA[nota.status] || nota.status}${teste}`;
 }
 
-export const textoDasFormas = (formas) => (formas || []).map((f) => `${f.forma} ${formatCurrency(Number(f.valor) || 0)}`).join(" + ") || "—";
+export const textoDasFormas = (formas) => (formas || []).filter((f) => Number(f.valor) !== 0).map((f) => `${f.forma} ${formatCurrency(Number(f.valor) || 0)}`).join(" + ") || "—";
 
 /** Quanto o movimento mudou o estoque, com o sinal. */
 export const variacaoDoMovimento = (m) => (Number(m.depois) || 0) - (Number(m.antes) || 0);

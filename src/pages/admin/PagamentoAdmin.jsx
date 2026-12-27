@@ -1,8 +1,10 @@
 import CampoSimNao from "../../components/admin/CampoSimNao";
-import { useState } from "react";
-import { Banknote, CreditCard, Handshake, Pencil, QrCode, Search, Trash2, Wallet, Plus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Banknote, CreditCard, Handshake, Pencil, Percent, QrCode, Search, Trash2, Wallet, Plus } from "lucide-react";
 import { PageHeader, PrimeButton, PrimeModal, CampoTexto, CampoSelect, BotaoIcone } from "../../components/Prime";
 import { IconPagamento } from "../../components/PrimeIcons";
+import { buscarRecebimentos, formaTemRecebimento, recebimentoDaForma, resumoDoRecebimento } from "../../lib/recebimentoDaForma.js";
+import RecebimentoDaFormaModal from "./financeiro/RecebimentoDaFormaModal.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Admin — Formas de Pagamento
@@ -81,11 +83,20 @@ function FormaModal({ forma, onSalvar, onFechar }) {
   );
 }
 
-export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento }) {
+export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento, supabase = null, lojaId = null, aoMudarTaxa = () => {} }) {
   const [formaParaExcluir, setFormaParaExcluir] = useState(null);
   const [abrindoCadastro, setAbrindoCadastro] = useState(false);
   const [editando, setEditando] = useState(null);
   const [busca, setBusca]       = useState("");
+  const [recebimentos, setRecebimentos] = useState(null); // null = sem permissão ou banco sem a migration 398: o botão não aparece
+  const [mudandoTaxa, setMudandoTaxa] = useState(null);
+  const nomes = formasPagamento.map((f) => f.nome).join("|"); // renomear leva a taxa para o nome novo
+  const lerRecebimentos = useCallback(() => buscarRecebimentos(supabase, lojaId).catch(() => null), [supabase, lojaId]);
+  useEffect(() => {
+    let vivo = true;
+    lerRecebimentos().then((r) => { if (vivo) setRecebimentos(r); });
+    return () => { vivo = false; };
+  }, [lerRecebimentos, nomes]);
   const labelTipo = (id) => TIPOS_PAGAMENTO.find((t) => t.id === id)?.label || id;
 
   const termo = busca.trim().toLowerCase();
@@ -134,6 +145,7 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
           {filtradas.map((f) => {
             const ativa = f.active !== false;
             const Icone = ICONE_TIPO[f.tipo] || Wallet;
+            const taxa = formaTemRecebimento(f) ? resumoDoRecebimento(recebimentoDaForma(recebimentos, f.nome)) : "";
             return (
               <li key={f.id} data-testid="forma-linha"
                 className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-2.5 transition hover:border-[#012E46]/30 ${ativa ? "" : "bg-[#F7F9FA]"}`}>
@@ -143,8 +155,14 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
                 <div className="min-w-0 flex-[1_1_8rem]">
                   <p className={`pp-cabe text-sm font-semibold ${ativa ? "text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{f.nome}</p>
                   <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{labelTipo(f.tipo)}{f.permiteTroco ? " · permite troco" : ""}</p>
+                  {taxa && <p className="text-xs font-semibold text-[#012E46]">{taxa}</p>}
                 </div>
                 <Chave ligada={ativa} rotulo={`${ativa ? "Desativar" : "Ativar"} ${f.nome}`} onClick={() => toggleFormaPagamento(f.id)} />
+                {recebimentos && formaTemRecebimento(f) && (
+                  <BotaoIcone onClick={() => setMudandoTaxa(f)} aria-label={`Taxa e prazo de ${f.nome}`} title="Taxa e prazo">
+                    <Percent className="h-4 w-4" aria-hidden="true" />
+                  </BotaoIcone>
+                )}
                 <BotaoIcone onClick={() => setEditando(f)} aria-label={`Editar ${f.nome}`} title="Editar"
                    >
                   <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -160,6 +178,8 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
       </section>
 
       {abrindoCadastro && <FormaModal forma={null} onSalvar={salvarNova} onFechar={() => setAbrindoCadastro(false)} />}
+      {mudandoTaxa && <RecebimentoDaFormaModal forma={mudandoTaxa} atual={recebimentoDaForma(recebimentos, mudandoTaxa.nome)} supabase={supabase} lojaId={lojaId} onFechar={() => setMudandoTaxa(null)}
+        onSalvo={() => { setMudandoTaxa(null); lerRecebimentos().then((r) => { if (r) setRecebimentos(r); }); aoMudarTaxa(); }} />}
       {editando && <FormaModal forma={editando} onSalvar={salvarEdicao} onFechar={() => setEditando(null)} />}
       {formaParaExcluir && (
         <PrimeModal

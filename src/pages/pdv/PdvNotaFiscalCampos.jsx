@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // Bibliotecas, hooks e componentes compartilhados
+import { buscarEnderecoPorCep } from "../../lib/fiscal/cep";
 import { destinatarioDaConsulta, faltasDoDestinatario } from "../../lib/fiscal/destinatario";
 import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
 import {
@@ -102,6 +103,10 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
     const irregular = r.dados.situacao.descricao && !r.dados.situacao.ativa;
     // IE ativa no estado e não informada = rejeição 232.
     const consulta = irregular ? { ok: false } : await consultarInscricaoEstadual(documento, r.dados.campos.uf);
+    // A Receita não divulga a rua do MEI: vem do CEP, e sobra só o número para digitar.
+    const { cep, logradouro } = r.dados.campos;
+    const endereco = cep && !logradouro ? await buscarEnderecoPorCep(cep) : null;
+    const ruaPeloCep = endereco?.ok ? Object.fromEntries(Object.entries(endereco.ender).filter(([, v]) => v)) : {};
     if (mudouOuSaiu()) return;
     // A IE escrita à mão é mantida só para o mesmo CNPJ; a que veio de outra consulta sai junto com a empresa anterior.
     const naTela = String(ultimo.current.ie || "").trim();
@@ -114,7 +119,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
         : !consulta.ok && !ieDigitada ? "Não foi possível consultar a Inscrição Estadual. Pergunte ao cliente: se a empresa tiver, a nota sem ela é rejeitada."
           : consulta.ok && consulta.ie && ieDigitada && ieDigitada.replace(/\D/g, "") !== consulta.ie ? `Confira a Inscrição Estadual: a consulta pública mostra ${consulta.ie}.` : "",
     });
-    const dados = destinatarioDaConsulta(r.dados, { ie: consulta.ie, ieDigitada });
+    const dados = { ...destinatarioDaConsulta(r.dados, { ie: consulta.ie, ieDigitada }), ...ruaPeloCep };
     mudar(dados);
     setAberto(irregular || !consulta.ok || faltasDoDestinatario(dados).length > 0);
   }

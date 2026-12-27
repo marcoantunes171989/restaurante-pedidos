@@ -2,6 +2,7 @@
 // produto, cobertura, giro, valor parado e as exportações (CSV e PDF).
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
+import { custoDoItem } from "../../lib/custoDaVenda.js";
 import { intervaloPeriodo, mapaDeProdutos, situacaoEstoque } from "../../lib/relatorios/analiseVendas.js";
 import { escHtml } from "../../lib/relatorios/exportacao.js";
 import { ESTOQUE_STATUS } from "./coresDosEmblemas.js";
@@ -52,9 +53,10 @@ export function linhasDoEstoque(products, vendido, dias) {
   });
 }
 
-export const custoDasVendas = (vendas, products) => {
+// Custo do que foi vendido, com o custo do dia de cada venda.
+export const custoDasVendas = (pagos, products) => {
   const mapaProd = mapaDeProdutos(products);
-  return Object.entries(vendas).reduce((s, [nome, qtd]) => s + qtd * (mapaProd.get(nome)?.custo ?? 0), 0);
+  return pagos.reduce((s, o) => s + (o.items || []).reduce((x, it) => x + (custoDoItem(it, mapaProd.get(it.name)?.custo) ?? 0) * (Number(it.quantity) || 0), 0), 0);
 };
 
 export function resumoDoEstoque(linhas) {

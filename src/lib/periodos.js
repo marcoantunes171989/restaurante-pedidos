@@ -12,9 +12,9 @@ export const PERIODOS = Object.freeze([
 
 const dataBR = (s) => (s ? s.split("-").reverse().join("/") : "");
 
-export function rotuloPeriodoSelecionado(id, ini = "", fim = "") {
-  if (id === "periodo") return ini || fim ? `${dataBR(ini) || "início"} a ${dataBR(fim) || "hoje"}` : "Datas";
-  return PERIODOS.find((p) => p.id === id)?.rotulo || "Período";
+export function rotuloPeriodoSelecionado(id, ini = "", fim = "", opcoes = PERIODOS) {
+  if (id === "periodo") return ini || fim ? `${dataBR(ini) || "início"} a ${dataBR(fim) || (opcoes === PERIODOS ? "hoje" : "fim")}` : "Datas";
+  return opcoes.find((p) => p.id === id)?.rotulo || "Período";
 }
 
 /** Data de hoje (AAAA-MM-DD) no horário local, para os campos de data. */
@@ -29,6 +29,13 @@ export function hojeISO(agora = new Date()) {
 export function dataLocal(valor) {
   const soDia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
   return soDia ? new Date(Number(soDia[1]), Number(soDia[2]) - 1, Number(soDia[3])) : new Date(valor);
+}
+
+/** O dia `n` dias depois de `dia` (AAAA-MM-DD). */
+export function emDias(dia, n) {
+  const d = dataLocal(dia);
+  d.setDate(d.getDate() + n);
+  return hojeISO(d);
 }
 
 /** Dias de calendário de hoje até a data (0 = é hoje; negativo = já passou). */
