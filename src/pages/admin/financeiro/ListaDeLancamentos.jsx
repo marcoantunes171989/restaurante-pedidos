@@ -5,21 +5,18 @@ import { ehTituloDeConvenio } from "../../../lib/convenioControle.js";
 import { textoDaSerie } from "../../../lib/serieDeContas.js";
 import { useLarguraMinima } from "../../../lib/useDetalheAoLado.js";
 import { dataLocal } from "../../../lib/periodos.js";
-import { PrimeButton } from "../../../components/Prime.jsx";
+import { AcaoDaLinha, Situacao } from "../../../components/Lista.jsx";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
 
-const CORES_DA_SITUACAO = {
-  pendente: "bg-[rgba(243,133,37,0.12)] text-[#012E46]",
-  pago: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]",
-  cancelado: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]",
-};
+const SITUACOES = { pendente: ["destaque", "Pendente"], pago: ["ok", "Pago"], cancelado: ["neutro", "Cancelado"] };
 const dia = (iso) => (iso ? dataLocal(iso).toLocaleDateString("pt-BR") : "—");
 const contas = (n) => `${n} ${n === 1 ? "conta" : "contas"}`;
 
-function Situacao({ l }) {
+function SituacaoDaConta({ l }) {
+  const [tom, nome] = SITUACOES[l.status] || SITUACOES.pendente;
   return (
     <>
-      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${CORES_DA_SITUACAO[l.status] || CORES_DA_SITUACAO.pendente}`}>{l.status}</span>
+      <Situacao tom={tom}>{nome}</Situacao>
       {l.status === "pago" && l.dataPagamento && <span className="mt-0.5 block whitespace-nowrap text-xs text-[var(--pp-text-muted)]">em {dia(l.dataPagamento)}</span>}
     </>
   );
@@ -36,20 +33,19 @@ function Valor({ l }) {
 }
 
 function Selo({ titulo, children }) {
-  return <span title={titulo} className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-xs font-semibold text-[#012E46]">{children}</span>;
+  return <span title={titulo} className="text-[13px] text-[var(--pp-text-muted)]">{children}</span>;
 }
 
 function Acoes({ l, onBaixar, onEditar, onCancelar, toque = false }) {
-  if (l.auto) return <Selo>venda automática</Selo>;
-  if (l.documentoFiscalId) return <Selo titulo="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)">nota fiscal</Selo>;
-  if (ehTituloDeConvenio(l)) return <Selo titulo="Venda em convênio: faturar e dar baixa na tela Convênio">pelo Convênio</Selo>;
+  if (l.auto) return <Selo>Venda do pedido</Selo>;
+  if (l.documentoFiscalId) return <Selo titulo="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)">Pela nota fiscal</Selo>;
+  if (ehTituloDeConvenio(l)) return <Selo titulo="Venda em convênio: faturar e dar baixa na tela Convênio">Pelo convênio</Selo>;
   if (l.status === "cancelado") return <span className="text-xs text-[var(--pp-text-muted)]">Não muda mais</span>;
-  const medida = toque ? { className: "min-h-11 flex-1" } : { compacto: true };
   return (
-    <span className={toque ? "flex w-full gap-2" : "inline-flex gap-1.5"}>
-      {l.status === "pendente" && <PrimeButton variante="ghost" {...medida} onClick={() => onBaixar(l)}>Baixar</PrimeButton>}
-      <PrimeButton variante="ghost" {...medida} onClick={() => onEditar(l)}>Editar</PrimeButton>
-      <PrimeButton variante="danger" {...medida} onClick={() => onCancelar(l)}>Cancelar</PrimeButton>
+    <span className={toque ? "-ml-2.5 flex flex-wrap gap-1" : "inline-flex gap-1"}>
+      {l.status === "pendente" && <AcaoDaLinha onClick={() => onBaixar(l)}>Baixar</AcaoDaLinha>}
+      <AcaoDaLinha onClick={() => onEditar(l)}>Editar</AcaoDaLinha>
+      <AcaoDaLinha perigo onClick={() => onCancelar(l)}>Cancelar</AcaoDaLinha>
     </span>
   );
 }
@@ -86,7 +82,7 @@ export default function ListaDeLancamentos({ grupos, porVencimento = false, ...a
                       <Serie l={l} />
                       <Motivo l={l} />
                     </div>
-                    <div className="shrink-0 text-right"><Situacao l={l} /></div>
+                    <div className="shrink-0 text-right"><SituacaoDaConta l={l} /></div>
                   </div>
                   <div className="mt-3"><Acoes l={l} toque {...acoes} /></div>
                 </li>
@@ -101,7 +97,7 @@ export default function ListaDeLancamentos({ grupos, porVencimento = false, ...a
       <div className="overflow-x-auto">
         <table className="pp-tabela min-w-[720px]">
           <thead><tr>
-            <th>{porVencimento ? "Vencimento" : "Data"}</th><th>Descrição</th><th>Categoria</th><th className="text-right">Valor</th><th>Status</th><th className="text-right">Ações</th>
+            <th>{porVencimento ? "Vencimento" : "Data"}</th><th>Descrição</th><th>Categoria</th><th className="text-right">Valor</th><th>Situação</th><th className="text-right">Ações</th>
           </tr></thead>
           <tbody>
             {grupos.map((g) => (
@@ -117,13 +113,12 @@ export default function ListaDeLancamentos({ grupos, porVencimento = false, ...a
                     <td className="whitespace-nowrap text-[var(--pp-text-body)]">{dia(porVencimento ? l.vencimento : l.data)}<Vencimento l={l} /></td>
                     <td>
                       <span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span>
-                      {!porVencimento && <span className={`ml-2 rounded-full px-1.5 py-0.5 text-xs font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span>}
                       <Serie l={l} />
                       <Motivo l={l} />
                     </td>
                     <td className="text-[var(--pp-text-muted)]">{l.categoria || "—"}</td>
                     <td className="text-right"><Valor l={l} /></td>
-                    <td><Situacao l={l} /></td>
+                    <td><SituacaoDaConta l={l} /></td>
                     <td className="whitespace-nowrap text-right"><Acoes l={l} {...acoes} /></td>
                   </tr>
                 ))}

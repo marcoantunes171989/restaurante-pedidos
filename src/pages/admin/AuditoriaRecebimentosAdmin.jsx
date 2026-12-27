@@ -6,11 +6,12 @@ import { useEffect, useState } from "react";
 import { Check, Download, RefreshCw, Search, TriangleAlert } from "lucide-react";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
 import { CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PageHeader, PrimeButton } from "../../components/Prime.jsx";
-import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, GradeIndicadores, Indicador, Paginador, Vazio } from "../../components/graficos/Graficos.jsx";
+import { AvisoErro, BarraDeAcoes, BotaoAcao, Carregando, Cartao, Paginador, Vazio } from "../../components/graficos/Graficos.jsx";
 import {
   CABECALHO_CSV, FILTROS, POR_PAGINA, TEXTO_MINIMO, alertasDoRecebimento, buscarRecebimentos, desfazerValidacao, linhaCsv, mensagemDaAuditoria, resumoDosAlertas, textoDaSequencia,
   textoDasFormas, textoDoTipo, textoValido, validarRecebimentos,
 } from "../../lib/auditoriaRecebimentos.js";
+import { FiltroContado, Numeros } from "../../components/Lista.jsx";
 import { confirmar } from "../../lib/confirmar.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { baixarCsv } from "../../lib/relatorios/exportacao.js";
@@ -167,12 +168,12 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
       {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-[13px] font-semibold ${aviso.tipo === "erro" ? "border-[#C81E4A]/40 bg-[#FDF2F5] text-[#7A1230]" : "border-[#1F7A3D]/30 bg-[#ECFDF3] text-[#1F7A3D]"}`}>{aviso.texto}</p>}
       {semDados || (
         <div className="space-y-3" aria-busy={carregando}>
-          <GradeIndicadores>
-            <Indicador rotulo="Recebido, já sem os estornos" valor={formatCurrency(r.recebido)} detalhe={`${formatCurrency(r.estornado)} estornados`} />
-            <Indicador rotulo="A validar" valor={r.validar.qtd} detalhe={formatCurrency(r.validar.valor)} alerta={r.validar.qtd > 0} />
-            <Indicador rotulo="Aguardam a tesouraria" valor={r.aguarda.qtd} detalhe={formatCurrency(r.aguarda.valor)} />
-            <Indicador rotulo="Validados" valor={r.validado.qtd} detalhe={formatCurrency(r.validado.valor)} />
-          </GradeIndicadores>
+          <Numeros rotulo="Recebimentos do período" itens={[
+            { rotulo: "Recebido, já sem os estornos", valor: formatCurrency(r.recebido), apoio: `${formatCurrency(r.estornado)} estornados` },
+            { rotulo: "A validar", valor: formatCurrency(r.validar.valor), apoio: plural(r.validar.qtd, "recebimento", "recebimentos") },
+            { rotulo: "Aguardam a tesouraria", valor: formatCurrency(r.aguarda.valor), apoio: plural(r.aguarda.qtd, "recebimento", "recebimentos") },
+            { rotulo: "Validados", valor: formatCurrency(r.validado.valor), apoio: plural(r.validado.qtd, "recebimento", "recebimentos") },
+          ]} />
           <CaixasDoPeriodo caixas={dados.caixas} ocupado={ocupado} onValidarJuntos={validarJuntos} onTesouraria={onTesouraria} />
           <Cartao titulo="Recebimentos" descricao="Pagamento parcial e fechamento da conta aparecem separados, cada um com o que entrou naquele momento."
             acao={sequencia && (
@@ -197,9 +198,7 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
                 </BarraDeAcoes>
               </div>
             </div>
-            <div role="group" aria-label="Situação" className="mb-3 flex flex-wrap gap-2">
-              {FILTROS.map((f) => <BotaoAcao key={f.id} ativo={filtro === f.id} aria-pressed={filtro === f.id} onClick={() => escolher(setFiltro)(f.id)}>{f.rotulo} <span className="font-medium text-[var(--pp-text-muted)]">{dados.filtros[f.conta]}</span></BotaoAcao>)}
-            </div>
+            <div className="mb-3"><FiltroContado valor={filtro} onMudar={escolher(setFiltro)} opcoes={FILTROS.map((f) => [f.id, f.rotulo, dados.filtros[f.conta]])} /></div>
             {dados.linhas.length === 0 ? <Vazio titulo="Nenhum recebimento neste filtro." dica="Altere o período, a busca ou a situação." /> : (
               <div className="overflow-hidden rounded-xl border border-[var(--pp-border)]">
                 <div aria-hidden="true" className={`hidden gap-x-3 bg-[#F4F7F8] px-4 py-2 text-xs font-semibold text-[var(--pp-text-muted)] xl:grid ${COLUNAS}`}>

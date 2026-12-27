@@ -42,11 +42,11 @@ const MAX_BOTOES_NO_CELULAR = 5; // acima disso, no celular vira uma lista de se
 export function FiltroContado({ rotulo = "Situação", opcoes, valor, onMudar, prefixoDeTeste = null }) {
   const muitas = opcoes.length > MAX_BOTOES_NO_CELULAR;
   const botoes = (
-    <div role="group" aria-label={rotulo} className={juntarClasses("w-full gap-1 rounded-xl border border-[var(--pp-border)] bg-white p-1 sm:flex sm:w-fit sm:flex-wrap", muitas ? "hidden" : "grid", opcoes.length === 4 ? "grid-cols-2" : opcoes.length === 3 ? "grid-cols-[repeat(3,auto)]" : "grid-cols-3")}>
+    <div role="group" aria-label={rotulo} className={juntarClasses("w-full gap-1 rounded-xl border border-[var(--pp-border)] bg-white p-1 sm:flex sm:w-fit sm:flex-wrap", muitas ? "hidden" : opcoes.length === 4 ? "grid grid-cols-2" : "flex flex-wrap")}>
       {opcoes.map(([id, nome, quantidade]) => (
         <button key={id} type="button" aria-pressed={valor === id} onClick={() => onMudar(id)} data-testid={prefixoDeTeste ? `${prefixoDeTeste}${id}` : undefined}
           className={juntarClasses(
-            "pp-controle-livre min-h-11 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold transition sm:min-h-[34px] sm:px-3",
+            "pp-controle-livre min-h-11 grow whitespace-nowrap rounded-lg px-2 sm:grow-0 text-[13px] font-semibold transition sm:min-h-[34px] sm:px-3",
             FOCO,
             valor === id ? "bg-[#012E46] text-white" : "text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.06)]"
           )}>
@@ -131,14 +131,14 @@ export function MaisFiltros({ campos, onLimpar }) {
   );
 }
 
-/** Números da tela em uma faixa só, sem um cartão para cada. itens: { rotulo, valor, apoio, corDoApoio }. */
+/** Números da tela em uma faixa só, sem um cartão para cada. itens: { rotulo, valor, cor, apoio, corDoApoio }. */
 export function Numeros({ rotulo, itens }) {
   return (
     <dl aria-label={rotulo} className="flex flex-wrap gap-x-10 gap-y-4 rounded-xl border border-[var(--pp-border)] bg-white px-5 py-4">
       {itens.map((n) => (
         <div key={n.rotulo} className="min-w-[8rem] flex-1">
           <dt className="text-[13px] text-[var(--pp-text-muted)]">{n.rotulo}</dt>
-          <dd className="mt-0.5 whitespace-nowrap text-xl font-semibold tabular-nums text-[#012E46] sm:text-2xl">{n.valor}</dd>
+          <dd className={juntarClasses("mt-0.5 whitespace-nowrap text-xl font-semibold tabular-nums sm:text-2xl", !n.cor && "text-[#012E46]")} style={n.cor ? { color: n.cor } : undefined}>{n.valor}</dd>
           {n.apoio && <dd className="mt-0.5 text-[13px] text-[var(--pp-text-muted)]" style={n.corDoApoio ? { color: n.corDoApoio } : undefined}>{n.apoio}</dd>}
         </div>
       ))}

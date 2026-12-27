@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CampoMoeda, FilterChip, PageHeader, PrimeButton } from "../../components/Prime.jsx";
-import { IconPagamento } from "../../components/PrimeIcons.jsx";
+import { FiltroContado, Situacao } from "../../components/Lista.jsx";
 import { AvisoErro, Carregando } from "../../components/graficos/Graficos.jsx";
 import { confirmar } from "../../lib/confirmar.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -53,9 +53,7 @@ function ListaDeCaixas({ supabase, lojaId, conferidos, onEscolher }) {
             {conferidos && <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Conferido em {diaEHora(c.conferidoEm)}{c.conferidoPor ? ` por ${c.conferidoPor}` : ""}</p>}
           </div>
           {conferidos && c.resultado && (
-            <span className={`text-sm font-semibold ${c.resultado.bateu ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>
-              {c.resultado.bateu ? "Bateu" : c.resultado.diferenca === 0 ? "Formas trocadas" : `Diferença ${comSinal(c.resultado.diferenca)}`}
-            </span>
+            <Situacao tom={c.resultado.bateu ? "ok" : "erro"}>{c.resultado.bateu ? "Bateu" : c.resultado.diferenca === 0 ? "Formas trocadas" : `Diferença ${comSinal(c.resultado.diferenca)}`}</Situacao>
           )}
           <PrimeButton variante={conferidos ? "ghost" : "blue"} className="min-h-11" onClick={() => onEscolher(c)}>{conferidos ? "Ver" : c.contagens ? "Continuar" : "Contar"}</PrimeButton>
         </li>
@@ -310,10 +308,8 @@ export default function TesourariaAdmin({ supabase, lojaId, formasPagamento = []
   const trocarAba = (id) => { setAba(id); setCaixa(null); };
   return (
     <main className="space-y-4">
-      <PageHeader icone={<IconPagamento />} titulo="Conferência da Tesouraria" descricao="Conte primeiro; o valor do sistema aparece depois." />
-      <div className="flex flex-wrap gap-2">
-        {[["pendentes", "A conferir"], ["conferidos", "Conferidos"], ["correcoes", "Formas corrigidas"]].map(([id, l]) => <FilterChip key={id} selected={aba === id} label={l} onClick={() => trocarAba(id)} />)}
-      </div>
+      <PageHeader titulo="Conferência da tesouraria" descricao="Conte primeiro; o valor do sistema aparece depois." />
+      <FiltroContado rotulo="Seções da tesouraria" valor={aba} onMudar={trocarAba} opcoes={[["pendentes", "A conferir"], ["conferidos", "Conferidos"], ["correcoes", "Correções"]]} />
       {caixa ? <CaixaEscolhido key={caixa.id} caixa={caixa} supabase={supabase} formasPagamento={formas} onMudou={() => onMudou?.()} onVoltar={() => setCaixa(null)} />
         : aba === "correcoes" ? <HistoricoDeCorrecoes supabase={supabase} lojaId={lojaId} />
         : <ListaDeCaixas key={aba} supabase={supabase} lojaId={lojaId} conferidos={aba === "conferidos"} onEscolher={setCaixa} />}

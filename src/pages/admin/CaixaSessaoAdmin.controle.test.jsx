@@ -74,7 +74,7 @@ describe("Cadastro de Operador", () => {
   it("na edição a senha é opcional e nunca aparece", async () => {
     const api = { criar: vi.fn(), editar: vi.fn(async () => ({})), remover: vi.fn() };
     await render(<OperadoresCaixaAdmin operadores={OPS} api={api} />);
-    expect(document.body.textContent).toContain("Cadastrada");
+    expect(document.body.textContent).toContain("Senha cadastrada");
     await clicar(botao("Editar"));
     await clicar(botao("Salvar"));
     expect(api.editar).toHaveBeenCalledWith(7, { codigo: "007", nome: "Ana Souza" });
@@ -85,7 +85,7 @@ describe("Cadastro de PDV", () => {
   it("lista com o padrão marcado e valida código e nome", async () => {
     const api = { criar: vi.fn(async () => ({})), editar: vi.fn(), remover: vi.fn(), definirPadrao: vi.fn(), avisar: vi.fn() };
     await render(<PdvsCaixaAdmin pdvs={PDVS} politica={{ controla: false }} api={api} lojaId={1} />);
-    expect(document.querySelector('[data-testid="pdv-1"]').textContent).toContain("Padrão");
+    expect(document.querySelector('[data-testid="pdv-1"]').textContent).toContain("PDV padrão");
     await clicar(botao("Cadastrar PDV"));
     await clicar(botao("Salvar"));
     expect(api.criar).not.toHaveBeenCalled();

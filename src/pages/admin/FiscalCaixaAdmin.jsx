@@ -1,10 +1,11 @@
 import { PIN_BLOQUEADO } from "../../lib/supervisorPdv";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ShieldCheck, BadgeCheck, Building2, User, Check, Loader2, Plus,
-  Pencil, Trash2, KeyRound, CreditCard, QrCode, ScanLine, CheckCircle2, XCircle,
+  ShieldCheck, BadgeCheck, Building2, User, Check, Loader2, 
+  KeyRound, CreditCard, QrCode, ScanLine, CheckCircle2, XCircle,
 } from "lucide-react";
-import { PageHeader, PrimeButton, BotaoIcone, EmptyState, PrimeModal, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS } from "../../components/Prime";
+import { AcaoDaLinha, AcoesDaLinha, CLASSE_LINHA, CLASSE_LISTA, Situacao } from "../../components/Lista.jsx";
+import { PageHeader, PrimeButton, EmptyState, PrimeModal, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS } from "../../components/Prime";
 import {
   listarAutorizadoresCaixa, salvarAutorizadorCaixa, excluirAutorizadorCaixa, verificarAutorizadorCaixa,
 } from "../../lib/fiscalCaixaApi";
@@ -320,15 +321,6 @@ function TestarLiberacaoModal({ lojaId, onFechar }) {
   );
 }
 
-// Pílula de credencial (PIN / cartão): verde quando definida, cinza quando não.
-function Credencial({ ligada, icone: Icone, children }) {
-  return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${ligada ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-[#F7F9FA] text-[var(--pp-text-muted)]"}`}>
-      <Icone className="h-3 w-3" aria-hidden="true" /> {children}
-    </span>
-  );
-}
-
 // ── Tela principal ───────────────────────────────────────────────────────
 export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas = [] }) {
   const [lista, setLista] = useState([]);
@@ -374,19 +366,11 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
   }
 
   const vazio = !carregando && lista.length === 0;
-  const ativos = lista.filter((a) => a.ativo).length;
 
   return (
     <div className="space-y-3">
-      <PageHeader
-        icone={<ShieldCheck />}
-        titulo="Fiscal de Caixa"
-        descricao="Cadastre quem pode liberar ações do caixa (estorno, desconto e acréscimo acima do limite) por PIN ou cartão/QR Code."
-        indicadores={lista.length > 0
-          ? [{ valor: lista.length, rotulo: lista.length === 1 ? "cadastrado" : "cadastrados" }, { valor: ativos, rotulo: ativos === 1 ? "ativo" : "ativos", tom: "ok" }]
-          : [{ valor: 0, rotulo: "cadastrados" }]}
-        acao={<PrimeButton onClick={() => setModal({ modo: "novo" })}><Plus className="h-4 w-4" /> Novo autorizador</PrimeButton>}
-      />
+      <PageHeader titulo="Fiscal de caixa" descricao="Quem pode liberar ações do caixa (estorno, desconto e acréscimo acima do limite), por PIN ou cartão com QR."
+        acao={<PrimeButton onClick={() => setModal({ modo: "novo" })}>Novo autorizador</PrimeButton>} />
 
       {erro && <div className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm text-[#C81E4A]" role="alert">{erro}</div>}
 
@@ -396,45 +380,30 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
         </div>
       ) : vazio ? (
         <EmptyState
-          icone={<ShieldCheck />}
           titulo="Nenhum autorizador cadastrado ainda."
           dica="Cadastre o fiscal de caixa, operador, supervisor ou gerente que vai liberar ações no caixa."
-          acao={<PrimeButton onClick={() => setModal({ modo: "novo" })}><Plus className="h-4 w-4" /> Novo autorizador</PrimeButton>}
         />
       ) : (
-        <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
-          <ul className="space-y-2">
-            {lista.map((a) => (
-              <li key={a.id} data-testid="autorizador-linha"
-                className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[var(--pp-border)] p-2.5 transition hover:border-[#012E46]/30 ${a.ativo ? "bg-white" : "bg-[#F7F9FA]"}`}>
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${a.ativo ? "bg-[#012E46]/[0.07] text-[#012E46]" : "bg-[#E8EDF0] text-[var(--pp-text-muted)]"}`}>
-                  <IconeCargo nome={a.cargo} className="h-[18px] w-[18px]" />
-                </span>
-                <div className="min-w-0 flex-1 basis-40">
-                  <p className={`pp-cabe text-sm font-semibold ${a.ativo ? "text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>{a.nome}</p>
-                  <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{rotuloCargo(a.cargo)}{a.ativo ? "" : " · inativo"}</p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <Credencial ligada={a.temPin} icone={KeyRound}>{a.temPin ? "PIN definido" : "Sem PIN"}</Credencial>
-                  <Credencial ligada={a.temCartao} icone={CreditCard}>{a.temCartao ? `•••• ${a.cartaoUltimos4}` : "Sem cartão"}</Credencial>
-                </div>
-                <div className="ml-auto flex shrink-0 items-center gap-2">
-                  {(a.temPin || a.temCartao) && (
-                    <BotaoIcone onClick={() => setTestando(a)} aria-label={`Testar liberação de ${a.nome}`} title="Testar liberação">
-                      <ScanLine className="h-4 w-4" aria-hidden="true" />
-                    </BotaoIcone>
-                  )}
-                  <BotaoIcone onClick={() => setModal({ modo: "editar", autorizador: a })} aria-label={`Editar ${a.nome}`} title="Editar">
-                    <Pencil className="h-4 w-4" aria-hidden="true" />
-                  </BotaoIcone>
-                  <BotaoIcone perigo onClick={() => setConfirmarExcluir(a)} disabled={excluindo === a.id} aria-label={`Excluir ${a.nome}`} title="Excluir">
-                    {excluindo === a.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
-                  </BotaoIcone>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ul className={CLASSE_LISTA}>
+          {lista.map((a) => (
+            <li key={a.id} data-testid="autorizador-linha" className={CLASSE_LINHA}>
+              <div className="min-w-0 flex-[1_1_13rem]">
+                <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{a.nome}</p>
+                <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{rotuloCargo(a.cargo)}</p>
+              </div>
+              <div className="text-[13px] sm:w-44">
+                <p className={a.temPin || a.temCartao ? "text-[var(--pp-text)]" : "font-semibold text-[#8A5200]"}>{a.temPin ? "PIN definido" : "Sem PIN"}</p>
+                <p className="text-[var(--pp-text-muted)]">{a.temCartao ? `Cartão •••• ${a.cartaoUltimos4}` : "Sem cartão"}</p>
+              </div>
+              <div className="sm:w-24"><Situacao tom={a.ativo ? "ok" : "neutro"}>{a.ativo ? "Ativo" : "Inativo"}</Situacao></div>
+              <AcoesDaLinha className="sm:w-60 sm:justify-end">
+                {(a.temPin || a.temCartao) && <AcaoDaLinha onClick={() => setTestando(a)} aria-label={`Testar liberação de ${a.nome}`}>Testar</AcaoDaLinha>}
+                <AcaoDaLinha onClick={() => setModal({ modo: "editar", autorizador: a })} aria-label={`Editar ${a.nome}`}>Editar</AcaoDaLinha>
+                <AcaoDaLinha perigo onClick={() => setConfirmarExcluir(a)} disabled={excluindo === a.id} aria-label={`Excluir ${a.nome}`}>{excluindo === a.id ? "Excluindo…" : "Excluir"}</AcaoDaLinha>
+              </AcoesDaLinha>
+            </li>
+          ))}
+        </ul>
       )}
 
       {modal && (
