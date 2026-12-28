@@ -262,7 +262,7 @@ import { CATEGORIAS, MOTIVO_CANCELAMENTO_MINIMO, categoriaPadrao, convenioRecebi
 import { escHtml } from "./lib/relatorios/exportacao.js";
 import { novaIdempotencyKey } from "./lib/paymentService.js";
 import { INTERVALOS, PARCELAS_MAXIMO, previaDaRecorrente, previaDasParcelas, vencimentoDeSerieValido } from "./lib/serieDeContas.js";
-import { PERIODOS_DAS_CONTAS, diaNaLista, faixaDaConta, gruposPorVencimento, intervaloDasContas, movimentoDoPeriodo, noIntervalo, planilhaDosLancamentos, resumoDasContas } from "./lib/contas.js";
+import { PERIODOS_DAS_CONTAS, diaNaLista, ehConta, faixaDaConta, gruposPorVencimento, intervaloDasContas, movimentoDoPeriodo, noIntervalo, planilhaDosLancamentos, resumoDasContas } from "./lib/contas.js";
 import { baixarCsv } from "./lib/relatorios/exportacao.js";
 import { avisoDoQueFaltou, avisoForaDaLista, buscarFornecedores, conferirDataDaCompra, nomeComSituacao, passaNoFornecedor } from "./lib/fornecedores.js";
 import { carregarFornecedores } from "./lib/fornecedoresApi.js";
@@ -2285,7 +2285,7 @@ function LancamentoModal({
     </PrimeModal>
   );
 }
-function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comFornecedores = false }) {
+function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comFornecedores = false, fornecedorInicial = "", situacaoInicial = "pendente" }) {
   const deContas = modo !== "todos"; // Contas a Pagar e a Receber: por vencimento, com cartões próprios
   const meta = modo === "receber" ? { t: "Contas a receber", d: "O que a empresa tem a receber, por vencimento." }
     : modo === "pagar" ? { t: "Contas a pagar", d: "O que a empresa tem a pagar, por vencimento." }
@@ -2294,7 +2294,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
   const [carregando, setCarregando] = useState(true);
   const [msg, setMsg] = useState(null);
   const [filtroTipo, setFiltroTipo] = useState(modo === "receber" ? "receita" : modo === "pagar" ? "despesa" : "todos");
-  const [filtroStatus, setFiltroStatus] = useState(modo === "todos" ? "todos" : "pendente");
+  const [filtroStatus, setFiltroStatus] = useState(modo === "todos" ? "todos" : situacaoInicial);
   const [periodo, setPeriodo] = useState(modo === "todos" ? "mes" : "tudo");
   const [periodoIni, setPeriodoIni] = useState("");
   const [periodoFim, setPeriodoFim] = useState("");
@@ -2307,7 +2307,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
   const temSerie = series !== "ausente";
   const [lido, setForn] = useState(SEM_FORNECEDORES);
   const forn = comFornecedores && lido.lojaId === lojaId ? lido : SEM_FORNECEDORES; // de outra empresa não vale
-  const [filtroFornecedor, setFiltroFornecedor] = useState(""); // só em Contas a Pagar: "", "sem" ou o número
+  const [filtroFornecedor, setFiltroFornecedor] = useState(fornecedorInicial); // só em Contas a Pagar: "", "sem" ou o número
   const [erroAoSalvar, setErroAoSalvar] = useState(""); // aparece dentro da janela, que continua aberta com o que foi digitado
 
   useEffect(() => {
@@ -2427,7 +2427,10 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
   const porId = useMemo(() => new Map(forn.lista.map((x) => [x.id, x])), [forn.lista]);
   const fornecedorDe = (l) => (temFornecedores && l.fornecedorId ? nomeComSituacao(porId.get(l.fornecedorId)) : "");
   const filtraFornecedor = modo === "pagar" && temFornecedores && (filtroFornecedor === "sem" || porId.has(Number(filtroFornecedor))) ? filtroFornecedor : ""; // vale para cartões, lista e planilha
-  const base = deContas ? lista.filter((l) => !l.documentoFiscalId && l.tipo === (modo === "receber" ? "receita" : "despesa") && passaNoFornecedor(l, filtraFornecedor)) : mostrarVendas ? [...autoRows, ...lista] : lista;
+  const base = deContas ? lista.filter((l) => ehConta(l, modo === "receber" ? "receita" : "despesa") && passaNoFornecedor(l, filtraFornecedor)) : mostrarVendas ? [...autoRows, ...lista] : lista;
+  // Veio do Resumo com o fornecedor escolhido: sem a lista de fornecedores, os valores seriam os de todas as contas.
+  const esperaFornecedor = modo === "pagar" && comFornecedores && !!filtroFornecedor && (forn.situacao === "desligado" || (carregando && lista.length === 0));
+  const semFiltro = modo === "pagar" && !!filtroFornecedor && !filtraFornecedor && forn.situacao !== "desligado"; // pedido, mas não pôde valer
   const achados = new Set(q ? buscarFornecedores(forn.lista, q, { soNome: true }).map((x) => x.id) : []);
   const recorte = base.filter((l) => (filtroTipo === "todos" || l.tipo === filtroTipo) && (!q || `${l.descricao} ${l.categoria}`.toLowerCase().includes(q) || achados.has(l.fornecedorId)));
   // A lista e a quantidade de cada situação usam a mesma regra, período incluído.
@@ -2480,7 +2483,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
     >
       <PageHeader titulo={meta.t} descricao={meta.d}
         acao={<div className="flex flex-wrap gap-2">
-          <PrimeButton variante="ghost" onClick={exportarPlanilha} disabled={linhasNaTela.length === 0}>Exportar para Excel</PrimeButton>
+          <PrimeButton variante="ghost" onClick={exportarPlanilha} disabled={esperaFornecedor || linhasNaTela.length === 0}>Exportar para Excel</PrimeButton>
           <PrimeButton onClick={() => setModalAberto(novoVazio())}>{rotuloNovo}</PrimeButton>
         </div>} />
 
@@ -2489,6 +2492,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
       {/* Fixo na tela: numa lista longa, o aviso no topo da página não era visto. */}
       {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`fixed inset-x-4 top-4 z-[210] mx-auto max-w-xl rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[#EFB9C6] bg-[#FDECEF] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.m}</div>}
 
+      {semFiltro && <div role="alert" className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.10)] px-4 py-2.5 text-sm font-semibold text-[#012E46]">Não foi possível filtrar por fornecedor. Os valores abaixo são de todas as contas: recarregue a página.</div>}
       {modo === "pagar" && temFornecedores && (
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <CampoSelect rotulo="Fornecedor" className="w-full sm:w-80" value={filtraFornecedor} onChange={(e) => setFiltroFornecedor(e.target.value)}>
@@ -2505,7 +2509,8 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
         </div>
       )}
 
-      <Numeros rotulo={deContas ? "Resumo das contas" : "Movimento do período"} itens={numeros.map((n) => ({ ...n, valor: formatCurrency(n.valor) }))} />
+      {esperaFornecedor ? <div className="rounded-xl border border-[var(--pp-border)] bg-white"><CarregandoTexto rotulo="Carregando valores…" /></div>
+        : <Numeros rotulo={deContas ? "Resumo das contas" : "Movimento do período"} itens={numeros.map((n) => ({ ...n, valor: formatCurrency(n.valor) }))} />}
       {modo === "receber" && cartaoACair > 0 && (
         <p data-testid="cartao-a-cair" className="text-sm text-[var(--pp-text-body)]">
           Além destas contas, <b className="tabular-nums text-[var(--pp-text)]">{formatCurrency(cartaoACair)}</b> de vendas no cartão ainda vão cair, já sem as taxas. Nos próximos 7 dias: <b className="tabular-nums text-[var(--pp-text)]">{formatCurrency(cartaoNaSemana)}</b>.
@@ -2522,13 +2527,13 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
             { rotulo: "Vendas dos pedidos", valor: mostrarVendas ? "sim" : "nao", padrao: "nao", onMudar: (v) => setMostrarVendas(v === "sim"), opcoes: [["sim", "Mostrar na lista"], ["nao", "Não mostrar"]] },
           ]} />}
         </BarraDaLista>
-        <FiltroContado valor={filtroStatus} onMudar={setFiltroStatus} opcoes={FILTROS_DE_SITUACAO.map(([id, nome]) => [id, nome, daSituacao(id).length])} />
+        <FiltroContado valor={filtroStatus} onMudar={setFiltroStatus} opcoes={FILTROS_DE_SITUACAO.map(([id, nome]) => [id, nome, esperaFornecedor ? null : daSituacao(id).length])} />
       </div>
 
       {semPeriodo && periodo !== "tudo" && <p className="text-[12px] text-[var(--pp-text-muted)]">Este filtro mostra todas, sem depender do período.</p>}
 
       <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
-        {carregando ? (
+        {carregando || esperaFornecedor ? (
           <CarregandoTexto rotulo="Carregando lançamentos…" />
         ) : filtrada.length === 0 ? (
           <EmptyState titulo={deContas ? "Nenhuma conta" : "Nenhum lançamento"} dica={base.length === 0 && !filtraFornecedor ? `Use ${rotuloNovo} para cadastrar.` : deContas ? "Mude o período ou os filtros para ver as outras." : "Mude o período ou os filtros para ver os outros."} />
@@ -4290,7 +4295,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
   const vendePorPeso = useMemo(() => lojaVendePorPeso(products), [products]);
   useEffect(() => { conteudoAdminRef.current?.scrollTo(0, 0); }, [ativo, relatorioSub]);
   // Painel Fiscal → abre a Configuração Fiscal já na aba certa; some ao sair da tela (menu volta ao padrão).
-  const { fiscalAba, setFiscalAba, abaAtalhos, setAbaAtalhos, fiscalFoco, setFiscalFoco } = useDestaquesDaSecao(adminSection);
+  const { fiscalAba, setFiscalAba, abaAtalhos, setAbaAtalhos, fiscalFoco, setFiscalFoco, contasDe, setContasDe } = useDestaquesDaSecao(adminSection);
   // Mesmo contexto fiscal que o caixa usa ao emitir (regras da loja + cadastros de NCM, CFOP, ICMS, PIS…). As telas
   // do módulo fiscal precisam dele para enxergar o que foi vinculado ao produto pela "Atualização em lote".
   const ctxFiscalAdmin = useMemo(() => fiscalVendaPdv?.ctx || { lojaFiscalRegras, fiscalNcm, fiscalIcms, fiscalCfop, fiscalPis, fiscalCofins, fiscalIpi, fiscalCest },
@@ -4524,8 +4529,8 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "financeiro" && (precisaEmpresa ? avisoEmpresa : <FinanceiroVisaoAdmin orders={filtraLoja(orders)} fidRegra={fidRegra} fidTransacoes={fidTransacoes} />)}
           {ativo === "lancamentos" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} comFornecedores={canAccessModule("contas-pagar", planoCtx)} />)}
           {ativo === "contas-receber" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="receber" />)}
-          {ativo === "contas-pagar" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="pagar" comFornecedores />)}
-          {ativo === "fornecedores" && (precisaEmpresa ? avisoEmpresa : <FornecedoresAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
+          {ativo === "contas-pagar" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="pagar" comFornecedores {...(contasDe?.lojaId === lojaInfo?.id && { fornecedorInicial: contasDe?.fornecedor, situacaoInicial: contasDe?.situacao })} />)}
+          {ativo === "fornecedores" && (precisaEmpresa ? avisoEmpresa : <FornecedoresAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} periodoDaVolta={contasDe?.lojaId === lojaInfo?.id ? contasDe?.periodo : null} onVerContas={(escolha) => { setContasDe({ lojaId: lojaInfo?.id, ...escolha }); setAdminSection("contas-pagar"); }} />)}
           {ativo === "convenio-empresas" && (precisaEmpresa ? avisoEmpresa : <EmpresasConvenioAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
           {ativo === "convenio" && (precisaEmpresa ? avisoEmpresa : <ConvenioAdmin lojaId={lojaInfo?.id} lojaInfo={lojaInfo}
             onCadastrarEmpresa={() => setAdminSection("convenio-empresas")}

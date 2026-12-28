@@ -35,6 +35,9 @@ export const diasParaVencer = (l, agora = new Date()) => (l.vencimento ? diasAte
 export const comVencimentoDoLote = (lancamentos, vencimentos) => lancamentos.map((l) => (
   l.status === "pendente" && vencimentos.get(l.fechamentoConvenioId) ? { ...l, vencimento: vencimentos.get(l.fechamentoConvenioId) } : l));
 
+/** O que entra em Contas a Pagar ("despesa") e a Receber ("receita"): lançamento de nota fiscal repete a venda e fica fora. */
+export const ehConta = (l, tipo) => !l.documentoFiscalId && l.tipo === tipo;
+
 const FAIXAS = [
   ["vencidas", "Vencidas", (d) => d < 0],
   ["semana", "Vencem em até 7 dias", (d) => d <= 7],
