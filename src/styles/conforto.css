@@ -1,0 +1,105 @@
+/* =====================================================================
+   CONFORTO POR APARELHO (docs/dev/tipografia.md)
+   O que decide é o TOQUE, não a largura: iPad deitado tem largura de
+   computador, mas é usado com o dedo. Sem toque (mouse) nada muda: vale a
+   escala de tipografia.css. Conferência: node e2e/conforto-dispositivos.mjs
+   Para desfazer, retire o import em src/main.jsx.
+
+                       computador   tablet   celular
+     texto e tabela       14          15        15
+     apoio (mínimo)       12          13        13
+     rótulo               13          14        14
+     botão e menu         14          15        15
+     campo                14          16        16   (menos de 16 dá zoom no iPhone e iPad)
+     título da página     24          24        22
+     área de toque         -          44        44
+   ===================================================================== */
+@media screen and (pointer: coarse) {
+  :root {
+    --pp-fs-texto: 15px;
+    --pp-fs-campo: 16px;
+    --pp-fs-label: 14px;
+    --pp-fs-botao: 15px;
+    --pp-fs-menu: 15px;
+    --pp-fs-tabela: 15px;
+    --pp-fs-secundario: 13px;
+    --pp-ctrl-altura-compacta: 2.75rem;
+  }
+
+  /* Cupom e site têm medidas próprias. O login também (13 e 12 px, decisão de 22/12/2026). */
+  .pp-cupom,
+  .pp-landing {
+    --pp-fs-texto: 14px;
+    --pp-fs-secundario: 12px;
+  }
+
+  /* Tamanhos escritos na tela que o tipografia.css deixa como estão no computador. */
+  body .text-\[12px\]:not(input, select, textarea, label, th, h1, .pp-cupom, .pp-cupom *, .pp-landing *, .pp-login-shell *) {
+    font-size: var(--pp-fs-secundario);
+  }
+
+  body .text-\[14px\]:not(input, select, textarea, label, table, h1, h2, h3, h4, .pp-cupom, .pp-cupom *, .pp-landing *, .pp-login-shell *) {
+    font-size: var(--pp-fs-texto);
+  }
+
+  /* Campo com menos de 16 px faz o iPad ampliar a página (até 768 px já era assim). */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], .pp-busca-pedidos),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* A dica fica um degrau menor que o campo e termina em "…" se não couber. */
+  :is(input, textarea)::placeholder {
+    font-size: 14px;
+  }
+
+  input:placeholder-shown {
+    text-overflow: ellipsis;
+  }
+
+  /* Atalho de teclado não ajuda quem usa o dedo. */
+  .pp-so-teclado {
+    display: none !important;
+  }
+
+  /* Painel e caixa: todo alvo de toque com 44 px. Chave, opção de lista e quadro de calor têm desenho próprio. */
+  html :is(.pp-admin-module, .pdv-toque) :is(button, a[class*="inline-flex"], select):not([role="switch"], [role="option"], .pp-toque-livre) {
+    min-height: 2.75rem;
+  }
+
+  html :is(.pp-admin-module, .pdv-toque) button:is([class~="w-7"], [class~="w-8"], [class~="w-9"], [class~="w-10"]):not([role="switch"], .pp-toque-livre) {
+    min-width: 2.75rem;
+  }
+
+  /* Cardápio do cliente: categorias, abas e "Adicionar" com 44 px. */
+  html .cx :is(.cx-chip, .cx-tab, .cx-btn-add, .cx-prod-add-txt) {
+    min-height: 2.75rem;
+  }
+
+  /* A chave continua do mesmo tamanho, mas aceita o toque em volta dela. */
+  :is(.pp-admin-module, .pdv-toque) [role="switch"] {
+    position: relative;
+  }
+
+  :is(.pp-admin-module, .pdv-toque) [role="switch"]::before {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 2.75rem;
+    transform: translateY(-50%);
+  }
+}
+
+@media screen and (pointer: coarse) and (max-width: 640px) {
+  :root {
+    --pp-fs-titulo: 22px;
+  }
+}
+
+/* Celular estreito: três abas lado a lado só cabem com folga em 14 px. */
+@media screen and (pointer: coarse) and (max-width: 400px) {
+  body .grid-cols-3 > button[role="tab"] {
+    font-size: 14px;
+  }
+}

@@ -3,6 +3,7 @@
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
 import "../../src/styles/tipografia.css";
+import "../../src/styles/conforto.css";
 import PdvPesagemComanda from "../../src/pages/pdv/PdvPesagemComanda.jsx";
 import CadastroComandasManual from "../../src/components/CadastroComandasManual.jsx";
 import { salvarConfigBalanca } from "../../src/lib/balanca/conexaoBalanca.js";

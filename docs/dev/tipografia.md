@@ -85,6 +85,30 @@ de categoria 18 px no celular e 20 px a partir de 640 px; nome de produto e subs
 texto e botões 14 px; rótulos 13 px; apoio 12 px. A descrição do produto na lista mostra até
 3 linhas; o texto completo aparece ao abrir o produto.
 
+## Conforto por aparelho (28/12/2026)
+
+`src/styles/conforto.css` ajusta a escala ao aparelho. O que decide é o **toque**
+(`pointer: coarse`), não a largura: um iPad deitado tem largura de computador, mas é usado com o
+dedo. Com mouse nada muda.
+
+| | Computador | Tablet | Celular |
+|---|---|---|---|
+| Texto e tabela | 14 px | 15 px | 15 px |
+| Apoio (mínimo) | 12 px | 13 px | 13 px |
+| Rótulo | 13 px | 14 px | 14 px |
+| Botão e menu | 14 px | 15 px | 15 px |
+| Campo | 14 px | 16 px | 16 px |
+| Título da página | 24 px | 24 px | 22 px |
+| Área de toque | livre | 44 px | 44 px |
+
+- `text-xs` e `text-sm` do Tailwind usam as variáveis da escala e crescem junto. Em tela nova,
+  prefira essas classes a tamanhos escritos em px.
+- A regra dos 44 px vale no painel (`.pp-admin-module`) e nas telas de venda e cozinha (`.pdv-toque`).
+  Desenho próprio, como o quadro de calor, leva `pp-toque-livre`.
+- Dica de atalho de teclado leva `pp-so-teclado` e some no toque.
+- Fora: login (tamanhos de texto), site, cupom, impressão e painel de TV.
+- Conferência: `node e2e/conforto-dispositivos.mjs` (telas reais com dados de exemplo, sem banco).
+
 ## Contraste (Etapa 6, 24/12/2026)
 
 Texto precisa de 4,5:1 com o fundo (3:1 a partir de 24 px). `src/styles/contraste.css` escurece

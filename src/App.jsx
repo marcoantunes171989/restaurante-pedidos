@@ -364,7 +364,7 @@ export { formatarDuracaoMin };
 // A regra de formato da comanda vive em app/comanda.js; continua exportada daqui.
 export { isValidCommand };
 // Telas do painel que ainda moram neste arquivo: exportadas para os testes.
-export { ChamadosPainel, ComandasGestaoAdmin, ConvenioAdmin, FidelidadeAdmin, FinanceiroVisaoAdmin, LancamentosAdmin };
+export { AdminView, ChamadosPainel, ComandasGestaoAdmin, ConvenioAdmin, FidelidadeAdmin, FinanceiroVisaoAdmin, LancamentosAdmin };
 
 // Documento (CNPJ/CPF) — utilitários
 function docValido(s) { const d = soDigitos(s); return d.length === 11 || d.length === 14; }

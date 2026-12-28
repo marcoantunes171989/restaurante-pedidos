@@ -402,7 +402,7 @@ export default function CozinhaKds({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#012E46]"
+      className="pdv-toque fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#012E46]"
       style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}
     >
       {/* Cabeçalho petróleo */}

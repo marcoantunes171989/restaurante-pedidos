@@ -7,6 +7,12 @@ export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      // text-xs e text-sm seguem a escala de src/styles/tipografia.css (12 e 14 px no computador) e
+      // crescem no tablet e no celular (src/styles/conforto.css). A entrelinha acompanha: 16 e 20 px.
+      fontSize: {
+        xs: ['var(--pp-fs-secundario, 12px)', { lineHeight: 'calc(var(--pp-fs-secundario, 12px) * 4 / 3)' }],
+        sm: ['var(--pp-fs-texto, 14px)', { lineHeight: 'calc(var(--pp-fs-texto, 14px) * 10 / 7)' }],
+      },
       fontFamily: {
         // Tipografia ÚNICA do projeto: Inter em tudo (sans, display e data).
         // Poppins/Manrope/Space Grotesk foram aposentadas na padronização 2026.

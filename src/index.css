@@ -1912,25 +1912,25 @@ a[class~="bg-[#012E46]"],
 .pp-admin-module .pp-admin-content select:not(.pp-controle-livre) {
   min-height: var(--pp-ctrl-altura);
   border-radius: var(--pp-ctrl-raio);
-  font-size: 0.875rem;
+  font-size: var(--pp-fs-campo);
 }
 
 .pp-admin-module .pp-admin-content textarea:not(.pp-controle-livre) {
   border-radius: var(--pp-ctrl-raio);
-  font-size: 0.875rem;
+  font-size: var(--pp-fs-campo);
   line-height: 1.5;
 }
 
 .pp-admin-module .pp-admin-content button[class*="px-"]:where([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-lg"]):not(.filter-chip):not(.pp-controle-livre):not([role="option"]):not([role="switch"]):not([class~="h-7"], [class~="h-8"], [class~="h-9"], [class~="h-10"], [class~="min-h-7"], [class~="min-h-8"], [class~="min-h-9"]) {
   min-height: var(--pp-ctrl-altura);
   border-radius: var(--pp-ctrl-raio);
-  font-size: 0.875rem;
+  font-size: var(--pp-fs-botao);
   line-height: 1.25rem;
 }
 
 .pp-admin-module .pp-admin-content button[class*="px-"]:where([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-lg"]):where([class~="py-0.5"], [class~="py-1"], [class~="py-1.5"]):not(.filter-chip):not(.pp-controle-livre):not([role="option"]):not([role="switch"]):not([class~="h-7"], [class~="h-8"], [class~="h-9"], [class~="h-10"], [class~="min-h-7"], [class~="min-h-8"], [class~="min-h-9"]) {
   min-height: var(--pp-ctrl-altura-compacta);
-  font-size: 0.75rem;
+  font-size: var(--pp-fs-secundario);
 }
 
 /* No celular e no tablet (até 768px), campo com 16px: o navegador não dá

@@ -2,6 +2,7 @@
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
 import "../../src/styles/tipografia.css";
+import "../../src/styles/conforto.css";
 import FunilVendasAdmin from "../../src/pages/admin/FunilVendasAdmin.jsx";
 
 let seq = 20;

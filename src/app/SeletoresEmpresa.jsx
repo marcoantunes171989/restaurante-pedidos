@@ -17,7 +17,7 @@ import {
 // lateral petróleo (tons de branco translúcido); o segundo aparece na tela
 // clara de aviso e usa a paleta petróleo no lugar do <select> nativo.
 
-export const CAMPO_MENU = "flex h-11 w-full items-center gap-2.5 rounded-xl border px-2 text-left transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70";
+export const CAMPO_MENU = "flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-2 py-1.5 text-left transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70";
 export const CAMPO_MENU_ICONE = "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-white/80 transition-colors group-hover:text-white";
 
 export function Globo({ className = "h-4 w-4" }) {

@@ -524,7 +524,7 @@ export function MapaCalor({ dados, formatar = moeda }) {
                   aria-label={`${dias[di]} ${horas[hi]}: ${v.qtd ? `${formatar(v.valor)}, ${v.qtd} pedido(s)` : "sem vendas"}`}
                   onPointerEnter={() => setAtivo({ di, hi })} onFocus={() => setAtivo({ di, hi })} onClick={() => setAtivo({ di, hi })}
                   onPointerLeave={(e) => { if (e.pointerType === "mouse") setAtivo(null); }}
-                  className="block w-full rounded-[4px] p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
+                  className="pp-toque-livre block w-full rounded-[4px] p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
                   style={{
                     height: emPe ? 22 : 28,
                     minHeight: 0,
