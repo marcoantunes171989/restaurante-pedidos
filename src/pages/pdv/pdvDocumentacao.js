@@ -65,7 +65,7 @@ const secaoCaixa = () => secao("caixa", "Abrir e fechar o caixa", "O turno come�
   listaSemTitulo([
     "F12: abrir ou fechar o caixa.",
     "Abertura em 3 passos: Operador, PDV e Valor de abertura. Ao confirmar, o PDV mostra “Caixa aberto” com a prévia do comprovante; toque em Imprimir (com impressora marcada para o comprovante, ele já sai sozinho).",
-    "F11: sangria (retirada) ou suprimento (reforço de dinheiro). Só funciona com o caixa aberto.",
+    "F11: sangria (retirada) ou suprimento (reforço de dinheiro). Só funciona com o caixa aberto. Quanto há na gaveta aparece só para o administrador.",
     "O fechamento do caixa usa a mesma tela do administrativo (sessão do caixa).",
   ]),
 ]);

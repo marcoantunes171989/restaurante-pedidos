@@ -9,16 +9,26 @@ async function chamar(funcao, argumentos) {
 }
 
 /**
- * O que as telas do Financeiro usam: { situacao, lista, compras }. `compras`: data da compra por série.
+ * O que as telas do Financeiro usam: { situacao, lista, compras, exigir }. `compras`: data da compra por série.
+ * `exigir`: a empresa exige fornecedor na despesa (migration 414). Sem a resposta do banco, a tela não exige, e ele recusa se for o caso.
  * situacao: "ok"; "ausente" (banco sem a 407, ou com a 390 ou a 399 reaplicada por cima): os campos somem; "falhou": a tela avisa.
  */
 export async function carregarFornecedores(lojaId) {
   try {
-    const [r, compras] = await Promise.all([chamar("app_fornecedores", { p_loja_id: lojaId }), chamar("app_lancamento_serie_compras", { p_loja_id: lojaId })]);
+    const [r, compras, exigir] = await Promise.all([chamar("app_fornecedores", { p_loja_id: lojaId }), chamar("app_lancamento_serie_compras", { p_loja_id: lojaId }),
+      buscarRegraDoFornecedor(lojaId).catch(() => null)]);
     if (!Array.isArray(r?.fornecedores)) return { situacao: "falhou", lista: [], compras: {} };
-    return { situacao: r.vinculo ? "ok" : "ausente", lista: r.fornecedores, compras: compras || {} };
+    return { situacao: r.vinculo ? "ok" : "ausente", lista: r.fornecedores, compras: compras || {}, exigir: exigir === true };
   } catch (e) { return { situacao: funcaoAusente(e) ? "ausente" : "falhou", lista: [], compras: {} }; }
 }
+
+/** A despesa precisa de fornecedor? `null`: o banco ainda não tem a 414, ou a empresa não tem Contas a Pagar. */
+export async function buscarRegraDoFornecedor(lojaId) {
+  try { return await chamar("app_fornecedor_regra", { p_loja_id: lojaId }); }
+  catch (e) { if (funcaoAusente(e)) return null; throw e; }
+}
+/** Devolve a regra como ficou. */
+export const definirRegraDoFornecedor = (lojaId, exigir) => chamar("app_fornecedor_definir_regra", { p_loja_id: lojaId, p_exigir: exigir });
 
 /** Só o cadastro, para a tela Fornecedores: { situacao, lista }. */
 export async function buscarCadastro(lojaId) {

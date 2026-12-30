@@ -104,11 +104,11 @@ function tituloSecao(esquerda, direita) {
 
 /** Valor principal do cupom, dentro de uma moldura. */
 function destaqueValor(rotulo, valor) {
-  return destaqueTexto(rotulo, moeda(valor));
+  return destaqueTexto(rotulo, moeda(valor), " valor");
 }
 
-function destaqueTexto(rotulo, texto) {
-  return `<div class="destaque"><div class="row b big"><span>${esc(rotulo)}</span><span>${esc(texto)}</span></div></div>`;
+function destaqueTexto(rotulo, texto, classe = "") {
+  return `<div class="destaque"><div class="row b big${classe}"><span>${esc(rotulo)}</span><span>${esc(texto)}</span></div></div>`;
 }
 
 /** Espaço pra assinar, com a linha e a legenda embaixo (sai igual no papel e na tela). */
@@ -282,6 +282,9 @@ const CSS_PADRAO_CUPOM = `
 .pc .ind{padding-left:12px}
 .pc .destaque{border:2px solid #000;border-radius:6px;padding:6px 8px;margin:7px 0 4px}
 .pc .destaque .row{font-size:17px;font-weight:700;margin:0;align-items:center}
+/* O valor em dinheiro nunca se parte: se faltar largura, quem quebra é o rótulo. */
+.pc .destaque .valor>span:first-child{flex-shrink:1;min-width:0;overflow-wrap:break-word}
+.pc .destaque .valor>span:last-child{flex-shrink:0;white-space:nowrap}
 .pc .assin .esp{height:16px}
 .pc table{width:100%;border-collapse:collapse;font-size:10px;margin:3px 0}
 .pc th,.pc td{text-align:right;padding:1px 2px}
@@ -876,10 +879,11 @@ export function htmlComprovanteAberturaCaixa(ctx = {}) {
 export function htmlComprovanteSangria(ctx = {}) {
   const {
     lojaInfo, via, caixaNumero, operadorNome, autorizadoPorNome, valor, motivo, observacao,
-    dinheiroAntes, dinheiroDepois, dataHora, tipo, reimpressao,
+    dinheiroAntes, dinheiroDepois, dataHora, tipo, reimpressao, mostraGaveta,
   } = comPadroes(ctx, {
     tipo: "sangria", lojaInfo: undefined, via: 1, caixaNumero: "", operadorNome: "", autorizadoPorNome: "", valor: 0, motivo: "",
     observacao: "", dinheiroAntes: 0, dinheiroDepois: 0, dataHora: new Date(), reimpressao: false,
+    mostraGaveta: true, // o administrador vê; para os outros, o fechamento é às cegas
   });
   const quemFica = reimpressao ? "REIMPRESSÃO" : via === 2 ? `${via}ª VIA — FICA NO CAIXA` : `${via}ª VIA`;
   const suprimento = tipo === "suprimento";
@@ -891,9 +895,9 @@ export function htmlComprovanteSangria(ctx = {}) {
     linhaValor("Operador", esc(operadorNome || "—")),
     autorizadoPorNome ? linhaValor("Autorizado por", esc(autorizadoPorNome)) : "",
     sep(),
-    linhaValor("Dinheiro antes", moeda(dinheiroAntes)),
-    destaqueTexto(nome, `${suprimento ? "+" : "–"} ${moeda(valor)}`),
-    linhaValor("Fica na gaveta", moeda(dinheiroDepois), "b"),
+    mostraGaveta ? linhaValor("Dinheiro antes", moeda(dinheiroAntes)) : "",
+    destaqueTexto(nome, `${suprimento ? "+" : "–"} ${moeda(valor)}`, " valor"),
+    mostraGaveta ? linhaValor("Fica na gaveta", moeda(dinheiroDepois), "b") : "",
     tituloSecao("MOTIVO"),
     `<div class="b">${esc(motivo || "—")}</div>`,
     observacao ? `<div class="sm">Observação: ${esc(observacao)}</div>` : "",
@@ -1025,7 +1029,7 @@ function secaoResultado({ conferencia, totalEsperado, totalInformado, quebraCaix
     linhaSec(5, "Resultado do caixa"),
     linhaValor("Total esperado", moeda(totalEsperado)),
     linhaValor("Total informado", moeda(totalInformado)),
-    destaqueTexto("QUEBRA DE CAIXA", comSinal(quebraCaixa)),
+    destaqueTexto("QUEBRA DE CAIXA", comSinal(quebraCaixa), " valor"),
     `<div class="c b">${veredito}</div>`,
     atencao,
   ];

@@ -1958,7 +1958,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
               <button type="button" onClick={() => setActiveTab("cashier")} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline">
                 ← Voltar para o caixa
               </button>
-              <CaixaSessaoAdmin
+              <CaixaSessaoAdmin administrador={ehAdministrador(currentUser)}
                 key={(ehGestor ? caixaDoPainel : caixaAberto)?.id ?? "fechado"}
                 caixaAberto={ehGestor ? caixaDoPainel : caixaAberto}
                 abertos={ehGestor ? caixasAbertos : []}
@@ -2121,6 +2121,7 @@ function LancamentoModal({
   onSalvar,
   salvando,
   forn = SEM_FORNECEDORES,
+  faltaNasProximas = false,
   onFornecedor,
   onCompra,
 }) {
@@ -2143,11 +2144,13 @@ function LancamentoModal({
   const vencimentoValido = !emSerie || (!!f.id && !!f.vencimento && f.vencimento === inicial.vencimento) || vencimentoDeSerieValido(f.vencimento);
   const nascem = f.repeticao === "recorrente" && vencimentoValido ? previaDaRecorrente(f.vencimento, f.intervalo) : null;
   const temFornecedor = forn.situacao === "ok" && f.tipo === "despesa";
+  const exigeFornecedor = temFornecedor && forn.exigir === true; // migration 414
   const pedeCompra = temFornecedor && !f.id && f.repeticao === "parcelada";
-  // Só vai o que a pessoa mudou: assim um fornecedor inativado continua na conta.
+  // Só vai o que a pessoa mudou: assim um fornecedor inativado continua na conta. Com a regra ligada, vai também quando
+  // alguma das próximas está sem: o banco recusaria a mudança.
   const envio = () => ({ ...f, valor: moedaParaNum(String(f.valor)), categoria: categoriaPadrao(f.categoria), dataCompra: pedeCompra ? f.dataCompra : null,
-    enviaFornecedor: temFornecedor && (f.fornecedorId ?? null) !== (inicial.fornecedorId ?? null) });
-  const valido = f.descricao.trim() && (!pedeCompra || !conferirDataDaCompra(f.dataCompra, hoje).erro) && moedaParaNum(String(f.valor)) > 0 && f.data && diaValido && vencimentoValido && (!nova || f.repeticao === "recorrente" || previa) && (!mudaContaPaga || motivoDeCancelamentoValido(f.motivoAlteracao));
+    enviaFornecedor: temFornecedor && ((f.fornecedorId ?? null) !== (inicial.fornecedorId ?? null) || (exigeFornecedor && f.alcance === "proximas" && faltaNasProximas)) });
+  const valido = f.descricao.trim() && (!exigeFornecedor || f.fornecedorId != null) && (!pedeCompra || !conferirDataDaCompra(f.dataCompra, hoje).erro) && moedaParaNum(String(f.valor)) > 0 && f.data && diaValido && vencimentoValido && (!nova || f.repeticao === "recorrente" || previa) && (!mudaContaPaga || motivoDeCancelamentoValido(f.motivoAlteracao));
   // Conta nova já paga: sugere a data do lançamento, para a despesa antiga não cair no mês de hoje. Na baixa, sugere hoje.
   const diaSugerido = (c) => (!c.id && diaDePagamentoValido(c.data, hoje) ? c.data : hoje);
   const mudarSituacao = (status) => setF((c) => ({ ...c, status, dataPagamento: status === "pago" ? c.dataPagamento || diaSugerido(c) : null }));
@@ -2192,15 +2195,16 @@ function LancamentoModal({
           </div>
           {temFornecedor && (
             <div className="sm:col-span-2">
-              <CampoFornecedor lojaId={forn.lojaId} lista={forn.lista} valor={f.fornecedorId ?? null} onMudar={(id) => set("fornecedorId", id)} onCadastro={onFornecedor} />
+              <CampoFornecedor lojaId={forn.lojaId} lista={forn.lista} valor={f.fornecedorId ?? null} obrigatorio={exigeFornecedor} onMudar={(id) => set("fornecedorId", id)} onCadastro={onFornecedor} />
             </div>
           )}
-          {forn.situacao === "falhou" && f.tipo === "despesa" && <p role="status" className="text-[12px] font-semibold text-[#012E46] sm:col-span-2">Não foi possível carregar os fornecedores. Você pode salvar a conta: o fornecedor dela não muda.</p>}
+          {forn.situacao === "falhou" && f.tipo === "despesa" && <p role="status" className="text-[12px] font-semibold text-[#012E46] sm:col-span-2">Não foi possível carregar os fornecedores. O fornecedor desta conta não muda. Se a empresa exige fornecedor, recarregue a página antes de lançar.</p>}
           <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => trocarNatureza(e.target.value)} disabled={contexto !== "todos" || f.alcance === "proximas"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
           <div><label htmlFor="app-valor-r" className={lbl}>{f.repeticao === "parcelada" ? (f.valorDe === "parcela" ? "Valor de cada parcela (R$) *" : "Valor total (R$) *") : "Valor (R$) *"}</label><input id="app-valor-r" inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
           {podeEscolherAlcance && (
             <div className="sm:col-span-2">
               <Segmentado rotulo="Mudar" opcoes={[["uma", "Só esta conta"], ["proximas", "Esta e as próximas"]]} valor={f.alcance || "uma"} onMudar={mudarAlcance} />
+              {f.alcance === "proximas" && exigeFornecedor && faltaNasProximas && <p data-testid="aviso-fornecedor-proximas" className="mt-1 text-[12px] font-semibold text-[#012E46]">Há contas sem fornecedor entre as próximas. Ao salvar, todas ficam com o fornecedor escolhido aqui, inclusive as que têm outro.</p>}
               {f.alcance === "proximas" && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Vale para as contas pendentes desta em diante. As pagas não mudam. O valor é o de cada conta, e as próximas seguem o dia deste vencimento; se só esta foi adiada para outro mês (ou outra semana, na semanal), as outras ficam como estão. Para dar baixa, use “Só esta conta”.</p>}
             </div>
           )}
@@ -2575,6 +2579,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
           onFechar={() => { setModalAberto(null); setErroAoSalvar(""); }}
           onSalvar={salvar}
           forn={forn}
+          faltaNasProximas={!!modalAberto.serieId && lista.some((x) => x.serieId === modalAberto.serieId && x.parcela >= modalAberto.parcela && x.status === "pendente" && !x.fornecedorId)}
           onFornecedor={(x) => setForn((c) => ({ ...c, lista: [...c.lista.filter((y) => y.id !== x.id), x].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")) }))}
           onCompra={(serieId, data) => { setForn((c) => ({ ...c, compras: { ...c.compras, [serieId]: data } })); flash("success", "Data da compra salva."); }}
         />
@@ -4537,7 +4542,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
             emitenteFiscal={fiscalVendaPdv?.emitente ?? null} configFiscalVenda={fiscalVendaPdv?.config} ctxFiscal={ctxFiscalAdmin}
             produtos={products} formasPagamento={formasPagamento} currentUser={currentUser} />)}
           {ativo === "auditoria-recebimentos" && (precisaEmpresa ? avisoEmpresa : <AuditoriaRecebimentosAdmin key={lojaInfo?.id} supabase={supabase} lojaId={lojaInfo?.id} onTesouraria={() => setAdminSection(TELA_DA_TESOURARIA)} />)}
-          {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin key={caixaAberto?.id ?? "fechado"} caixaAberto={caixaAberto} abertos={caixasAbertos} onEscolherCaixa={onEscolherCaixa} variosAbertos={caixasAbertos.length > 1} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} politica={caixaPolitica} pdvs={pdvsCaixa} avisar={avisarCaixa} onAbrirCaixa={onAbrirCaixa} lojaInfo={lojaInfo} impressoras={impressoras} onVerHistorico={() => setAdminSection("caixa-historico")} />)}
+          {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin administrador={ehAdministrador(currentUser)} key={caixaAberto?.id ?? "fechado"} caixaAberto={caixaAberto} abertos={caixasAbertos} onEscolherCaixa={onEscolherCaixa} variosAbertos={caixasAbertos.length > 1} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} politica={caixaPolitica} pdvs={pdvsCaixa} avisar={avisarCaixa} onAbrirCaixa={onAbrirCaixa} lojaInfo={lojaInfo} impressoras={impressoras} onVerHistorico={() => setAdminSection("caixa-historico")} />)}
           {ativo === "caixa-historico" && (precisaEmpresa ? avisoEmpresa : <HistoricoCaixasAdmin caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} supabase={supabase} lojaId={lojaInfo?.id ?? null} onTesouraria={() => setAdminSection("caixa-tesouraria")} onMostrarValores={() => caixaApi?.auditar?.("ver_valores_antes_da_conferencia")} />)}
           {ativo === "caixa-tesouraria" && (precisaEmpresa ? avisoEmpresa : <TesourariaAdmin key={lojaInfo?.id} supabase={supabase} lojaId={lojaInfo?.id ?? null} formasPagamento={formasPagamento} />)}
           {ativo === "caixa-pdvs" && (precisaEmpresa ? avisoEmpresa : <PdvsCaixaAdmin pdvs={pdvsCaixa} politica={caixaPolitica} api={pdvApi} lojaId={lojaInfo?.id ?? null} />)}

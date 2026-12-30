@@ -6,7 +6,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({
   from: () => { const c = { insert: ([l]) => { banco.gravado = l; return c; }, update: (l) => { banco.gravado = l; return c; }, eq: () => c, select: () => c, single: async () => ({ data: { id: 1, ...banco.gravado }, error: null }) }; return c; },
 }) }));
 const { avisoDoQueFaltou, avisoForaDaLista, buscarFornecedores, conferirDataDaCompra, fornecedorParecido, nomeComSituacao, passaNoFornecedor } = await import("./fornecedores.js");
-const { buscarCadastro, carregarFornecedores } = await import("./fornecedoresApi.js");
+const { buscarCadastro, buscarRegraDoFornecedor, carregarFornecedores } = await import("./fornecedoresApi.js");
 const { alterarSerie, atualizarLancamento, criarSerie, inserirLancamento } = await import("./supabase.js");
 
 const F = (id, nome, x) => ({ id, nome, documento: null, ativo: true, ...x });
@@ -63,13 +63,27 @@ describe("leitura", () => {
   const responde = (r) => banco.rpc.mockImplementation(async (n) => (n === "app_fornecedores" ? r : { data: { 9: "2026-12-20" }, error: null }));
   it("ok, banco sem a 407, 399 reaplicada por cima e falha", async () => {
     responde({ data: { vinculo: true, fornecedores: lista }, error: null });
-    expect(await carregarFornecedores(1)).toEqual({ situacao: "ok", lista, compras: { 9: "2026-12-20" } });
+    expect(await carregarFornecedores(1)).toEqual({ situacao: "ok", lista, compras: { 9: "2026-12-20" }, exigir: false });
     responde({ data: { vinculo: false, fornecedores: lista }, error: null });
     expect([(await carregarFornecedores(1)).situacao, (await buscarCadastro(1)).situacao]).toEqual(["ausente", "ok"]); // o cadastro abre, os campos somem
     responde({ data: null, error: { code: "PGRST202", message: "x" } });
     expect([(await carregarFornecedores(1)).situacao, (await buscarCadastro(1)).situacao]).toEqual(["ausente", "ausente"]);
     responde({ data: null, error: { message: "caiu" } });
     expect([(await carregarFornecedores(1)).situacao, (await buscarCadastro(1)).situacao]).toEqual(["falhou", "falhou"]);
+  });
+});
+
+describe("fornecedor obrigatório (414)", () => {
+  const regra = (r) => banco.rpc.mockImplementation(async (n) => (n === "app_fornecedor_regra" ? r : { data: n === "app_fornecedores" ? { vinculo: true, fornecedores: lista } : {}, error: null }));
+  it.each([["ligada", { data: true, error: null }, true], ["desligada", { data: false, error: null }, false], ["banco sem a 414", { data: null, error: { code: "PGRST202", message: "x" } }, false], ["sem resposta", { data: null, error: { message: "caiu" } }, false]])("regra %s: os fornecedores carregam do mesmo jeito", async (_, r, exigir) => {
+    regra(r);
+    expect(await carregarFornecedores(1)).toMatchObject({ situacao: "ok", exigir });
+  });
+  it("o parâmetro some no banco sem a 414, e a falha sobe", async () => {
+    regra({ data: null, error: { code: "PGRST202", message: "x" } });
+    expect(await buscarRegraDoFornecedor(1)).toBeNull();
+    regra({ data: null, error: { message: "caiu" } });
+    await expect(buscarRegraDoFornecedor(1)).rejects.toBeTruthy();
   });
 });
 

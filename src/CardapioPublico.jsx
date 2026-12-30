@@ -1439,13 +1439,13 @@ export default function CardapioPublico() {
       <CardapioBoasVindas
         loja={loja} modoExterno={modoExterno} currentTable={nomeMesaAtual}
         lojaStatus={lojaStatus} fechaHoje={fechaHoje}
-        produtos={produtos} catNomePorId={catNomePorId}
+        produtos={produtos} catNomePorId={catNomePorId} promoDoProduto={promoDoProduto}
         mesa={mesa} meusPedidos={pedidosDoCliente} chamando={chamando} chamar={chamarAtendimento} msg={msg}
         detalhe={detalhe} gruposOpcoes={gruposOpcoes} opcoes={opcoes} addConfigurado={adicionarItemConfigurado}
         onFecharDetalhe={() => setDetalhe(null)}
         condicoes={condicoes} rodape={modoExterno ? [enderecoDaLoja, telefoneDaLoja].filter(Boolean).join(" · ") : ""}
         onAbrirCardapio={() => setEtapa(lojaFechada ? "fechada" : "cardapio")}
-        onAbrirProduto={(produto) => { setEtapa("cardapio"); setDetalhe(produto); }}
+        onAbrirProduto={(produto, promocao) => { setEtapa("cardapio"); abrirProduto(produto, promocao); }}
         onAcompanharPedido={() => { setEtapa("cardapio"); setAba("conta"); }}
       />
     );

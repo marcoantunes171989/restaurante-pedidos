@@ -6,8 +6,8 @@ import { formatCurrency } from "./pdvHelpers";
  * Controle financeiro do turno, compacto: abertura, suprimentos, sangrias e dinheiro esperado.
  *
  * Conferência cega (F12): o total vendido por forma de pagamento É o esperado de cada forma, e o
- * dinheiro na gaveta é o esperado do dinheiro — os dois só o administrador vê aqui (na janela de
- * sangria, F11, a gaveta continua como sempre). Mesmo para ele a gaveta nasce escondida.
+ * dinheiro na gaveta é o esperado do dinheiro — os dois só o administrador vê, aqui e na janela de
+ * sangria (F11). Mesmo para ele a gaveta nasce escondida.
  *
  * `resumo` vem de resumoDoCaixa (lib/caixaResumo.js): a mesma conta da sangria e do fechamento.
  */

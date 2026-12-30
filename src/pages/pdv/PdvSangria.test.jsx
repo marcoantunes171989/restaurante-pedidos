@@ -11,7 +11,7 @@ let root, el;
 const montar = async (props) => {
   el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
   await act(async () => root.render(
-    <PdvSangria caixaNumero="01" operadorNome="Ana Souza" dinheiroNaGaveta={1045.5} fundoCaixa={500} sangriasHojeQtd={1} sangriasHojeTotal={300} sangriasHojeUltimaHora="15:10" onFechar={() => {}} {...props} />
+    <PdvSangria administrador caixaNumero="01" operadorNome="Ana Souza" dinheiroNaGaveta={1045.5} fundoCaixa={500} sangriasHojeQtd={1} sangriasHojeTotal={300} sangriasHojeUltimaHora="15:10" onFechar={() => {}} {...props} />
   ));
 };
 afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = null; });
@@ -32,6 +32,24 @@ describe("PdvSangria (F11)", () => {
     await montar({ exigePin: false });
     expect(el.textContent).not.toContain("senha do supervisor");
     expect(el.textContent).toContain("comprovante em 2 vias");
+  });
+  it("quem não é administrador não vê quanto há na gaveta em nenhum lugar, e o limite fica com o servidor", async () => {
+    const onConfirmar = vi.fn();
+    await montar({ administrador: false, onConfirmar });
+    const semValores = () => expect(el.textContent.replace(/\s/g, " ")).not.toMatch(/1\.045|545,50|445,50|Dinheiro na gaveta agora|Fica na gaveta/);
+    semValores();
+    expect(q("sangria-so-fundo")).toBeNull();
+    await digitarValor("60000");
+    semValores();
+    expect(q("sangria-valor-final").textContent).toMatch(/600,00/);
+    await digitarValor("999999");
+    semValores();
+    await act(async () => q("sangria-confirmar").click()); // recusar aqui revelaria a gaveta por tentativa
+    expect([el.querySelector('[role="alert"]'), onConfirmar.mock.calls[0][0]]).toEqual([null, 9999.99]);
+    semValores();
+    await digitarValor("60000");
+    await act(async () => q("sangria-confirmar").click());
+    expect(onConfirmar).toHaveBeenLastCalledWith(600, "Recolhimento para o cofre", "", "sangria");
   });
   it("mostra o dinheiro na gaveta e as sangrias de hoje", async () => {
     await montar();

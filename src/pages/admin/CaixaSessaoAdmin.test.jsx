@@ -12,7 +12,7 @@ let root, el;
 const montar = async (props = {}) => {
   el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el);
   const api = { abrir: vi.fn(async () => true), movimentar: vi.fn(async () => true), fechar: vi.fn(async () => true), conferir: vi.fn(async () => true), fetchMovimentos: vi.fn(async () => []) };
-  await act(async () => root.render(<CaixaSessaoAdmin caixas={[]} api={api} operadores={[]} {...props} api={props.api || api} />));
+  await act(async () => root.render(<CaixaSessaoAdmin administrador caixas={[]} api={api} operadores={[]} {...props} api={props.api || api} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
   return api;
 };
@@ -55,6 +55,22 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const t = document.body.textContent;
     ["Aberto em", "Total vendido", "Suprimentos − Sangrias", "Esperado em dinheiro", "Ana Souza", "Nenhuma venda registrada nesta sessão."].forEach((x) => expect(t).toContain(x));
     expect(t).toMatch(/R\$\s*100,00/);
+  });
+
+  it("quem não é administrador fecha às cegas: não vê o esperado, as vendas nem a diferença", async () => {
+    const movs = [{ id: 1, tipo: "venda", valor: 57, descricao: "Venda (Dinheiro)", formaPagamento: "Dinheiro" }, { id: 2, tipo: "sangria", valor: 20, descricao: "cofre" }];
+    const api = { fechar: vi.fn(async () => true), fetchMovimentos: vi.fn().mockResolvedValueOnce(movs).mockResolvedValue([...movs, { ...movs[0], id: 3, valor: 3 }]) };
+    await montar({ administrador: false, caixaAberto: ABERTO, api });
+    const texto = () => document.body.textContent.replace(/\s/g, " ");
+    const nada = () => expect(texto()).not.toMatch(/57,00|137,00|Total vendido|Vendas por forma|Esperado em dinheiro|Diferença/);
+    nada();
+    expect(texto()).toContain("−R$ 20,00");
+    expect(document.querySelector('[data-testid="fechamento-as-cegas"]')).toBeTruthy();
+    await clicar(botao("Fechar caixa"));
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "100");
+    nada();
+    await clicar(botao("Confirmar fechamento")); // entrou venda: fecha com o esperado de agora, sem avisar que mudou
+    expect(api.fechar).toHaveBeenCalledWith(100, 140, -40, 1);
   });
 
   it("suprimento: abre o modal, registra o valor em reais com o motivo e fecha", async () => {
