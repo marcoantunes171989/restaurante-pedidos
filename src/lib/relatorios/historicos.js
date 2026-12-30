@@ -123,6 +123,8 @@ const BLOQUEIOS = {
   escolha_o_caixa_do_estorno: () => "Há mais de um caixa aberto: escolha de qual sai o dinheiro.",
   caixa_do_estorno_invalido: () => "O caixa escolhido não está mais aberto. Escolha outro.",
   abra_o_caixa_para_estornar: () => "Há dinheiro a devolver: abra o caixa antes de estornar.",
+  caixa_ja_fechado: () => "Este caixa já foi fechado. Atualize a tela.",
+  caixa_fechado: () => "O caixa não está aberto. Atualize a tela e confira antes de repetir.",
   venda_nao_encontrada: () => "Venda não encontrada ou sem permissão para estornar.",
   justificativa_obrigatoria: () => `Escreva a justificativa do estorno (pelo menos ${MOTIVO_ESTORNO_MINIMO} letras).`,
 };
