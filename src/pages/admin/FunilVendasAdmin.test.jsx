@@ -238,6 +238,71 @@ describe("funil de vendas", () => {
     await clicar(botao("Encerrar demonstração"));
     expect(api.demonstracao).toHaveBeenLastCalledWith(5, 2, 0);
   });
+  it("venda fechada pede o valor e só grava ao confirmar", async () => {
+    api.fechar = vi.fn(async () => null);
+    await montar();
+    await clicar(botao("Bar Modelo"));
+    await digitar("Etapa do funil", "convertido");
+    expect(api.mover).not.toHaveBeenCalled();
+    expect(api.fechar).not.toHaveBeenCalled();
+    await digitar("Valor da venda", "250,50");
+    await clicar(botao("Confirmar venda"));
+    expect(api.fechar).toHaveBeenCalledWith(5, 2, 250.5);
+    expect(container.textContent).toContain("Venda registrada");
+  });
+  it("sem interesse exige o motivo da perda", async () => {
+    api.perder = vi.fn(async () => null);
+    await montar();
+    await clicar(botao("Bar Modelo"));
+    await digitar("Etapa do funil", "encerrado");
+    expect(botao("Confirmar").disabled).toBe(true);
+    await digitar("Motivo da perda", "Já usa outro sistema");
+    await clicar(botao("Confirmar"));
+    expect(api.perder).toHaveBeenCalledWith(5, 2, "Já usa outro sistema");
+    expect(api.mover).not.toHaveBeenCalled();
+  });
+  it("pediu para não receber contato: bloqueia o número, pelo cartão ou digitando", async () => {
+    api.bloquear = vi.fn(async () => null); api.perder = vi.fn(async () => null);
+    await montar();
+    await clicar(botao("Bar Modelo"));
+    await digitar("Etapa do funil", "encerrado");
+    await digitar("Motivo da perda", "Pediu para não receber contato");
+    await clicar(botao("Confirmar"));
+    expect(api.bloquear).toHaveBeenLastCalledWith(5, "18999990002");
+    expect(api.perder).not.toHaveBeenCalled();
+    await clicar(botao("Captar clientes"));
+    expect(botao("Bloquear").disabled).toBe(true);
+    await digitar("Número para bloquear", "(18) 98888-7777");
+    await clicar(botao("Bloquear"));
+    expect(api.bloquear).toHaveBeenLastCalledWith(5, "18988887777");
+    expect(container.textContent).toContain("Número bloqueado");
+  });
+  it("a configuração traz a antecedência e o prazo da agenda", async () => {
+    await montar();
+    await clicar(botao("Configuração"));
+    await digitar("Antecedência mínima (horas)", "24");
+    await digitar("Oferecer até (dias à frente)", "15");
+    await clicar(botao("Salvar configuração"));
+    expect(api.configSalvar).toHaveBeenCalledWith(5, expect.objectContaining({ antecedencia_h: 24, dias_a_frente: 15, duracao_min: 30 }));
+  });
+  it("apresentação que já passou pede o resultado; a futura só pode ser cancelada", async () => {
+    leads[1] = { ...leads[1], estado: "agendado", motivo_equipe: null };
+    let inicio = "2026-12-01T12:00:00Z";
+    api.apresentacao = vi.fn(async () => null);
+    api.painel = vi.fn(async () => ({ config: {}, leads: [...leads], whatsapp: { status: "conectado" }, agenda: [{ id: 30, lead_id: 2, inicio, status: "marcado" }] }));
+    await montar();
+    expect(container.textContent).toContain("informe o resultado");
+    await clicar(botao("Bar Modelo"));
+    expect(botao("Cancelar apresentação")).toBeUndefined();
+    await clicar(botao("Não compareceu"));
+    expect(api.apresentacao).toHaveBeenCalledWith(5, 30, "faltou");
+    act(() => root.unmount()); container.remove();
+    inicio = "2099-12-01T12:00:00Z";
+    await montar();
+    await clicar(botao("Bar Modelo"));
+    expect(botao("Realizada")).toBeUndefined();
+    expect(botao("Cancelar apresentação")).toBeDefined();
+  });
   it("a empresa de vendas vê só o WhatsApp; os restaurantes mantêm o menu completo", () => {
     const itens = (p) => montarMenuDoAdmin(p).flatMap((g) => g.itens).map((i) => i.id);
     expect(itens({ isSuperAdmin: true, prefixoLoja: "PPV" })).toEqual(["whatsapp", "whatsapp-funil", "whatsapp-config"]);

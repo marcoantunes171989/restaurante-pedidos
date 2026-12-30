@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
-import { Bell, Bike, CalendarCheck, CheckCircle2, ChefHat, ClipboardList, Clock, CreditCard, Hourglass, Receipt, TrendingUp, Utensils, Wallet, Wine } from "lucide-react";
+import { Bell, Bike, CalendarCheck, CheckCircle2, ChefHat, ClipboardList, Clock, CreditCard, Hourglass, Lock, Receipt, TrendingUp, Utensils, Wallet, Wine } from "lucide-react";
 import CentralDePedidos from "./CentralDePedidos";
 import OpEntregas from "./operacional/OpEntregas";
 import OperationalBottomNav from "../components/OperationalBottomNav";
-import { OperationalBrandLogo } from "../components/BrandLogo";
+import OperationalHeader from "../components/OperationalHeader";
+import { EmptyState } from "../components/Estados.jsx";
+import { PrimeButton } from "../components/Prime.jsx";
 import preguicoso from "../components/preguicoso.jsx";
 import BlocoDoIfood from "../components/ifood/BlocoDoIfood.jsx";
 import { useParametrosCaixa } from "../hooks/useParametrosCaixa";
@@ -14,6 +16,7 @@ import { OP_MODULOS, OP_MODULO_ENTREGAS } from "../lib/modulosOperacionais.js";
 import { numeroPedidoDigitos } from "../lib/numeroPedido";
 import { taxaDaMesa, totalDoPedido } from "../lib/parametrosCaixa";
 import { abrirCupomTermico, htmlPedidoProducao } from "./pdv/pdvCuponsTermicos";
+import { somaDosItens } from "../lib/valorDoItem.js";
 
 // Telas de cada módulo: baixadas só no primeiro uso.
 const CentralDoCaixa = preguicoso(() => import("./CentralDoCaixa"));
@@ -39,15 +42,14 @@ const bloqueadoPorPagamento = (o) => ehExterno(o) && o.paymentStatus !== "paid";
 
 // Origem: iFood (migration 345), WhatsApp (pedido feito na conversa, migration 247), Delivery (externo) ou Mesa / QR.
 function origemDe(o) {
-  if (o.origem === "ifood") return { l: "iFood", ic: "🛍️" };
-  if (o.origem === "whatsapp") return { l: "WhatsApp", ic: "💬" };
-  if (ehExterno(o)) return { l: "Delivery", ic: "🛵" };
-  return { l: "Mesa / QR", ic: "🍽️" };
+  if (o.origem === "ifood") return { l: "iFood" };
+  if (o.origem === "whatsapp") return { l: "WhatsApp" };
+  if (ehExterno(o)) return { l: "Delivery" };
+  return { l: "Mesa / QR" };
 }
 
 const barLike = (nome) => /bar|bebida|drink/i.test(nome);
-const iconeSetor = (nome) => (barLike(nome) ? "🍹" : /sobremesa|doce|sweet|confeit/i.test(nome) ? "🍰" : "👨‍🍳");
-const metaSetor = (nome) => ({ label: nome, ic: iconeSetor(nome) });
+const metaSetor = (nome) => ({ label: nome });
 const normSetor = (s) => String(s || "").trim().toLowerCase();
 
 // Nomes sem repetição (ignorando caixa e espaços), na ordem em que aparecem.
@@ -85,13 +87,13 @@ function telMascarado(t) {
 
 // Botão principal do cartão do pedido, conforme a etapa.
 function montarAcaoPrincipal(o, { updateOrderStatus, marcarEntregue }) {
-  if (o.status === "received") return { l: "Aceitar", fn: () => updateOrderStatus(o.id, "preparing"), c: "bg-[#F38525] text-[#182230]" };
-  if (o.status === "preparing") return { l: "Marcar pronto", fn: () => updateOrderStatus(o.id, "ready"), c: "bg-[#16A34A] text-white" };
+  if (o.status === "received") return { l: "Aceitar", fn: () => updateOrderStatus(o.id, "preparing") };
+  if (o.status === "preparing") return { l: "Marcar pronto", fn: () => updateOrderStatus(o.id, "ready") };
   if (o.status !== "ready") return null;
   if (bloqueadoPorPagamento(o)) {
-    return { l: o.origem === "ifood" ? "Despache pelo Caixa" : "🔒 Aguardando pagamento", fn: null, c: "bg-[#F3F4F6] text-[#98A2B3]", disabled: true };
+    return { l: o.origem === "ifood" ? "Despache pelo Caixa" : "Aguardando pagamento", fn: null, disabled: true };
   }
-  return { l: "Entregue", fn: () => marcarEntregue(o.id), c: "bg-[#012E46] text-white" };
+  return { l: "Entregue", fn: () => marcarEntregue(o.id) };
 }
 
 // Número curto do pedido: o da loja (servidor, migration 247); pedido antigo sem número usa a contagem do dia.
@@ -109,7 +111,7 @@ function numerarPedidos(orders) {
 }
 
 // Soma dos itens, sem taxas.
-const subtotalDoPedido = (order) => somar(order.items, (item) => item.price * item.quantity);
+const subtotalDoPedido = (order) => somaDosItens(order.items);
 
 const rotuloAcesso = (perms, liberados) => (perms.total ? "Acesso total" : (liberados.map((m) => m.label).join(" · ") || "Sem acesso"));
 
@@ -357,20 +359,19 @@ export default function OperacaoMobileView({ fiscalVendaPdv = null, orders = [],
   return (
     <div className="tema-claro-area fixed inset-0 z-[60] w-full max-w-[100vw] overflow-x-hidden overflow-y-auto bg-[#F7F8FA]" data-theme="light" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "calc(env(safe-area-inset-bottom) + 76px)" }}>
     <div className="mx-auto w-full max-w-md px-4 pt-4 sm:max-w-2xl sm:px-6 lg:max-w-4xl">
-      <div className="mb-4 flex items-center gap-3 rounded-3xl border border-[#E5E7EB] bg-white p-4 shadow-[0_8px_24px_rgba(16,24,40,.06)]">
-        <OperationalBrandLogo />
-        <div className="min-w-0 flex-1"><p className="page-title text-base font-semibold text-[#182230]">{titulo}</p><p className="pp-cabe text-xs text-[#667085]">{lojaInfo?.nome || "Operação da loja"}{usuarioNome ? ` · ${usuarioNome}` : ""}</p></div>
-        {onFechar && <button onClick={onFechar} className="min-h-[44px] shrink-0 rounded-2xl border border-[#FDA4AF] bg-[#FFF1F2] px-3.5 text-xs font-semibold text-[#B42318] transition hover:bg-[#FEE2E2]">✕ Sair</button>}
+      <div className="mb-4">
+        <OperationalHeader titulo={titulo} usuarioNome={usuarioNome} lojaInfo={lojaInfo} nivelAcesso={nivelAcesso} onFechar={onFechar} />
       </div>
 
       {/* Acesso não autorizado (guard por módulo) */}
       {!permitido(tab) && (
-        <div className="rounded-[2rem] border border-[#FDA4AF] bg-[#FFF1F2] p-6 text-center">
-          <p className="text-3xl">🔒</p>
-          <p className="mt-2 page-title text-lg font-semibold text-[#182230]">Acesso não autorizado</p>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-[#475467]">Você não possui permissão para acessar este módulo. Entre em contato com o administrador do estabelecimento.</p>
-          <button onClick={() => setTab("central")} className="button-primary mt-4 min-h-[44px] px-5 py-2.5 text-sm">Voltar para a Central</button>
-        </div>
+        <EmptyState
+          role="alert"
+          icone={<Lock />}
+          titulo="Acesso não autorizado"
+          dica="Seu usuário não tem permissão para este módulo. Peça a liberação ao administrador do estabelecimento."
+          acao={<PrimeButton onClick={() => setTab("central")}>Voltar para a Central</PrimeButton>}
+        />
       )}
 
       {tab === "entregas" && permitido("entregas") && <OpEntregas />}

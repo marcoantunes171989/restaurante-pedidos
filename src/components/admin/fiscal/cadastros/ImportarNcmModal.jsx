@@ -3,6 +3,7 @@ import { CheckCircle2, Download, FileText } from "lucide-react";
 import PainelDetalhe from "../../../ModalCentral.jsx";
 import { mascaraNcm } from "../../../../lib/fiscal/ncm.js";
 import { soDigitos } from "../../../../lib/soDigitosTexto.js";
+import { PrimeButton } from "../../../Prime.jsx";
 
 // Modal de importação da Tabela TIPI (XLSX) para o cadastro de NCM.
 // Lê o arquivo no navegador (SheetJS via import dinâmico), valida linha a
@@ -63,18 +64,18 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
       titulo="Importar Tabela TIPI" subtitulo="Arquivo .xlsx com colunas NCM · Descrição · Alíquota (tipo)." onFechar={onFechar}
       rodape={(
         <div className="flex gap-2 sm:justify-end">
-          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40">{concluido != null ? "Fechar" : "Cancelar"}</button>
+          <PrimeButton onClick={onFechar} variante="ghost">{concluido != null ? "Fechar" : "Cancelar"}</PrimeButton>
           {concluido == null && (
-            <button type="button" onClick={fazerImport} disabled={!resultado?.validos.length || importando || analisando} className="flex-1 h-11 rounded-xl border border-[#012E46] bg-[#012E46] px-5 text-[13px] font-semibold text-white transition hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1] sm:flex-none sm:min-w-[12rem]">
+            <PrimeButton onClick={fazerImport} disabled={!resultado?.validos.length || importando || analisando} className="flex-1 sm:flex-none sm:min-w-[12rem]">
               {importando ? `Importando… ${pct}%` : `Importar ${resultado?.validos.length || 0} NCM(s)`}
-            </button>
+            </PrimeButton>
           )}
         </div>
       )}>
           {/* Seletor de arquivo */}
           <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) analisar(f); }} />
           <button type="button" onClick={() => fileRef.current?.click()} disabled={importando}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[rgba(1, 46, 70,0.25)] bg-[rgba(1, 46, 70,0.03)] py-6 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1, 46, 70,0.06)] disabled:opacity-50">
+            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.03)] py-6 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
             <FileText className="h-4 w-4" aria-hidden="true" /> {nomeArq || "Escolher arquivo TIPI (.xlsx)"}
           </button>
 
@@ -84,13 +85,13 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
           {/* Análise */}
           {resultado && !concluido && (<>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] p-4">
-                <p className="text-2xl font-semibold text-[#2F9E52]">{resultado.validos.length}</p>
+              <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] p-4">
+                <p className="text-2xl font-semibold text-[#1F7A3D]">{resultado.validos.length}</p>
                 <p className="text-xs font-semibold text-[var(--pp-text-body)]">NCM(s) válidos para importar</p>
               </div>
-              <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+              <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
                 <p className="text-sm text-[var(--pp-text-muted)]">De <b className="text-[var(--pp-text)]">{resultado.total}</b> linhas no arquivo.</p>
-                <ul className="mt-1 space-y-0.5 text-[12px] text-[var(--pp-text-muted)]">
+                <ul className="mt-1 space-y-0.5 text-xs text-[var(--pp-text-muted)]">
                   <li>• {resultado.incompleto} ignorado(s) — NCM incompleto (capítulo/posição)</li>
                   <li>• {resultado.semCampos} ignorado(s) — sem tipo ou descrição</li>
                   <li>• {resultado.duplicados} ignorado(s) — já cadastrado / repetido</li>
@@ -98,13 +99,13 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
               </div>
             </div>
             {resultado.validos.length > 0 && (
-              <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Prévia (primeiros 6)</p>
+              <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Prévia (primeiros 6)</p>
                 <div className="space-y-1">
                   {resultado.validos.slice(0, 6).map((v) => (
-                    <div key={v.codigo} className="flex items-center gap-2 text-[12px]">
-                      <span className="rounded bg-[rgba(1, 46, 70,0.08)] px-1.5 py-0.5 font-semibold text-[#012E46]">{v.codigo}</span>
-                      <span className="rounded bg-[rgba(243, 133, 37,0.1)] px-1.5 py-0.5 font-semibold text-[#F38525]">{v.tipo}</span>
+                    <div key={v.codigo} className="flex items-center gap-2 text-xs">
+                      <span className="rounded bg-[rgba(1,46,70,0.08)] px-1.5 py-0.5 font-semibold text-[#012E46]">{v.codigo}</span>
+                      <span className="rounded bg-[rgba(243,133,37,0.1)] px-1.5 py-0.5 font-semibold text-[#012E46]">{v.tipo}</span>
                       <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text-body)]">{v.descricao}</span>
                     </div>
                   ))}
@@ -113,16 +114,16 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
             )}
             {importando && (
               <div>
-                <div className="mb-1 flex justify-between text-[12px] font-semibold text-[var(--pp-text-body)]"><span>Importando…</span><span>{progresso.feito} / {progresso.total} ({pct}%)</span></div>
-                <div className="h-3 w-full overflow-hidden rounded-full bg-[rgba(1, 46, 70,0.1)]"><div className="h-full rounded-full bg-[#2F9E52] transition-all duration-200" style={{ width: `${pct}%` }} /></div>
+                <div className="mb-1 flex justify-between text-xs font-semibold text-[var(--pp-text-body)]"><span>Importando…</span><span>{progresso.feito} / {progresso.total} ({pct}%)</span></div>
+                <div className="h-3 w-full overflow-hidden rounded-full bg-[rgba(1,46,70,0.1)]"><div className="h-full rounded-full bg-[#2F9E52] transition-all duration-200" style={{ width: `${pct}%` }} /></div>
               </div>
             )}
           </>)}
 
           {concluido != null && (
-            <div className="rounded-2xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] p-5 text-center">
+            <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] p-5 text-center">
               <CheckCircle2 className="mx-auto h-8 w-8 text-[#1F7A3D]" aria-hidden="true" />
-              <p className="mt-1 text-lg font-semibold text-[#2F9E52]">{concluido} NCM(s) importado(s)!</p>
+              <p className="mt-1 text-lg font-semibold text-[#1F7A3D]">{concluido} NCM(s) importado(s)!</p>
               <p className="text-[13px] text-[var(--pp-text-muted)]">Já disponíveis no cadastro de NCM e para vincular aos produtos.</p>
             </div>
           )}

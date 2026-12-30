@@ -5,9 +5,8 @@ import { FISCAL } from "../content";
 const ICONES_ETAPA = { shoppingCart: ShoppingCart, receipt: Receipt, fileCheck: FileCheck2 };
 
 /**
- * Destaque fiscal — emissão de NFC-e e NF-e a partir da venda, automática
- * conforme a configuração da loja (CashierPdv: a nota sai quando o
- * pagamento é gravado; contingência reenviada automaticamente).
+ * Destaque fiscal — módulo de NFC-e e NF-e ligado ao PDV, ativado por
+ * empresa depois da configuração fiscal.
  */
 export default function FiscalSection() {
   return (

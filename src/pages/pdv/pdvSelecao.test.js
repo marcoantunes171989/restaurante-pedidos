@@ -70,3 +70,11 @@ describe("seleção de conta", () => {
     expect(marcarOuDesmarcar(["a"], "b")).toEqual(["a", "b"]);
   });
 });
+
+describe("mesma comanda em dois lugares", () => {
+  it("abre a conta onde o pedido está, não a primeira com a comanda", () => {
+    const contas = [{ key: "Mesa 01", comandas: ["C1"], pedidosIds: ["1"] }, { key: "Balcão", comandas: ["C1"], pedidosIds: ["2"] }];
+    expect(contaDoPedido(contas, { id: "2", command: "C1" }).key).toBe("Balcão");
+    expect(contaDoPedido(contas, { id: "9", command: "C1" }).key).toBe("Mesa 01");
+  });
+});

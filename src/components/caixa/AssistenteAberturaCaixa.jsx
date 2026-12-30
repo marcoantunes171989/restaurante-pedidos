@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { CampoMoeda, CampoSelect, PrimeModal } from "../Prime";
+import { CampoMoeda, CampoSelect } from "../Prime";
+import { Aviso, Janela } from "./ui.jsx";
+import { botao } from "./estilos.js";
 import CredenciaisOperador from "../admin/CredenciaisOperador";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { controlaFinanceiroCaixa, operadorPorCodigo, pdvPadraoDaLoja, pdvsLivres } from "../../lib/caixaControle.js";
@@ -9,9 +11,6 @@ import { controlaFinanceiroCaixa, operadorPorCodigo, pdvPadraoDaLoja, pdvsLivres
 // Só recolhe os dados; quem grava, imprime e leva ao PDV é o AberturaDoCaixa.
 
 const PASSOS = ["Operador", "PDV", "Valor de abertura"];
-
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center rounded-xl border border-[#DDE4E8] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]/40 hover:bg-[#F7F9FA]";
 
 export default function AssistenteAberturaCaixa({ operadores = [], pdvs = [], caixas = [], lojaId = null, politica = null, usuarioNome = "", onConfirmar, onFechar }) {
   const controla = controlaFinanceiroCaixa(politica);
@@ -56,16 +55,27 @@ export default function AssistenteAberturaCaixa({ operadores = [], pdvs = [], ca
   }
 
   return (
-    <PrimeModal
+    <Janela
       titulo="Abrir caixa"
-      subtitulo={`Passo ${passo + 1} de ${PASSOS.length} · ${PASSOS[passo]}`}
-      maxWidth="max-w-sm"
+      badges={<span className="text-xs font-semibold text-[var(--pp-text-muted)]">Passo {passo + 1} de {PASSOS.length} · {PASSOS[passo]}</span>}
       onFechar={gravando ? () => {} : onFechar}
-    >
-      <form onSubmit={avancar} data-testid="assistente-abertura" noValidate>
-        <div aria-hidden="true" className="mb-4 flex gap-1.5">
-          {PASSOS.map((nome, i) => <span key={nome} className={`h-1.5 flex-1 rounded-full ${i <= passo ? "bg-[#012E46]" : "bg-[#E5E7EB]"}`} />)}
+      rodape={(
+        <div className="flex justify-between gap-2">
+          {passo === 0
+            ? <button type="button" onClick={onFechar} className={botao("secundario")}>Cancelar</button>
+            : <button type="button" onClick={voltar} disabled={gravando} className={botao("secundario")}>Voltar</button>}
+          <button type="submit" form="form-abertura" disabled={gravando} className={botao("primario", "medio", "min-w-[9rem]")}>
+            {passo < PASSOS.length - 1 ? "Avançar" : gravando ? "Abrindo…" : "Abrir caixa"}
+          </button>
         </div>
+      )}
+    >
+      <form id="form-abertura" onSubmit={avancar} data-testid="assistente-abertura" noValidate>
+        <ol aria-hidden="true" className="mb-4 grid grid-cols-3 gap-1.5">
+          {PASSOS.map((nome, i) => (
+            <li key={nome} className={`border-t-4 pt-1 text-xs font-semibold ${i <= passo ? "border-[#012E46] text-[#012E46]" : "border-[#E5E7EB] text-[var(--pp-text-muted)]"}`}>{i + 1}</li>
+          ))}
+        </ol>
 
         {passo === 0 && (controla ? (
           <CredenciaisOperador operadores={operadores} valor={cred} onChange={setCred} rotulo="Operador" autoFocus />
@@ -81,33 +91,22 @@ export default function AssistenteAberturaCaixa({ operadores = [], pdvs = [], ca
             {livres.map((p) => <option key={p.id} value={p.id}>{p.codigo} — {p.nome}</option>)}
           </CampoSelect>
         ) : (
-          <p className="rounded-xl bg-[#F9FAFB] px-3 py-3 text-[13px] text-[#667085]">
-            {controla ? "Nenhum PDV livre. Cadastre um PDV ou feche o caixa que está aberto nele." : "Nenhum PDV cadastrado: o caixa abre sem PDV. Avance para continuar."}
-          </p>
+          <Aviso>{controla ? "Nenhum PDV livre. Cadastre um PDV ou feche o caixa que está aberto nele." : "Nenhum PDV cadastrado: o caixa abre sem PDV. Avance para continuar."}</Aviso>
         ))}
 
         {passo === 2 && (
           <div className="space-y-3">
-            <dl className="rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[13px]" data-testid="resumo-abertura">
-              <div className="flex justify-between gap-3"><dt className="text-[#667085]">Operador</dt><dd className="text-right font-semibold text-[#012E46]">{nomeOperador}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-[#667085]">PDV</dt><dd className="text-right font-semibold text-[#012E46]">{pdv ? `${pdv.codigo} — ${pdv.nome}` : "—"}</dd></div>
+            <dl className="grid grid-cols-2 gap-2" data-testid="resumo-abertura">
+              <div className="rounded-xl bg-[#F7F9FA] px-3 py-2"><dt className="text-xs text-[var(--pp-text-muted)]">Operador</dt><dd className="pp-cabe text-sm font-semibold text-[#012E46]">{nomeOperador}</dd></div>
+              <div className="rounded-xl bg-[#F7F9FA] px-3 py-2"><dt className="text-xs text-[var(--pp-text-muted)]">PDV</dt><dd className="pp-cabe text-sm font-semibold text-[#012E46]">{pdv ? `${pdv.codigo} — ${pdv.nome}` : "—"}</dd></div>
             </dl>
             <CampoMoeda modo="reais" rotulo="Valor de abertura (fundo de troco)" value={valor} onChange={setValor} autoFocus />
-            <p className="text-[12px] text-[#667085]">O caixa abre com {formatCurrency(valor || 0)} e o comprovante de abertura aparece em seguida para imprimir.</p>
+            <p className="text-xs text-[var(--pp-text-muted)]">O caixa abre com {formatCurrency(valor || 0)} e o comprovante de abertura aparece em seguida para imprimir.</p>
           </div>
         )}
 
-        {erro && <p role="alert" className="mt-3 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
-
-        <div className="mt-5 flex justify-between gap-2">
-          {passo === 0
-            ? <button type="button" onClick={onFechar} className={BTN_SECUNDARIO}>Cancelar</button>
-            : <button type="button" onClick={voltar} disabled={gravando} className={BTN_SECUNDARIO}>Voltar</button>}
-          <button type="submit" disabled={gravando} className={BTN_PRIMARIO}>
-            {passo < PASSOS.length - 1 ? "Avançar" : gravando ? "Abrindo…" : "Abrir caixa"}
-          </button>
-        </div>
+        {erro && <Aviso tipo="erro" role="alert" className="mt-3">{erro}</Aviso>}
       </form>
-    </PrimeModal>
+    </Janela>
   );
 }

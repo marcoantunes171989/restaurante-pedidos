@@ -41,10 +41,27 @@ export function dataBr(txt) {
 }
 
 /**
- * Alerta da tabela IBPT da UF da loja. `resumo` vem de resumoTabelasIbpt (datas em dd/mm/aaaa).
+ * Alerta do IBPT. `resumo` vem de resumoTabelasIbpt (datas em dd/mm/aaaa); `api`, de resumoIbptApi (conexão da loja).
  * @returns {{ id:string, nivel:'erro'|'alerta', destino:'ibpt', texto:string }|null}
  */
-export function alertaIbpt(resumo, agora = new Date()) {
+export function alertaIbpt(resumo, agora = new Date(), api = null) {
+  const alerta = (texto) => ({ id: "ibpt-api", nivel: "alerta", destino: "ibpt", texto });
+  const auto = api?.integrar && !api.temToken ? api.automatica : null;
+  if (auto?.versao) { // tabela do estado buscada sozinha (migration 413)
+    if (!auto.vencida) return auto.faltando?.length ? alerta(`O IBPT não tem alíquota para o NCM ${auto.faltando.join(", ")}: confira o cadastro do produto.`) : null;
+    return alertaIbpt(resumo, agora) && alerta(`A tabela IBPT ${auto.versao} de ${auto.uf} venceu em ${auto.vigenciaFim}. O sistema troca sozinho assim que a nova sair; até lá o cupom não mostra os tributos aproximados.`);
+  }
+  if (auto) return auto.uf ? alertaIbpt(resumo, agora) : null; // ainda não buscou: vale a regra da tabela importada
+  if (api?.integrar && !api.temToken) {
+    // Sem o token vale a tabela do estado: se ela também tem problema, os dois avisos saem juntos.
+    const doEstado = alertaIbpt(resumo, agora);
+    return doEstado ? { ...doEstado, texto: `${doEstado.texto} Ou informe o token da loja para atualizar pela API.` }
+      : alerta("Informe o token do IBPT da loja para os tributos aproximados se atualizarem sozinhos.");
+  }
+  if (api?.ligado) {
+    if (api.erro === "TOKEN_RECUSADO") return alerta("O IBPT recusou o token da loja: troque o token para os tributos aproximados continuarem atualizados.");
+    if (api.emUso > 0 && !api.faltando?.length) return null; // tudo coberto pela API: a tabela do estado não faz falta
+  }
   if (!resumo) return null;
   const uf = resumo.ufLoja || "";
   const tab = (resumo.tabelas || []).find((t) => t.uf === uf);

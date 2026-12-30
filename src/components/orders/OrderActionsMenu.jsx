@@ -184,13 +184,13 @@ export default function OrderActionsMenu({
 
   const painel = aberto && (
     <>
-      {!ehDesktop && <div className="fixed inset-0 z-[95]" style={{ background: "rgba(33, 24, 20, 0.32)", backdropFilter: "blur(2px)" }} onClick={fechar} aria-hidden="true" />}
+      {!ehDesktop && <div className="fixed inset-0 z-[95]" style={{ background: "rgba(1, 46, 70, 0.6)", backdropFilter: "blur(2px)" }} onClick={fechar} aria-hidden="true" />}
       <div
         ref={painelRef}
         id={painelId}
         role="dialog"
         aria-label={`Opções do pedido número ${numero}`}
-        className={`z-[100] flex flex-col overflow-hidden border border-[var(--pp-border)] bg-[var(--pp-surface)] shadow-[0_18px_48px_rgba(57,40,31,0.16)] ${
+        className={`z-[100] flex flex-col overflow-hidden border border-[var(--pp-border)] bg-[var(--pp-surface)] ${
           ehDesktop ? "fixed rounded-[16px]" : "fixed inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-[22px]"
         }`}
         style={ehDesktop && pos

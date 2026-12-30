@@ -60,7 +60,7 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(container.textContent).toContain("Maria Souza");
     expect(container.textContent).toContain("João");
     expect(container.textContent).not.toContain("arte");
-    expect(container.textContent).toContain("em 1 conversa(s)"); // contador do resumo // contador do resumo
+    expect(container.querySelector('select[aria-label="Filtrar conversas"]').textContent).toContain("Não lidas (1)"); // contador no filtro
     expect(container.textContent).toContain("Atendente");
     expect(container.textContent).toContain("Robô");
   });

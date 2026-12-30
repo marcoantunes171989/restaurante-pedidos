@@ -24,13 +24,13 @@ export const EVENTO_NAVEGAR_INTERNA =
 const GRUPOS_SECOES_ADMIN = {
   atendimento: [
     "dashboard", "analise-gerencial", "copiloto", "relatorios", "mesas", "comandas-gestao", "comandas", "chamados",
-    "whatsapp", "whatsapp-crm", "whatsapp-captacao", "whatsapp-agente", "whatsapp-funil", "whatsapp-config",
+    "whatsapp", "whatsapp-crm", "whatsapp-funil", "whatsapp-config",
   ],
   operacao: [
     "setores", "setor-impressoras", "impressoes", "operacaomobile", "acessosop", "products", "categorias",
   ],
   fiscal: [
-    "painel-fiscal", "monitor-sefaz", "notas-fiscais", "vendas-sem-nota", "cancelamento-nfce", "cancelamento-nfe",
+    "painel-fiscal", "monitor-sefaz", "atualizacoes-fiscais", "notas-fiscais", "vendas-sem-nota", "cancelamento-nfce", "cancelamento-nfe",
     "xmls-fiscais", "dados-fiscais-empresa", "emissao-fiscal", "tributos-ibpt", "testes-fiscais",
     "como-funciona-fiscal", "fiscal", "config-fiscal",
   ],
@@ -38,7 +38,7 @@ const GRUPOS_SECOES_ADMIN = {
     "promocoes", "cupons", "crm", "fidelidade", "cardapioqr", "cardapioext", "entregadores", "ifood",
   ],
   financeiro: [
-    "financeiro", "lancamentos", "contas-receber", "contas-pagar", "convenio-empresas", "convenio", "caixa", "caixa-historico", "caixa-pdvs", "caixa-operadores", "pagamento", "fiscal-caixa",
+    "financeiro", "lancamentos", "contas-receber", "contas-pagar", "fornecedores", "convenio-empresas", "convenio", "auditoria-recebimentos", "caixa", "caixa-historico", "caixa-tesouraria", "caixa-pdvs", "caixa-operadores", "pagamento", "fiscal-caixa",
   ],
   conta: [
     "config", "plano", "minhaempresa", "documentacao-melhorias", "versoes", "users", "cargos", "access", "link",
@@ -56,6 +56,9 @@ const GRUPOS_SECOES_ADMIN = {
 export const SECOES_ADMIN_RECONHECIDAS = Object.freeze(Object.values(GRUPOS_SECOES_ADMIN).flat());
 
 const SECOES_ADMIN_VALIDAS = new Set(SECOES_ADMIN_RECONHECIDAS);
+
+// Onde se confere a tesouraria: a tela própria (migration 401), quando ela existe nesta versão, ou o Histórico de Caixas.
+export const TELA_DA_TESOURARIA = SECOES_ADMIN_VALIDAS.has("caixa-tesouraria") ? "caixa-tesouraria" : "caixa-historico";
 
 // Para cada caminho canônico, o único parâmetro de busca aceito: [nome, formato].
 // Todo o resto da busca é descartado.

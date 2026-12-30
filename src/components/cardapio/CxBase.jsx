@@ -1,4 +1,4 @@
-import { CkIconVoltar } from "./CkIcons.jsx";
+import { CkIconAlerta, CkIconVoltar } from "./CkIcons.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Componentes-base do cardápio externo "Premium" (escopo .cx).
@@ -57,7 +57,7 @@ export function CxAvisoTela({ titulo, children, carregando = false }) {
   return (
     <div data-theme="light" className="tema-claro-area w-full max-w-full" style={{ minHeight: "100dvh" }}>
       <div className="cx cx-tela cx-aviso-tela" role={carregando ? "status" : "alert"}>
-        <span className={`cx-aviso-tela-ico ${carregando ? "cx-gira" : ""}`} aria-hidden="true">{carregando ? null : "!"}</span>
+        <span className={`cx-aviso-tela-ico ${carregando ? "cx-gira" : ""}`} aria-hidden="true">{carregando ? null : <CkIconAlerta width={26} height={26} />}</span>
         <h1 className="cx-display cx-h2">{titulo}</h1>
         {children && <p>{children}</p>}
       </div>

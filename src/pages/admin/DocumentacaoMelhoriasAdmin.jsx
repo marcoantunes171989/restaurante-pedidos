@@ -1,6 +1,7 @@
+import { FiltroContado, Situacao } from "../../components/Lista.jsx";
 import { useMemo, useState } from "react";
 import { BookOpen, FileText } from "lucide-react";
-import { EmptyState, FilterChip, PageHeader } from "../../components/Prime";
+import { EmptyState, PageHeader } from "../../components/Prime";
 import { CARTAO_ADMIN } from "../../lib/estilosAdmin.js";
 import {
   MODULOS_DOCUMENTACAO, MODULO_RECENTES, STATUS_MELHORIA, contagemPorModulo, dataBR, dataHoraBR, melhoriasDoModulo, melhoriasRecentes,
@@ -13,24 +14,19 @@ import {
 //  O conteúdo vive em src/dados/documentacaoMelhorias (um arquivo por módulo, sem banco).
 // ════════════════════════════════════════════════════════════
 
-const TOM_STATUS = {
-  ok: "bg-[#5E8C31]/10 text-[#3F6420]",
-  hml: "border border-[#F38525]/40 bg-[#F38525]/12 text-[#012E46]",
-  andamento: "bg-[#012E46]/[0.07] text-[#012E46]",
-  neutro: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
-};
+const TOM_STATUS = { ok: "ok", hml: "destaque", andamento: "acao" };
 const NOME_DO_MODULO = Object.fromEntries(MODULOS_DOCUMENTACAO.map((m) => [m.id, m.nome]));
 
 function SeloStatus({ status }) {
   const s = STATUS_MELHORIA[status] || STATUS_MELHORIA.pendente;
-  return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${TOM_STATUS[s.tom]}`} data-testid="melhoria-status">{s.rotulo}</span>;
+  return <span data-testid="melhoria-status"><Situacao tom={TOM_STATUS[s.tom] || "neutro"}>{s.rotulo}</Situacao></span>;
 }
 
 // Linha de acompanhamento: quando entrou em produção (ou que ainda não entrou) e em qual versão.
 function Liberacao({ melhoria }) {
   const liberada = !!melhoria.liberadoEm;
   return (
-    <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]" data-testid="melhoria-liberacao">
+    <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]" data-testid="melhoria-liberacao">
       {liberada ? (
         <>Liberado em produção em <strong className="font-semibold text-[var(--pp-text)]">{dataHoraBR(melhoria.liberadoEm)}</strong>{melhoria.versao ? <> · versão <code>{melhoria.versao}</code></> : null}</>
       ) : (
@@ -47,8 +43,8 @@ function CartaoMelhoria({ melhoria, mostrarModulo = false }) {
     <article className={CARTAO_ADMIN} data-testid="melhoria">
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="min-w-0">
-          {mostrarModulo && <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#F38525]" data-testid="melhoria-modulo">{NOME_DO_MODULO[melhoria.moduloId] || melhoria.moduloId}</p>}
-          <h3 className="text-[15px] font-semibold leading-snug text-[#012E46]">{melhoria.titulo}</h3>
+          {mostrarModulo && <p className="mb-0.5 text-[13px] text-[var(--pp-text-muted)]" data-testid="melhoria-modulo">{NOME_DO_MODULO[melhoria.moduloId] || melhoria.moduloId}</p>}
+          <h3 className="text-base font-semibold leading-snug text-[#012E46]">{melhoria.titulo}</h3>
           <Liberacao melhoria={melhoria} />
         </div>
         <SeloStatus status={melhoria.status} />
@@ -56,15 +52,15 @@ function CartaoMelhoria({ melhoria, mostrarModulo = false }) {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section>
-          <h4 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">O que foi pedido</h4>
+          <h4 className="text-[13px] font-semibold text-[#012E46]">O que foi pedido</h4>
           <p className="mt-1.5 text-[13px] leading-5 text-[var(--pp-text)]">{melhoria.pedido}</p>
         </section>
         <section>
-          <h4 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">O que foi implementado</h4>
+          <h4 className="text-[13px] font-semibold text-[#012E46]">O que foi implementado</h4>
           <ul className="mt-1.5 space-y-1.5">
             {(melhoria.implementado || []).map((item, i) => (
               <li key={i} className="flex gap-2 text-[13px] leading-5 text-[var(--pp-text)]">
-                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#F38525]" aria-hidden="true" />
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#012E46]" aria-hidden="true" />
                 <span className="min-w-0">{item}</span>
               </li>
             ))}
@@ -79,14 +75,14 @@ function CartaoMelhoria({ melhoria, mostrarModulo = false }) {
               <a href={p.src} target="_blank" rel="noopener noreferrer" title="Abrir a imagem inteira" className="block">
                 <img src={p.src} alt={p.legenda || melhoria.titulo} loading="lazy" className="h-auto w-full" />
               </a>
-              {p.legenda && <figcaption className="px-3 py-2 text-[11px] text-[var(--pp-text-muted)]">{p.legenda}</figcaption>}
+              {p.legenda && <figcaption className="px-3 py-2 text-xs text-[var(--pp-text-muted)]">{p.legenda}</figcaption>}
             </figure>
           ))}
         </div>
       )}
 
       {melhoria.fonte && (
-        <p className="mt-4 flex items-center gap-1.5 text-[11px] text-[var(--pp-text-muted)]">
+        <p className="mt-4 flex items-center gap-1.5 text-xs text-[var(--pp-text-muted)]">
           <FileText size={12} aria-hidden="true" />Detalhe técnico: <code className="break-all">{melhoria.fonte}</code>
         </p>
       )}
@@ -101,7 +97,6 @@ export default function DocumentacaoMelhoriasAdmin({ moduloInicial = MODULO_RECE
   const emRecentes = moduloId === MODULO_RECENTES.id;
   const modulo = emRecentes ? MODULO_RECENTES : MODULOS_DOCUMENTACAO.find((m) => m.id === moduloId) || MODULOS_DOCUMENTACAO[0];
   const melhorias = useMemo(() => (emRecentes ? recentes : melhoriasDoModulo(modulo.id)), [emRecentes, recentes, modulo.id]);
-  const total = Object.values(contagem).reduce((s, n) => s + n, 0);
 
   return (
     <main className="space-y-3">
@@ -109,14 +104,11 @@ export default function DocumentacaoMelhoriasAdmin({ moduloInicial = MODULO_RECE
         icone={<BookOpen />}
         titulo="Documentação de melhorias"
         descricao="O que foi pedido, o que foi implementado e quando entrou em produção, por módulo."
-        indicadores={[`${total} melhoria${total === 1 ? "" : "s"} registrada${total === 1 ? "" : "s"}`, `${recentes.length} recente${recentes.length === 1 ? "" : "s"}`]}
       />
 
-      <nav aria-label="Módulos" className="flex flex-wrap gap-2" data-testid="modulos-documentacao">
-        <FilterChip size="sm" label={MODULO_RECENTES.nome} badge={recentes.length} selected={emRecentes} onClick={() => setModuloId(MODULO_RECENTES.id)} data-testid="modulo-recentes" />
-        {MODULOS_DOCUMENTACAO.map((m) => (
-          <FilterChip key={m.id} size="sm" label={m.nome} badge={contagem[m.id]} selected={m.id === moduloId} onClick={() => setModuloId(m.id)} data-testid={`modulo-${m.id}`} />
-        ))}
+      <nav aria-label="Módulos" data-testid="modulos-documentacao">
+        <FiltroContado rotulo="Módulo" valor={moduloId} onMudar={setModuloId} prefixoDeTeste="modulo-"
+          opcoes={[[MODULO_RECENTES.id, MODULO_RECENTES.nome, recentes.length], ...MODULOS_DOCUMENTACAO.map((m) => [m.id, m.nome, contagem[m.id]])]} />
       </nav>
 
       <section aria-label={modulo.nome} className="space-y-3">

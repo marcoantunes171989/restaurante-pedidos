@@ -4,22 +4,24 @@
 
 import {
   sanearConfig, decidir, proximaAcao, lembreteDevido, textoLembrete, ehPergunta, variantesTelefone, diaLocal, rotuloHorario,
-  horarioDeContatoFrio, textoMarcado, textoLinkReuniao, iaConduz, transcrever, ehRespostaAutomatica,
+  horarioComercial, textoMarcado, textoLinkReuniao, iaConduz, transcrever, ehRespostaAutomatica,
 } from "./agenteVendas.js";
-import { boasVindasDoLink, lembreteDoLink, lerPedidoDoLink } from "./linkVendas.js";
+import { ehDaLoja, estaNaLoja, querConhecerSistema, LOJA_MS } from "./assunto.js";
+import { boasVindasDoLink, lembreteDoLink, lerPedidoDoLink, mensagemDoSite } from "./linkVendas.js";
 import {
   acaoRetorno, encerradoPorSilencio, situacaoRetorno, CLIENTE_ESPERANDO, FALHA_RETORNO, RETORNAVEIS, RETORNOS_POR_DIA,
 } from "./retornoFunil.js";
 
-export const FALHA_ENVIO = "Não foi possível enviar (o número pode não ter WhatsApp)";
-
 export const FALHA_AUTO = "O envio automático falhou. Confira o número e envie por aqui.";
+
+export const FALHA_LEMBRETE = "O lembrete da apresentação não foi enviado. Avise o cliente por aqui.";
+const LEMBRETE_TENTATIVAS = 3;
 
 const ABERTOS = ["marcado", "confirmado"];
 const ETAPA_CRM = {
   apresentado: "apresentacao", nome: "interessado", cidade: "interessado", sistema: "interessado", horario: "interessado",
   segmento: "interessado", mesas: "interessado", canais: "interessado",
-  agendado: "interessado", humano: "interessado", realizado: "interessado", parado: "aguardando_retorno", encerrado: "sem_interesse",
+  agendado: "interessado", humano: "interessado", realizado: "interessado", convertido: "interessado", parado: "aguardando_retorno", encerrado: "sem_interesse",
 };
 
 export function criarAgente({ db, enviar, conversaDe, registrarMensagem, responderDuvida = null, conversar = null, reunioes = null, escreverRetorno = null, pausaAte, roboPausado }) {
@@ -61,12 +63,25 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return null;
   }
   /**
+   * A pessoa do funil escreveu sobre a loja (quer pedir, fala do pedido dela)? true = segue o atendimento da loja,
+   * e as próximas mensagens também, até 2 horas de silêncio ou até ela falar do Pedido Prime.
+   */
+  async function escreveuParaLoja({ lead, texto, pedidoEm = null, agora = new Date() }) {
+    const daLoja = ehDaLoja({ lead, texto, pedidoEm, agora });
+    if (!daLoja && !estaNaLoja(lead, agora)) return false;
+    const { loja_ate: _antes, ...perfil } = lead.perfil || {};
+    if (daLoja) perfil.loja_ate = new Date(agora.getTime() + LOJA_MS).toISOString();
+    await gravarLead(lead.id, { perfil }, agora);
+    return daLoja;
+  }
+  /**
    * Veio pelo link ou QR Code de vendas e ainda não está em conversa no funil: entra agora, autorizada por ter
    * escrito primeiro. Devolve { config, lead } ou null (não é do link, robô desligado, ou pediu para não receber).
    * Sem telefone visível não dá para criar o cartão: { semTelefone: true }.
    */
   async function entradaPeloLink({ lojaId, telefone, jid, nome, texto, agora = new Date() }) {
-    const pedido = lerPedidoDoLink(texto);
+    // Sem o link, só quem demonstrou interesse claro no sistema.
+    const pedido = lerPedidoDoLink(texto) || (querConhecerSistema(texto) ? { canal: "WhatsApp da loja", direto: true } : null);
     if (!pedido) return null;
     const config = (await funisDoNumero(lojaId)).find((c) => c.ativo);
     if (!config) return null;
@@ -77,7 +92,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     const quando = agora.toISOString();
     const campos = {
       estado: "contatado", contatado_em: quando, followups: 0, proxima_acao_em: null, motivo_equipe: null, ultima_resposta_em: null,
-      consentimento_em: quando, consentimento_como: `Escreveu pelo link de vendas${pedido.canal ? ` (${pedido.canal})` : ""}`,
+      consentimento_em: quando, consentimento_como: pedido.direto ? "Perguntou do Pedido Prime no WhatsApp da loja" : `Escreveu pelo link de vendas${pedido.canal ? ` (${pedido.canal})` : ""}`,
       perfil: { ...(lead?.perfil || {}), jid, canal: pedido.canal || "Link", pelo_link: true },
       ...(nome && !lead?.nome ? { nome } : {}),
     };
@@ -118,8 +133,9 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return (data || []).map((a) => a.inicio);
   }
   async function acharLead(lojaId, telefone) {
-    const { data } = await db.from("tab_agente_lead").select("*").eq("loja_id", lojaId).in("telefone", variantesTelefone(telefone)).limit(1);
-    return data?.[0] || null;
+    const { data } = await db.from("tab_agente_lead").select("*").eq("loja_id", lojaId).in("telefone", variantesTelefone(telefone)).limit(2);
+    // Dois cartões do mesmo celular (com e sem o 9): vale o que já está em conversa.
+    return data?.find((l) => !["para_contatar", "a_contatar"].includes(l.estado)) || data?.[0] || null;
   }
   async function bloqueado(lojaId, telefone) {
     const { data } = await db.from("tab_whatsapp_crm_contato").select("telefone").eq("loja_id", lojaId)
@@ -224,7 +240,15 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       duvida = await responderDuvida(texto, config.sobre_produto).catch(() => null);
     }
 
-    const pensar = async () => decidir({ lead, texto, config, ocupados: await ocupados(lojaId, agora), agora, duvida, ia });
+    // Com apresentação marcada, a resposta depende de o horário já ter passado.
+    let apresentacao; let loja = "";
+    if (["agendado", "realizado"].includes(lead.estado)) {
+      const { data: ag } = await db.from("tab_agente_agendamento").select("inicio").eq("lead_id", lead.id).eq("loja_id", lojaId).in("status", ABERTOS)
+        .gt("inicio", agora.toISOString()).order("inicio").limit(1).maybeSingle();
+      apresentacao = ag?.inicio || null;
+      if (config.numero_loja_id && cfg.robo_ativo) loja = (await db.from("tab_lojas").select("nome").eq("id", cfg.loja_id).maybeSingle()).data?.nome || "";
+    }
+    const pensar = async () => decidir({ lead, texto, config, ocupados: await ocupados(lojaId, agora), agora, duvida, ia, apresentacao, loja });
     let r = await pensar();
     if (r.ignorar) return { acao: "resposta_automatica" };
     if (r.cancelar) {
@@ -234,12 +258,19 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       r.campos.perfil = perfil;
     }
     if (r.agendar) {
-      await cancelarAgenda(lead.id);
-      const { error } = await db.from("tab_agente_agendamento").insert(
-        { loja_id: lojaId, lead_id: lead.id, inicio: r.agendar, duracao_min: config.duracao_min });
-      // Outra pessoa pegou o horário no mesmo instante: oferece outros.
+      const { data: novo, error } = await db.from("tab_agente_agendamento").insert(
+        { loja_id: lojaId, lead_id: lead.id, inicio: r.agendar, duracao_min: config.duracao_min }).select("id").single();
+      // Outra pessoa pegou o horário no mesmo instante: oferece outros, e o que já estava marcado continua.
       if (error) r = await pensar();
       if (r.agendar && error) return { acao: "falha_agenda" };
+      if (!error) {
+        await db.from("tab_agente_agendamento").update({ status: "cancelado" }).eq("lead_id", lead.id).neq("id", novo.id).in("status", ABERTOS);
+        if (lead.perfil?.reuniao) {
+          await apagarReuniao(lead);
+          const { reuniao: _antiga, ...perfil } = r.campos.perfil || lead.perfil;
+          r.campos.perfil = perfil;
+        }
+      }
     }
     let semLink = false;
     if (r.agendar) {
@@ -253,7 +284,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     const { confirmar, ...campos } = r.campos;
     if (reaberto) campos.estado ||= "apresentado";
     if (confirmar) await db.from("tab_agente_agendamento").update({ status: "confirmado" }).eq("lead_id", lead.id).eq("status", "marcado");
-    await gravarLead(lead.id, { ...campos, motivo_equipe: r.equipe || null, ...(nome && !lead.nome ? { nome } : {}) }, agora);
+    await gravarLead(lead.id, { ...campos, motivo_equipe: r.equipe || r.avisar || null, ...(nome && !lead.nome ? { nome } : {}) }, agora);
 
     await marcarCrm(lojaId, lead.telefone, campos.estado || lead.estado, agora, {
       ...(campos.apresentado_em ? { apresentado_em: campos.apresentado_em, captado_em: campos.apresentado_em } : {}),
@@ -346,80 +377,24 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
       if (!travou) continue;
       const { data: lead } = await db.from("tab_agente_lead").select("*").eq("id", ag.lead_id).maybeSingle();
       if (!lead || (await bloqueado(config.loja_id, lead.telefone))) continue;
-      await enviar(cfg, await conversaDoLead(cfg.loja_id, lead), textoLembrete(tipo, lead.nome, ag.inicio, linkDe(lead, ag.inicio) || config.local), "robo");
-      enviados += 1;
+      try {
+        await enviar(cfg, await conversaDoLead(cfg.loja_id, lead), textoLembrete(tipo, lead.nome, ag.inicio, linkDe(lead, ag.inicio) || config.local), "robo", null, { semReenvio: true });
+        enviados += 1;
+      } catch (e) {
+        // Tenta de novo na próxima rotina, até 3 vezes; depois avisa no cartão. O de um cliente não impede o dos outros.
+        console.error("lembrete do funil falhou:", lead.id, e?.message);
+        const chave = `${ag.id}-${tipo}`;
+        const vezes = (lead.perfil?.lembrete_falha?.chave === chave ? lead.perfil.lembrete_falha.vezes : 0) + 1;
+        await gravarLead(lead.id, { perfil: { ...lead.perfil, lembrete_falha: { chave, vezes } }, ...(vezes >= LEMBRETE_TENTATIVAS ? { motivo_equipe: FALHA_LEMBRETE } : {}) }, agora);
+        if (vezes < LEMBRETE_TENTATIVAS) await db.from("tab_agente_agendamento").update({ [coluna]: null }).eq("id", ag.id);
+      }
     }
     return enviados;
   }
 
-  // Trava atômica: só quem trocar a ação pendente envia.
-  async function travar(lead, campos, agora) {
-    const { data } = await db.from("tab_agente_lead").update({ ...campos, atualizado_em: agora.toISOString() })
-      .eq("id", lead.id).eq("proxima_acao_em", lead.proxima_acao_em).select("id").maybeSingle();
-    return Boolean(data);
-  }
-  async function pausarFrio(lojaId, motivo) {
-    const { data } = await db.from("tab_agente_config").select("config").eq("loja_id", lojaId).maybeSingle();
-    await db.from("tab_agente_config").update({ config: { ...data?.config, frio_ativo: false, frio_pausa_motivo: motivo } }).eq("loja_id", lojaId);
-  }
-  const statusCaptacao = (lojaId, lead, campos) => (lead.captacao_lead_id
-    ? db.from("tab_captacao_lead").update(campos).eq("loja_id", lojaId).eq("id", lead.captacao_lead_id)
-    : null);
-
-  /** 1º contato da captação: desligado por padrão, um por vez, com teto, intervalo e disjuntor. */
-  async function contatoFrio(cfg, config, agora) {
-    if (config.numero_loja_id || !config.frio_ativo || !horarioDeContatoFrio(agora)) return 0;
-    const lojaId = cfg.loja_id;
-    const { data: feitos } = await db.from("tab_agente_lead").select("estado, apresentado_em, motivo_equipe, atualizado_em")
-      .eq("loja_id", lojaId).eq("origem", "captacao").neq("estado", "a_contatar");
-    const enviadas = (feitos || []).filter((l) => l.apresentado_em);
-    const saidas = enviadas.filter((l) => l.estado === "encerrado").length;
-    if (enviadas.length >= 15 && saidas / enviadas.length > 0.15) {
-      await pausarFrio(lojaId, `Muita recusa: ${saidas} de ${enviadas.length} não quiseram. Revise o texto e a lista.`);
-      return 0;
-    }
-    const inicioDoDia = new Date(`${diaLocal(agora)}T00:00:00-03:00`).getTime();
-    const hoje = enviadas.filter((l) => new Date(l.apresentado_em).getTime() >= inicioDoDia);
-    if (hoje.length >= config.frio_limite_dia) return 0;
-    const ultimo = Math.max(0, ...hoje.map((l) => new Date(l.apresentado_em).getTime()));
-    if (agora.getTime() - ultimo < config.frio_intervalo_min * 60_000) return 0;
-
-    const { data: fila } = await db.from("tab_agente_lead").select("*").eq("loja_id", lojaId).eq("origem", "captacao")
-      .eq("estado", "a_contatar").lte("proxima_acao_em", agora.toISOString()).order("proxima_acao_em").limit(5);
-    for (const lead of fila || []) {
-      const acao = proximaAcao({ lead, config, agora });
-      if (!acao) continue;
-      if (await bloqueado(lojaId, lead.telefone)) { await gravarLead(lead.id, { proxima_acao_em: null }, agora); continue; }
-      const conversa = await conversaDoLead(lojaId, lead);
-      if (roboPausado(conversa, agora)) continue;
-      if (!(await travar(lead, acao.campos, agora))) continue;
-      // O registro vem ANTES do envio: o envio demora (simula digitação) e, se a chamada for cortada no meio,
-      // o contato não pode ficar sem registro nem ser enviado de novo.
-      await marcarCrm(lojaId, lead.telefone, "apresentado", agora, { captado_em: agora.toISOString(), apresentado_em: agora.toISOString() });
-      // Depois do CRM: o gatilho da 319 trataria a apresentação como "respondeu".
-      await statusCaptacao(lojaId, lead, { status: "enviado", enviado_em: agora.toISOString(), status_em: agora.toISOString() });
-      try {
-        // Sem reenvio automático: contato frio que falhou não é tentado de novo.
-        await enviar(cfg, conversa, acao.texto, "robo", null, { semReenvio: true });
-      } catch (e) {
-        console.error("1º contato da captação falhou:", lead.id, e?.message);
-        await gravarLead(lead.id, { estado: "a_contatar", apresentado_em: null, proxima_acao_em: null, motivo_equipe: FALHA_ENVIO }, agora);
-        await db.from("tab_whatsapp_crm_contato").update({ etapa_manual: null, apresentado_em: null, captado_em: null, atualizado_em: agora.toISOString() })
-          .eq("loja_id", lojaId).eq("telefone", lead.telefone);
-        await statusCaptacao(lojaId, lead, { status: "invalido", status_em: agora.toISOString() });
-        const { data: falhas } = await db.from("tab_agente_lead").select("id").eq("loja_id", lojaId)
-          .eq("motivo_equipe", FALHA_ENVIO).gte("atualizado_em", new Date(inicioDoDia).toISOString());
-        if ((falhas?.length || 0) >= 3) await pausarFrio(lojaId, "3 envios falharam hoje. Confira a conexão do WhatsApp.");
-        return 0;
-      }
-      return 1;
-    }
-    return 0;
-  }
-
-  /** 1ª mensagem automática: só quem autorizou e foi posto na fila pela tela (migration 374), um por vez. */
+  /** 1ª mensagem automática: só quem autorizou, pela tela (migration 374) ou no formulário do site (411). Um por vez. */
   async function contatoAutorizado(cfg, config, agora) {
-    if (!config.numero_loja_id || !config.auto_ativo || !horarioDeContatoFrio(agora)) return 0;
+    if (!config.numero_loja_id || !config.auto_ativo || !horarioComercial(agora)) return 0;
     const lojaId = config.loja_id;
     const inicioDoDia = new Date(`${diaLocal(agora)}T00:00:00-03:00`).toISOString();
     // Contam também as primeiras mensagens enviadas no clique: o limite é do número, não do robô.
@@ -429,9 +404,9 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     if (agora.getTime() - ultimo < config.auto_intervalo_min * 60_000) return 0;
     const { data: fila } = await db.from("tab_agente_lead").select("*").eq("loja_id", lojaId).eq("estado", "para_contatar")
       .lte("proxima_acao_em", agora.toISOString()).order("proxima_acao_em").limit(5);
-    const lead = (fila || []).find((l) => l.consentimento_em && l.mensagem_inicial);
+    const lead = (fila || []).find((l) => l.consentimento_em && (l.mensagem_inicial || mensagemDoSite(l)));
     if (!lead) return 0;
-    const r = await iniciar({ cfg, lojaId, leadId: lead.id, texto: lead.mensagem_inicial, agora });
+    const r = await iniciar({ cfg, lojaId, leadId: lead.id, texto: lead.mensagem_inicial || mensagemDoSite(lead), agora });
     if (!r.erro) return 1;
     // Não tenta de novo sozinho: sai da fila e aparece no cartão.
     await gravarLead(lead.id, { proxima_acao_em: null, motivo_equipe: FALHA_AUTO }, agora);
@@ -448,7 +423,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
    * autorizou e envia, um por vez, só a quem autorizou ou já respondeu.
    */
   async function retornos(cfg, config, agora) {
-    if (!config.numero_loja_id || !config.retorno_ativo || !horarioDeContatoFrio(agora)) return 0;
+    if (!config.numero_loja_id || !config.retorno_ativo || !horarioComercial(agora)) return 0;
     const lojaId = config.loja_id;
     const { data } = await db.from("tab_agente_lead").select("*").eq("loja_id", lojaId).in("estado", RETORNAVEIS).order("atualizado_em").limit(1000);
     const livres = await ocupados(lojaId, agora);
@@ -460,7 +435,7 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     };
     const envios = [];
     for (const lead of data || []) {
-      if (lead.perfil?.demo_ate && new Date(lead.perfil.demo_ate) > agora) continue;
+      if ((lead.perfil?.demo_ate && new Date(lead.perfil.demo_ate) > agora) || estaNaLoja(lead, agora)) continue;
       const acao = acaoRetorno({ lead, config, ocupados: livres, agora });
       if (!acao) continue;
       if (acao.tipo === "enviar") { envios.push({ lead, acao }); continue; }
@@ -557,7 +532,6 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
         if (!cfg || cfg.status !== "conectado" || (!cfg.robo_ativo && !config.numero_loja_id)) continue;
         enviados += await lembretes(cfg, config, agora);
         enviados += await iniciativas(cfg, config, agora);
-        enviados += await contatoFrio(cfg, config, agora);
         const retornou = await retornos(cfg, config, agora);
         enviados += retornou;
         if (!retornou) enviados += await contatoAutorizado(cfg, config, agora); // um envio por vez
@@ -566,5 +540,5 @@ export function criarAgente({ db, enviar, conversaDe, registrarMensagem, respond
     return { enviados };
   }
 
-  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, entradaPeloLink, aoIniciar, iniciar, enviarLink };
+  return { configDe, aoReceber, aoSair, rotina, donoDaConversa, escreveuParaLoja, entradaPeloLink, aoIniciar, iniciar, enviarLink };
 }

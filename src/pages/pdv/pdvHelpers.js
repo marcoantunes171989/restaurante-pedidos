@@ -1,6 +1,7 @@
 // Funções puras do PDV: produtos, contas, mesas, busca e formas de pagamento.
 // Ficam fora do App.jsx para evitar dependência circular.
 import { produtoIdDoItem } from "../../lib/pedidoItem";
+import { centavosDoItem } from "../../lib/valorDoItem";
 import { numeroComCanal, numeroPedido, pedidoCombinaBusca, rotuloNumeroPedido } from "../../lib/numeroPedido";
 import { chaveComanda, extrairCodigoComanda, numeroDaComanda, numeroDosDigitos, situacaoComanda } from "../../lib/comandaCadastro";
 import {
@@ -97,10 +98,7 @@ function lerConfigTaxaServico(lojaId) {
 
 const soDigitos = (v) => String(v || "").replace(/\D/g, "");
 /** Valor da linha: preço × quantidade, fechado no centavo. */
-const valorDoItem = (item) => {
-  const bruto = (Number(item.price) || 0) * (Number(item.quantity) || 0);
-  return Math.round(bruto * 100) / 100;
-};
+const valorDoItem = (item) => centavosDoItem(item.price, item.quantity) / 100;
 
 /** Total do pedido: soma das linhas já arredondadas, como na nota (0,642 kg × 79,90 = 51,2958 → 51,30). */
 function orderTotal(order) {

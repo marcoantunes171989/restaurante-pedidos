@@ -36,10 +36,18 @@ Pensar sempre em milhares de lojas ao mesmo tempo.
 
 Referência de acabamento: Dashboard e Relatórios de venda.
 
-- **Cores:** petróleo `#012E46`, laranja `#F38525`, texto `#1F2933`, texto secundário `#667085`, borda `#E5E7EB`, fundo branco. No painel, ação principal em petróleo com texto branco (skill `admin-acao-petroleo`); nas telas do cliente, ação principal laranja com texto petróleo (`--client-*`). Laranja claro destaca o melhor valor (skill `destaque-laranja-claro`). Contraste mínimo AA.
+- **Cores:** petróleo `#012E46`, laranja `#F38525`, texto `#111111`, texto secundário `#6B7280` (`--pp-text-muted`), borda `#D1D5DB`, fundo branco. Ação principal em petróleo com texto branco em todo o sistema; tablet e telas do cliente ainda laranja mudam na etapa de cada tela. Laranja nunca é texto sobre fundo claro. Laranja claro destaca o melhor valor (skill `destaque-laranja-claro`). Contraste mínimo AA.
 - **Tipografia:** Inter; teto de peso 600; escala da skill `escala-de-fontes`; número de indicador 20px (skill `numeros-admin`).
 - **Botões e campos (painel):** 44px; compacto dentro de linha/lista 36px; raio 12px; texto 13px semibold. As regras globais estão em `src/index.css` ("Medidas únicas de controle"). Nas telas de toque do cliente e do PDV, mínimo 44px, ação principal 48px.
 - **Componentes oficiais:** `PageHeader`, `PrimeButton`, `FilterChip`, `EmptyState` (`components/Prime.jsx`); gráficos, `Indicador`, `Dado`, `BotaoAcao`, `Paginador` (`components/graficos/Graficos.jsx`).
+- **Rótulo de campo:** todo campo tem nome acessível. Use `CampoTexto`, `CampoSelect`, `CampoMoeda` ou `CampoRotulado` (`components/Prime.jsx`), que já ligam o rótulo; fora deles, `htmlFor` + `id` ou `aria-label`. Placeholder não substitui rótulo.
+- **Cabeçalho:** `PageHeader` em uma linha (título e ação), sem cartão em volta. A descrição abre no botão de ajuda; aviso, prazo ou horário usa `descricaoVisivel`.
+- **Lista de cadastro:** `components/Lista.jsx`: `BarraDaLista` com `CampoBusca` e `FiltroContado` (a quantidade aparece só no filtro, sem cartões de total), lista em linhas com `CLASSE_LISTA`/`CLASSE_LINHA`, `Situacao` e `AcaoDaLinha`. Vermelho só para excluir e cancelar. Referência: Mesas.
+- `MaisFiltros` (filtros usados de vez em quando, com a contagem dos ativos) e `Numeros` (números da tela em uma faixa só, no lugar de um cartão para cada). `FiltroContado` com mais de 5 opções vira lista de seleção no celular.
+- **Cartão:** `Cartao` (`graficos/Graficos.jsx`) ou `rounded-xl border border-[var(--pp-border)] bg-white`, sem sombra. Sombra só no que flutua (menu, aviso, janela).
+- **Tabela:** `<table className="pp-tabela">` dentro de `overflow-x-auto`. Espaço, bordas e cabeçalho vêm da classe; na célula, só alinhamento e cor. Páginas: `Paginacao` ou `Paginador`.
+- **Vazio e espera:** `EmptyState` (`compacto` em coluna ou lista curta) e `CarregandoTexto` (`components/Estados.jsx`); esqueleto `Carregando` e erro `AvisoErro` em `graficos/Graficos.jsx`.
+- **Formulário e confirmação do painel:** `PrimeModal`, que usa a `ModalCentral` por dentro.
 - **Janelas:** todo detalhe ou subtela usa `components/ModalCentral.jsx` (central, ampla, tela cheia no celular; subtela abre **dentro** da anterior, com "Voltar"). **Não criar painel lateral.** `colunas={2}` quando houver várias seções.
 - **Período:** só `components/FiltroPeriodo.jsx` com os períodos de `lib/periodos.js`.
 - **Menu:** campos "empresa em foco" e "buscar telas" com a mesma medida; um grupo aberto por vez; tela nova entra no grupo certo e na busca.

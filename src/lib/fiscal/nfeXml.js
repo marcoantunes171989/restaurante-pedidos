@@ -2,7 +2,7 @@
 //  Gerador do XML da NF-e (mod. 55) / NFC-e (mod. 65) — leiaute 4.00
 //  Etapa E3 do emissor próprio. Puro (sem rede, sem dependências), roda no
 //  navegador e no servidor. Ordem e formatos seguem o XSD oficial do
-//  Pacote de Liberação 010h v1.03 (leiauteNFe_v4.00.xsd, 12/11/2026).
+//  Pacote de Liberação 010i v1.03 (leiauteNFe_v4.00.xsd, 21/12/2026).
 //
 //  O gerador NÃO escolhe códigos fiscais: CSOSN/CST, CFOP, NCM, tPag,
 //  cClassTrib etc. chegam prontos (regras da loja / contador). Ele só
@@ -12,7 +12,7 @@
 
 export const LEIAUTE = Object.freeze({
   versao: "4.00",
-  pacote: "PL_010h_v1.03",
+  pacote: "PL_010i_v1.03",
   namespace: "http://www.portalfiscal.inf.br/nfe",
 });
 
@@ -266,6 +266,7 @@ export const XNOME_DEST_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO -
  * @param {object} d.pag     { detPag:[{ tPag, vPag, indPag?, xPag?, card?:{ tpIntegra, CNPJ?, tBand?, cAut? } }], vTroco? }
  * @param {object} [d.infAdic]  { infCpl? }
  * @param {object} [d.respTec]  { CNPJ, xContato, email, fone }
+ * @param {boolean} [d.valorFinal]  informa os campos de valor final (NT 2026.012); só para regime em que o preço já inclui IBS e CBS
  * @returns {{ xml: string, chave: string, totais: object, avisos: string[] }}
  */
 export function montarXmlNFe(d = {}) {
@@ -339,6 +340,12 @@ export function montarXmlNFe(d = {}) {
   const tot = { vBC: 0, vICMS: 0, vProd: 0, vDesc: 0, vOutro: 0, vPIS: 0, vCOFINS: 0, vBCIBSCBS: 0, vIBSUF: 0, vIBSMun: 0, vCBS: 0, vTotTrib: 0 };
   let temIbsCbs = false;
   let temIbsCbsRegular = false;
+  // Simples sem regime regular: a nota com IBS/CBS leva o total do item (vItem) e da nota (vNFTot), NT 2025.002 (rejeições 1004 e 1094).
+  // O IBS e a CBS do Simples já estão no preço (gTribSN): não são somados, e vNFTot fica igual a vNF.
+  const comTotalDoItem = itens.some((it) => it.ibscbs?.sn) && !itens.some((it) => it.ibscbs && !it.ibscbs.sn);
+  let vNFTotC = 0;
+  const final = { vProd: 0, vDesc: 0, vOutro: 0 };
+  const fim = (nome, valor) => (d.valorFinal === true ? t(nome, dec(valor)) : "");
   const totSn = { tem: false, vIBSSN: 0, vCBSSN: 0 };
   let temTotTribGeral = false;
   const detXml = itens.map((it, i) => {
@@ -355,14 +362,18 @@ export function montarXmlNFe(d = {}) {
     const descricao = i === 0 && Number(ide.tpAmb) === 2 ? XPROD_HOMOLOGACAO : it.xProd; // 1º item em homologação: texto oficial de teste
     const prod = t("cProd", it.cProd, { texto: true }) + t("cEAN", cEAN) + t("xProd", descricao, { texto: true, max: XPROD_MAX }) + t("NCM", it.NCM) +
       t("CEST", it.CEST) + t("CFOP", it.CFOP) + t("uCom", it.uCom, { texto: true }) + t("qCom", qCom) + t("vUnCom", vUn) +
-      t("vProd", dec(vProd)) + t("cEANTrib", it.cEANTrib || cEAN) + t("uTrib", it.uTrib || it.uCom, { texto: true }) +
+      t("vProd", dec(vProd)) + (d.valorFinal === true ? t("vUnComFinal", vUn) : "") + fim("vProdFinal", vProd) + t("cEANTrib", it.cEANTrib || cEAN) + t("uTrib", it.uTrib || it.uCom, { texto: true }) +
       t("qTrib", dec(it.qTrib ?? it.qCom, 4)) + t("vUnTrib", decUnit(it.vUnTrib ?? it.vUnCom)) +
-      (Number(it.vDesc) > 0 ? t("vDesc", dec(it.vDesc)) : "") + (Number(it.vOutro) > 0 ? t("vOutro", dec(it.vOutro)) : "") +
+      (Number(it.vDesc) > 0 ? t("vDesc", dec(it.vDesc)) + fim("vDescLiq", it.vDesc) + fim("vDescFinal", it.vDesc) : "") +
+      (Number(it.vOutro) > 0 ? t("vOutro", dec(it.vOutro)) + fim("vOutroLiq", it.vOutro) + fim("vOutroFinal", it.vOutro) : "") +
       t("indTot", "1") + t("cAtivSN", it.cAtivSN);
     const temTotTrib = it.vTotTrib != null && it.vTotTrib !== "";
     if (temTotTrib) exigir(Number(it.vTotTrib) >= 0, `Item ${n}: valor aproximado dos tributos inválido.`);
     const imposto = (temTotTrib ? t("vTotTrib", dec(it.vTotTrib)) : "") + g("ICMS", grupoIcms(it.icms, n)) + grupoPisCofins("PIS", it.pis, n) + grupoPisCofins("COFINS", it.cofins, n) + grupoIbsCbs(it.ibscbs, n);
     tot.vProd += vProd; tot.vDesc += Number(it.vDesc || 0); tot.vOutro += Number(it.vOutro || 0);
+    final.vProd += Math.round(vProd * 100); final.vDesc += Math.round(Number(it.vDesc || 0) * 100); final.vOutro += Math.round(Number(it.vOutro || 0) * 100);
+    const vItemC = Math.round(vProd * 100) - Math.round(Number(it.vDesc || 0) * 100) + Math.round(Number(it.vOutro || 0) * 100);
+    vNFTotC += vItemC;
     if (temTotTrib) { tot.vTotTrib += Number(it.vTotTrib); temTotTribGeral = true; }
     if (it.icms?.grupo === "ICMS00" || (it.icms?.grupo === "ICMSSN900" && it.icms.vICMS !== undefined)) { tot.vBC += Number(it.icms.vBC || 0); tot.vICMS += Number(it.icms.vICMS || 0); }
     if (it.pis?.v) tot.vPIS += Number(it.pis.v);
@@ -377,7 +388,7 @@ export function montarXmlNFe(d = {}) {
         tot.vIBSMun += Number(it.ibscbs.vIBSMun || 0); tot.vCBS += Number(it.ibscbs.vCBS || 0);
       }
     }
-    return g("det", g("prod", prod) + g("imposto", imposto), ` nItem="${n}"`);
+    return g("det", g("prod", prod) + g("imposto", imposto) + (comTotalDoItem ? t("vItem", dec(vItemC / 100)) : ""), ` nItem="${n}"`);
   }).join("");
   if (!temIbsCbs) avisos.push("Grupo IBS/CBS (Reforma Tributária) não informado nos itens: conferir a obrigatoriedade para o regime da loja (NT 2025.002 e NT 2026.005).");
 
@@ -395,7 +406,11 @@ export function montarXmlNFe(d = {}) {
       t("vIBS", dec(tot.vIBSUF + tot.vIBSMun)) + t("vCredPres", "0.00") + t("vCredPresCondSus", "0.00")) +
     g("gCBS", t("vDif", "0.00") + t("vDevTrib", "0.00") + t("vCBS", dec(tot.vCBS)) + t("vCredPres", "0.00") + t("vCredPresCondSus", "0.00")) : "") +
     (totSn.tem ? g("gTribSN", t("vIBSSN", dec(totSn.vIBSSN)) + t("vCBSSN", dec(totSn.vCBSSN))) : "")) : "";
-  const totalXml = g("total", icmsTot + ibsTot);
+  // Totais do valor final (W01b a W01j): antes do ICMSTot, só os que algum item informou.
+  const totaisFinais = fim("vProdFinalTot", final.vProd / 100) +
+    (final.vDesc > 0 ? fim("vDescLiqTot", final.vDesc / 100) + fim("vDescFinalTot", final.vDesc / 100) : "") +
+    (final.vOutro > 0 ? fim("vOutroLiqTot", final.vOutro / 100) + fim("vOutroFinalTot", final.vOutro / 100) : "");
+  const totalXml = g("total", totaisFinais + icmsTot + ibsTot + (comTotalDoItem ? t("vNFTot", dec(vNFTotC / 100)) : ""));
 
   // Pagamento
   const detPag = d.pag?.detPag || [];

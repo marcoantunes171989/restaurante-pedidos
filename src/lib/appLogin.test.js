@@ -119,11 +119,10 @@ function criarAcoesReferencia(ctx) {
     return true
   }
 
-  const marcarSessao = (email, { recente }) => {
+  const marcarSessao = (email) => {
     try {
       sessionStorage.setItem('pp_sessao_ativa', '1')
       sessionStorage.setItem('pp_sessao_email', email)
-      if (recente) sessionStorage.setItem('pp_login_recente', '1');
     } catch { /* ignora */ }
   }
   const incluirNaLista = (usuario) => ctx.setUsers((lista) => (lista.some((u) => u.id === usuario.id) ? lista : [usuario, ...lista]))
@@ -197,7 +196,7 @@ function criarAcoesReferencia(ctx) {
     incluirNaLista(credOk)
     // A senha digitada fica só em memória, no usuário da sessão.
     const credSessao = { ...credOk, password: senha }
-    marcarSessao(email, { recente: true })
+    marcarSessao(email)
     h.forcarUrlLogin()
     aplicarLogin(credSessao, { forcarHome: true })
     return undefined
@@ -218,7 +217,7 @@ function criarAcoesReferencia(ctx) {
       sv.registrarLoginNegado({ email, motivo: infra ? 'Falha ao autenticar (infra)' : 'Credenciais inválidas' })
       return notify('error', sv.mensagemErroAcesso(r.error))
     }
-    marcarSessao(email, { recente: false })
+    marcarSessao(email)
     h.forcarUrlLogin()
 
     let credOk
@@ -365,7 +364,6 @@ function restaurarSessaoReferencia(ctx) {
       h.limparRedirectPosLogin()
       if (pousoHomePosLogin) {
         h.forcarUrlLogin()
-        try { sessionStorage.setItem('pp_login_recente', '1') } catch { /* ignora */ }
       }
       ctx.aplicarLogin(u, { silencioso: true, forcarHome: pousoHomePosLogin })
     } else {
@@ -738,7 +736,7 @@ describe('logout contra o fluxo original', () => {
             for (const lojaAtual of [7, null, undefined]) {
               const cen = {
                 emAndamento, auth, lanca, erro, tableNumber, lojaAtual,
-                sessao: { pp_sessao_ativa: '1', pp_sessao_email: 'a@x.com', pp_restore_once: '1', pp_login_recente: '1' },
+                sessao: { pp_sessao_ativa: '1', pp_sessao_email: 'a@x.com', pp_restore_once: '1' },
                 local: { pp_tablet_mesa: '5', 'pedidoPrime:lojaContexto': '{}', outra: 'fica' },
                 url: '/admin/produtos',
               }
@@ -794,29 +792,5 @@ describe('restaurarSessaoDaAba contra o efeito original', () => {
     const total = MARCAS.length * 2 * EMAILS_DO_JWT.length * ESTADOS_DO_AUTH.length * 2
       * Object.keys(LISTAS_DE_USUARIOS).length * PERFIS_DO_BANCO.length * FALHAS.length
     expect(total).toBeGreaterThan(10000)
-  })
-})
-
-describe('restauração pós-login — aviso ao convite de biometria', () => {
-  const restaurar = async (marcas) => {
-    sessionStorage.clear()
-    for (const [chave, valor] of Object.entries(marcas)) sessionStorage.setItem(chave, valor)
-    const { ctx } = montarContexto({ auth: true, emailJwt: 'a@x.com', dbReady: true, users: [USERS.admin] })
-    const ouvinte = vi.fn(() => sessionStorage.getItem('pp_login_recente'))
-    window.addEventListener('pp:login-recente', ouvinte)
-    await restaurarSessaoDaAba(ctx)
-    window.removeEventListener('pp:login-recente', ouvinte)
-    return ouvinte
-  }
-
-  it('reload logo após as credenciais: avisa, já com a marca gravada', async () => {
-    const ouvinte = await restaurar({ pp_restore_once: '1', pp_sessao_email: 'a@x.com' })
-    expect(ouvinte).toHaveBeenCalledTimes(1)
-    expect(ouvinte.mock.results[0].value).toBe('1')
-  })
-
-  it('F5 comum: não avisa', async () => {
-    const ouvinte = await restaurar({ pp_sessao_ativa: '1', pp_sessao_email: 'a@x.com' })
-    expect(ouvinte).not.toHaveBeenCalled()
   })
 })

@@ -45,10 +45,10 @@ const REGRAS_CSS_DANFE_NFCE = [
   "table{width:100%;border-collapse:collapse}th,td{padding:.3mm 0;vertical-align:top}",
   "th{font-size:9px;text-align:left;border-bottom:1px solid #000}",
   ".trib{font-size:9px;text-align:center;margin-top:1mm}",
-  "th:nth-child(4),td:nth-child(4){padding-left:1.2mm}",
+  "th+th,td+td{padding-left:1.2mm}",
   ".n{text-align:right;white-space:nowrap}",
   ".row{display:flex;justify-content:space-between;gap:2mm}",
-  '.chave{font-family:"Courier New",monospace;font-size:10px;text-align:center;word-break:break-all}',
+  '.chave{font-family:"Courier New",monospace;font-size:10px;text-align:center}',
   ".qr{display:block;margin:2mm auto;width:32mm;height:32mm;image-rendering:pixelated}",
   ".quebra{page-break-after:always;break-after:page}",
   ".sm{font-size:9px}",
@@ -318,7 +318,7 @@ export function escreverDanfeNfce(
 ) {
   const faixaImprimir = imprimir ? "" : BARRA_VISUALIZAR;
   const script = imprimir ? SCRIPT_IMPRIMIR_AO_CARREGAR : "";
-  const ocultarBarraNaImpressao = "@media print{.pp-barra{display:none}}";
+  const ocultarBarraNaImpressao = "@media print{.pp-barra{display:none!important}}";
   janela.document.open();
   janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>NFC-e ${esc(d.numero)}</title><style>${CSS_DANFE_NFCE}${ocultarBarraNaImpressao}</style></head><body>${faixaImprimir}${htmlDanfeNfce(d, { qrDataUrl })}${script}</body></html>`);
   janela.document.close();

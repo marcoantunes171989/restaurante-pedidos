@@ -99,7 +99,7 @@ export function MenuAcoesCupom({ anchorsRef, anchorId, aberto, onFechar, itens }
 
   return createPortal(
     <div ref={menuRef} role="menu" aria-label="Mais ações do cupom" style={estiloFixo(pos)}
-      className="pp-anim-fade rounded-xl border border-[var(--pp-border)] bg-white p-1.5 shadow-[0_12px_32px_rgba(13,27,42,0.16)]">
+      className="pp-anim-fade rounded-xl border border-[var(--pp-border)] bg-white p-1.5">
       {itens.map((it, i) => (
         <button key={i} type="button" role="menuitem" disabled={it.disabled} title={it.disabled ? it.motivo : undefined}
           onClick={() => escolher(it)} className={classeDoItem(it)}>
@@ -179,11 +179,11 @@ export function DropdownSelect({ valor, opcoes, onSelecionar, ariaLabel, classNa
       <button ref={btnRef} type="button" onClick={() => setAberto((v) => !v)}
         aria-haspopup="listbox" aria-expanded={aberto} aria-label={ariaLabel} className={className}>
         <span className="pp-cabe">{atual?.rotulo || ""}</span>
-        <span aria-hidden="true" className="ml-1.5 shrink-0 text-[9px] text-[var(--pp-text-muted)]">▾</span>
+        <span aria-hidden="true" className="ml-1.5 shrink-0 text-xs text-[var(--pp-text-muted)]">▾</span>
       </button>
       {aberto && pos && createPortal(
         <div ref={menuRef} role="listbox" aria-label={ariaLabel} style={estiloFixo(pos)}
-          className="pp-anim-fade max-h-64 overflow-auto rounded-[10px] border border-[var(--pp-border)] bg-white p-1 shadow-[0_12px_32px_rgba(13,27,42,0.16)]">
+          className="pp-anim-fade max-h-64 overflow-auto rounded-[10px] border border-[var(--pp-border)] bg-white p-1">
           {opcoes.map((o) => {
             const selecionada = o.valor === valor;
             return (

@@ -7,6 +7,12 @@ const INICIOS_DE_QR_LOGIN = ["PPLOGIN2:", "PPLOGIN1:"];
 
 export const comandaValida = (codigo) => FORMATO_COMANDA.test(String(codigo || "").trim().toUpperCase());
 
+/** Na digitação basta o número: "30" vira "HAM-000030". Código completo passa como está. */
+export const completarComanda = (texto, prefixoLoja) => {
+  const limpo = String(texto || "").trim().toUpperCase();
+  return /^\d{1,8}$/.test(limpo) ? `${String(prefixoLoja).toUpperCase()}-${limpo.padStart(6, "0")}` : limpo;
+};
+
 export const qrDeLogin = (texto) => {
   const limpo = String(texto || "").trim();
   return INICIOS_DE_QR_LOGIN.some((inicio) => limpo.startsWith(inicio));
@@ -67,15 +73,15 @@ export const mensagemDeComandaDeOutraLoja = (codigo, prefixoLoja, lojaNome) =>
   `Comanda inválida! Esta comanda (${prefixoDaComanda(codigo)}) não pertence à ${lojaNome || "loja atual"} (${prefixoLoja}). Verifique a comanda do estabelecimento atual.`;
 
 const BORDA_DO_MODAL = {
-  sucesso: "border-emerald-500/40 bg-black",
-  erro: "border-red-500/40 bg-black",
+  sucesso: "border-[#1F7A3D] bg-white",
+  erro: "border-[var(--pp-border)] bg-white",
 };
-export const BORDA_PADRAO_DO_MODAL = "border-gold-400/20 bg-black";
+export const BORDA_PADRAO_DO_MODAL = "border-[var(--pp-border)] bg-white";
 export const bordaDoModal = (status) => BORDA_DO_MODAL[status] || BORDA_PADRAO_DO_MODAL;
 
 const BARRA_DE_MENSAGEM = {
-  sucesso: "text-emerald-300 bg-emerald-500/10",
-  erro: "text-red-300 bg-red-500/10",
-  lendo: "text-gold-300 bg-gold-400/5",
+  sucesso: "text-[#1F7A3D] bg-[rgba(31,122,61,0.08)]",
+  erro: "text-[#C81E4A] bg-[rgba(200,30,74,0.06)]",
+  lendo: "text-[var(--pp-petroleo)] bg-[rgba(1,46,70,0.04)]",
 };
-export const barraDeMensagem = (status) => BARRA_DE_MENSAGEM[status] || "text-slate-400";
+export const barraDeMensagem = (status) => BARRA_DE_MENSAGEM[status] || "text-[var(--pp-text-muted)]";

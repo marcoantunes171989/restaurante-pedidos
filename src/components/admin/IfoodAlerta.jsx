@@ -28,7 +28,7 @@ export default function IfoodAlerta({ supabase, lojaId, onAbrir, intervaloMs = 3
   if (!novos) return null;
   return (
     <button type="button" onClick={onAbrir} role="alert"
-      className="fixed bottom-4 right-4 z-[150] min-h-11 rounded-2xl bg-[#012E46] px-4 py-3 text-[13px] font-semibold text-white shadow-2xl">
+      className="fixed bottom-4 right-4 z-[150] min-h-11 rounded-xl bg-[#012E46] px-4 py-3 text-[13px] font-semibold text-white">
       iFood: {novos} {novos === 1 ? "pedido aguardando" : "pedidos aguardando"} aceite
     </button>
   );

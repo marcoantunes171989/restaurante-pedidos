@@ -1,4 +1,3 @@
-import { Bike } from "lucide-react";
 import { PageHeader } from "../../components/Prime";
 import { Cartao } from "../../components/graficos/Graficos.jsx";
 import EntregadoresCadastro from "../../components/EntregadoresCadastro";
@@ -13,15 +12,14 @@ export default function EntregadoresAdmin({ lojaInfo, orders = [], usuarios = nu
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-4">
       <PageHeader
-        icone={<Bike />}
         titulo="Entregadores"
-        descricao="Veja quem está na rua agora, o tempo médio e a quantidade de entregas de cada entregador. O entregador confirma a entrega no celular com o código que o cliente informa."
+        descricao="No cadastro, ligue cada entregador ao usuário do aplicativo. Ao despachar, o pedido vai para o celular dele e o cliente recebe um código de 4 dígitos. O entregador digita esse código para confirmar a entrega (5 tentativas por pedido)."
       />
       <AlertasEntregas lojaId={lojaInfo?.id ?? null} orders={orders} />
-      <MapaEntregasAoVivo lojaId={lojaInfo?.id ?? null} />
-      <EmRotaAgora orders={orders} />
-      <DesempenhoEntregadores orders={orders} />
       <ConfirmarEntregaCodigo />
+      <EmRotaAgora orders={orders} />
+      <MapaEntregasAoVivo lojaId={lojaInfo?.id ?? null} />
+      <DesempenhoEntregadores orders={orders} />
       <Cartao titulo="Cadastro de entregadores" descricao="Quem aparece para o caixa escolher ao despachar. Ligue cada entregador ao usuário do aplicativo para ele confirmar as entregas no celular.">
         <EntregadoresCadastro lojaId={lojaInfo?.id ?? null} semTitulo usuarios={usuarios} definirAcessos={definirAcessos} />
       </Cartao>

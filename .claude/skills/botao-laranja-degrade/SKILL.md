@@ -5,6 +5,14 @@ description: Padrão OFICIAL dos botões laranja do projeto restaurante-pedidos 
 
 # Botão laranja oficial (`.btn-laranja`)
 
+> **Design System oficial (26/12/2026), vale acima de qualquer trecho antigo desta skill:**
+> ação principal = petróleo `#012E46` com texto e ícone brancos, em **todo** o sistema;
+> laranja `#F38525` = destaque, item ativo, ícone, borda e fundo, **nunca texto sobre fundo claro**
+> (2,56:1; use petróleo). Tokens em `docs/design-tokens.md`.
+> **Transição:** tablet, cozinha e telas do cliente que ainda têm botão laranja mudam na etapa da
+> própria tela, sempre fundo **e** texto juntos. Não trocar só o token `--client-primary` ou
+> `--pp-primary` do `:root`: o texto petróleo sumiria sobre fundo petróleo.
+
 Paleta vigente (`padronizar-cores-pedido-prime`):
 
 - Fundo: `#F38525`

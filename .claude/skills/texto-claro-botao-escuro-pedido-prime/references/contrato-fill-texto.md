@@ -16,7 +16,6 @@
 --pp-petroleo: #012E46;
 --pp-laranja: #F38525;
 --pp-on-petroleo: #FFFFFF;
---pp-on-laranja: #012E46;
 ```
 
 ## Onde está o contrato no código

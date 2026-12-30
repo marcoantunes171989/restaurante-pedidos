@@ -6,8 +6,10 @@ import CampoSimNao from "../../components/admin/CampoSimNao";
 import ControleFinanceiroCaixa from "../../components/admin/ControleFinanceiroCaixa";
 import ImpressaoQzTray from "../../components/admin/ImpressaoQzTray";
 import MetaFaturamento from "../../components/admin/MetaFaturamento";
+import ParametroQrLogin from "../../components/admin/ParametroQrLogin";
 import { GrupoConfig, LinhaConfig } from "../../components/admin/LayoutConfig";
 import { ehAdministrador } from "../../lib/telasExternasFiscais.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const AtalhosCaixaAdmin = lazy(() => import("./AtalhosCaixaAdmin"));
 
@@ -41,7 +43,7 @@ function TaxaServicoLocal({ lojaId }) {
     <GrupoConfig titulo="Valores da venda">
       <LinhaConfig titulo="Taxa de serviço" descricao="Como a taxa é sugerida no caixa e aplicada no fechamento.">
       <CampoSimNao rotulo="Cobrar taxa de serviço?" valor={taxaCfg.enabled} onChange={(v) => atualizarTaxa({ enabled: v })} />
-      <label className="block max-w-40">
+      <label className="block max-w-60">
         <span className={CAMPO_LABEL_CLS}>Percentual da taxa (%)</span>
         <input type="number" min="0" max="100" step="1" value={taxaCfg.percent}
           onChange={(e) => atualizarTaxa({ percent: Math.max(0, Number(e.target.value) || 0) })}
@@ -73,7 +75,7 @@ export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supab
   if (atalhos) {
     return (
       <main>
-        <Suspense fallback={<p className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</p>}>
+        <Suspense fallback={<CarregandoTexto />}>
           <AtalhosCaixaAdmin lojaInfo={lojaInfo} />
         </Suspense>
       </main>
@@ -84,7 +86,7 @@ export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supab
       onSalvar={salvarPoliticaCaixa} podeEditar={ehAdministrador(currentUser)} avisar={avisarCaixa} />
   ) : null;
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5">
+    <main className="w-full max-w-5xl space-y-6">
       <PageHeader
         icone={<IconConfig />}
         titulo="Parâmetros"
@@ -93,6 +95,8 @@ export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supab
       <ParametrosCaixa key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null}
         financeiro={financeiro} semBanco={<TaxaServicoLocal lojaId={lojaInfo?.id} />} />
       <MetaFaturamento key={`meta-${lojaInfo?.id ?? "sem-loja"}`} supabase={supabase} lojaId={lojaInfo?.id ?? null}
+        podeEditar={ehAdministrador(currentUser)} />
+      <ParametroQrLogin key={`qr-${lojaInfo?.id ?? "sem-loja"}`} supabase={supabase} lojaId={lojaInfo?.id ?? null}
         podeEditar={ehAdministrador(currentUser)} />
       {ehAdministrador(currentUser) && (
         <GrupoConfig titulo="Impressão automática (QZ Tray)">

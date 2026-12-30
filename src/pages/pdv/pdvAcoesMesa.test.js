@@ -50,6 +50,26 @@ describe("ações da mesa", () => {
     ]);
   });
 
+  it("não separa item já pago nem deixa a conta com menos do que já recebeu", async () => {
+    const pedidos = [{ id: "P1", items: [{ name: "Pizza", price: 60, quantity: 1 }, { name: "Suco", price: 40, quantity: 1 }] }];
+    const separar = async (index, jaPago) => {
+      const { deps, acoes } = montar({ pedidosSel: pedidos, jaPago });
+      await acoes.confirmarSeparacao({ destino: "Mesa 06", itens: [{ orderId: "P1", index }] });
+      return deps.separarItensPedidos.mock.calls.length;
+    };
+    const pizzaPaga = { pagos: [{ nome: "Pizza", preco: 60, qtd: 1 }], pagamentos: [{ valor: 60 }] };
+    const porValor = (...valores) => ({ pagos: [], pagamentos: valores.map((valor) => ({ valor })) });
+    expect(await separar(0, pizzaPaga)).toBe(0);
+    expect(await separar(1, pizzaPaga)).toBe(1);
+    expect(await separar(0, porValor(50))).toBe(0); // sobrariam 40 com 50 recebidos
+    expect(await separar(0, porValor())).toBe(1);
+    // Valem os ajustes da conta: com acréscimo de 20 sobram 60; com desconto de 30, só 10.
+    expect(await separar(0, { ...porValor(50), totalCom: (s) => s + 20 })).toBe(1);
+    expect(await separar(0, { ...porValor(20), totalCom: (s) => s - 30 })).toBe(0);
+    // Parcelas arredondadas não travam por centavo.
+    expect(await separar(0, porValor(13.34, 13.34, 13.34))).toBe(1);
+  });
+
   it("separar leva o cliente junto; salvar cliente fecha a janela", async () => {
     const { deps, estado, acoes } = montar();
     await acoes.confirmarSeparacao({ destino: "Mesa 05", itens: ["a"] });

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { buscarConfigPinSupervisor, definirExigirPinSupervisor, mensagemPinSupervisor } from "../../lib/pinSupervisorParametro";
+import { EscolhaUnica } from "./CampoSimNao";
 import { LinhaConfig } from "./LayoutConfig";
 
 // Parâmetros do caixa: "Utiliza PIN para cancelamento como obrigatório?" Sim/Não (migrations 357/358).
@@ -39,27 +40,20 @@ export default function ExigirPinSupervisor({ supabase, lojaId }) {
 
   return (
     <LinhaConfig testid="exigir-pin-supervisor" titulo="Utiliza PIN para cancelamento como obrigatório?"
-      descricao={<>
-        Vale para a empresa toda: cancelar conta, item, pagamento ou NFC-e, sangria, encerrar caixa e desconto ou acréscimo acima do limite.
-        Com <strong>Sim</strong>, a liberação só segue com o PIN de um supervisor ou fiscal de caixa (Financeiro › Fiscal de Caixa).
-        Com <strong>Não</strong>, essas ações seguem sem PIN e ficam registradas em nome de quem está logado.
+      descricao="Pede o PIN de um supervisor ou fiscal de caixa nas ações sensíveis do caixa."
+      detalhe={<>
+        Vale para a empresa toda: cancelar conta, item, pagamento ou NFC-e, sangria ou suprimento no caixa, encerrar caixa e desconto ou acréscimo acima do limite.
+        Com <strong>Não</strong>, essas ações seguem sem PIN e ficam registradas em nome de quem está logado. Os PINs ficam em Financeiro › Fiscal de Caixa.
       </>}>
-      <div role="radiogroup" aria-label="Utiliza PIN para cancelamento como obrigatório?" className="flex gap-2">
-        {OPCOES.map((o) => (
-          <label key={o.rotulo} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl border px-4 text-sm font-semibold ${cfg.exigir === o.valor ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)]"}`}>
-            <input type="radio" name="exigir-pin-supervisor" checked={cfg.exigir === o.valor} disabled={salvando} onChange={() => escolher(o.valor)} className="sr-only" data-testid={o.teste} />
-            {o.rotulo}
-          </label>
-        ))}
-      </div>
+      <EscolhaUnica rotulo="Utiliza PIN para cancelamento como obrigatório?" opcoes={OPCOES} valor={cfg.exigir} disabled={salvando} onChange={escolher} />
       {!cfg.temSupervisor && (
-        <p role="status" className={`rounded-xl border p-3 text-sm ${cfg.exigir ? "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" : "border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`} data-testid="aviso-sem-supervisor">
+        <p role="status" className={`text-[13px] ${cfg.exigir ? "font-semibold text-[#C81E4A]" : "text-[var(--pp-text-muted)]"}`} data-testid="aviso-sem-supervisor">
           {cfg.exigir
             ? "Nenhum supervisor ou fiscal de caixa com PIN cadastrado: ninguém consegue liberar cancelamentos. Cadastre um em Financeiro › Fiscal de Caixa ou escolha Não."
             : "Nenhum supervisor ou fiscal de caixa com PIN cadastrado ainda: cadastre um para poder escolher Sim."}
         </p>
       )}
-      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border p-3 text-sm ${aviso.tipo === "erro" ? "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" : "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]"}`}>{aviso.texto}</p>}
+      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
     </LinhaConfig>
   );
 }

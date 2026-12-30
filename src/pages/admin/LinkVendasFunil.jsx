@@ -29,14 +29,14 @@ export default function LinkVendasFunil({ numero, roboLigado }) {
     } catch { setAviso("Não foi possível gerar o QR Code."); }
   };
   return (
-    <section aria-label="Link e QR Code de vendas" className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+    <section aria-label="Link e QR Code de vendas" className="flex flex-col gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <div>
         <h3 className="font-semibold text-[var(--pp-text)]">Link e QR Code de vendas</h3>
         <p className="text-xs text-[var(--pp-text-muted)]">Quem escreve por aqui entra direto no funil, e o robô responde na hora. Escolha onde vai divulgar para saber de onde veio cada cliente.</p>
       </div>
-      {!link ? <p role="status" className="text-xs font-semibold text-[#8A4B12]">Conecte o WhatsApp em WhatsApp → Configurações para gerar o link.</p> : (
+      {!link ? <p role="status" className="text-xs font-semibold text-[#8A5200]">Conecte o WhatsApp em WhatsApp → Configurações para gerar o link.</p> : (
         <>
-          {!roboLigado && <p role="status" className="text-xs font-semibold text-[#8A4B12]">Ligue o robô do funil: desligado, quem usar o link cai no atendimento da loja.</p>}
+          {!roboLigado && <p role="status" className="text-xs font-semibold text-[#8A5200]">Ligue o robô do funil: desligado, quem usar o link cai no atendimento da loja.</p>}
           <div className="flex flex-wrap gap-2" role="group" aria-label="Onde vai divulgar">
             {CANAIS_LINK.map((c) => <FilterChip key={c} size="sm" selected={canal === c} label={c} onClick={() => { setCanal(c); setAviso(""); }} />)}
           </div>

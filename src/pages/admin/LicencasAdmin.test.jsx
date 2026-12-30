@@ -54,10 +54,10 @@ describe("LicencasAdmin — Licenças de Uso (admin)", () => {
 
   it("filtra pela situação e busca por nome ou prefixo", async () => {
     await montar();
-    await clicar(botao("Vencidas (1)"));
+    await clicar(botao("Vencidas1"));
     expect(linhas()).toHaveLength(1);
     expect(linhas()[0]).toContain("Pizzaria");
-    await clicar(botao("Todas (4)"));
+    await clicar(botao("Todas4"));
     await digitar($('input[aria-label="Buscar empresa"]'), "caf");
     expect(linhas()).toHaveLength(1);
     expect(linhas()[0]).toContain("Café");

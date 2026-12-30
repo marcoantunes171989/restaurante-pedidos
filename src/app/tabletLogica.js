@@ -1,32 +1,39 @@
 // Regras puras da tela do tablet do cliente (cardápio de mesa): ícones de
 // categoria, promoções por produto, combos, validade de ofertas e o resumo da
 // conta da mesa. Nada aqui toca em React nem em rede.
+import { CakeSlice, Coffee, CupSoda, Drumstick, Gift, Hamburger, IceCreamBowl, Pizza, Salad, Soup, Star, Tag, UtensilsCrossed } from "lucide-react";
+import { ingredientesRetiraveis } from "../lib/descricaoDoProduto.js";
 import { formatCurrency } from "../lib/formatCurrency.js";
+import { somaDosItens } from "../lib/valorDoItem.js";
 
-export const TAGS_DESTAQUE = ["MAIS VENDIDO", "CHEF RECOMENDA", "NOVO", "ESPECIAL DA CASA"];
-
-// Primeira regra que casar com o nome da categoria define o emoji.
+// Primeira regra que casar com o nome da categoria define o ícone (Lucide).
 const ICONES_POR_TERMO = [
-  [["entrada"], "🥗"],
-  [["prato", "principal"], "🍽️"],
-  [["massa"], "🍝"],
-  [["pizza"], "🍕"],
-  [["hamb", "lanche", "burg"], "🍔"],
-  [["bebida", "suco", "drink"], "🥤"],
-  [["sobremesa", "doce"], "🍰"],
-  [["combo"], "🎁"],
-  [["promo"], "🏷️"],
-  [["açaí", "acai", "copo", "tigela", "bowl"], "🫐"],
-  [["café", "cafe"], "☕"],
-  [["vitamina", "shake"], "🥤"],
-  [["porç", "porc"], "🍟"],
+  [["entrada"], Salad],
+  [["prato", "principal"], UtensilsCrossed],
+  [["massa"], Soup],
+  [["pizza"], Pizza],
+  [["hamb", "lanche", "burg"], Hamburger],
+  [["bebida", "suco", "drink"], CupSoda],
+  [["sobremesa", "doce"], CakeSlice],
+  [["combo"], Gift],
+  [["promo"], Tag],
+  [["açaí", "acai", "copo", "tigela", "bowl"], IceCreamBowl],
+  [["café", "cafe"], Coffee],
+  [["vitamina", "shake"], CupSoda],
+  [["porç", "porc"], Drumstick],
 ];
 
 export function iconeCategoria(nome) {
   const texto = (nome || "").toLowerCase();
-  if (texto === "todos") return "⭐";
+  if (texto === "todos") return Star;
   const regra = ICONES_POR_TERMO.find(([termos]) => termos.some((t) => texto.includes(t)));
-  return regra ? regra[1] : "🍴";
+  return regra ? regra[1] : UtensilsCrossed;
+}
+
+// Unidades do produto no carrinho (fora de combo), somando as linhas com personalização diferente. null = nenhuma.
+export function noCarrinhoDoProduto(cart, produtoId) {
+  const quantity = cart.filter((c) => c.id === produtoId && !c.comboId).reduce((soma, c) => soma + c.quantity, 0);
+  return quantity > 0 ? { quantity } : null;
 }
 
 // { idDaCategoria: nomeDaCategoria } a partir das categorias do banco.
@@ -117,7 +124,7 @@ export function validadeDaOferta(promo) {
 export function produtoPersonalizavel(item, gruposOpcoes) {
   const temGrupo = (gruposOpcoes || []).some((g) => g.produtoId === item.id && g.ativo !== false);
   const temAdicional = (item.adicionais || []).some((a) => a && a.nome);
-  const temIngrediente = (item.ingredients || []).length > 0;
+  const temIngrediente = ingredientesRetiraveis(item).length > 0;
   return temGrupo || temAdicional || temIngrediente;
 }
 
@@ -152,7 +159,7 @@ export function agruparPorComanda(pedidos) {
     const chave = pedido.command;
     if (!grupos[chave]) grupos[chave] = { comanda: chave, pedidos: [], subtotal: 0 };
     grupos[chave].pedidos.push(pedido);
-    grupos[chave].subtotal += pedido.items.reduce((soma, i) => soma + i.price * i.quantity, 0);
+    grupos[chave].subtotal += somaDosItens(pedido.items);
     return grupos;
   }, {});
 }

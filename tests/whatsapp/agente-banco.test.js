@@ -127,47 +127,17 @@ describe("agente no banco", () => {
   });
 });
 
-describe("1º contato da captação no banco", () => {
+describe("contato da base de CNPJ, sem autorização", () => {
   const fila = (n) => Array.from({ length: n }, (_, i) => ({ id: 200 + i, loja_id: 1, telefone: `1899888${String(i).padStart(4, "0")}`, origem: "captacao", estabelecimento: `Lanches ${i}`, estado: "a_contatar", followups: 0, liberado_em: "2026-12-14T09:00:00Z", proxima_acao_em: "2026-12-14T12:00:00Z", captacao_lead_id: 500 + i }));
-  const capt = (n) => Array.from({ length: n }, (_, i) => ({ id: 500 + i, loja_id: 1, status: "na_fila" }));
-  const ligado = (extra = {}) => [{ loja_id: 1, ativo: true, config: { frio_ativo: true, frio_limite_dia: 2, frio_intervalo_min: 5, ...extra } }];
-  const em = (min) => new Date(AGORA.getTime() + min * 60_000);
 
-  it("não envia com o 1º contato frio desligado", async () => {
-    const { enviados, agente } = montar({ tab_agente_lead: fila(3) });
+  it("nunca recebe a 1ª mensagem sozinho, nem com a chave antiga ainda ligada no banco", async () => {
+    const { enviados, agente } = montar({ tab_agente_lead: fila(3), tab_agente_config: [{ loja_id: 1, ativo: true, config: { frio_ativo: true, frio_limite_dia: 10 } }] });
     await agente.rotina(AGORA);
     expect(enviados).toHaveLength(0);
-  });
-  it("um por vez, respeitando intervalo e teto do dia", async () => {
-    const { db, enviados, agente } = montar({ tab_agente_lead: fila(4), tab_captacao_lead: capt(4), tab_agente_config: ligado() });
-    await agente.rotina(em(0));
-    await agente.rotina(em(1));
-    expect(enviados).toHaveLength(1);
-    await agente.rotina(em(6));
-    await agente.rotina(em(20));
-    expect(enviados).toHaveLength(2);
-    expect(db.tabelas.tab_captacao_lead[0].status).toBe("enviado");
-    expect(db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "apresentado", proxima_acao_em: null });
-  });
-  it("falha no envio não repete e três falhas pausam", async () => {
-    const db0 = { tab_agente_lead: fila(4), tab_captacao_lead: capt(4), tab_agente_config: ligado({ frio_limite_dia: 10, frio_intervalo_min: 2 }) };
-    const db = bancoFalso({ tab_whatsapp_config: [cfg], ...db0 });
-    const agente = criarAgente({ db, enviar: async () => { throw new Error("sem WhatsApp"); }, conversaDe: async (_l, jid) => ({ id: 9, jid }), registrarMensagem: async () => ({ id: 1 }), pausaAte: () => "", roboPausado: () => false });
-    for (const m of [0, 3, 6, 9]) await agente.rotina(em(m));
-    expect(db.tabelas.tab_agente_lead.filter((l) => l.motivo_equipe)).toHaveLength(3);
-    expect(db.tabelas.tab_captacao_lead[0].status).toBe("invalido");
-    expect(db.tabelas.tab_agente_config[0].config).toMatchObject({ frio_ativo: false, frio_pausa_motivo: expect.stringContaining("3 envios") });
-  });
-  it("muita recusa pausa sozinho", async () => {
-    const recusas = fila(16).map((l, i) => ({ ...l, estado: i < 5 ? "encerrado" : "apresentado", apresentado_em: "2026-12-10T12:00:00Z", proxima_acao_em: null }));
-    const { db, enviados, agente } = montar({ tab_agente_lead: recusas, tab_agente_config: ligado() });
-    await agente.rotina(AGORA);
-    expect(enviados).toHaveLength(0);
-    expect(db.tabelas.tab_agente_config[0].config.frio_ativo).toBe(false);
   });
   it("resposta automática não move o cadastro", async () => {
     const lead = { ...fila(1)[0], estado: "apresentado", apresentado_em: "2026-12-14T12:00:00Z", proxima_acao_em: null };
-    const { db, enviados, agente } = montar({ tab_agente_lead: [lead], tab_agente_config: ligado() });
+    const { db, enviados, agente } = montar({ tab_agente_lead: [lead] });
     expect(await falar(agente, "Agradecemos o seu contato!", lead.telefone)).toEqual({ acao: "resposta_automatica" });
     expect(enviados).toHaveLength(0);
     expect(db.tabelas.tab_agente_lead[0].estado).toBe("apresentado");
@@ -235,6 +205,103 @@ describe("funil no mesmo número da loja modelo", () => {
     await chega(m, "parar", { telefone: "18999990002" });
     expect(m.db.tabelas.tab_agente_lead[1]).toMatchObject({ estado: "encerrado" });
     expect(await chega(m, "oi", { telefone: "18999990002" })).toBe("loja");
+  });
+
+  it("venda fechada: o robô não responde, e PARAR bloqueia sem desfazer a venda", async () => {
+    const m = montarFunil([cartao(1, "convertido", "18999990001")]);
+    await chega(m, "quero remarcar", { telefone: "18999990001" });
+    expect(m.enviados).toHaveLength(0);
+    await chega(m, "parar", { telefone: "18999990001" });
+    expect(m.db.tabelas.tab_agente_lead[0].estado).toBe("convertido");
+    expect(m.db.tabelas.tab_whatsapp_crm_contato).toEqual([expect.objectContaining({ telefone: "18999990001", nao_contatar: true })]);
+  });
+
+  describe("mesma pessoa, dois assuntos", () => {
+    const TEL = { telefone: "18999990001" };
+    const comHora = (inicio, extra = {}) => {
+      const m = montarFunil([cartao(1, "agendado", "18999990001", { nome: "Ana", ...extra })]);
+      m.db.tabelas.tab_agente_agendamento = [{ id: 500, loja_id: VENDAS, lead_id: 1, status: "marcado", inicio, criado_em: "2026-12-10T08:00:00-03:00" }];
+      m.db.tabelas.tab_lojas = [{ id: LOJA, nome: "Loja Exemplo" }];
+      return m;
+    };
+    it("oi antes da apresentação: lembra o horário uma vez e mostra como pedir na loja", async () => {
+      const m = comHora("2026-12-15T10:00:00-03:00");
+      await chega(m, "Oi, tudo bem?", TEL);
+      expect(m.enviados).toHaveLength(1);
+      expect(m.enviados[0].texto).toMatch(/Oi, Ana! Sua apresentação.*continua marcada[\s\S]*Loja Exemplo, escreva \*cardápio\*/);
+      expect(m.db.tabelas.tab_agente_lead[0].estado).toBe("agendado");
+      await chega(m, "oi", TEL);
+      expect(m.enviados).toHaveLength(1);
+    });
+    it("oi depois do horário: responde e avisa no cartão", async () => {
+      const m = comHora("2026-12-10T10:00:00-03:00");
+      await chega(m, "Oi", TEL);
+      expect(m.enviados[0].texto).toContain("Já avisei o Marco Antônio");
+      expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "agendado", motivo_equipe: "Escreveu depois do horário marcado: informe o resultado" });
+    });
+    it("recado antes da apresentação é avisado; agradecimento não gera resposta", async () => {
+      const m = comHora("2026-12-15T10:00:00-03:00");
+      await chega(m, "obrigado", TEL);
+      expect(m.enviados).toHaveLength(0);
+      await chega(m, "vou atrasar dez minutos", TEL);
+      expect(m.enviados[0].texto).toContain("Recebi, Ana!");
+      expect(m.db.tabelas.tab_agente_lead[0].motivo_equipe).toContain("veja a conversa");
+    });
+    it("remarcar: o horário só muda quando a pessoa escolhe outro; manter e cancelar também valem", async () => {
+      const m = comHora("2026-12-15T10:00:00-03:00");
+      const ags = () => m.db.tabelas.tab_agente_agendamento.map((a) => a.status);
+      await chega(m, "remarcar", TEL);
+      expect(ags()).toEqual(["marcado"]);
+      expect(m.db.tabelas.tab_agente_lead[0].estado).toBe("agendado");
+      expect(m.enviados.at(-1).texto).toMatch(/continua marcada: \*terça, 15\/12 às 10:00\* até você escolher outro/);
+      await chega(m, "manter", TEL);
+      expect(ags()).toEqual(["marcado"]);
+      expect(m.enviados.at(-1).texto).toContain("Combinado");
+      await chega(m, "2", TEL); // a oferta já foi encerrada
+      expect(ags()).toEqual(["marcado"]);
+      await chega(m, "quero mudar o horário", TEL);
+      await chega(m, "não posso terça", TEL); // não é escolha
+      expect(ags()).toEqual(["marcado"]);
+      await chega(m, "1", TEL);
+      expect(ags()).toEqual(["cancelado", "marcado"]);
+      await chega(m, "remarcar", TEL);
+      await chega(m, "cancelar", TEL);
+      expect(ags()).toEqual(["cancelado", "cancelado"]);
+    });
+    it("remarcar e nenhum horário servir: vai para o Marco com o horário antigo de pé", async () => {
+      const m = comHora("2026-12-15T10:00:00-03:00");
+      for (const t of ["remarcar", "outro", "outro", "nenhum"]) await chega(m, t, TEL);
+      expect(m.db.tabelas.tab_agente_agendamento.map((a) => a.status)).toEqual(["marcado"]);
+      expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "agendado", motivo_equipe: expect.stringMatching(/remarcar/) });
+    });
+    it("lembrete que falha tenta 3 vezes e depois avisa no cartão, sem travar o dos outros", async () => {
+      const m = comHora("2026-12-14T11:40:00-03:00");
+      m.db.tabelas.tab_agente_lead.push({ ...m.db.tabelas.tab_agente_lead[0], id: 2, telefone: "18999990002", perfil: {} });
+      m.db.tabelas.tab_agente_agendamento.push({ ...m.db.tabelas.tab_agente_agendamento[0], id: 99, lead_id: 2, inicio: "2026-12-14T14:50:00.000Z" });
+      let tentou = 0; const ok = [];
+      const agente = criarAgente({ db: m.db, enviar: async (_c, conv, t) => { if (conv.jid.includes("18999990001")) { tentou += 1; throw new Error("sem WhatsApp"); } ok.push(t); },
+        conversaDe: async (_l, jid) => ({ id: 9, jid }), registrarMensagem: async () => ({ id: 1 }), pausaAte: () => "", roboPausado: () => false });
+      for (let i = 0; i < 6; i++) await agente.rotina(new Date(AGORA.getTime() + i * 5 * 60_000));
+      expect(tentou).toBe(3);
+      expect(ok).toHaveLength(1);
+      expect(m.db.tabelas.tab_agente_lead[0].motivo_equipe).toContain("lembrete");
+    });
+    it("falou de pedido vai para a loja e volta ao funil quando fala do sistema", async () => {
+      const m = comHora("2026-12-15T10:00:00-03:00", { perfil: { cargo: "dona" } });
+      const vai = (texto) => m.agente.escreveuParaLoja({ lead: m.db.tabelas.tab_agente_lead[0], texto, agora: AGORA });
+      expect(await vai("oi")).toBe(false);
+      expect(await vai("quero fazer um pedido")).toBe(true);
+      expect(m.db.tabelas.tab_agente_lead[0].perfil).toMatchObject({ cargo: "dona", loja_ate: expect.any(String) });
+      expect(await vai("com bacon")).toBe(true);
+      expect(await vai("e a apresentação?")).toBe(false);
+      expect(m.db.tabelas.tab_agente_lead[0].perfil).toEqual({ cargo: "dona" });
+    });
+    it("cliente da loja que pergunta do sistema entra no funil; quem quer lanche, não", async () => {
+      const m = montarFunil([]);
+      const entra = (texto) => m.agente.entradaPeloLink({ lojaId: LOJA, telefone: "18999990009", jid: "z@s.whatsapp.net", nome: "Bia", texto, agora: AGORA });
+      expect(await entra("quero um lanche")).toBeNull();
+      expect((await entra("quanto custa o Pedido Prime?")).lead).toMatchObject({ estado: "contatado", consentimento_como: "Perguntou do Pedido Prime no WhatsApp da loja" });
+    });
   });
 
   it("resposta automática do estabelecimento não gera conversa entre robôs", async () => {
@@ -337,6 +404,18 @@ describe("funil no mesmo número da loja modelo", () => {
       expect(await m.agente.rotina(min(30))).toEqual({ enviados: 0 });
       expect(m.enviados.map((e) => e.texto)).toEqual(["Texto 1", "Texto 2"]);
       expect(m.db.tabelas.tab_agente_lead.map((l) => l.estado)).toEqual(["contatado", "contatado", "para_contatar"]);
+    });
+    it("quem pediu contato no site entra na fila com um texto próprio", async () => {
+      const m = montarFunil([naFila(1, { origem: "site", mensagem_inicial: null, nome: "Ana Paula", estabelecimento: "PIZZARIA EXEMPLO LTDA", consentimento_como: "Marcou o aceite no formulário do site" })], { auto_ativo: true });
+      expect(await m.agente.rotina(AGORA)).toEqual({ enviados: 1 });
+      expect(m.enviados[0].texto).toMatch(/^Oi, Ana! Sou o assistente virtual do Marco Antônio[\s\S]*pediu nosso contato pelo site[\s\S]*Pizzaria Exemplo/);
+      expect(m.db.tabelas.tab_agente_lead[0]).toMatchObject({ estado: "contatado", mensagem_inicial: m.enviados[0].texto });
+    });
+    it("link digitado no formulário do site não vai para a mensagem", async () => {
+      const m = montarFunil([naFila(1, { origem: "site", mensagem_inicial: null, nome: "https://golpe.exemplo/x", estabelecimento: "Acesse golpe.exemplo", consentimento_como: "Marcou o aceite no formulário do site" })], { auto_ativo: true });
+      await m.agente.rotina(AGORA);
+      expect(m.enviados[0].texto).toMatch(/^Oi! Sou o assistente/);
+      expect(m.enviados[0].texto).not.toMatch(/golpe|http/);
     });
     it("nunca envia sem autorização, fora do horário, em feriado ou a quem recusou", async () => {
       const m = montarFunil([naFila(1, { consentimento_em: null }), naFila(2, { proxima_acao_em: null }), naFila(3, { estado: "a_contatar", origem: "captacao" })], { auto_ativo: true });

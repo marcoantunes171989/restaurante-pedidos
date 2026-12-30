@@ -469,9 +469,9 @@ export const PRESETS_OPCOES = {
 // Rótulos exibidos no TABLET (mesmos estágios da cozinha, em linguagem mais
 // amigável para o cliente acompanhar).
 export const STATUS_TABLET_LABEL = {
-  received: "Na fila - Aguardando",
-  preparing: "Em produção - Preparando",
-  ready: "Pronto para Retirar - Finalizado",
-  delivered: "Pedido Entregue",
+  received: "Recebido",
+  preparing: "Em preparo",
+  ready: "Pronto",
+  delivered: "Entregue",
   cancelled: "Cancelado",
 };

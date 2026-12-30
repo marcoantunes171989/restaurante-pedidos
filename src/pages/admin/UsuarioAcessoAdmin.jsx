@@ -1,6 +1,7 @@
+import { BarraDaLista, CampoBusca, CLASSE_LISTA, FiltroContado, Situacao } from "../../components/Lista.jsx";
 import { useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, QrCode, Search } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, PrimeModal, CAMPO_SELECT_CLS } from "../../components/Prime";
+import { ChevronDown, ChevronLeft, ChevronRight, QrCode } from "lucide-react";
+import { PageHeader, EmptyState, FilterChip, PrimeModal, CAMPO_SELECT_CLS, PrimeButton } from "../../components/Prime";
 import { IconLink } from "../../components/PrimeIcons";
 import QRLoginCardModal from "../../components/admin/usuarios/QRLoginCardModal";
 import { rotuloAcesso, textoBuscaUsuario } from "../../lib/usuarioForm";
@@ -12,11 +13,8 @@ const ACOES_MODULO = [
 ];
 const TODAS_AS_ACOES = ACOES_MODULO.map(([k]) => k);
 
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
 
-const SeloAdmin = () => <span className="rounded-full bg-[rgba(243,133,37,0.12)] px-2 py-0.5 text-[10px] font-semibold text-[#F38525]">ADMIN GERAL</span>;
+const SeloAdmin = () => <Situacao tom="acao">Administrador geral</Situacao>;
 
 // Quantas telas ativas o usuário tem e quais permissões inativas ainda estão com ele.
 function resumoAcessos(usuario, accesses) {
@@ -62,8 +60,8 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
         onFechar={() => (qrAberto ? setQrAberto(false) : onFechar())}
         footer={(
           <>
-            <button type="button" className={BTN_SECUNDARIO} onClick={() => setQrAberto(true)}><QrCode size={15} aria-hidden="true" />QR de login</button>
-            <button type="button" className={BTN_PRIMARIO} onClick={onFechar}>Concluir</button>
+            <PrimeButton variante="ghost" onClick={() => setQrAberto(true)}><QrCode size={15} aria-hidden="true" />QR de login</PrimeButton>
+            <PrimeButton onClick={onFechar}>Concluir</PrimeButton>
           </>
         )}>
         <div className="space-y-3">
@@ -71,8 +69,8 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
             <b className="text-xl font-semibold tabular-nums text-[#012E46]" data-testid="acessos-contagem">{liberadas} de {ativas.length}</b> telas liberadas. Cada mudança é salva na hora.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={BTN_SECUNDARIO} onClick={liberarTodas}>Liberar todas</button>
-            <button type="button" className={`${BTN_SECUNDARIO} !text-[#C81E4A] hover:!border-[#C81E4A]`} onClick={() => definirAcessos(usuario.id, [])}>Bloquear todas</button>
+            <PrimeButton variante="ghost" onClick={liberarTodas}>Liberar todas</PrimeButton>
+            <PrimeButton variante="danger" onClick={() => definirAcessos(usuario.id, [])}>Bloquear todas</PrimeButton>
             {outrosUsuarios.length > 0 && (
               <select aria-label="Copiar acesso de outro usuário" value="" className={`${CAMPO_SELECT_CLS} sm:!w-auto`}
                 onChange={(e) => { const u = outrosUsuarios.find((x) => String(x.id) === e.target.value); if (u) definirAcessos(usuario.id, [...(u.accessIds || [])]); }}>
@@ -84,7 +82,7 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
 
           {ativas.length === 0 && <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma permissão ativa cadastrada.</p>}
           {ativas.length > 0 && (
-            <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
+            <ul className={CLASSE_LISTA}>
               {ativas.map((a) => {
                 const liberada = (usuario.accessIds || []).includes(a.id);
                 const aberto = liberada && expandido === a.id;
@@ -93,7 +91,7 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-[var(--pp-text)]">{a.label}</p>
-                        {a.desc && <p className="break-words text-xs text-[var(--pp-text-muted)]">{a.desc}</p>}
+                        {a.desc && <p className="break-words text-[13px] text-[var(--pp-text-muted)]">{a.desc}</p>}
                       </div>
                       {liberada && (
                         <button type="button" aria-expanded={aberto} aria-label={`Ações de ${a.label}`} onClick={() => setExpandido(aberto ? null : a.id)}
@@ -111,7 +109,7 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
                             <FilterChip key={k} size="sm" label={rotulo} selected={acoesDe(a.id).includes(k)} onClick={() => alternarAcao(a.id, k)} />
                           ))}
                         </div>
-                        <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">
+                        <p className="mt-2 text-xs text-[var(--pp-text-muted)]">
                           {Array.isArray(acoes[a.id]) ? "Ações escolhidas para este usuário." : "Todas as ações liberadas (padrão)."}
                           {Array.isArray(acoes[a.id]) && <button type="button" onClick={() => restaurar(a.id)} className="ml-2 font-semibold text-[#012E46] underline">Restaurar padrão</button>}
                         </p>
@@ -125,7 +123,7 @@ function AcessosModal({ usuario, accesses, empresa, outrosUsuarios, toggleUserAc
 
           {inativas.length > 0 && (
             <div data-testid="acessos-inativos">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#F38525]">Permissões inativas que este usuário ainda tem</p>
+              <p className="text-[13px] font-semibold text-[#012E46]">Permissões inativas que este usuário ainda tem</p>
               <ul className="mt-1.5 divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
                 {inativas.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 px-3 py-2">
@@ -176,42 +174,33 @@ export default function UsuarioAcessoAdmin({ users = [], accesses = [], toggleUs
         descricao="Escolha, para cada pessoa, quais telas e ações ficam disponíveis."
       />
 
-      <section className={CARTAO}>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar usuários">
-            {filtros.map(([id, rotulo, total]) => (
-              <FilterChip key={id} size="sm" label={`${rotulo} (${total})`} selected={filtro === id} onClick={() => { setFiltro(id); setPagina(1); }} />
-            ))}
-          </div>
-          <div className="relative flex-1">
-            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} aria-label="Buscar usuário" placeholder="Buscar por nome, usuário, cargo ou empresa"
-              className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" />
-          </div>
-        </div>
+      <BarraDaLista>
+        <FiltroContado rotulo="Filtrar usuários" valor={filtro} onMudar={(id) => { setFiltro(id); setPagina(1); }} opcoes={filtros} />
+        <CampoBusca rotulo="Buscar usuário" placeholder="Nome, usuário, cargo ou empresa" valor={busca} onMudar={(v) => { setBusca(v); setPagina(1); }} />
+      </BarraDaLista>
 
-        <div className="mt-3">
+        <div>
           {lista.length === 0 && <EmptyState icone={<IconLink />} titulo="Nenhum usuário encontrado." dica="Mude o filtro ou a busca." />}
           {lista.length > 0 && (
-            <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
+            <ul className={CLASSE_LISTA}>
               {visiveis.map((u) => {
                 const { liberadas, inativas } = resumoAcessos(u, accesses);
                 return (
                   <li key={u.id} data-testid="vinculo-linha">
-                    <button type="button" onClick={() => setEditandoId(u.id)} className="flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-[#F7F9FA]">
+                    <button type="button" onClick={() => setEditandoId(u.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#F7F9FA]">
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-[var(--pp-text)]">
                           <span className="pp-cabe">{u.name}</span>{u.superAdmin && <SeloAdmin />}
                         </span>
-                        <span className="block break-words text-xs text-[var(--pp-text-muted)]">
+                        <span className="block break-words text-[13px] text-[var(--pp-text-muted)]">
                           {[rotuloAcesso(u), u.role || "Sem cargo", isSuperAdmin ? nomeLoja(u) : ""].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                       <span className="shrink-0 text-right">
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${temAcesso(u) ? "bg-[#012E46]/[0.07] text-[#012E46]" : "bg-[rgba(200,30,74,0.08)] text-[#C81E4A]"}`}>
+                        <span className={`text-[13px] font-semibold tabular-nums ${temAcesso(u) ? "text-[#012E46]" : "text-[#C81E4A]"}`}>
                           {liberadas}/{totalAtivas} telas
                         </span>
-                        {inativas.length > 0 && <span className="mt-0.5 block text-[11px] text-[#F38525]">+ {inativas.length} inativa{inativas.length === 1 ? "" : "s"}</span>}
+                        {inativas.length > 0 && <span className="mt-0.5 block text-xs text-[var(--pp-text-muted)]">+ {inativas.length} inativa{inativas.length === 1 ? "" : "s"}</span>}
                       </span>
                       <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-[var(--pp-text-muted)]" />
                     </button>
@@ -222,17 +211,16 @@ export default function UsuarioAcessoAdmin({ users = [], accesses = [], toggleUs
           )}
           {paginas > 1 && (
             <div className="mt-3 flex items-center justify-between gap-3">
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
+              <PrimeButton variante="ghost" disabled={atual === 1} onClick={() => setPagina(atual - 1)}>
                 <ChevronLeft size={15} aria-hidden="true" />Anterior
-              </button>
+              </PrimeButton>
               <p className="text-center text-xs text-[var(--pp-text-muted)]" data-testid="vinculos-pagina">Página {atual} de {paginas} · {lista.length} usuários</p>
-              <button type="button" className={BTN_SECUNDARIO} disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>
+              <PrimeButton variante="ghost" disabled={atual === paginas} onClick={() => setPagina(atual + 1)}>
                 Próxima<ChevronRight size={15} aria-hidden="true" />
-              </button>
+              </PrimeButton>
             </div>
           )}
         </div>
-      </section>
 
       {editando && (
         <AcessosModal key={editando.id} usuario={editando} accesses={accesses} empresa={nomeLoja(editando)}

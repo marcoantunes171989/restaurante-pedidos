@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Bot, Check, Clock, MessageCircle, Moon, PartyPopper, RefreshCw, SatelliteDish, Star, Timer, User } from "lucide-react";
+import { Bot, Check, Clock, MessageCircle, PartyPopper, RefreshCw, SatelliteDish, Star, Timer, User } from "lucide-react";
 import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
+import { BarraDaLista, CampoBusca, FiltroContado, Numeros, Situacao } from "../../components/Lista.jsx";
 import ModalCentral from "../../components/ModalCentral";
 import { useDetalheAoLado } from "../../lib/useDetalheAoLado";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
 import { whatsappAutomaticoApi, formatarNumeroWhats } from "../../lib/whatsappAutomatico";
 import {
-  STATUS, STATUS_POR_ID, MOTIVOS, MOTIVO_POR_ID, SLA_OPCOES, PERIODOS, intervaloDoPeriodo, enriquecer, filaAtendimento, resumoPassivo,
+  STATUS, STATUS_POR_ID, MOTIVOS, MOTIVO_POR_ID, SLA_OPCOES, PERIODOS, intervaloDoPeriodo, enriquecer, resumoPassivo,
   filtrarPassivo, formatarDuracao, tomEspera,
 } from "../../lib/crmPassivo";
 import { textoForaHorario, estaAberto, MENSAGEM_PADRAO } from "../../lib/horarioAtendimento";
@@ -25,12 +26,14 @@ import { NOTAS, ATRASOS, estrelas, previaPesquisa, resumoPesquisas, tomMedia, ME
 
 const pct = (n) => (n == null ? "—" : `${Math.round(n * 100)}%`);
 const nomeDe = (c) => c.nome_preferido || c.nome || formatarNumeroWhats(c.telefone) || "Cliente";
-const TOM_ESPERA = { ok: "text-[#3F6420]", atencao: "text-[#8A4A10]", critico: "text-[#C81E4A]" };
+const TOM_ESPERA = { ok: "text-[#3F6420]", atencao: "text-[#8A5200]", critico: "text-[#C81E4A]" };
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
+
+const TOM_DO_STATUS = { aberta: "destaque", em_atendimento: "acao", resolvida: "ok" };
 
 function SeloStatus({ status }) {
   const s = STATUS_POR_ID[status] || STATUS[0];
-  return <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cor}`}>{s.rotulo}</span>;
+  return <Situacao tom={TOM_DO_STATUS[s.id] || "neutro"}>{s.rotulo}</Situacao>;
 }
 
 function Barra({ rotulo, n, max }) {
@@ -65,10 +68,10 @@ function PainelHorario({ horario, onSalvar, onFechar }) {
   const semNenhumDia = DIAS_PAINEL.every(([d]) => !aberto(d));
   async function salvar() { setOcupado(true); try { await onSalvar({ ativo, semana, mensagem }); } finally { setOcupado(false); } }
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4" aria-label="Horário de atendimento" data-testid="painel-horario">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4" aria-label="Horário de atendimento" data-testid="painel-horario">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--pp-text)]">Horário de atendimento</p>
+          <h2 className="text-base font-semibold text-[#012E46]">Horário de atendimento</h2>
           <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">Fora do horário o cliente recebe uma mensagem automática (no máximo 1 a cada 6 h) e o robô não responde. O CRM marca o que chegou fora do expediente.</p>
         </div>
         <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
@@ -94,14 +97,14 @@ function PainelHorario({ horario, onSalvar, onFechar }) {
             ))}
           </ul>
           <PrimeButton variante="ghost" className="mt-2" disabled={!aberto(1)} onClick={copiarSegunda}>Copiar segunda para terça a sexta</PrimeButton>
-          {ativo && semNenhumDia && <p className="mt-2 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs font-semibold text-[#8A4A10]">Nenhum dia aberto: sem horário definido a loja é tratada como sempre aberta.</p>}
+          {ativo && semNenhumDia && <p className="mt-2 rounded-xl bg-[rgba(243,133,37,0.1)] px-3 py-2 text-xs font-semibold text-[#8A5200]">Nenhum dia aberto: sem horário definido a loja é tratada como sempre aberta.</p>}
         </div>
         <div className="space-y-2">
           <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Mensagem fora do horário
             <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value.slice(0, 1500))} rows={5} aria-label="Mensagem fora do horário" placeholder={MENSAGEM_PADRAO}
               className={`${CRM_TEXTAREA} mt-1`} />
           </label>
-          <p className="text-[11px] leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{abre}"} (quando abre) · {"{horarios}"} (resumo da semana). Vazio = texto padrão.</p>
+          <p className="text-xs leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{abre}"} (quando abre) · {"{horarios}"} (resumo da semana). Vazio = texto padrão.</p>
           <div className="rounded-xl bg-[rgba(1,46,70,0.05)] p-3">
             <p className={rotuloSecao}>Como o cliente vê</p>
             <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[var(--pp-text-body)]" data-testid="previa-fora-horario">{previa}</p>
@@ -126,10 +129,10 @@ function PainelPesquisa({ pesquisa, nomeLoja, onSalvar, onFechar }) {
   const linkInvalido = link.trim() !== "" && !/^https:\/\/\S+$/i.test(link.trim());
   async function salvar() { setOcupado(true); try { await onSalvar({ ativa, atraso_min: atraso, mensagem, link: link.trim() }); } finally { setOcupado(false); } }
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4" aria-label="Pesquisa de satisfação" data-testid="painel-pesquisa">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4" aria-label="Pesquisa de satisfação" data-testid="painel-pesquisa">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--pp-text)]">Pesquisa de satisfação</p>
+          <h2 className="text-base font-semibold text-[#012E46]">Pesquisa de satisfação</h2>
           <p className="mt-0.5 text-xs leading-5 text-[var(--pp-text-muted)]">Depois do aviso de pedido entregue, o cliente recebe uma mensagem pedindo nota de 1 a 5. Uma pergunta por pedido, nunca para quem pediu para parar. Nota baixa chama a equipe.</p>
         </div>
         <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">
@@ -147,16 +150,16 @@ function PainelPesquisa({ pesquisa, nomeLoja, onSalvar, onFechar }) {
             <input value={link} onChange={(e) => setLink(e.target.value.slice(0, 500))} placeholder="https://g.page/r/..." aria-label="Link de avaliação" className={`${campo} mt-1`} inputMode="url" />
           </label>
           {linkInvalido
-            ? <p role="alert" className="text-[11px] font-semibold text-[#C81E4A]">O link precisa começar com https://</p>
-            : <p className="text-[11px] leading-4 text-[var(--pp-text-muted)]">Quem dá nota 5 recebe este link (ex.: avaliação no Google). Vazio = não envia link.</p>}
-          <p className="rounded-xl bg-[rgba(1,46,70,0.05)] px-3 py-2 text-[11px] leading-5 text-[var(--pp-text-body)]">Usa o aviso de “pedido entregue”: os <b>avisos de status</b> precisam estar ligados em WhatsApp → Configurações.</p>
+            ? <p role="alert" className="text-xs font-semibold text-[#C81E4A]">O link precisa começar com https://</p>
+            : <p className="text-xs leading-4 text-[var(--pp-text-muted)]">Quem dá nota 5 recebe este link (ex.: avaliação no Google). Vazio = não envia link.</p>}
+          <p className="rounded-xl bg-[rgba(1,46,70,0.05)] px-3 py-2 text-xs leading-5 text-[var(--pp-text-body)]">Usa o aviso de “pedido entregue”: os <b>avisos de status</b> precisam estar ligados em WhatsApp → Configurações.</p>
         </div>
         <div className="space-y-2">
           <label className="block text-xs font-semibold text-[var(--pp-text-body)]">Mensagem da pesquisa
             <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value.slice(0, 1000))} rows={4} aria-label="Mensagem da pesquisa" placeholder={PESQUISA_PADRAO}
               className={`${CRM_TEXTAREA} mt-1`} />
           </label>
-          <p className="text-[11px] leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{pedido}"} · {"{loja}"}. Vazio = texto padrão.</p>
+          <p className="text-xs leading-4 text-[var(--pp-text-muted)]">Marcadores: {"{nome}"} · {"{pedido}"} · {"{loja}"}. Vazio = texto padrão.</p>
           <div className="rounded-xl bg-[rgba(1,46,70,0.05)] p-3">
             <p className={rotuloSecao}>Como o cliente vê</p>
             <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[var(--pp-text-body)]" data-testid="previa-pesquisa">{previaPesquisa({ modelo: mensagem, loja: nomeLoja || "sua loja" })}</p>
@@ -180,12 +183,12 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
     <section className="space-y-3" aria-label="Satisfação dos clientes" data-testid="secao-satisfacao">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-[var(--pp-text)]">Satisfação dos clientes</h3>
+          <h2 className="text-lg font-semibold text-[#012E46]">Satisfação dos clientes</h2>
           <p className="text-xs text-[var(--pp-text-muted)]">Notas dadas pelo WhatsApp depois da entrega, no período escolhido.</p>
         </div>
       </div>
       {r.enviadas === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-xs leading-5 text-[var(--pp-text-muted)]">Nenhuma pesquisa enviada neste período. Ligue a pesquisa em “Pesquisa” para começar a medir.</p>
+        <EmptyState compacto titulo="Nenhuma pesquisa enviada neste período." dica="Ligue a pesquisa em “Pesquisa” para começar a medir." />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -195,13 +198,13 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
             <Indicador rotulo="Notas baixas (1 a 3)" valor={r.insatisfeitos} tom={r.insatisfeitos ? "alerta" : "verde"} />
           </div>
           <div className="grid gap-3 lg:grid-cols-[minmax(0,320px)_1fr]">
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
               <p className={rotuloSecao}>Distribuição das notas</p>
               <ul className="mt-2 space-y-1.5">
                 {NOTAS.map((n) => <Barra key={n} rotulo={`${n} ${estrelas(n)}`} n={r.distribuicao[n]} max={maxNota} />)}
               </ul>
             </div>
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white">
+            <div className="rounded-xl border border-[var(--pp-border)] bg-white">
               <p className={`${rotuloSecao} px-3 pt-3 sm:px-4 sm:pt-4`}>Avaliações recentes</p>
               {r.recentes.length === 0
                 ? <p className="p-4 text-xs text-[var(--pp-text-muted)]">Ainda sem respostas.</p>
@@ -213,12 +216,12 @@ function SecaoSatisfacao({ linhas, onAbrirAtendimento }) {
                           <span className="flex flex-wrap items-center gap-1.5">
                             <span className={`text-sm font-semibold ${p.nota <= 3 ? "text-[#C81E4A]" : "text-[#3F6420]"}`} aria-label={`Nota ${p.nota}`}>{estrelas(p.nota)}</span>
                             <span className="pp-cabe text-xs font-semibold text-[var(--pp-text)]">{p.cliente || formatarNumeroWhats(`55${p.telefone}`)}</span>
-                            <span className="text-[11px] text-[var(--pp-text-muted)]">pedido {p.pedido_id}</span>
+                            <span className="text-xs text-[var(--pp-text-muted)]">pedido {p.pedido_id}</span>
                           </span>
                           {p.comentario && <span className="mt-0.5 block break-words text-xs leading-5 text-[var(--pp-text-body)]">“{p.comentario}”</span>}
-                          {p.nota <= 3 && !p.comentario && <span className="mt-0.5 block text-[11px] text-[var(--pp-text-muted)]">Sem comentário ainda.</span>}
+                          {p.nota <= 3 && !p.comentario && <span className="mt-0.5 block text-xs text-[var(--pp-text-muted)]">Sem comentário ainda.</span>}
                         </span>
-                        <span className="shrink-0 text-right text-[11px] text-[var(--pp-text-muted)]">
+                        <span className="shrink-0 text-right text-xs text-[var(--pp-text-muted)]">
                           {p.respondida_em ? new Date(p.respondida_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : ""}
                           {p.nota <= 3 && onAbrirAtendimento && <button type="button" onClick={onAbrirAtendimento} className="mt-1 block min-h-[32px] font-semibold text-[#012E46] underline">Atender</button>}
                         </span>
@@ -245,10 +248,10 @@ function PainelConversa({ c, slaMin, nomeUsuario, onAlterar, onAbrirAtendimento,
         </div>
       </div>}
 
-      <div className="rounded-2xl border border-[var(--pp-border)] p-3 text-xs leading-5 text-[var(--pp-text-body)]">
+      <div className="rounded-xl border border-[var(--pp-border)] p-3 text-xs leading-5 text-[var(--pp-text-body)]">
         <p className="line-clamp-3 break-words">{c.ultima_direcao === "saida" ? "Loja: " : "Cliente: "}{c.ultima_previa || "—"}</p>
-        <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px] text-[var(--pp-text-muted)]">
-          <div><dt>1ª resposta</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.m.primeira != null ? `${formatarDuracao(c.m.primeira)}${c.m.primeira <= slaMin ? " ✓" : " ✗"}` : "sem resposta"}</dd></div>
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-xs text-[var(--pp-text-muted)]">
+          <div><dt>1ª resposta</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.m.primeira != null ? `${formatarDuracao(c.m.primeira)}${c.m.primeira <= slaMin ? " (na meta)" : " (fora da meta)"}` : "sem resposta"}</dd></div>
           <div><dt>Resposta da equipe</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{formatarDuracao(c.m.humana)}</dd></div>
           <div><dt>Mensagens do cliente</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.entradas}</dd></div>
           <div><dt>Quem atendeu</dt><dd className="text-xs font-semibold text-[var(--pp-text)]">{c.m.humanoNaConversa ? "Equipe" : c.m.robo ? "Robô/IA" : "—"}</dd></div>
@@ -340,7 +343,6 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
     return enriquecer((dados || []).filter((c) => !proprio || String(c.telefone || "").replace(/\D/g, "") !== proprio), relogio, horario);
   }, [dados, numeroProprio, relogio, horario]);
   const resumo = useMemo(() => resumoPassivo(linhas, { slaMin: sla }), [linhas, sla]);
-  const fila = useMemo(() => filaAtendimento(linhas), [linhas]);
   const contagem = useMemo(() => ({
     todas: linhas.length, aguardando: resumo.aguardando, equipe: linhas.filter((c) => c.precisa_equipe && c.m.status !== "resolvida").length,
     em_atendimento: resumo.emAtendimento, resolvida: resumo.resolvidas,
@@ -395,9 +397,9 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
     return (
       <main className="flex flex-col gap-3" data-testid="crm-passivo" aria-busy="true">
         <span className="sr-only">Carregando atendimento…</span>
-        <div className="h-6 w-48 animate-pulse rounded-lg bg-slate-100" />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-100" />)}</div>
-        <div className="h-[40vh] animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-6 w-48 animate-pulse rounded-lg bg-[#EEF1F4]" />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-[#EEF1F4]" />)}</div>
+        <div className="h-[40vh] animate-pulse rounded-xl bg-[#EEF1F4]" />
       </main>
     );
   }
@@ -413,9 +415,7 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
     <main className="flex flex-col gap-3" data-testid="crm-passivo">
       <header className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Período">
-            {PERIODOS.map((p) => <FilterChip key={p.id} size="sm" selected={periodo === p.id} label={p.rotulo} onClick={() => setPeriodo(p.id)} />)}
-          </div>
+          <FiltroContado rotulo="Período" valor={periodo} onMudar={setPeriodo} opcoes={PERIODOS.map((p) => [p.id, p.rotulo])} />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-xs font-semibold text-[var(--pp-text-body)]">Meta de resposta
               <select value={sla} onChange={(e) => salvarSla(Number(e.target.value))} aria-label="Meta de resposta" className={`${campo} w-auto`}>
@@ -428,14 +428,12 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
           </div>
         </div>
 
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6" aria-label="Resumo do atendimento">
-          <Indicador rotulo="Conversas no período" valor={resumo.total} detalhe={resumo.foraHorario ? `${resumo.foraHorario} fora do horário` : ""} ativo={aba === "todas"} onClick={() => setAba("todas")} />
-          <Indicador rotulo="Aguardando resposta" valor={resumo.aguardando} detalhe={resumo.foraDoSla ? `${resumo.foraDoSla} fora da meta` : ""} tom={resumo.foraDoSla ? "critico" : resumo.aguardando ? "alerta" : "verde"} ativo={aba === "aguardando"} onClick={() => setAba("aguardando")} />
-          <Indicador rotulo="1ª resposta (mediana)" valor={formatarDuracao(resumo.medianaPrimeiraResposta)} detalhe={dentroPct == null ? "" : `${pct(dentroPct)} na meta`} tom={dentroPct == null ? "neutro" : dentroPct >= 0.8 ? "verde" : "alerta"} />
-          <Indicador rotulo="Resposta da equipe (mediana)" valor={formatarDuracao(resumo.medianaRespostaHumana)} />
-          <Indicador rotulo="Robô/IA resolveu sozinho" valor={pct(resumo.roboPct)} detalhe={`${resumo.roboResolveu} conversa(s)`} />
-          <Indicador rotulo="Equipe atendeu" valor={pct(resumo.equipePct)} detalhe={`${resumo.equipeAtendeu} conversa(s)`} />
-        </div>
+        <Numeros rotulo="Resumo do atendimento" itens={[
+          { rotulo: "1ª resposta (mediana)", valor: formatarDuracao(resumo.medianaPrimeiraResposta), apoio: dentroPct == null ? "" : `${pct(dentroPct)} na meta` },
+          { rotulo: "Resposta da equipe (mediana)", valor: formatarDuracao(resumo.medianaRespostaHumana) },
+          { rotulo: "Robô/IA resolveu sozinho", valor: pct(resumo.roboPct), apoio: `${resumo.roboResolveu} conversa(s)` },
+          { rotulo: "Equipe atendeu", valor: pct(resumo.equipePct), apoio: `${resumo.equipeAtendeu} conversa(s)` },
+        ]} />
         <IndicadoresIa r={ia} />
       </header>
 
@@ -445,14 +443,18 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
 
       <AvisoCrm aviso={aviso} />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="tablist" aria-label="Filtrar conversas">
-          {ABAS.map((a) => <FilterChip key={a.id} role="tab" size="sm" selected={aba === a.id} label={a.rotulo} badge={contagem[a.id]} onClick={() => setAba(a.id)} />)}
-        </div>
-        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, telefone ou responsável" aria-label="Buscar conversa" type="search" className={`${campo} sm:ml-auto sm:max-w-xs`} />
-      </div>
+      <BarraDaLista>
+        <FiltroContado rotulo="Filtrar conversas" valor={aba} onMudar={setAba} opcoes={ABAS.map((a) => [a.id, a.rotulo, contagem[a.id]])} />
+        <CampoBusca rotulo="Buscar conversa" placeholder="Nome, telefone ou responsável" valor={busca} onMudar={setBusca} />
+      </BarraDaLista>
+      {(resumo.foraDoSla > 0 || resumo.foraHorario > 0) && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          {resumo.foraDoSla > 0 && <Situacao tom="erro">{resumo.foraDoSla} fora da meta</Situacao>}
+          {resumo.foraHorario > 0 && <Situacao>{resumo.foraHorario} fora do horário</Situacao>}
+        </p>
+      )}
 
-      <div className="grid min-h-[300px] grid-cols-1 overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white xl:grid-cols-[1fr_380px]">
+      <div className={`grid grid-cols-1 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white ${sel ? "xl:grid-cols-[1fr_380px]" : ""}`}>
         <ul className="max-h-[60vh] divide-y divide-[var(--pp-border)] overflow-y-auto overscroll-contain xl:max-h-[65vh]" aria-label="Conversas">
           {lista.length === 0 && (
             <li className="p-3">
@@ -466,67 +468,64 @@ export default function CrmPassivoAdmin({ lojaId, api = whatsappAutomaticoApi, n
               <button type="button" onClick={() => setSelId(c.conversa_id)} aria-current={c.conversa_id === selId ? "true" : undefined}
                 className={`flex min-h-[44px] w-full items-start justify-between gap-3 px-3 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)] ${c.conversa_id === selId ? "bg-[rgba(1,46,70,0.06)]" : ""}`}>
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                     <span className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDe(c)}</span>
                     <SeloStatus status={c.m.status} />
-                    {c.motivo && <span className="rounded-full bg-[rgba(1,46,70,0.06)] px-2 py-0.5 text-[11px] font-medium text-[var(--pp-text-body)]">{MOTIVO_POR_ID[c.motivo]?.rotulo}</span>}
-                    {c.m.foraHorario && <span className="rounded-full bg-[rgba(59,91,122,0.12)] px-2 py-0.5 text-[11px] font-semibold text-[#3B5B7A]"><Moon className="mr-1 inline h-3 w-3" aria-hidden="true" />Fora do horário</span>}
-                    {c.precisa_equipe && c.m.status !== "resolvida" && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-[11px] font-semibold text-[#8A4A10]"><AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />Equipe</span>}
+                    {c.motivo && <span className="text-[13px] text-[var(--pp-text-muted)]">{MOTIVO_POR_ID[c.motivo]?.rotulo}</span>}
+                    {c.m.foraHorario && <Situacao>Fora do horário</Situacao>}
+                    {c.precisa_equipe && c.m.status !== "resolvida" && <Situacao tom="destaque">Precisa da equipe</Situacao>}
                   </span>
                   <span className="mt-0.5 block pp-cabe text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Loja: " : ""}{c.ultima_previa || "—"}</span>
-                  <span className="mt-0.5 block text-[11px] text-[var(--pp-text-muted)]">
+                  <span className="mt-0.5 block text-xs text-[var(--pp-text-muted)]">
                     {formatarNumeroWhats(c.telefone)} · {c.m.humanoNaConversa ? <><User className="mr-1 inline h-3 w-3" aria-hidden="true" />Equipe</> : c.m.robo ? <><Bot className="mr-1 inline h-3 w-3" aria-hidden="true" />Robô/IA</> : "sem resposta"}{c.responsavel_nome ? ` · resp.: ${c.responsavel_nome}` : ""}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
                   {c.m.esperando
                     ? <span className={`block text-xs font-semibold tabular-nums ${TOM_ESPERA[tomEspera(c.m.espera, sla)]}`}><Timer className="mr-1 inline h-3 w-3" aria-hidden="true" />{formatarDuracao(c.m.espera)}</span>
-                    : <span className="block text-[11px] text-[var(--pp-text-muted)]">{hora(c.ultima_msg_em)}</span>}
+                    : <span className="block text-xs text-[var(--pp-text-muted)]">{hora(c.ultima_msg_em)}</span>}
                 </span>
               </button>
             </li>
           ))}
         </ul>
-        <aside className="hidden max-h-[65vh] overflow-y-auto border-l border-[var(--pp-border)] xl:block" aria-label="Conversa selecionada">
-          {sel && aoLado
-            ? <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />
-            : <p className="p-6 text-center text-xs text-[var(--pp-text-muted)]">Escolha uma conversa para definir status, motivo e responsável.</p>}
+        <aside className={`hidden max-h-[65vh] overflow-y-auto border-l border-[var(--pp-border)] ${sel ? "xl:block" : ""}`} aria-label="Conversa selecionada">
+          {sel && aoLado && <PainelConversa key={sel.conversa_id} c={sel} slaMin={sla} nomeUsuario={nomeUsuario} onAlterar={alterar} onAbrirAtendimento={onAbrirAtendimento} ocupado={ocupado} lojaId={lojaId} api={api} />}
         </aside>
       </div>
 
       <section className="grid gap-3 xl:grid-cols-3" aria-label="Análise do atendimento">
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
+        <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
           <p className={rotuloSecao}>Por motivo</p>
           <ul className="mt-2 space-y-1.5">
             {MOTIVOS.map((m) => <Barra key={m.id} rotulo={m.rotulo} n={resumo.porMotivo[m.id]} max={maxMotivo} />)}
             <Barra rotulo="Não classificado" n={resumo.semMotivo} max={maxMotivo} />
           </ul>
         </div>
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
+        <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
           <p className={rotuloSecao}>Por atendente</p>
           {resumo.porAtendente.length === 0
             ? <p className="mt-2 text-xs leading-5 text-[var(--pp-text-muted)]">Defina o responsável nas conversas para ver o desempenho de cada pessoa.</p>
             : (
-              <table className="mt-2 w-full text-left text-xs">
-                <thead><tr className="text-[11px] text-[var(--pp-text-muted)]"><th className="pb-1 font-semibold">Atendente</th><th className="pb-1 text-right font-semibold">Conv.</th><th className="pb-1 text-right font-semibold">Resolv.</th><th className="pb-1 text-right font-semibold">Resposta</th></tr></thead>
+              <table className="pp-tabela mt-2">
+                <thead><tr><th>Atendente</th><th className="text-right">Conv.</th><th className="text-right">Resolv.</th><th className="text-right">Resposta</th></tr></thead>
                 <tbody>{resumo.porAtendente.map((a) => (
-                  <tr key={a.nome} className="border-t border-[var(--pp-border)]"><td className="max-w-[7rem] pp-cabe py-1.5 font-semibold text-[var(--pp-text)]">{a.nome}</td><td className="py-1.5 text-right tabular-nums">{a.conversas}</td><td className="py-1.5 text-right tabular-nums">{a.resolvidas}</td><td className="py-1.5 text-right tabular-nums">{formatarDuracao(a.tempoMediano)}</td></tr>
+                  <tr key={a.nome}><td className="max-w-[7rem] pp-cabe font-semibold text-[var(--pp-text)]">{a.nome}</td><td className="text-right tabular-nums">{a.conversas}</td><td className="text-right tabular-nums">{a.resolvidas}</td><td className="text-right tabular-nums">{formatarDuracao(a.tempoMediano)}</td></tr>
                 ))}</tbody>
               </table>
             )}
         </div>
-        <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
+        <div className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
           <p className={rotuloSecao}>Horário dos contatos{resumo.horaDePico != null ? ` · pico às ${String(resumo.horaDePico).padStart(2, "0")}h` : ""}</p>
           <div className="mt-3 flex h-24 items-end gap-0.5" role="img" aria-label="Contatos por hora do dia">
             {resumo.porHora.map((n, h) => (
               <span key={h} title={`${String(h).padStart(2, "0")}h: ${n}`} className={`flex-1 rounded-t ${h === resumo.horaDePico ? "bg-[#F38525]" : "bg-[#012E46]"}`} style={{ height: `${maxHora ? Math.max(n ? 6 : 2, (n / maxHora) * 100) : 2}%`, opacity: n ? 1 : 0.15 }} />
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[10px] text-[var(--pp-text-muted)]"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+          <div className="mt-1 flex justify-between text-xs text-[var(--pp-text-muted)]"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
         </div>
       </section>
       {pesquisa && <SecaoSatisfacao linhas={avaliacoes} onAbrirAtendimento={onAbrirAtendimento} />}
-      {fila.length > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">Dica: responda primeiro quem espera há mais tempo — a lista “Aguardando resposta” já está nessa ordem.</p>}
 
       {sel && !aoLado && (
         <ModalCentral ariaLabel="Conversa" tamanho="md" rodape={null} onFechar={() => setSelId(null)} titulo={nomeDe(sel)} subtitulo={formatarNumeroWhats(sel.telefone)}>

@@ -4,6 +4,7 @@
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
 import "../../src/styles/tipografia.css";
+import "../../src/styles/conforto.css";
 import PdvPesarPrato from "../../src/pages/pdv/PdvPesarPrato.jsx";
 import { salvarConfigBalanca } from "../../src/lib/balanca/conexaoBalanca.js";
 

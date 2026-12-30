@@ -2,43 +2,33 @@ import { ArrowRight, AlertCircle, Check, Loader2, QrCode } from "lucide-react";
 
 // ════════════════════════════════════════════════════════════
 //  Peças visuais da tela de login, visual limpo: petróleo #012E46
-//  (ação/títulos/links), cinzas neutros e Inter. O laranja #F38525 fica só
-//  na marca (ver LoginBrandPanel). Só aparência — nenhuma regra de login aqui.
+//  (ação/títulos/links), cinzas neutros e Inter. Só aparência — nenhuma
+//  regra de login aqui.
 // ════════════════════════════════════════════════════════════
 
-/** Barra de 2 etapas: "Etapa 1 de 2 · Empresa" ↔ "Empresa ✓ … Etapa 2 de 2 · Acesso". */
-export function ProgressoEtapas({ etapa = 1 }) {
+/** Título da etapa e uma frase curta dizendo o que fazer. */
+export function CabecalhoEtapa({ titulo, subtitulo = "" }) {
   return (
-    <div className="mb-7 hidden md:block" aria-label={`Etapa ${etapa} de 2`}>
-      <div className="mb-2.5 flex items-center justify-between text-[12px] font-medium text-[#5B6B7C]">
-        {etapa === 1 ? (
-          <>
-            <span>Etapa 1 de 2 · <b className="font-semibold text-[#012E46]">Empresa</b></span>
-            <span>Acesso</span>
-          </>
-        ) : (
-          <>
-            <span className="inline-flex items-center gap-1">Empresa <Check className="h-3.5 w-3.5" aria-hidden="true" /></span>
-            <span>Etapa 2 de 2 · <b className="font-semibold text-[#012E46]">Acesso</b></span>
-          </>
-        )}
-      </div>
-      <div className="grid grid-cols-2 gap-2" aria-hidden="true">
-        <span className="h-1 rounded-full bg-[#012E46]" />
-        <span className={`h-1 rounded-full ${etapa === 1 ? "bg-[#E8EBF0]" : "bg-[#012E46]"}`} />
-      </div>
+    <div className="mb-6 text-center">
+      <h1 className="text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
+      {subtitulo && <p className="mt-2 text-[13px] leading-5 text-[#5B6B7C]">{subtitulo}</p>}
     </div>
   );
 }
 
-/** Eyebrow + título + texto de apoio (no celular quem mostra é o cabeçalho). */
-export function CabecalhoEtapa({ eyebrow, titulo, apoio }) {
+/** Caixa de marcar "lembrar", igual nas duas etapas. */
+export function CaixaLembrar({ id, marcada, aoMudar, children }) {
   return (
-    <div className="mb-6 hidden md:block">
-      <p className="text-[13px] font-medium text-[#6B7A8B]">{eyebrow}</p>
-      <h1 className="mt-1.5 text-[clamp(1.6rem,1.2rem+0.8vw,1.85rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#012E46]">{titulo}</h1>
-      {apoio && <p className="mt-3 text-[13px] leading-6 text-[#5B6B7C]">{apoio}</p>}
-    </div>
+    <label htmlFor={id} className="flex min-h-[40px] cursor-pointer select-none items-center gap-3 text-[13px] font-medium text-[#3D4B5A]">
+      <input
+        id={id}
+        type="checkbox"
+        checked={marcada}
+        onChange={(evento) => aoMudar(evento.target.checked)}
+        className="h-[18px] w-[18px] shrink-0 rounded accent-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]"
+      />
+      {children}
+    </label>
   );
 }
 
@@ -112,15 +102,5 @@ export function BotaoQr({ children, ...props }) {
     >
       <QrCode className="h-[18px] w-[18px]" aria-hidden="true" /> {children}
     </button>
-  );
-}
-
-export function DivisorOu() {
-  return (
-    <div className="my-1 flex items-center gap-3" aria-hidden="true">
-      <span className="h-px flex-1 bg-[#E8EBF0]" />
-      <span className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#8A97A6]">ou</span>
-      <span className="h-px flex-1 bg-[#E8EBF0]" />
-    </div>
   );
 }

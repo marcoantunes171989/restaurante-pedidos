@@ -1,5 +1,7 @@
 // Janela do cupom não fiscal: prévia da bobina de 80 mm e botões para imprimir
 // (80 mm ou A4) ou enviar o resumo por WhatsApp.
+import { MessageCircle, Printer } from "lucide-react";
+import { PrimeButton } from "../../components/Prime.jsx";
 import { useState } from "react";
 import PainelDetalhe from "../../components/ModalCentral.jsx";
 import { confirmar } from "../../lib/confirmar.js";
@@ -30,7 +32,7 @@ function SeletorDeFormato({ formato, aoEscolher }) {
 }
 
 // Linha "rótulo ........ valor" da prévia.
-function LinhaDaPrevia({ rotulo, valor, className = "text-[11px]" }) {
+function LinhaDaPrevia({ rotulo, valor, className = "text-xs" }) {
   return <div className={`flex justify-between ${className}`}><span>{rotulo}</span><span>{valor}</span></div>;
 }
 
@@ -38,17 +40,17 @@ const TRACEJADO = <div className="my-2 border-t border-dashed border-slate-400" 
 
 function PreviaDaBobina({ pedido, empresa, dataStr, valores }) {
   const { subtotal, taxa, ajuste, total, rotuloAjuste } = valores;
-  const detalhe = "pl-2 text-[9px] text-slate-500";
+  const detalhe = "pl-2 text-xs text-slate-500";
   return (
-    <div className="pp-cupom mx-auto w-full max-w-[22rem] rounded-xl border border-[var(--pp-border)] bg-white px-6 py-5 text-slate-900 shadow-[0_1px_3px_rgba(1,46,70,0.08)]" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
+    <div className="pp-cupom mx-auto w-full max-w-[22rem] rounded-xl border border-[var(--pp-border)] bg-white px-6 py-5 text-slate-900" style={{ fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>
       <p className="text-center text-base font-semibold">{empresa}</p>
-      <p className="text-center text-[11px]">CUPOM NÃO FISCAL</p>
-      <p className="text-center text-[9px] text-slate-500">Documento sem valor fiscal</p>
+      <p className="text-center text-xs">CUPOM NÃO FISCAL</p>
+      <p className="text-center text-xs text-slate-500">Documento sem valor fiscal</p>
       {TRACEJADO}
-      <p className="text-[11px]">Cupom: {rotuloNumeroPedidoDia(pedido)}</p>
-      <p className="text-[11px]">Data: {dataStr}</p>
-      <p className="text-[11px]">{[rotuloMesa(pedido.table), rotuloComanda(pedido.command)].filter(Boolean).join(" • ")}</p>
-      {pedido.customer && <p className="text-[11px]">Cliente: {pedido.customer}</p>}
+      <p className="text-xs">Cupom: {rotuloNumeroPedidoDia(pedido)}</p>
+      <p className="text-xs">Data: {dataStr}</p>
+      <p className="text-xs">{[rotuloMesa(pedido.table), rotuloComanda(pedido.command)].filter(Boolean).join(" • ")}</p>
+      {pedido.customer && <p className="text-xs">Cliente: {pedido.customer}</p>}
       {TRACEJADO}
       {pedido.items.map((it, i) => (
         <div key={i} className="mb-1">
@@ -62,9 +64,9 @@ function PreviaDaBobina({ pedido, empresa, dataStr, valores }) {
       <LinhaDaPrevia rotulo="Subtotal" valor={formatCurrency(subtotal)} />
       <LinhaDaPrevia rotulo="Taxa de serviço" valor={formatCurrency(taxa)} />
       {ajuste !== 0 && <LinhaDaPrevia rotulo={rotuloAjuste} valor={formatCurrency(ajuste)} />}
-      <div className="mt-1 flex justify-between text-[14px] font-semibold"><span>TOTAL</span><span>{formatCurrency(total)}</span></div>
+      <div className="mt-1 flex justify-between text-sm font-semibold"><span>TOTAL</span><span>{formatCurrency(total)}</span></div>
       {TRACEJADO}
-      <p className="text-center text-[10px]">Obrigado pela preferência!</p>
+      <p className="text-center text-xs">Obrigado pela preferência!</p>
     </div>
   );
 }
@@ -115,8 +117,8 @@ export function CupomNaoFiscalModal({ pedido, lojaInfo, onFechar, onAcao = () =>
         <SeletorDeFormato formato={formato} aoEscolher={setFormato} />
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <button type="button" onClick={imprimirCupom} className="btn-imprimir h-11 rounded-xl text-sm font-semibold">Imprimir {formato === "a4" ? "em A4" : "cupom 80mm"}</button>
-        <button type="button" onClick={enviarWhatsApp} className="btn-verde h-11 rounded-xl text-sm font-semibold">Enviar pelo WhatsApp</button>
+        <PrimeButton onClick={imprimirCupom}><Printer className="h-4 w-4" aria-hidden="true" />Imprimir {formato === "a4" ? "em A4" : "cupom 80mm"}</PrimeButton>
+        <PrimeButton onClick={enviarWhatsApp} variante="ghost"><MessageCircle className="h-4 w-4" aria-hidden="true" />Enviar pelo WhatsApp</PrimeButton>
       </div>
     </div>
   );

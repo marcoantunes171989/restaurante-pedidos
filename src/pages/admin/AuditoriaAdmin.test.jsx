@@ -43,6 +43,7 @@ describe("AuditoriaAdmin — Auditoria Gerencial (admin)", () => {
     await montar();
     await escolher("Ordenar por", "risco");
     expect(linhas()[0]).toContain("Plano alterado");
+    await clicar(botao("Filtros"));
     await escolher("Usuário", "Carla Souza");
     expect(linhas()).toHaveLength(1);
     await clicar(botao("Limpar filtros"));

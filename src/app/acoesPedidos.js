@@ -1,3 +1,4 @@
+import { PIN_BLOQUEADO } from "../lib/supervisorPdv";
 // Ações sobre o andamento dos pedidos (status da cozinha, entrega, retirada,
 // cancelamentos e solicitação de conta) e chamados de mesa, fora do App. O `ctx`
 // é remontado a cada render; as funções leem o estado do momento em que foram
@@ -25,6 +26,7 @@ const recusaDoCancelamento = (erro) => (String(erro?.message || "").includes("pe
 
 // Mensagem mostrada quando o servidor recusa o cancelamento da conta inteira com PIN.
 function recusaDaContaComPin(texto) {
+  if (texto.includes("pin_bloqueado")) return PIN_BLOQUEADO;
   if (texto.includes("pin_supervisor_invalido")) return "PIN incorreto.";
   if (texto.includes("forbidden")) return "Seu usuário não pode cancelar contas desta loja.";
   if (texto.includes("transicao_status_invalida")) return "Esta conta tem pedido já entregue/fechado e não pode ser cancelada.";

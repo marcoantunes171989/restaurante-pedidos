@@ -5,9 +5,10 @@ import { useDadosVendas } from "../../components/graficos/contextoDados.js";
 import { clientesNoPeriodo, mesasAbertasAgora, prioridades } from "../../lib/dashboard/analiseDashboard.js";
 import { abaixoDoMinimo, intervaloAnterior, intervaloPeriodo, pedidosNoIntervalo, rankingProdutos, resumoEstoque, resumoVendas, serieTemporal } from "../../lib/relatorios/analiseVendas.js";
 import { resumoFinanceiro } from "../../lib/financeiro.js";
+import { janelaDoPeriodo, resultadoDoPeriodo } from "./dashboard/dadosDoDashboard.js";
 import { listarDocumentosFiscais, resumoFiscalPeriodo } from "../../lib/fiscal/notasFiscais.js";
 import { listarVendasCaixa } from "../../lib/fiscal/vendaCaixa.js";
-import { fetchLancamentos } from "../../lib/supabase.js";
+import { completarSeries, fetchLancamentosCompletos } from "../../lib/supabase.js";
 
 export const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
 export const decimal = (v) => (v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }));
@@ -38,11 +39,12 @@ export function useIndicadoresGerenciais({ filtro, orders, products, supabase, l
     if (!temExtras) return undefined;
     let vivo = true;
     Promise.all([
-      fetchLancamentos(lojaId),
+      // Falha vira null: sem as despesas, o lucro fica sem valor em vez de sair maior que o real.
+      completarSeries(lojaId).then(() => fetchLancamentosCompletos(lojaId)).catch(() => null),
       listarVendasCaixa(supabase, lojaId).then((r) => (r.ok ? r.vendas : [])),
       listarDocumentosFiscais(supabase, lojaId, { limite: 200 }).catch(() => []),
     ]).then(([lancamentos, registrosCaixa, documentosFiscais]) => {
-      if (vivo) setExtras({ carregando: false, lancamentos, registrosCaixa, documentosFiscais });
+      if (vivo) setExtras({ carregando: false, semFinanceiro: !lancamentos, lancamentos: lancamentos || [], registrosCaixa, documentosFiscais });
     });
     return () => { vivo = false; };
   }, [temExtras, supabase, lojaId]);
@@ -71,10 +73,14 @@ export function useIndicadoresGerenciais({ filtro, orders, products, supabase, l
     () => resumoFiscalPeriodo(extras.documentosFiscais, extras.registrosCaixa, intervaloAtual),
     [extras.documentosFiscais, extras.registrosCaixa, intervaloAtual],
   );
-  const lucroLiquido = atual.margem == null ? null : atual.margem - financeiro.despesasPagasPeriodo;
+  // A mesma conta do "Sobrou" do Dashboard, para as duas telas darem o mesmo número.
+  const sobrou = useMemo(
+    () => (extras.semFinanceiro ? null : resultadoDoPeriodo(atual, extras.lancamentos, janelaDoPeriodo({ periodo, ini, fim, orders })).resultado),
+    [atual, extras.semFinanceiro, extras.lancamentos, periodo, ini, fim, orders],
+  );
 
   return {
     periodo, dados, extras, temExtras, atual, anterior, serie, topProdutos, reposicao, mesas, identificados, acoes,
-    semDados, estoque, financeiro, fiscal, lucroLiquido,
+    semDados, estoque, financeiro, fiscal, sobrou,
   };
 }

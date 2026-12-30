@@ -4,6 +4,9 @@ import { buscarEmitenteFiscal as buscarEmitente } from "../../../lib/fiscal/fisc
 import PerguntaEstornoDaNota from "../PerguntaEstornoDaNota.jsx";
 import PdvSenhaSupervisor from "../../../pages/pdv/PdvSenhaSupervisor.jsx";
 import { useExigirPinSupervisor } from "../../../hooks/useExigirPinSupervisor";
+import { CarregandoTexto } from "../../Estados.jsx";
+import { PrimeButton } from "../../Prime.jsx";
+import { AcaoDaLinha, CLASSE_LINHA, CLASSE_LISTA } from "../../Lista.jsx";
 
 /*
  * Tela de cancelamento (NFC-e e NF-e): lista SOMENTE as notas que ainda podem ser canceladas, com a contagem
@@ -11,12 +14,9 @@ import { useExigirPinSupervisor } from "../../../hooks/useExigirPinSupervisor";
  * (CancelamentoNfce.jsx e CancelamentoNfe.jsx).
  */
 
-const ESTILO_BASE_BOTAO = "inline-flex min-h-9 items-center justify-center rounded-xl px-3 py-1.5 text-[12px] font-semibold transition";
-const CLASSE_BOTAO_PRINCIPAL = `${ESTILO_BASE_BOTAO} bg-[#012E46] text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45`;
-const CLASSE_BOTAO_LEVE = `${ESTILO_BASE_BOTAO} border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46] disabled:opacity-45`;
 const CLASSE_TEXTO_MUDO = "text-[var(--pp-text-muted)]";
-const CLASSE_LARANJA = "text-[var(--pp-laranja)]";
-const CLASSE_LINHA_CHECKBOX = "flex items-start gap-2 text-[12px] text-[var(--pp-text-body)]";
+const CLASSE_LARANJA = "text-[#012E46]";
+const CLASSE_LINHA_CHECKBOX = "flex items-start gap-2 text-xs text-[var(--pp-text-body)]";
 
 // A justificativa do cancelamento precisa ter entre 15 e 255 caracteres (regra da SEFAZ).
 const JUSTIFICATIVA_MINIMA = 15;
@@ -45,39 +45,31 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
   const cores = coresDoPrazo({ urgente, extemporaneo });
 
   return (
-    <li
-      className="rounded-xl border border-[var(--pp-border)] bg-white p-3"
-      data-testid="linha-cancelamento"
-      data-nota={nota.id}
-    >
-      <div
-        className="flex flex-wrap items-start justify-between gap-2"
-      >
-        <div
-          className="min-w-0"
-        >
-          <p className="text-[13px] font-semibold text-[var(--pp-text)]">{regras.sigla} nº {nota.numero} · série {nota.serie} · {formatarMoeda(nota.valorTotal)}</p>
-          <p className={`text-[12px] ${CLASSE_TEXTO_MUDO}`}>Autorizada {regras.quando(nota.dhAutorizacao)} · limite para cancelar: {regras.ateQuando(limite)} · protocolo {nota.protocolo}</p>
-          {nota.ambiente === "homologacao" && <p className={`text-[11px] ${CLASSE_TEXTO_MUDO}`}>Homologação (teste, sem valor fiscal)</p>}
-          {extemporaneo && <p className={`text-[11px] font-semibold ${CLASSE_LARANJA}`} data-testid="canc-extemporaneo">{regras.avisoExtemporaneo}</p>}
+    <li data-testid="linha-cancelamento" data-nota={nota.id}>
+      <div className={CLASSE_LINHA}>
+        <div className="min-w-0 flex-[1_1_16rem] max-sm:basis-full">
+          <p className="text-sm font-medium text-[var(--pp-text)]">{regras.sigla} nº {nota.numero} · série {nota.serie} · <span className="font-semibold tabular-nums text-[#012E46]">{formatarMoeda(nota.valorTotal)}</span></p>
+          <p className={`break-words text-[13px] ${CLASSE_TEXTO_MUDO}`}>Autorizada {regras.quando(nota.dhAutorizacao)} · protocolo {nota.protocolo}{nota.ambiente === "homologacao" ? " · teste, sem valor fiscal" : ""}</p>
+          {extemporaneo && <p className="text-[13px] font-semibold text-[#8A5200]" data-testid="canc-extemporaneo">{regras.avisoExtemporaneo}</p>}
         </div>
-        <div className="text-right">
-          <p className={`text-[18px] font-semibold tabular-nums ${cores.texto}`} data-testid="contagem" aria-label="Tempo restante para cancelar">{regras.contagem(restanteMs)}</p>
-          <p className={`text-[11px] ${CLASSE_TEXTO_MUDO}`}>restantes</p>
+        <div className="max-sm:mr-auto sm:w-40">
+          <p className="text-[13px] text-[var(--pp-text-muted)]">Faltam <span className={`text-base font-semibold tabular-nums ${cores.texto}`} data-testid="contagem" aria-label="Tempo restante para cancelar">{regras.contagem(restanteMs)}</span></p>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[rgba(1,46,70,0.12)]" aria-hidden="true"><div className={`h-full ${cores.fundo}`} style={{ width: `${percentualRestante}%` }} /></div>
+          <p className={`mt-1 text-xs ${CLASSE_TEXTO_MUDO}`}>até {regras.ateQuando(limite)}</p>
         </div>
+        {!aberto && <AcaoDaLinha perigo onClick={onAbrir} data-testid="btn-abrir-cancelamento">Cancelar esta {regras.sigla}</AcaoDaLinha>}
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--pp-bg)]" aria-hidden="true"><div className={`h-full ${cores.fundo}`} style={{ width: `${percentualRestante}%` }} /></div>
 
       {aberto ? (
-        <div className="mt-3 space-y-2" role="region" aria-label={`Cancelar ${regras.sigla} ${nota.numero}`}>
+        <div className="space-y-2 px-4 pb-4" role="region" aria-label={`Cancelar ${regras.sigla} ${nota.numero}`}>
           <label className="block">
-            <span className={`text-[11px] font-semibold uppercase tracking-wide ${CLASSE_TEXTO_MUDO}`}>Motivo do cancelamento ({JUSTIFICATIVA_MINIMA} a {JUSTIFICATIVA_MAXIMA} letras)</span>
+            <span className={`text-[13px] font-semibold ${CLASSE_TEXTO_MUDO}`}>Motivo do cancelamento ({JUSTIFICATIVA_MINIMA} a {JUSTIFICATIVA_MAXIMA} letras)</span>
             <textarea rows={2} maxLength={JUSTIFICATIVA_MAXIMA} value={texto} onChange={(e) => setTexto(e.target.value)} data-testid="justificativa"
               placeholder={regras.exemploMotivo}
               className="mt-0.5 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]"
             />
           </label>
-          {tamanho > 0 && erroDoTexto && <p className={`text-[12px] ${CLASSE_LARANJA}`}>{erroDoTexto}</p>}
+          {tamanho > 0 && erroDoTexto && <p className={`text-xs ${CLASSE_LARANJA}`}>{erroDoTexto}</p>}
           <label className={CLASSE_LINHA_CHECKBOX}>
             <input
               type="checkbox"
@@ -99,24 +91,22 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
           >
             {confirmando ? (
               <>
-                <span className={`text-[12px] font-semibold ${CLASSE_LARANJA}`}>O cancelamento não pode ser desfeito. Confirmar?</span>
-                <button type="button" className={CLASSE_BOTAO_PRINCIPAL} disabled={ocupado || faltaConfirmar} onClick={() => onConfirmar(texto.trim())} data-testid="btn-confirmar-cancelamento">{ocupado ? "Cancelando…" : "Sim, cancelar"}</button>
-                <button type="button" className={CLASSE_BOTAO_LEVE} disabled={ocupado} onClick={() => setConfirmando(false)}>Voltar</button>
+                <span className={`text-xs font-semibold ${CLASSE_LARANJA}`}>O cancelamento não pode ser desfeito. Confirmar?</span>
+                <PrimeButton compacto variante="danger" disabled={faltaConfirmar} carregando={ocupado} onClick={() => onConfirmar(texto.trim())} data-testid="btn-confirmar-cancelamento">{ocupado ? "Cancelando…" : "Sim, cancelar"}</PrimeButton>
+                <PrimeButton variante="ghost" compacto disabled={ocupado} onClick={() => setConfirmando(false)}>Voltar</PrimeButton>
               </>
             ) : (
-              <button type="button" className={CLASSE_BOTAO_PRINCIPAL} disabled={faltaConfirmar || ocupado} onClick={() => setConfirmando(true)} data-testid="btn-cancelar-nota">Cancelar {regras.sigla}</button>
+              <PrimeButton compacto variante="danger" disabled={faltaConfirmar || ocupado} onClick={() => setConfirmando(true)} data-testid="btn-cancelar-nota">Cancelar {regras.sigla}</PrimeButton>
             )}
-            <button type="button" className={CLASSE_BOTAO_LEVE} disabled={ocupado} onClick={onFechar}>Fechar</button>
+            <PrimeButton variante="ghost" compacto disabled={ocupado} onClick={onFechar}>Fechar</PrimeButton>
           </div>
         </div>
-      ) : (
-        <div className="mt-2"><button type="button" className={CLASSE_BOTAO_PRINCIPAL} onClick={onAbrir} data-testid="btn-abrir-cancelamento">Cancelar esta {regras.sigla}</button></div>
-      )}
+      ) : null}
       {resultado && (
         <p
           role="status"
           data-testid="resultado-cancelamento"
-          className={`mt-2 text-[12px] font-semibold ${resultado.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}
+          className={`px-4 pb-3 text-[13px] font-semibold ${resultado.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}
         >{resultado.texto}</p>
       )}
     </li>
@@ -211,27 +201,27 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
   const idsNaLista = new Set(elegiveis.map((e) => e.nota.id));
   const concluidas = Object.entries(resultados).filter(([id, r]) => r.ok && !idsNaLista.has(id));
   const { carregando: buscando, erro: falhaNaBusca } = estado;
-  const avisosConcluidos = concluidas.map(([id, r]) => <p key={id} role="status" className="mt-3 rounded-lg bg-[#E8F5EC] px-3 py-2 text-[12px] font-semibold text-[#1F7A3D]" data-testid="canc-concluido">{r.texto}</p>);
+  const avisosConcluidos = concluidas.map(([id, r]) => <p key={id} role="status" className="text-sm font-semibold text-[#1F7A3D]" data-testid="canc-concluido">{r.texto}</p>);
 
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]" aria-label={`Cancelar ${regras.sigla}`} data-testid={regras.id}>
-      <p className={`text-[12px] ${CLASSE_TEXTO_MUDO}`} data-testid="canc-regra">{regras.regra(estado.uf)}</p>
-      {buscando && <p className={`mt-3 text-[13px] ${CLASSE_TEXTO_MUDO}`}>Carregando…</p>}
-      {falhaNaBusca && <p className="mt-3 text-[13px] font-semibold text-[#C81E4A]" data-testid="canc-erro">{falhaNaBusca}</p>}
+    <section className="space-y-4" aria-label={`Cancelar ${regras.sigla}`} data-testid={regras.id}>
+      <p className={`text-[13px] leading-5 ${CLASSE_TEXTO_MUDO}`} data-testid="canc-regra">{regras.regra(estado.uf)}</p>
+      {buscando && <CarregandoTexto />}
+      {falhaNaBusca && <p className="text-sm font-semibold text-[#C81E4A]" data-testid="canc-erro">{falhaNaBusca}</p>}
       {!buscando && !falhaNaBusca && (
         <Fragment>
           {avisosConcluidos}
           {elegiveis.length === 0 ? (
             <div
-              className="mt-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center"
+              className={`${CLASSE_LISTA} px-4 py-8 text-center`}
               data-testid="canc-vazio"
             >
-              <p className="text-[13px] font-semibold text-[var(--pp-text)]">Nenhuma {regras.sigla} dentro do prazo de cancelamento.</p>
-              <p className={`mt-1 text-[12px] ${CLASSE_TEXTO_MUDO}`}>{regras.vazio(estado.uf)}</p>
+              <p className="text-sm font-semibold text-[var(--pp-text)]">Nenhuma {regras.sigla} dentro do prazo de cancelamento.</p>
+              <p className={`mt-1 text-[13px] ${CLASSE_TEXTO_MUDO}`}>{regras.vazio(estado.uf)}</p>
             </div>
           ) : (
             <ul
-              className="mt-3 space-y-2"
+              className={CLASSE_LISTA}
               data-testid="canc-lista"
             >
               {elegiveis.map(({ nota, restanteMs, limite, prazoMin, extemporaneo }) => (
@@ -241,8 +231,8 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
               ))}
             </ul>
           )}
-          {foraDoPrazo > 0 && <p className={`mt-3 text-[12px] ${CLASSE_TEXTO_MUDO}`} data-testid="canc-fora">{regras.avisoFora(foraDoPrazo, estado.uf)}</p>}
-          {estado.parcial && <p className={`mt-2 text-[12px] ${CLASSE_TEXTO_MUDO}`} data-testid="canc-parcial">A busca parou nas notas mais recentes. Uma nota mais antiga pode ser cancelada em Notas emitidas.</p>}
+          {foraDoPrazo > 0 && <p className={`text-[13px] leading-5 ${CLASSE_TEXTO_MUDO}`} data-testid="canc-fora">{regras.avisoFora(foraDoPrazo, estado.uf)}</p>}
+          {estado.parcial && <p className={`text-[13px] ${CLASSE_TEXTO_MUDO}`} data-testid="canc-parcial">A busca parou nas notas mais recentes. Uma nota mais antiga pode ser cancelada em Notas emitidas.</p>}
         </Fragment>
       )}
       {pergunta && <PerguntaEstornoDaNota supabase={supabase} documentoId={pergunta.documentoId} motivo={pergunta.motivo} onFechar={() => setPergunta(null)} />}

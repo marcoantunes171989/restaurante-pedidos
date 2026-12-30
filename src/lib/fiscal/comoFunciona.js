@@ -30,7 +30,7 @@ export const BLOCOS = [
       { id: "tributacao", titulo: "Regras fiscais", texto: "Importe as regras da Biblioteca Fiscal Prime e vincule cada produto a uma regra (NCM, CFOP, CSOSN ou CST, PIS e COFINS).", tela: "config-fiscal" },
       { id: "produtos", titulo: "Cadastro do produto", texto: "No produto, aba Fiscal: origem da mercadoria, unidade e, se o CSOSN for 101, o Crédito do Simples (%).", tela: "products" },
       { id: "emissao", titulo: "Certificado, CSC e séries", texto: "Envie o certificado digital A1, cadastre o CSC e as séries e informe o código fiscal de cada forma de pagamento.", tela: "emissao-fiscal" },
-      { id: "ibpt", titulo: "Tributos (IBPT)", texto: "Importe a tabela vigente do seu estado para o cupom mostrar os tributos aproximados (Lei 12.741).", tela: "tributos-ibpt" },
+      { id: "ibpt", titulo: "Tributos (IBPT)", texto: "Deixe em Sim a Integração com a tabela IBPT: os tributos aproximados do cupom (Lei 12.741) ficam sempre atualizados.", tela: "tributos-ibpt" },
       { id: "testes", titulo: "Testar sem enviar", texto: "Monte uma nota com uma venda real e veja o que falta, sem enviar nada à SEFAZ.", tela: "testes-fiscais" },
       { id: "ligar", titulo: "Ligar em homologação", texto: "Em Emissão, teste a conexão com a SEFAZ e ligue a emissão em homologação (notas de teste, sem valor fiscal).", tela: "emissao-fiscal" },
     ],
@@ -41,9 +41,9 @@ export const BLOCOS = [
     passos: [
       { id: "painel", titulo: "Acompanhe pelo Painel", texto: "Status geral, notas de hoje, notas com problema e alertas (certificado, contingência, IBPT).", tela: "painel-fiscal" },
       { id: "notas", titulo: "Notas Emitidas", texto: "Imprima, consulte na SEFAZ, corrija e reenvie notas rejeitadas, cancele, envie a carta de correção (NF-e) e transmita as de contingência.", tela: "notas-fiscais" },
-      { id: "lista-notas", titulo: "Filtrar e paginar a lista", texto: "Em Notas Emitidas escolha o ambiente (Todos, Produção ou Homologação), o tipo e quantas notas por página (10 a 50). Cada nota abre pelo sinal de + com chave, protocolo e ações. Em XMLs Fiscais, o campo Notas canceladas define se elas entram na lista e no ZIP.", tela: "notas-fiscais" },
+      { id: "lista-notas", titulo: "Filtrar e paginar a lista", texto: "Em Notas Emitidas escolha o ambiente (Todos, Produção ou Homologação), o tipo e quantas notas por página (10 a 50). Cada nota abre em Expandir, com chave, protocolo e ações. Em XMLs Fiscais, o campo Notas canceladas define se elas entram na lista e no ZIP.", tela: "notas-fiscais" },
       { id: "chave-sefaz", titulo: "Chave de acesso e consulta pública", texto: "Cada nota mostra a chave de acesso em blocos de 4, com Copiar chave e Abrir na SEFAZ. Na NFC-e abre a mesma página do QR Code do cupom; na NF-e abre o Portal Nacional com a chave já preenchida (é só marcar \"Sou humano\" e continuar). A consulta só existe para nota autorizada ou cancelada; em homologação ela mostra nota de teste.", tela: "notas-fiscais" },
-      { id: "vendas-sem-nota", titulo: "Venda Balcão (paga sem nota)", texto: "No fechamento, o caixa escolhe Venda Balcão, NFC-e ou NF-e. A venda sem nota (por escolha ou porque a emissão falhou) fica em Fiscal › Venda Balcão: toque em Cupom fiscal para conferir os produtos e em Emitir nota para gerar a NFC-e ou a NF-e. Itens, valores e forma de pagamento são os do caixa e não podem ser alterados. Não duplica: pedido que já tem nota nem aparece. A lei exige documento fiscal na venda: confirme com o contador antes de deixar sem emitir.", tela: "vendas-sem-nota" },
+      { id: "vendas-sem-nota", titulo: "Venda Balcão (paga sem nota)", texto: "No fechamento, o caixa escolhe Venda Balcão, NFC-e ou NF-e. A venda sem nota (por escolha ou porque a emissão falhou) fica em Fiscal › Venda Balcão: toque em Ver venda para conferir os produtos e em Emitir nota para gerar a NFC-e ou a NF-e. Itens, valores e forma de pagamento são os do caixa e não podem ser alterados. Não duplica: pedido que já tem nota nem aparece. A lei exige documento fiscal na venda: confirme com o contador antes de deixar sem emitir.", tela: "vendas-sem-nota" },
       {
         id: "cancelar-nfce",
         titulo: "Cancelar uma NFC-e",
@@ -58,6 +58,7 @@ export const BLOCOS = [
         tela: "xmls-fiscais",
       },
       { id: "monitor", titulo: "Monitor SEFAZ", texto: "Mostra NFC-e, NF-e e CT-e de todos os estados (operando, instável ou indisponível), a contingência ativa e o que fazer na UF da sua loja.", tela: "monitor-sefaz" },
+      { id: "atualizacoes", titulo: "Atualizações fiscais", texto: "Mostra as mudanças oficiais já conferidas e diz se afetam a sua loja, pelo regime, pelo documento e pelo estado. Nada muda sozinho no sistema.", tela: "atualizacoes-fiscais" },
       { id: "contingencia", titulo: "Se a SEFAZ cair", texto: "A NFC-e entra em contingência e o caixa reenvia sozinho; confira o prazo em Notas Emitidas.", tela: "notas-fiscais" },
     ],
   },

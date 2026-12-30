@@ -1,9 +1,10 @@
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
+import { BarraDaLista, CampoBusca, FiltroContado, MaisFiltros, Situacao } from "../../components/Lista.jsx";
 import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { FileSpreadsheet, FileText, ShieldCheck } from "lucide-react";
-import { PageHeader, EmptyState, FilterChip, FiltersPanel, FilterGroup } from "../../components/Prime";
+import { CAMPO_SELECT_CLS, PageHeader, EmptyState, PrimeButton } from "../../components/Prime";
 import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import DetalheSessao from "../../components/admin/acessos/DetalheSessao.jsx";
 import { ListaBloqueados, ListaEventos, ListaPermanencia, ListaSessoes } from "../../components/admin/acessos/ListasAcessos.jsx";
@@ -12,11 +13,10 @@ import { ACCESS_ALERT_TYPES as TIPOS_DE_ALERTA, ACCESS_SECURITY_TYPES as TIPOS_D
 import { formatarDuracao, formatarDataHora } from "../../lib/accessControl/sessionDuration.js";
 import { rotuloDispositivo } from "../../lib/accessControl/deviceInfo.js";
 import * as exportacao from "../../lib/accessControl/export.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
-const CAMPO = "mt-1 min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-sm font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
+const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 
 const REGISTROS_POR_PAGINA_OPCOES = [10, 20, 30, 40, 50];
 const LIMITE_EXPORTACAO = 500;
@@ -154,7 +154,7 @@ function Indicadores({ metricas, aoVivo, isSuperAdmin, lojaInfo, contextoIniciad
       </div>
       {(isSuperAdmin || aoVivo) && (
         <p className="mt-3 border-t border-[var(--pp-border)] pt-3 text-xs text-[var(--pp-text-muted)]">
-          {aoVivo && <span className="mr-2 font-semibold text-[#3F6420]">● Ao vivo</span>}
+          {aoVivo && <span className="mr-3"><Situacao tom="ok">Ao vivo</Situacao></span>}
           {isSuperAdmin && (lojaInfo
             ? `Sua presença em ${lojaInfo.nome} conta desde ${desde}; ao trocar de empresa, começa um período novo.`
             : "Sem empresa em foco: sua sessão não fica vinculada a nenhuma empresa.")}
@@ -167,7 +167,7 @@ function Indicadores({ metricas, aoVivo, isSuperAdmin, lojaInfo, contextoIniciad
 function AlertasRecentes({ alertas, onVerSeguranca }) {
   if (alertas.length === 0) return null;
   return (
-    <section className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3" aria-label="Alertas">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3" aria-label="Alertas">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-[#012E46]">Alertas nas últimas 24h: {alertas.length}</p>
         <button type="button" onClick={onVerSeguranca} className="min-h-11 text-xs font-semibold text-[#012E46] underline underline-offset-2">Ver em Segurança</button>
@@ -197,15 +197,20 @@ function ListaDaVisao({ aba, rows, agruparPermanencia, agora, bloqueando, exclui
   }
 }
 
-function Paginacao({ total, pagina, totalPaginas, onAnterior, onProxima }) {
+function Paginacao({ total, pagina, totalPaginas, pageSize, onPageSize, onAnterior, onProxima }) {
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-xs text-[var(--pp-text-muted)]">{total} registro(s) · página {pagina + 1} de {totalPaginas}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-[13px] text-[var(--pp-text-muted)]">{total} registro(s) · página {pagina + 1} de {totalPaginas}</p>
+        <select name="por-pagina" aria-label="Registros por página" value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))} className={`${CAMPO_SELECT_CLS} !w-auto`}>
+          {REGISTROS_POR_PAGINA_OPCOES.map((n) => <option key={n} value={n}>{n} por página</option>)}
+        </select>
+      </div>
       <div
         className="flex gap-2"
       >
-        <button type="button" className={BTN_SECUNDARIO} disabled={pagina <= 0} onClick={onAnterior}>Anterior</button>
-        <button type="button" className={BTN_SECUNDARIO} disabled={pagina + 1 >= totalPaginas} onClick={onProxima}>Próxima</button>
+        <PrimeButton variante="ghost" disabled={pagina <= 0} onClick={onAnterior}>Anterior</PrimeButton>
+        <PrimeButton variante="ghost" disabled={pagina + 1>= totalPaginas} onClick={onProxima}>Próxima</PrimeButton>
       </div>
     </div>
   );
@@ -220,7 +225,7 @@ const TITULO_DA_PAGINA = "Controle de Acessos";
 const ESPERA_TEMPO_REAL_MS = 450;
 // Erros que significam "falta rodar a migration": a tela diz isso em vez da mensagem crua do banco.
 const MODULO_INDISPONIVEL = /function .* does not exist|relation .* does not exist|forbidden/i;
-const TEXTO_MODULO_INDISPONIVEL = "Módulo ainda não disponível. Aplique as migrations 098–103 no Supabase.";
+const TEXTO_MODULO_INDISPONIVEL = "Módulo ainda não disponível. Aplique as atualizações 098–103 do banco.";
 
 const CLASSE_ERRO = "mt-3 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm font-semibold text-[#012E46]";
 const CLASSE_AVISO = "mt-3 rounded-xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.08)] px-4 py-3 text-sm font-semibold text-[#012E46]";
@@ -359,70 +364,15 @@ const pergunta = {
 function BotoesExportar({ onExcel, onPdf }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={BTN_SECUNDARIO} onClick={onExcel}><FileSpreadsheet size={15} aria-hidden="true" />Exportar Excel</button>
-      <button type="button" className={BTN_SECUNDARIO} onClick={onPdf}><FileText size={15} aria-hidden="true" />Exportar PDF</button>
-    </div>
-  );
-}
-
-// Período e filtros da visão; Bloqueados não tem nenhum.
-function PainelFiltros({ aba, periodo, agruparPermanencia, statusFiltro, deviceFiltro, onStatus, onAparelho, onAgrupar }) {
-  const comSessoes = aba === "online" || aba === "historico";
-  const comPeriodo = aba !== "bloqueados";
-  const permanencia = aba === "permanencia";
-  if (!comPeriodo && !comSessoes && !permanencia) return null;
-
-  return (
-    <FiltersPanel className={`mt-3 ${comSessoes ? "lg:grid-cols-3" : "sm:grid-cols-1 lg:grid-cols-2"}`}>
-      {comPeriodo && (
-        <div className="min-w-0">
-          <p className={`mb-1.5 ${ROTULO}`}>Período</p>
-          <FiltroPeriodo {...periodo} />
-        </div>
-      )}
-      {comSessoes && <FilterGroup titulo="Status" valor={statusFiltro || "todos"} onChange={onStatus} opcoes={OPCOES_STATUS} />}
-      {comSessoes && <FilterGroup titulo="Aparelho" valor={deviceFiltro || "todos"} onChange={onAparelho} opcoes={OPCOES_APARELHO} />}
-      {permanencia && <FilterGroup titulo="Agrupar permanência" valor={agruparPermanencia} onChange={onAgrupar} opcoes={OPCOES_AGRUPAMENTO} />}
-    </FiltersPanel>
-  );
-}
-
-const CLASSE_DO_CAMPO_BUSCA = "block flex-1 text-xs font-semibold text-[var(--pp-text-muted)] sm:min-w-[14rem]";
-
-function ControlesDaLista({ comBusca, busca, onBusca, isSuperAdmin, empresa, lojas, onEmpresa, pageSize, onPageSize, onLimpar }) {
-  return (
-    <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-      {comBusca && (
-        <label className={CLASSE_DO_CAMPO_BUSCA}>
-          Buscar usuário
-          <input value={busca} onChange={(e) => onBusca(e.target.value)} placeholder="Nome ou e-mail" className={CAMPO} />
-        </label>
-      )}
-      {isSuperAdmin && (
-        <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
-          Empresa em foco
-          <select name="empresa" value={empresa} className={CAMPO} onChange={(e) => onEmpresa(e.target.value)}>
-            <option
-              value=""
-            >Todas as empresas</option>
-            {lojas.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
-          </select>
-        </label>
-      )}
-      <label className="block text-xs font-semibold text-[var(--pp-text-muted)]">
-        Por página
-        <select name="por-pagina" value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))} className={CAMPO}>
-          {REGISTROS_POR_PAGINA_OPCOES.map((n) => <option key={n} value={n}>{n}</option>)}
-        </select>
-      </label>
-      <button type="button" className={BTN_SECUNDARIO} onClick={onLimpar}>Limpar filtros</button>
+      <PrimeButton variante="ghost" onClick={onExcel}><FileSpreadsheet size={15} aria-hidden="true" />Exportar Excel</PrimeButton>
+      <PrimeButton variante="ghost" onClick={onPdf}><FileText size={15} aria-hidden="true" />Exportar PDF</PrimeButton>
     </div>
   );
 }
 
 // Carregando, vazio ou a lista da visão.
 function CorpoDaLista({ carregando, vazio, nomeEmpresa, aba, ...lista }) {
-  if (carregando) return <p className="py-10 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</p>;
+  if (carregando) return <CarregandoTexto />;
   if (vazio) {
     return (
       <EmptyState
@@ -539,7 +489,7 @@ const AVISO_ACAO = {
   csvGerado: "Exportação Excel (CSV) gerada.",
   janelaDeImpressao: "Janela de PDF/impressão aberta.",
 };
-const ERRO_SEM_APARELHO = "Esta sessão ainda não tem ID de aparelho. Peça um novo login após aplicar a migration 101.";
+const ERRO_SEM_APARELHO = "Esta sessão ainda não tem ID de aparelho. Peça um novo login após aplicar a atualização 101 do banco.";
 const ERRO_PERMITIR_POPUP_PERMANENCIA = "Permita pop-ups para gerar o PDF.";
 const ERRO_PERMITIR_POPUP = "Permita pop-ups para gerar o PDF / impressão.";
 
@@ -560,7 +510,7 @@ function useAcoesAcesso({ sessaoAberta, fecharSessao, recarregar, setErro, setAv
 
   async function encerrar() {
     if (!sessaoAberta?.id) return;
-    const falhas = { semFuncao: "Para encerrar remotamente, aplique a migration 099 no Supabase.", padrao: "Não foi possível encerrar a sessão." };
+    const falhas = { semFuncao: "Para encerrar remotamente, aplique a atualização 099 do banco.", padrao: "Não foi possível encerrar a sessão." };
     await rodar("encerrando", async () => {
       await acessosApi.encerrarSessaoRemota(sessaoAberta.id);
       setAviso(AVISO_ACAO.encerrada);
@@ -571,7 +521,7 @@ function useAcoesAcesso({ sessaoAberta, fecharSessao, recarregar, setErro, setAv
 
   async function bloquear(motivo) {
     if (!sessaoAberta?.deviceId) return setErro(ERRO_SEM_APARELHO);
-    const falhas = { semFuncao: "Para bloquear dispositivos, aplique a migration 101 no Supabase.", padrao: "Não foi possível bloquear o dispositivo." };
+    const falhas = { semFuncao: "Para bloquear dispositivos, aplique a atualização 101 do banco.", padrao: "Não foi possível bloquear o dispositivo." };
     await rodar("bloqueando", async () => {
       const { deviceId, id: sessionId, userId, lojaId, os, browser, ipAddress: ip } = sessaoAberta;
       await acessosApi.bloquearDispositivoAcesso({
@@ -603,7 +553,7 @@ function useAcoesAcesso({ sessaoAberta, fecharSessao, recarregar, setErro, setAv
 
   async function excluirSessao(sessao, opcoes = {}) {
     if (!sessao?.id) { return; }
-    const falhas = { semFuncao: "Para excluir, aplique a migration 100 no Supabase.", padrao: "Não foi possível excluir." };
+    const falhas = { semFuncao: "Para excluir, aplique a atualização 100 do banco.", padrao: "Não foi possível excluir." };
     await rodar("excluindo", async () => {
       await acessosApi.excluirSessaoAcesso(sessao.id);
       setAviso(AVISO_ACAO.sessaoExcluida);
@@ -615,7 +565,7 @@ function useAcoesAcesso({ sessaoAberta, fecharSessao, recarregar, setErro, setAv
 
   async function excluirEvento(evento) {
     if (!evento?.id) return;
-    const falhas = { semFuncao: "Para excluir eventos, aplique a migration 100 no Supabase.", padrao: "Não foi possível excluir o evento." };
+    const falhas = { semFuncao: "Para excluir eventos, aplique a atualização 100 do banco.", padrao: "Não foi possível excluir o evento." };
     await rodar("excluindo", async () => {
       await acessosApi.excluirEventoAcesso(evento.id);
       setAviso(AVISO_ACAO.eventoExcluido);
@@ -732,6 +682,7 @@ export default function ControleAcessosAdmin(propriedades) {
     if (typeof onLojaContextoChange === "function") onLojaContextoChange(valor ? Number(valor) : null);
   };
   const totalPaginas = Math.max(1, Math.ceil(lista.total / pageSize));
+  const comSessoes = aba === "online" || aba === "historico";
   const cabecalhoDaPagina = {
     icone: <ShieldCheck />,
     titulo: TITULO_DA_PAGINA,
@@ -747,34 +698,26 @@ export default function ControleAcessosAdmin(propriedades) {
 
       <AlertasRecentes alertas={alertas} onVerSeguranca={() => mudar({ aba: "seguranca" })} />
 
-      <section className={CARTAO} aria-label="Acessos">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Visão">
-          {ABAS.map((t) => <FilterChip key={t.id} size="sm" selected={aba === t.id} label={t.label} onClick={() => mudar({ aba: t.id })} />)}
-        </div>
+      <section className="space-y-3" aria-label="Acessos">
+        <FiltroContado rotulo="Visão" valor={aba} onMudar={(id) => mudar({ aba: id })} opcoes={ABAS.map((t) => [t.id, t.label])} />
 
-        <PainelFiltros
-          aba={aba}
-          periodo={{ valor: periodo, onMudar: (valor) => mudar({ periodo: valor }), ini, fim, onIni: (valor) => mudar({ ini: valor }), onFim: (valor) => mudar({ fim: valor }) }}
-          agruparPermanencia={agrupar}
-          statusFiltro={status}
-          deviceFiltro={aparelho}
-          onStatus={(id) => mudar({ status: semTodos(id) })}
-          onAparelho={(id) => mudar({ aparelho: semTodos(id) })}
-          onAgrupar={(valor) => mudar({ agrupar: valor })}
-        />
-
-        <ControlesDaLista
-          comBusca={aba === "online" || aba === "historico"}
-          busca={busca}
-          onBusca={(valor) => mudar({ busca: valor })}
-          isSuperAdmin={isSuperAdmin}
-          empresa={valorSeletorEmpresa(lojaContexto, lojaInfo)}
-          lojas={lojas}
-          onEmpresa={trocarEmpresa}
-          pageSize={pageSize}
-          onPageSize={(n) => mudar({ pageSize: n })}
-          onLimpar={limparFiltros}
-        />
+        {aba !== "bloqueados" && <FiltroPeriodo valor={periodo} onMudar={(valor) => mudar({ periodo: valor })} ini={ini} fim={fim} onIni={(valor) => mudar({ ini: valor })} onFim={(valor) => mudar({ fim: valor })} className="lg:w-fit" />}
+        <BarraDaLista>
+          {comSessoes && <CampoBusca rotulo="Buscar usuário" placeholder="Nome ou e-mail" valor={busca} onMudar={(valor) => mudar({ busca: valor })} />}
+          {isSuperAdmin && (
+            <select name="empresa" aria-label="Empresa em foco" value={valorSeletorEmpresa(lojaContexto, lojaInfo)} className={`${CAMPO_SELECT_CLS} sm:!w-auto`} onChange={(e) => trocarEmpresa(e.target.value)}>
+              <option value="">Todas as empresas</option>
+              {lojas.map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
+            </select>
+          )}
+          {comSessoes && (
+            <MaisFiltros onLimpar={limparFiltros} campos={[
+              { rotulo: "Situação", valor: status || "todos", padrao: "todos", onMudar: (id) => mudar({ status: semTodos(id) }), opcoes: OPCOES_STATUS.map((o) => [o.id, o.label]) },
+              { rotulo: "Aparelho", valor: aparelho || "todos", padrao: "todos", onMudar: (id) => mudar({ aparelho: semTodos(id) }), opcoes: OPCOES_APARELHO.map((o) => [o.id, o.label]) },
+            ]} />
+          )}
+          {aba === "permanencia" && <FiltroContado rotulo="Agrupar permanência" valor={agrupar} onMudar={(valor) => mudar({ agrupar: valor })} opcoes={OPCOES_AGRUPAMENTO.map((o) => [o.id, o.label])} />}
+        </BarraDaLista>
 
         {erro && <p role="alert" className={CLASSE_ERRO}>{erro}</p>}
         {aviso && <p role="status" className={CLASSE_AVISO}>{aviso}</p>}
@@ -801,6 +744,8 @@ export default function ControleAcessosAdmin(propriedades) {
           total={lista.total}
           pagina={pagina}
           totalPaginas={totalPaginas}
+          pageSize={pageSize}
+          onPageSize={(n) => mudar({ pageSize: n })}
           onAnterior={() => setPagina((p) => Math.max(0, p - 1))}
           onProxima={() => setPagina((p) => p + 1)}
         />

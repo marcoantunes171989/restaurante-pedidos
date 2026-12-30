@@ -44,7 +44,7 @@ describe("Carrinho (cardápio externo Premium)", () => {
     const texto = container.textContent;
     expect(texto).toContain("Seu carrinho");
     expect(texto).toContain("Ao ponto · sem cebola · + bacon extra");
-    expect(texto).toContain("Sem observações");
+    expect(texto).not.toContain("Sem observações"); // sem escolhas, nada a informar
     expect(texto).toContain("Combo Dupla");
     expect(texto).toMatch(/R\$\s13,00/); // 2 × 6,50
   });

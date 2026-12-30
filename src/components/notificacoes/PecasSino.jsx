@@ -1,5 +1,6 @@
 import { Bell, Check, X } from "lucide-react";
 import { CLASSES, descreverIdade, ESTILO_FUNDO_MOBILE, visualDoTipo } from "./apresentacaoSino";
+import { CarregandoTexto } from "../Estados.jsx";
 
 function SemNotificacoes() {
   return (
@@ -46,7 +47,7 @@ function LinhaDeNotificacao({ notificacao, aoAbrir }) {
 }
 
 function ConteudoDaLista({ carregando, erro, itens, aoAbrir }) {
-  if (carregando) return <div className="p-6 text-center text-sm text-[var(--pp-text-muted)]">Carregando…</div>;
+  if (carregando) return <CarregandoTexto />;
   if (erro) return <div role="alert" className="p-6 text-center text-sm text-[var(--pp-danger)]">{erro}</div>;
   if (!itens.length) return <SemNotificacoes />;
   return (
@@ -124,7 +125,7 @@ export function AvisoFlutuante({ aviso, aoVer, aoDispensar }) {
       role="status"
       aria-live="polite"
       data-testid="notif-aviso-toast"
-      className="fixed inset-x-3 top-3 z-[110] mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3.5 shadow-xl"
+      className="fixed inset-x-3 top-3 z-[110] mx-auto flex max-w-md items-start gap-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3.5"
       style={{ marginTop: "env(safe-area-inset-top)" }}
     >
       <span aria-hidden="true" className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tom}`}>

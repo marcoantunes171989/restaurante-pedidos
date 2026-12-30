@@ -3,34 +3,30 @@
 //  Consumo por empresa, custo estimado da IA, alertas e controle de acesso
 //  (liga/desliga e limite mensal). Dados: app_integracoes_painel (342).
 // ════════════════════════════════════════════════════════════
+import { CampoBusca, CLASSE_LISTA, Numeros, Situacao } from "../../components/Lista.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronRight, Download, Plug, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, Download, Plug, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
-import { PageHeader, EmptyState, PrimeModal } from "../../components/Prime.jsx";
+import { PageHeader, EmptyState, PrimeModal, PrimeButton } from "../../components/Prime.jsx";
 import ChaveSituacao from "../../components/admin/ChaveSituacao.jsx";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { buscarCotacaoDolar, cotacaoPrecisaAtualizar } from "../../lib/cotacao.js";
 import {
   SERVICOS, csvDoPainel, dataIso, fmtBrl, fmtNumero, fmtUsd, montarPainel, serieDiaria,
 } from "../../lib/integracoes.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
-const BTN_PRIMARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#012E46] px-4 text-[13px] font-semibold text-white transition hover:bg-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const TITULO = "text-lg font-semibold text-[#012E46]";
+const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 
-const TOM = { ok: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", atencao: "bg-[#FEF0E4] text-[#8A4B10]", neutro: "bg-[#EEF1F4] text-[#475467]" };
-const NIVEL = {
-  critico: { rotulo: "Crítico", cls: "bg-[#FDECEF] text-[#C81E4A]" },
-  atencao: { rotulo: "Atenção", cls: "bg-[#FEF0E4] text-[#8A4B10]" },
-  info: { rotulo: "Aviso", cls: "bg-[#EEF1F4] text-[#475467]" },
-};
+const TOM = { ok: "ok", atencao: "destaque", neutro: "neutro" };
+const NIVEL = { critico: ["Crítico", "erro"], atencao: ["Atenção", "destaque"], info: ["Aviso", "neutro"] };
 const COR_LIMITE = { ok: "#012E46", atencao: "#F38525", estourado: "#C81E4A" };
 
-const Selo = ({ tom = "neutro", children }) => <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${TOM[tom]}`}>{children}</span>;
+const Selo = ({ tom = "neutro", children }) => <Situacao tom={TOM[tom]}>{children}</Situacao>;
 
 function intervalo(periodo, ini, fim) {
   const [a, b] = intervaloPeriodo(periodo, ini, fim);
@@ -40,19 +36,9 @@ function intervalo(periodo, ini, fim) {
 }
 
 function mensagemErro(error) {
-  if (error?.code === "PGRST202" || error?.code === "42883") return "O banco deste ambiente ainda não tem o painel de integrações (migration 342).";
+  if (error?.code === "PGRST202" || error?.code === "42883") return "O painel de integrações ainda não está disponível neste ambiente.";
   if (error?.code === "42501") return "Somente o administrador geral pode ver as integrações.";
   return error?.message || "Não foi possível carregar as integrações.";
-}
-
-function Indicador({ rotulo, valor, detalhe }) {
-  return (
-    <div className={`${CARTAO} pp-cartao-valor`}>
-      <p className={ROTULO}>{rotulo}</p>
-      <p className="pp-valor-cartao mt-1 text-[20px] font-semibold text-[#012E46]">{valor}</p>
-      {detalhe && <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{detalhe}</p>}
-    </div>
-  );
 }
 
 function GraficoDiario({ usos, de, ate }) {
@@ -78,7 +64,7 @@ function GraficoDiario({ usos, de, ate }) {
               </div>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-[11px] text-[var(--pp-text-muted)]">
+          <div className="mt-1 flex justify-between text-xs text-[var(--pp-text-muted)]">
             <span>{serie[0].dia.split("-").reverse().join("/")}</span>
             <span>maior dia: {fmtNumero(pico)}</span>
             <span>{serie[serie.length - 1].dia.split("-").reverse().join("/")}</span>
@@ -108,7 +94,7 @@ function ServicoDaLoja({ loja, servico, onSalvar }) {
   }
 
   return (
-    <li className="rounded-2xl border border-[var(--pp-border)] p-3" data-testid={`integracao-${servico.id}`}>
+    <li className="rounded-xl border border-[var(--pp-border)] p-3" data-testid={`integracao-${servico.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[#012E46]">{servico.nome}</p>
@@ -144,9 +130,9 @@ function ServicoDaLoja({ loja, servico, onSalvar }) {
             Bloquear ao atingir
           </label>
         )}
-        <button type="button" onClick={salvar} disabled={!mudou || salvando} className={`${BTN_PRIMARIO} ml-auto`}>{salvando ? "Salvando…" : "Salvar"}</button>
+        <PrimeButton onClick={salvar} disabled={!mudou} carregando={salvando} className="ml-auto">{salvando ? "Salvando…" : "Salvar"}</PrimeButton>
       </div>
-      {!servico.controlavel && <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Somente acompanhamento: o limite gera alerta, sem bloquear a operação.</p>}
+      {!servico.controlavel && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Somente acompanhamento: o limite gera alerta, sem bloquear a operação.</p>}
     </li>
   );
 }
@@ -156,7 +142,7 @@ function DetalheDaLoja({ loja, cotacao, historico, onSalvar, onFechar }) {
   return (
     <PrimeModal titulo={loja.nome} subtitulo="Consumo, situação e controle de cada integração" onFechar={onFechar} maxWidth="max-w-3xl">
       {loja.tokens.length > 0 && (
-        <div className="mb-4 rounded-2xl bg-[#F4F7F8] p-3">
+        <div className="mb-4 rounded-xl bg-[#F4F7F8] p-3">
           <p className={ROTULO}>Custo de IA no período</p>
           <p className="mt-1 text-[20px] font-semibold text-[#012E46]">{fmtUsd(loja.custo)}{cotacao ? ` · ${fmtBrl(loja.custo * cotacao)}` : ""}</p>
           <ul className="mt-2 space-y-1">
@@ -217,18 +203,18 @@ function Precos({ precos, onSalvar, onFechar }) {
   const mudar = (i, campo, v) => setLinhas((atual) => atual.map((l, n) => (n === i ? { ...l, [campo]: v } : l)));
   return (
     <PrimeModal titulo="Preços para o custo estimado" subtitulo="US$ por 1 milhão de tokens" onFechar={onFechar} maxWidth="max-w-2xl"
-      footer={<button type="button" onClick={salvar} disabled={salvando} className={BTN_PRIMARIO}>{salvando ? "Salvando…" : "Salvar preços"}</button>}>
+      footer={<PrimeButton onClick={salvar} carregando={salvando}>{salvando ? "Salvando…" : "Salvar preços"}</PrimeButton>}>
       <label className="mb-4 block w-56">
         <span className={ROTULO}>Cotação do dólar (R$)</span>
         <input inputMode="decimal" value={cambio} onChange={(e) => setCambio(e.target.value)} placeholder="Ex.: 5,40" className={`${CAMPO} mt-1`} />
       </label>
-      <p className="-mt-2 mb-4 text-[12px] text-[var(--pp-text-muted)]">
+      <p className="-mt-2 mb-4 text-xs text-[var(--pp-text-muted)]">
         {quando
           ? `Atualizada sozinha pelo Banco Central em ${quando.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. Se você digitar outro valor, ele vale até a próxima atualização automática (12 h).`
           : "Será preenchida sozinha pelo Banco Central ao abrir esta tela."}
       </p>
       {linhas.map((l, i) => (
-        <fieldset key={l.chave} className="mb-3 rounded-2xl border border-[var(--pp-border)] p-3">
+        <fieldset key={l.chave} className="mb-3 rounded-xl border border-[var(--pp-border)] p-3">
           <legend className="px-1 text-xs font-semibold text-[#012E46]">{l.chave}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[["entrada", "Entrada"], ["saida", "Saída"], ["cache_leitura", "Cache lido"], ["cache_escrita", "Cache gravado"]].map(([campo, rotulo]) => (
@@ -338,26 +324,26 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
       <PageHeader icone={<Plug />} titulo="Integrações" descricao="Consumo, custo e controle de acesso das integrações de cada empresa."
         acao={(
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={carregar} disabled={carregando} className={BTN_SECUNDARIO}><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</button>
-            <button type="button" onClick={() => setPrecos(true)} disabled={!dados} className={BTN_SECUNDARIO}><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Preços</button>
-            <button type="button" onClick={exportar} disabled={!dados} className={BTN_PRIMARIO}><Download className="h-4 w-4" aria-hidden="true" />Exportar</button>
+            <PrimeButton onClick={carregar} disabled={carregando} variante="ghost"><RefreshCw className="h-4 w-4" aria-hidden="true" />Atualizar</PrimeButton>
+            <PrimeButton onClick={() => setPrecos(true)} disabled={!dados} variante="ghost"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Preços</PrimeButton>
+            <PrimeButton variante="ghost" onClick={exportar} disabled={!dados}><Download className="h-4 w-4" aria-hidden="true" />Exportar</PrimeButton>
           </div>
         )} />
 
-      <div className="flex justify-end"><FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} className="w-full lg:w-auto" /></div>
+      <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} className="lg:w-fit" />
 
-      {erro && <p role="alert" className="rounded-2xl bg-[#FDECEF] px-4 py-3 text-sm font-semibold text-[#C81E4A]">{erro}</p>}
-      {carregando && !dados && !erro && <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>}
+      {erro && <p role="alert" className="rounded-xl bg-[#FDECEF] px-4 py-3 text-sm font-semibold text-[#C81E4A]">{erro}</p>}
+      {carregando && !dados && !erro && <CarregandoTexto />}
 
       {dados && (
         <>
-          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:max-xl:grid-cols-3 xl:grid-cols-5">
-            <Indicador rotulo="Custo de IA" valor={fmtUsd(totais.custo)} detalhe={cotacao ? fmtBrl(totais.custo * cotacao) : "Informe a cotação em Preços"} />
-            <Indicador rotulo="WhatsApp enviadas" valor={fmtNumero(totais.whatsapp)} />
-            <Indicador rotulo="Uso de IA" valor={fmtNumero(totais.ia)} detalhe="respostas e chamadas" />
-            <Indicador rotulo="Notas fiscais" valor={fmtNumero(totais.fiscal)} />
-            <Indicador rotulo="Pix recebido" valor={fmtBrl(totais.pixPago)} detalhe="pelo WhatsApp" />
-          </div>
+          <Numeros rotulo="Totais do período" itens={[
+            { rotulo: "Custo de IA", valor: fmtUsd(totais.custo), apoio: cotacao ? fmtBrl(totais.custo * cotacao) : "Informe a cotação em Preços" },
+            { rotulo: "WhatsApp enviadas", valor: fmtNumero(totais.whatsapp) },
+            { rotulo: "Uso de IA", valor: fmtNumero(totais.ia), apoio: "respostas e chamadas" },
+            { rotulo: "Notas fiscais", valor: fmtNumero(totais.fiscal) },
+            { rotulo: "Pix recebido", valor: fmtBrl(totais.pixPago), apoio: "pelo WhatsApp" },
+          ]} />
 
           <p className="text-xs text-[var(--pp-text-muted)]">
             {dados.medindo_desde
@@ -368,13 +354,13 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
 
           {alertas.length > 0 && (
             <section className={CARTAO} aria-label="Alertas">
-              <h2 className={`${TITULO} flex items-center gap-2`}><AlertTriangle className="h-4 w-4" aria-hidden="true" />Alertas ({alertas.length})</h2>
+              <h2 className={TITULO}>Alertas <span className="font-normal text-[var(--pp-text-muted)]">{alertas.length}</span></h2>
               <ul className="mt-3 max-h-56 space-y-1 overflow-y-auto">
                 {alertas.map((a, i) => (
                   <li key={i}>
-                    <button type="button" onClick={() => setAberta(a.lojaId)} className="flex min-h-10 w-full items-center gap-2 rounded-xl px-2 text-left hover:bg-[#F4F7F8]">
-                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${NIVEL[a.nivel].cls}`}>{NIVEL[a.nivel].rotulo}</span>
-                      <span className="min-w-0 text-[13px] text-[var(--pp-text-body)]"><b className="font-semibold text-[#012E46]">{a.loja}</b> — {a.texto}</span>
+                    <button type="button" onClick={() => setAberta(a.lojaId)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 rounded-xl px-2 py-1.5 text-left font-normal hover:bg-[#F4F7F8]">
+                      <Situacao tom={NIVEL[a.nivel][1]}>{NIVEL[a.nivel][0]}</Situacao>
+                      <span className="min-w-0 flex-[1_1_14rem] text-[13px] text-[var(--pp-text-body)]"><b className="font-semibold text-[#012E46]">{a.loja}</b> — {a.texto}</span>
                     </button>
                   </li>
                 ))}
@@ -382,32 +368,32 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
             </section>
           )}
 
-          <section className={CARTAO}>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <section>
+            <div className="flex flex-wrap items-center gap-3">
               <h2 className={TITULO}>Por empresa</h2>
-              <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar empresa" aria-label="Buscar empresa" className={`${CAMPO} sm:w-64`} />
+              <CampoBusca rotulo="Buscar empresa" placeholder="Nome da empresa" valor={busca} onMudar={setBusca} />
             </div>
             {lojas.length === 0 && <div className="mt-3"><EmptyState titulo="Nenhuma empresa encontrada." dica="Ajuste a busca." /></div>}
 
             {lojas.length > 0 && (
-              <div className="mt-3 hidden overflow-x-auto xl:block">
-                <table className="w-full text-[13px]">
+              <div className="mt-3 hidden overflow-x-auto rounded-xl border border-[var(--pp-border)] bg-white xl:block">
+                <table className="pp-tabela">
                   <thead>
-                    <tr className="border-b border-[var(--pp-border)]">
-                      <th className={`${ROTULO} py-2 text-left`}>Empresa</th>
-                      {colunas.map(([nome]) => <th key={nome} className={`${ROTULO} px-2 py-2 text-right`}>{nome}</th>)}
-                      <th className={`${ROTULO} py-2 text-right`}>Alertas</th>
+                    <tr>
+                      <th className={`${ROTULO} `}>Empresa</th>
+                      {colunas.map(([nome]) => <th key={nome} className={`${ROTULO} text-right`}>{nome}</th>)}
+                      <th className={`${ROTULO} text-right`}>Alertas</th>
                     </tr>
                   </thead>
                   <tbody>
                     {lojas.map((l) => (
-                      <tr key={l.id ?? "plataforma"} className="cursor-pointer border-b border-[var(--pp-border)] hover:bg-[#F4F7F8]" onClick={() => setAberta(l.id)}>
-                        <td className="py-3">
+                      <tr key={l.id ?? "plataforma"} className="cursor-pointer" onClick={() => setAberta(l.id)}>
+                        <td>
                           <button type="button" className="text-left font-semibold text-[#012E46]" onClick={(e) => { e.stopPropagation(); setAberta(l.id); }}>{l.nome}</button>
                           {l.ativo === false && <span className="ml-2"><Selo>Inativa</Selo></span>}
                         </td>
-                        {colunas.map(([nome, valor]) => <td key={nome} className="px-2 py-3 text-right tabular-nums text-[var(--pp-text-body)]">{valor(l)}</td>)}
-                        <td className="py-3 text-right">{alertasDaLoja(l) > 0 ? <Selo tom="atencao">{alertasDaLoja(l)}</Selo> : <span className="text-[var(--pp-text-muted)]">—</span>}</td>
+                        {colunas.map(([nome, valor]) => <td key={nome} className="text-right tabular-nums text-[var(--pp-text-body)]">{valor(l)}</td>)}
+                        <td className="text-right">{alertasDaLoja(l) > 0 ? <Selo tom="atencao">{alertasDaLoja(l)}</Selo> : <span className="text-[var(--pp-text-muted)]">—</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -415,13 +401,13 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
               </div>
             )}
 
-            <ul className="mt-3 space-y-2 xl:hidden">
+            <ul className={`mt-3 ${CLASSE_LISTA} xl:hidden`}>
               {lojas.map((l) => (
                 <li key={l.id ?? "plataforma"}>
-                  <button type="button" onClick={() => setAberta(l.id)} className="w-full rounded-2xl border border-[var(--pp-border)] p-3 text-left">
+                  <button type="button" onClick={() => setAberta(l.id)} className="w-full px-4 py-3 text-left">
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-[#012E46]">{l.nome}</span>
-                      <span className="flex items-center gap-2">{alertasDaLoja(l) > 0 && <Selo tom="atencao">{alertasDaLoja(l)} alerta(s)</Selo>}<ChevronRight className="h-4 w-4 text-[#667085]" aria-hidden="true" /></span>
+                      <span className="flex items-center gap-2">{alertasDaLoja(l) > 0 && <Selo tom="atencao">{alertasDaLoja(l)} alerta(s)</Selo>}<ChevronRight className="h-4 w-4 text-[var(--pp-text-muted)]" aria-hidden="true" /></span>
                     </span>
                     <span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4">
                       {colunas.map(([nome, valor]) => (

@@ -59,6 +59,21 @@ describe("contas abertas", () => {
   });
 });
 
+describe("mesma comanda em dois lugares", () => {
+  it("fechar o Balcão não leva o pedido da mesa junto", () => {
+    const orders = [
+      pedido("A", { items: [{ name: "Pizza", price: 50, quantity: 1 }] }),
+      pedido("B", { table: "Balcão", items: [{ name: "Suco", price: 20, quantity: 1 }] }),
+    ];
+    const contas = contasDe(orders);
+    expect(contas).toHaveLength(2);
+    for (const conta of contas) {
+      expect(pedidosDaContaEscolhida(conta, orders).map((o) => o.id)).toEqual(conta.pedidosIds);
+      expect(conta.pedidosIds).toHaveLength(1);
+    }
+  });
+});
+
 describe("valores e pagamentos", () => {
   const conta = { mesa: "Mesa 01", subtotal: 65.8 };
 
@@ -77,6 +92,11 @@ describe("valores e pagamentos", () => {
   it("mostra o que falta ou o troco, separando os pontos", () => {
     expect(somaDosPagamentos([{ valor: 10, pontos: true }, { valor: "20" }], 50)).toEqual({ recebido: 30, pontosUsados: 10, restante: 20, troco: 0 });
     expect(somaDosPagamentos([{ valor: 60 }], 50)).toEqual({ recebido: 60, pontosUsados: 0, restante: 0, troco: 10 });
+  });
+
+  it("três parcelas de 10,05 quitam 30,15 sem troco nem falta residual", () => {
+    const parcelas = [{ valor: 10.05 }, { valor: 10.05 }, { valor: 10.05 }];
+    expect(somaDosPagamentos(parcelas, 30.15)).toEqual({ recebido: 30.15, pontosUsados: 0, restante: 0, troco: 0 });
   });
 
   it("usa Dinheiro como padrão e volta a ele se a forma escolhida sumir", () => {

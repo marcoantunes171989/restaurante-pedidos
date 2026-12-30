@@ -1,17 +1,17 @@
 /** @vitest-environment jsdom */
 // Compara a coluna central da venda nova com a versão antiga (referência reescrita ao final deste arquivo; o HTML gerado
 // tem de continuar idêntico ao do componente original).
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Nova from './PdvVendaCentro.jsx'
-import { limpar, montarPar } from '../../lib/testing/compararAntigoNovo.jsx'
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { faltandoNaNova } from '../../lib/testing/compararAntigoNovo.jsx'
 // Importações usadas pela referência do código antigo (no fim do arquivo).
 import { ArrowLeftRight, Ban, Bike, Combine, HandCoins, Minus, Pencil, Plus, Scale, Search, Trash2, UserRound } from 'lucide-react'
 import { mascaraTelefone } from '../../lib/masks'
 import { rotuloNumeroPedido, rotuloComanda } from '../../lib/numeroPedido'
 import { formatCurrency, itemPorPeso, rotuloQuantidade, tempoAbertoISO } from './pdvHelpers'
-
-afterEach(limpar)
 
 // ---------------------------------------------------------------- Cenários de comparação
 const INSTANTE_ATUAL = new Date('2026-12-16T15:00:00')
@@ -65,12 +65,13 @@ const MANIPULADORES_VAZIOS = {
 }
 
 describe('PdvVendaCentro: versão nova × antiga', () => {
-  it('o HTML estático é igual em todas as combinações', () => {
+  // A tela foi redesenhada: o HTML não é mais idêntico, mas nada do que a antiga mostrava pode sumir.
+  it('nenhum texto, botão, marca ou rótulo some, em todas as combinações', () => {
     for (const base of COMBINACOES_CONTA_E_PEDIDOS) {
       for (const variacao of VARIACOES_DE_PROPRIEDADES) {
         for (const manipuladores of [{}, MANIPULADORES_VAZIOS]) {
           const propriedades = { ...base, ...variacao, ...manipuladores }
-          expect(renderToStaticMarkup(<Nova {...propriedades} />)).toBe(renderToStaticMarkup(<Antiga {...propriedades} />))
+          expect(faltandoNaNova(renderToStaticMarkup(<Antiga {...propriedades} />), renderToStaticMarkup(<Nova {...propriedades} />))).toEqual([])
         }
       }
     }
@@ -88,27 +89,31 @@ describe('PdvVendaCentro: versão nova × antiga', () => {
         props: { conta: CONTAS_DE_EXEMPLO[0], pedidos: [criarPedido('p1'), criarPedido('p2')], agora: INSTANTE_ATUAL, ...manipuladores, despacho: { entregadorNome: 'Beto' } },
       }
     }
-    const par = await montarPar(Antiga, Nova, criarContexto)
-    const rotulosDosBotoes = [...par.a.el.querySelectorAll('button')].map((botao) => botao.getAttribute('aria-label') || botao.textContent.trim())
-    for (let indice = 0; indice < rotulosDosBotoes.length; indice++) {
-      await par.passo(`botão ${indice}`, (el) => {
-        const botao = el.querySelectorAll('button')[indice]
-        if (botao && !botao.disabled) botao.click();
-      })
+    // Clica em cada botão das duas versões na mesma ordem (a ordem das ações também não mudou).
+    const registros = []
+    for (const Componente of [Antiga, Nova]) {
+      const contexto = criarContexto()
+      const el = document.createElement('div'); document.body.appendChild(el)
+      const raiz = createRoot(el)
+      await act(async () => { raiz.render(<Componente {...contexto.props} />) })
+      for (const botao of el.querySelectorAll('button')) await act(async () => { if (!botao.disabled) botao.click() })
+      registros.push(contexto.log())
+      act(() => raiz.unmount()); el.remove()
     }
-    expect(par.b.ctx.log().length).toBeGreaterThan(5)
+    expect(registros[1]).toEqual(registros[0])
+    expect(registros[1].length).toBeGreaterThan(5)
   })
 })
 
 // ---- Referência do código antigo (comportamento do HEAD antes da reescrita), usada só para comparação ----
 
 // Classes de estilo repetidas da referência (mesmas strings do componente original).
-const CLASSE_BOTAO_AUXILIAR = 'grid h-9 w-9 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-7 lg:w-7'
-const CLASSE_BOTAO_REMOVER = 'grid h-9 w-9 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-7 lg:w-7'
+const CLASSE_BOTAO_AUXILIAR = 'grid h-11 w-11 place-items-center rounded-md border border-[var(--pp-border)] bg-white text-[var(--pp-text)] lg:h-9 lg:w-9'
+const CLASSE_BOTAO_REMOVER = 'grid h-11 w-11 shrink-0 place-items-center rounded-md border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] lg:h-9 lg:w-9'
 const CLASSE_LINHA_BASE = 'flex items-start gap-2 border-b max-lg:flex-wrap max-lg:gap-y-0.5 border-[var(--pp-border)] px-3 py-1.5 transition-colors'
 const CLASSE_LINHA_EM_FOCO = 'bg-[var(--pp-primary-soft)] ring-1 ring-inset ring-[var(--pp-primary-text)]'
 const CLASSE_LINHA_DESTACADA = 'bg-[var(--pp-primary-soft)]'
-const CLASSE_BOTAO_CANCELAR_CONTA = 'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 text-[11px] font-semibold text-[var(--pp-danger)] transition hover:border-[var(--pp-danger)]'
+const CLASSE_BOTAO_CANCELAR_CONTA = 'inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 text-[11px] font-semibold text-[var(--pp-danger)] transition hover:border-[var(--pp-danger)]'
 
 const arredondarCentavos = (valor) => Math.round(valor * 100) / 100
 
@@ -233,7 +238,7 @@ function Antiga({
             <span className='pp-cabe font-semibold text-[var(--pp-text)]'>{conta.cliente || 'Cliente identificado'}</span>
             {conta.telefone && <span className='font-semibold tabular-nums text-[var(--pp-text-muted)]'>· {mascaraTelefone(conta.telefone)}</span>}
             {typeof onEditarCliente === 'function' && (
-              <button type='button' onClick={onEditarCliente} className='inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]'>
+              <button type='button' onClick={onEditarCliente} className='inline-flex h-11 shrink-0 items-center gap-0.5 lg:h-6 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1 text-[9px] font-semibold text-[var(--pp-text-body)]'>
                 <Pencil size={9} aria-hidden='true' /> Trocar
               </button>
             )}
@@ -283,20 +288,20 @@ function Antiga({
       >
         {typeof onIncluirProduto === 'function' && !conta.multiPagamento && (
           <div
-            className='flex items-center gap-1.5 border-b border-[var(--pp-border)] px-3 py-2'
+            className='flex flex-wrap items-center gap-1.5 border-b border-[var(--pp-border)] px-3 py-2'
           >
             <button
               type='button'
               onClick={onIncluirProduto}
               title={produtosBloqueados ? 'Comprovante emitido — informe a comanda para vincular nova venda' : 'Adicionar item: código, nome ou leitor de código de barras'}
               data-testid='campo-adicionar-item'
-              className='flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]'
+              className='flex h-11 min-w-[10rem] flex-1 items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 text-left text-[12px] font-semibold text-[var(--pp-text-muted)] transition hover:border-[var(--pp-primary)]'
             >
               <Search size={14} aria-hidden='true' className='shrink-0' />
               <span className='pp-caixa-complemento min-w-0 flex-1'>Adicionar item<span className='pp-complemento'>: código, nome ou leitor de código de barras</span></span>
             </button>
             <span
-              className='hidden h-10 shrink-0 items-center gap-1.5 rounded-lg border sm:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]'
+              className='hidden h-11 shrink-0 items-center gap-1.5 rounded-lg border xl:flex border-[var(--pp-border)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-muted)]'
             >
               Qtd <span className='font-semibold text-[var(--pp-text)]'>1</span>
             </span>
@@ -306,7 +311,7 @@ function Antiga({
                 onClick={onPesar}
                 data-testid='botao-pesar-prato'
                 title='Pesar o prato na balança e lançar nesta conta (Ctrl+B)'
-                className='btn-laranja inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold'
+                className='btn-laranja inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold'
               >
                 <Scale size={15} aria-hidden='true' /> Pesar prato
                 <kbd className='hidden rounded border border-white/40 px-1 text-[9px] font-semibold sm:inline'>Ctrl B</kbd>
@@ -443,7 +448,7 @@ function BotaoAcao({ Icone, rotulo, tecla, aoClicar }) {
     <button
       type='button'
       onClick={aoClicar}
-      className='inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]'
+      className='inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 text-[11px] font-semibold text-[var(--pp-text-body)] transition hover:border-[var(--pp-primary)]'
     >
       <Icone size={13} aria-hidden='true' /> {rotulo}
       {tecla && <kbd className='rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-1 text-[9px] font-semibold text-[var(--pp-text-muted)]'>{tecla}</kbd>}

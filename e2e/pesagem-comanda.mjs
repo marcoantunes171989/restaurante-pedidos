@@ -49,7 +49,13 @@ const TAMANHOS = [
 ];
 
 const lanc = (p) => p.evaluate(() => window.__lancamentos);
-const colocar = async (p, kg) => { await p.fill("[data-testid=peso-simulado]", kg); await p.click("[data-testid=sim-colocar]"); };
+// Prato raso da bancada (350 g) + comida até dar o peso pedido.
+const colocar = async (p, kg) => {
+  if (await p.isEnabled("[data-testid=sim-esvaziar]")) await p.click("[data-testid=sim-esvaziar]");
+  await p.fill("[data-testid=sim-gramas]", String(Math.round(Number(kg.replace(",", ".")) * 1000) - 350));
+  await p.click("[data-testid=sim-adicionar]");
+  await p.click("[data-testid=sim-colocar]");
+};
 const tirar = (p) => p.click("[data-testid=sim-tirar]");
 
 try {
@@ -73,7 +79,7 @@ try {
     ok(l[0].command === "HAM-000101" && l[0].items[0].unidade === "kg" && Math.abs(l[0].items[0].quantity - 0.642) < 1e-9, "comanda primeiro: lançou 0,642 kg na HAM-000101 sozinho");
     ok((await p.inputValue("[data-testid=pesagem-comanda]")) === "", "tela limpa para o próximo cliente");
     await tirar(p);
-    await p.waitForTimeout(800);
+    await p.waitForTimeout(1900); // o prato oscila e a balança precisa marcar vazia
 
     // 2) Prato primeiro → comanda → bebida pausa → Enter.
     await colocar(p, "0,800");
@@ -92,7 +98,7 @@ try {
     l = await lanc(p);
     ok(l[1].command === "HAM-000303" && l[1].items.length === 2 && l[1].items[1].name === "Refri lata", "prato + bebida na mesma comanda");
     await tirar(p);
-    await p.waitForTimeout(800);
+    await p.waitForTimeout(1900); // o prato oscila e a balança precisa marcar vazia
 
     // 3) Só bebida, sem comanda → Receber agora.
     await p.click("[data-testid=pesagem-produto-8]");

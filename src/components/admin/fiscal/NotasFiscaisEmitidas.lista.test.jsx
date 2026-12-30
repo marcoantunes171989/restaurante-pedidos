@@ -31,6 +31,14 @@ const mudar = (el, v) => act(async () => { el.value = String(v); el.dispatchEven
 const escolher = (el, v) => act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(el, String(v)); el.dispatchEvent(new Event("change", { bubbles: true })); });
 
 describe("Notas emitidas: lista compacta, ambiente e paginação", () => {
+  it("todas as notas do mesmo ambiente: o filtro de ambiente não aparece; com os dois, aparece", async () => {
+    await montar(DOCS.filter((d) => d.ambiente === "homologacao"));
+    expect(q("amb-todos")).toBeNull();
+    expect(q("notas-filtros")).not.toBeNull();
+    act(() => root.unmount()); container.remove();
+    await montar();
+    expect(q("amb-todos")).not.toBeNull();
+  });
   it("abre com 10 notas por página, linhas recolhidas (sem chave, botões nem protocolo) e o intervalo mostrado", async () => {
     await montar();
     expect(qa("nota-linha")).toHaveLength(10);
@@ -39,14 +47,14 @@ describe("Notas emitidas: lista compacta, ambiente e paginação", () => {
     expect(q("chave-acesso")).toBeNull();
     expect(q("nota-detalhe")).toBeNull();
     expect(container.textContent).not.toContain("protocolo 135260000000001");
-    expect(qa("btn-expandir")[0].textContent).toBe("+");
+    expect(qa("btn-expandir")[0].getAttribute("aria-label")).toMatch(/^Expandir /);
   });
   it("+ expande só a nota escolhida (chave, protocolo e ações) e − recolhe", async () => {
     await montar();
     const [b1, b2] = qa("btn-expandir");
     await clicar(b1);
     expect(qa("nota-detalhe")).toHaveLength(1);
-    expect(b1.textContent).toBe("−");
+    expect(b1.getAttribute("aria-label")).toMatch(/^Recolher /);
     expect(b1.getAttribute("aria-expanded")).toBe("true");
     expect(b2.getAttribute("aria-expanded")).toBe("false");
     expect(q("chave-acesso")).not.toBeNull();

@@ -48,8 +48,10 @@ function fraseSobreFidelidade({ fidelidadeAtiva, pontosPorReal, valorPorPonto })
 const secaoVisaoGeral = () => secao("visao-geral", "Visão geral da tela", "O que tem em cada área do PDV.", [
   p("O PDV tem três áreas: a lista de pedidos em aberto (Mesa), a conta do pedido escolhido (Conta) e o pagamento (Pagar). No computador e no tablet elas ficam lado a lado; no celular viram as abas Conta, Mesa e Pagar, no alto da tela."),
   tabela(["Área", "O que faz"], [
-    ["Barra superior", "Mostra se o caixa está aberto ou fechado, o botão de abrir/fechar o caixa (F12), as notificações e a ajuda (?). No menu do operador (seu nome) ficam o fundo de troco, as configurações do PDV e Sair."],
-    ["Lista de pedidos (Mesa)", "Todos os pedidos em aberto, com busca e filtros Todos, Mesas, Comandas, Balcão e Delivery. Também tem os botões Nova venda balcão (F4) e Pesagem por comanda."],
+    ["Barra superior", "Mostra se o caixa está aberto ou fechado, as notificações e a ajuda (?). No menu do operador (seu nome) ficam o fundo de troco, as configurações do PDV e Sair."],
+    ["Lista de pedidos (Mesa)", "Todos os pedidos em aberto, com busca e filtros Todos, Mesas, Comandas, Balcão e Delivery."],
+    ["Ações rápidas", "Nova venda (F4), Pesagem por comanda, Consultar preço (F3), Sangria / Suprimento (F11), abrir/fechar o caixa (F12) e Mais (todas as funções). Com uma conta aberta, Pesar prato fica na própria conta."],
+    ["Caixa do turno", "Abertura, suprimentos e sangrias. O dinheiro na gaveta e as vendas por forma de pagamento aparecem só para o administrador, por causa da conferência cega."],
     ["Conta", "O pedido escolhido: cliente, itens, subtotal, taxa de serviço, total e as ações (Transferir, Pré-conta, Cancelar conta, Desconto, Acréscimo, Cupom, Dividir conta, Receber pagamento)."],
     ["Pagar", "O total a receber e a tela de Receber pagamento."],
     ["Rodapé de atalhos", "F1 a F12 e Esc, sempre no mesmo lugar. Cada botão também funciona com o dedo ou o mouse."],
@@ -59,18 +61,18 @@ const secaoVisaoGeral = () => secao("visao-geral", "Visão geral da tela", "O qu
 
 /** Seção "caixa" da ajuda. */
 const secaoCaixa = () => secao("caixa", "Abrir e fechar o caixa", "O turno começa e termina no próprio PDV.", [
-  p("Enquanto o caixa está fechado, a barra superior mostra “Caixa fechado” e o botão Abrir caixa (F12). Com o turno aberto, o F12 fecha o caixa: isso encerra o turno, não a venda."),
+  p("Enquanto o caixa está fechado, a barra superior mostra “Caixa fechado” e as ações rápidas mostram o botão Abrir caixa (F12). Com o turno aberto, o F12 fecha o caixa: isso encerra o turno, não a venda."),
   listaSemTitulo([
     "F12: abrir ou fechar o caixa.",
     "Abertura em 3 passos: Operador, PDV e Valor de abertura. Ao confirmar, o PDV mostra “Caixa aberto” com a prévia do comprovante; toque em Imprimir (com impressora marcada para o comprovante, ele já sai sozinho).",
-    "F11: sangria / suprimento. Só funciona com o caixa aberto.",
+    "F11: sangria (retirada) ou suprimento (reforço de dinheiro). Só funciona com o caixa aberto.",
     "O fechamento do caixa usa a mesma tela do administrativo (sessão do caixa).",
   ]),
 ]);
 
 /** Seção "localizar" da ajuda. */
 const secaoLocalizar = ({ totalMesas }) => secao("localizar", "Localizar pedidos", "Busca por número, mesa, comanda ou cliente.", [
-  p("A lista mostra tudo o que está em aberto. Use os filtros Todos, Mesas, Comandas, Balcão e Delivery (os números ao lado mostram quantos há em cada um) e o campo “Pedido Nº, mesa, comanda ou cliente…” (F2)."),
+  p("A lista mostra tudo o que está em aberto. Use os filtros Todos, Mesas, Comandas, Balcão e Delivery (os números ao lado mostram quantos há em cada um) e o campo “Buscar pedido…” (F2), que aceita número do pedido, mesa, comanda ou cliente."),
   tabela(["Digite", "O que a busca faz"], [
     ["2, 02 ou 0002", "Acha a comanda 2, a mesa 02 e o Pedido Nº 2. Zeros à esquerda não contam."],
     ["mesa 5", "Só a mesa 05."],
@@ -85,7 +87,7 @@ const secaoLocalizar = ({ totalMesas }) => secao("localizar", "Localizar pedidos
 /** Seção "nova-venda" da ajuda. */
 const secaoNovaVenda = () => secao("nova-venda", "Nova venda (F4)", "Balcão, Delivery ou Mesa, com os produtos ao lado.", [
   passos("Passo a passo", [
-    "Toque em Nova venda balcão (F4) ou aperte F4.",
+    "Toque em Nova venda (F4) nas ações rápidas ou aperte F4.",
     "Escolha o tipo: Balcão (também para quem retira no balcão), Delivery ou Mesa.",
     "Informe a comanda do cliente (Ctrl+M) antes dos produtos; sem ela, o PDV pede o número ou a leitura do cartão. Depois de conferida, ela só pode ser trocada, não apagada.",
     "Mesa: informe também o número de uma mesa cadastrada. Delivery: o telefone com DDD é obrigatório; nos outros tipos o cliente é opcional (Ctrl+K).",
@@ -233,7 +235,7 @@ const secaoEntrega = () => secao("entrega", "Delivery e retirada", "Despachar o 
 const secaoPesagem = () => secao("pesagem", "Comida por quilo", "Pesagem por comanda e Pesar prato, com balança ligada ao caixa.", [
   p("Para quem vende por quilo, a Pesagem por comanda (Ctrl+K → 09) é uma tela própria: o prato vai na balança, a comanda do cliente é lida e o peso entra na comanda. Um cliente atrás do outro, sem sair da tela."),
   passos("Pesagem por comanda", [
-    "Abra Pesagem por comanda, pelo botão da lista de pedidos ou por Ctrl+K → 09.",
+    "Abra Pesagem por comanda, pelo botão da barra de ações do caixa ou por Ctrl+K → 09.",
     "Leia ou digite o número da comanda do cliente.",
     "Ponha o prato na balança. Com Lançar sozinho ligado, quando o peso estabiliza ele é lançado na comanda sozinho: peso líquido (menos a tara) × preço por quilo.",
     "Se precisar, lance outros produtos (bebida, sobremesa) na mesma comanda, no quadro Outros produtos.",
@@ -359,7 +361,7 @@ const secaoBoasPraticas = () => secao("boas-praticas", "Checklist do turno", "Ro
   lista("Durante o serviço", [
     "Identifique o cliente antes de receber: é o que garante os pontos dele.",
     "Confira o Valor que falta antes de fechar a conta.",
-    "Sangria de dinheiro do caixa em F11.",
+    "Sangria ou suprimento de dinheiro do caixa em F11.",
   ]),
   lista("Encerramento", [
     "Nenhuma mesa deve ficar aberta sem consumo real.",

@@ -20,7 +20,7 @@ const CLASSE_TEXTO_AVISO = "text-center text-xs text-[var(--client-text-muted)]"
 function SeloDeStatus({ status }) {
   const estilo = statusMap[status];
   return (
-    <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${estilo.chip}`}>
+    <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${estilo.chip}`}>
       {STATUS_TABLET_LABEL[status] ?? estilo.label}
     </span>
   );
@@ -29,7 +29,7 @@ function SeloDeStatus({ status }) {
 function EstadoSemPedidos() {
   return (
     <div
-      className="flex h-48 flex-col items-center justify-center gap-2 text-center opacity-70"
+      className="flex h-48 flex-col items-center justify-center gap-2 text-center"
     >
       <Receipt
         aria-hidden="true"
@@ -45,11 +45,11 @@ function EstadoSemPedidos() {
 }
 
 function EtapaDoAndamento({ etapa, indice, orderStage }) {
-  const concluida = indice < orderStage;
-  const atual = indice === orderStage;
   const ultima = indice === ETAPAS_DO_PEDIDO.length - 1;
+  const concluida = indice < orderStage || (ultima && indice === orderStage);
+  const atual = indice === orderStage && !concluida;
   const marcador = atual
-    ? "btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] ring-4 ring-[var(--client-primary-soft)]"
+    ? "bg-[var(--pp-destaque)] text-[var(--client-info)] ring-4 ring-[var(--client-primary-soft)]"
     : concluida
       ? "bg-[var(--client-success)] text-white"
       : "border border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-muted)]";
@@ -69,18 +69,18 @@ function EtapaDoAndamento({ etapa, indice, orderStage }) {
         </span>
         <span className={`h-0.5 flex-1 ${linhaDepois}`} />
       </div>
-      <span className={`mt-1.5 text-[11px] font-semibold leading-tight ${corRotulo}`}>{etapa}</span>
+      <span className={`mt-1.5 text-xs font-semibold leading-tight ${corRotulo}`}>{etapa}</span>
     </li>
   );
 }
 
 function AndamentoDoPedido({ orderStage, statusConta, tomConta, pontosConta }) {
   return (
-    <div className="rounded-2xl border border-[var(--client-border)] bg-[var(--client-background-soft)] p-4">
+    <div className="rounded-xl border border-[var(--client-border)] bg-[var(--client-background-soft)] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-[var(--client-text-primary)]">Andamento do pedido</p>
         {statusConta && (
-          <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${TOM_DO_STATUS[tomConta] || TOM_DO_STATUS.info}`}>{statusConta}</span>
+          <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${TOM_DO_STATUS[tomConta] || TOM_DO_STATUS.info}`}>{statusConta}</span>
         )}
       </div>
       <ol className="flex items-start">
@@ -126,7 +126,7 @@ function PedidoDaComanda({ pedido, aoCancelar }) {
       <div
         className="mb-1.5 flex flex-wrap items-center justify-between gap-2"
       >
-        <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">{rotuloNumeroPedido(pedido)} • {pedido.createdAt}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--client-text-muted)]">{rotuloNumeroPedido(pedido)} • {pedido.createdAt}</span>
         <SeloDeStatus status={pedido.status} />
       </div>
       <ItensDoPedido itens={pedido.items} />
@@ -134,11 +134,11 @@ function PedidoDaComanda({ pedido, aoCancelar }) {
         <button
           type="button"
           onClick={() => aoCancelar(pedido)}
-          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)] py-2 text-xs font-semibold text-[var(--client-error)] transition hover:brightness-95"
+          className="mt-2 flex w-full items-center justify-center min-h-11 gap-1.5 rounded-xl border border-[var(--client-error-border)] bg-[var(--client-surface)] py-2 text-sm font-semibold text-[var(--client-error)] transition hover:brightness-95"
         >
           <Ban
             aria-hidden="true"
-            size={13}
+            size={16}
           /> Cancelar este pedido
         </button>
       )}
@@ -149,7 +149,7 @@ function PedidoDaComanda({ pedido, aoCancelar }) {
 function CartaoDaComanda({ grupo, aoCancelar }) {
   const { comanda, pedidos, subtotal } = grupo;
   return (
-    <div className="overflow-hidden rounded-2xl border border-[var(--client-border)] bg-[var(--client-background-soft)] shadow-[var(--client-shadow-sm)]">
+    <div className="overflow-hidden rounded-xl border border-[var(--client-border)] bg-[var(--client-background-soft)]">
       <div
         className="flex items-center justify-between border-b border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-3"
       >
@@ -181,7 +181,7 @@ function PedidoCancelado({ pedido }) {
       <div
         className="mb-1.5 flex flex-wrap items-center justify-between gap-2"
       >
-        <span className="text-xs font-semibold uppercase tracking-widest text-[var(--client-text-muted)]">
+        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--client-text-muted)]">
           {identificacao}
         </span>
         <SeloDeStatus status="cancelled" />
@@ -199,7 +199,7 @@ function PedidoCancelado({ pedido }) {
 function PedidosCancelados({ pedidos }) {
   return (
     <div
-      className="overflow-hidden rounded-2xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)]"
+      className="overflow-hidden rounded-xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)]"
     >
       <div
         className="flex items-center justify-between border-b border-[var(--client-error-border)] px-4 py-3"
@@ -221,9 +221,10 @@ function PedidosCancelados({ pedidos }) {
 function RodapeDaConta({
   subtotal, total, taxaPercentual, quantidadeComandas, podeFecharConta, contaSolicitada, aoSolicitarFechamento,
 }) {
-  const corDoBotao = contaSolicitada
+  let corDoBotao = contaSolicitada
     ? "bg-[var(--client-warning-soft)] text-[var(--client-warning)] hover:brightness-95"
-    : "bg-[var(--client-primary-hover)] text-[var(--client-info)] hover:bg-[var(--client-primary)]";
+    : "btn-petroleo text-white";
+  if (!podeFecharConta) corDoBotao = "border border-[var(--client-border)] bg-[var(--client-background-soft)] text-[var(--client-text-muted)]";
   return (
     <div
       className="shrink-0 space-y-2 border-t border-[var(--client-border)] bg-[var(--client-background-soft)] px-5 py-4"
@@ -243,7 +244,7 @@ function RodapeDaConta({
       />
       <div className="flex justify-between text-lg font-semibold text-[var(--client-text-primary)]">
         <span>Total da mesa</span>
-        <span className="text-[var(--client-success)]">{formatCurrency(total)}</span>
+        <span className="text-[var(--client-text-primary)]">{formatCurrency(total)}</span>
       </div>
       {quantidadeComandas > 1 && (
         <p className={CLASSE_TEXTO_AVISO}>{quantidadeComandas} comandas na mesa • Total dividido: {formatCurrency(total / quantidadeComandas)} por comanda</p>
@@ -253,7 +254,7 @@ function RodapeDaConta({
         onClick={aoSolicitarFechamento}
         disabled={!podeFecharConta}
         title={!podeFecharConta ? "Disponível somente quando todos os pedidos forem entregues pela cozinha" : ""}
-        className={`mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:border disabled:border-[var(--client-border)] disabled:bg-[var(--client-disabled-background)] disabled:text-[var(--client-disabled-text)] ${corDoBotao}`}
+        className={`mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed ${corDoBotao}`}
       >
         {contaSolicitada
           ? <><RefreshCcw aria-hidden="true" size={16} /> Reenviar conta ao caixa</>
@@ -271,16 +272,16 @@ function CabecalhoDoDrawer({ tableNumber, aoFechar }) {
   return (
     <div className="flex shrink-0 items-center justify-between border-b border-[var(--client-border)] px-5 py-4">
       <div>
-        <h2 id="acompanhar-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Conta — Mesa Nº {String(tableNumber).padStart(2, "0")}</h2>
+        <h2 id="acompanhar-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Pedidos e conta · Mesa {String(tableNumber).padStart(2, "0")}</h2>
         <p
           className="mt-0.5 text-xs text-[var(--client-text-muted)]"
-        >Acompanhe seus pedidos e o status de cada comanda</p>
+        >Veja o andamento e peça o fechamento quando terminar</p>
       </div>
       <button
         type="button"
         onClick={aoFechar}
         aria-label="Fechar"
-        className="shrink-0 rounded-full border border-[var(--client-border)] bg-[var(--client-background-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]"
       >
         <X
           aria-hidden="true"
@@ -308,14 +309,14 @@ export default function TabletOrderTrackingDrawer({
   const semNada = comandas.length === 0 && currentTableCancelled.length === 0;
 
   return (
-    <div onClick={onFechar} className="fixed inset-0 z-[100] flex items-end justify-center bg-[rgba(33,24,20,0.45)] backdrop-blur-sm sm:items-center sm:p-4">
+    <div onClick={onFechar} className="fixed inset-0 z-[100] flex items-end justify-center bg-[rgba(1,46,70,0.45)] sm:items-center sm:p-4">
       <div
         ref={recipienteRef}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="acompanhar-titulo"
-        className="flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[28px] border border-[var(--client-border)] bg-[var(--client-surface)] shadow-[var(--client-shadow-floating)] sm:rounded-[28px]"
+        className="flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-xl border border-[var(--client-border)] bg-[var(--client-surface)] sm:rounded-xl"
         style={{ width: "calc(100% - 24px)" }}
       >
         <CabecalhoDoDrawer tableNumber={tableNumber} aoFechar={onFechar} />

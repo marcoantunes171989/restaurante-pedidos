@@ -6,7 +6,7 @@ import { formatCurrency as formatarMoeda } from "./pdvHelpers";
 
 const LINHA_DO_TURNO = "flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-[12px] text-[var(--pp-text-muted)]";
 const BOLINHA = "h-2 w-2 rounded-full bg-current";
-const LINK_VERSAO = "shrink-0 text-[10px] text-[var(--pp-text-muted)] opacity-60 hover:opacity-100 hover:underline";
+const LINK_VERSAO = "shrink-0 text-xs text-[var(--pp-text-muted)] opacity-60 hover:opacity-100 hover:underline";
 const MARGENS_SEGURAS = {
   paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
   paddingRight: "max(0.75rem, env(safe-area-inset-right))",
@@ -35,7 +35,7 @@ function ChipFiscal({ alertas, aoClicar }) {
   const bolinha = <span aria-hidden="true" className={BOLINHA} />;
   const pilula = (
     <button type="button" onClick={aoClicar} data-testid="chip-fiscal"
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${corDaPilula}`}>
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${corDaPilula}`}>
       {bolinha}
       {legenda}
     </button>

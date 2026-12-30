@@ -70,6 +70,34 @@ describe("Fechamento do pedido em passos (cardápio externo Premium)", () => {
     expect(container.textContent).toContain("Cidade"); // exigida pelo banco e pela nota
   });
 
+  it("dados: o erro aparece no campo, que recebe o cursor, e some ao digitar", () => {
+    const p = montar({ cliente: "", validarPasso: vi.fn((passo) => (passo === "dados" ? "Informe o seu nome." : null)) });
+    clicar(botao("Continuar"));
+    clicar(botao("Continuar"));
+    expect(etapaAtual()).toBe("Seus dados");
+    const nome = container.querySelector('input[autocomplete="name"]');
+    expect(nome.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(nome);
+    expect(container.querySelector('[role="alert"]').textContent).toBe("Informe o seu nome.");
+    expect(p.onErro).not.toHaveBeenCalled();
+  });
+
+  it("quem já escolheu retirada no topo começa em Seus dados e ainda pode voltar", () => {
+    const p = montar({ recebimentoJaEscolhido: true });
+    expect(etapaAtual()).toBe("Seus dados");
+    clicar(botao("Voltar"));
+    expect(etapaAtual()).toBe("Entrega");
+    expect(p.onSair).not.toHaveBeenCalled();
+  });
+
+  it("entrega com endereço, ou recebimento com pendência, sempre passa pela primeira etapa", () => {
+    montar({ recebimentoJaEscolhido: true, tipoPedido: "entrega", pedeEndereco: true });
+    expect(etapaAtual()).toBe("Entrega");
+    act(() => root.unmount()); container.remove();
+    montar({ recebimentoJaEscolhido: true, validarPasso: vi.fn(() => "Escolha como deseja receber o pedido.") });
+    expect(etapaAtual()).toBe("Entrega");
+  });
+
   it("voltar: no primeiro passo sai; nos outros volta um passo", () => {
     const p = montar();
     clicar(botao("Continuar"));

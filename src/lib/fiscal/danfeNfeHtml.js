@@ -10,8 +10,8 @@
 //   ≥ 6 cm × 0,8 cm). "SEM VALOR FISCAL" em homologação (item 3).
 //  EPEC: MOC 7.0 Visão Geral 3.3.4 — duas vias, protocolo do EPEC, motivo e
 //  hora da contingência e a expressão obrigatória.
-//  IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010 v1.00): CRT no
-//  quadro do emitente, campo reservado do regime de apuração do IBS/CBS
+//  IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010 v1.10): CRT no
+//  quadro do emitente (em toda nota), campo reservado do regime de apuração do IBS/CBS
 //  (sem tag definida ainda — a NT manda não imprimir nada nele até uma nota
 //  técnica futura definir a origem do dado), quadro "Total do IBS/CBS/IS"
 //  logo após o cálculo do ICMS/IPI, e detalhamento por item. Só aparece
@@ -32,6 +32,8 @@ const hora = (iso) => dataHoraLocal(iso).slice(11);
 
 export const EXPRESSAO_EPEC = "DANFE impresso em contingência - EPEC regularmente recebida pela Receita Federal do Brasil";
 export const ITENS_POR_FOLHA = 22;
+// O quadro da chave tem 79 mm úteis (84/196 dos 190 mm, menos as margens): com os 85 mm padrão as barras finais saíam cortadas e o leitor não lia.
+export const LARGURA_BARRAS_MM = 78;
 const FRETE = { 0: "0 - Remetente (CIF)", 1: "1 - Destinatário (FOB)", 2: "2 - Terceiros", 3: "3 - Próprio Remetente", 4: "4 - Próprio Destinatário", 9: "9 - Sem Ocorrência de Transporte" };
 
 export const CSS_DANFE_NFE = `
@@ -39,6 +41,7 @@ export const CSS_DANFE_NFE = `
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:#000;font-family:"Times New Roman",Times,serif}
 .folha{width:100%;min-height:275mm;display:flex;flex-direction:column;font-size:10pt}
+.folha{padding-right:.3mm}
 .itensbox{flex:1 1 auto;display:flex;flex-direction:column;min-height:40mm}
 .itensbox table.itens{flex:1 1 auto}
 .fill td{border-bottom:0!important}
@@ -89,13 +92,13 @@ function cabecalho(d, folha, total) {
       <div class="b" style="margin-top:1mm">Nº ${esc(String(d.numero).padStart(9, "0").replace(/(\d{3})(\d{3})(\d{3})/, "$1.$2.$3"))}</div>
       <div class="b">SÉRIE ${esc(String(d.serie).padStart(3, "0"))}</div><div class="b">FOLHA ${folha}/${total}</div></div>
     <div class="c" style="text-align:center">
-      <div style="margin:1mm auto">${svgCode128c(d.chave)}</div>
+      <div style="margin:1mm auto">${svgCode128c(d.chave, { larguraMm: LARGURA_BARRAS_MM })}</div>
       <span class="r">Chave de acesso</span><div class="chave">${esc(chaveEmBlocos(d.chave))}</div>
       <div style="font-size:8pt;margin-top:1mm">Consulta de autenticidade no portal nacional da NF-e www.nfe.fazenda.gov.br/portal ou no site da Sefaz Autorizadora</div></div>
   </div>
   <div class="g" style="grid-template-columns:112fr 84fr">${campo("Natureza da operação", d.natOp)}${campo(protRotulo, prot)}</div>
   <div class="g" style="grid-template-columns:65fr 65fr 66fr">${campo("Inscrição estadual", e.ie)}${campo("Insc. estadual do subst. trib.", e.iest || "")}${campo("CNPJ", doc(e.cnpj, e.cpf))}</div>
-  ${d.ibsCbsIs ? `<div class="g" style="grid-template-columns:98fr 98fr">${campo("Código do Regime Tributário (CRT)", rotuloCrt(e.crt))}${campo("Tipo de regime de apuração do IBS e da CBS", "")}</div>` : ""}`;
+  <div class="g" style="grid-template-columns:98fr 98fr">${campo("Código do Regime Tributário (CRT)", rotuloCrt(e.crt))}${campo("Tipo de regime de apuração do IBS e da CBS", "")}</div>`;
 }
 
 function destinatario(d) {
@@ -165,11 +168,33 @@ function adicionais(d) {
   <div class="g" style="grid-template-columns:130fr 66fr"><div class="c" style="min-height:28mm"><span class="r">Informações complementares</span><div class="adic">${esc(linhas.join("\n"))}</div></div><div class="c"><span class="r">Reservado ao fisco</span></div></div>`;
 }
 
+// Quantas linhas um texto ocupa (estimativa folgada, em letras maiúsculas).
+const linhasDe = (textoLivre, porLinha) => String(textoLivre || "").split("\n").reduce((n, t) => n + Math.ceil(t.length / porLinha), 0);
+const ALTURA_LINHA_MM = 2.8;
+const alturaDoItem = (it) => 0.7 + ALTURA_LINHA_MM * (Math.max(1, linhasDe(it.xProd, 40)) + linhasDe(it.infAdProd, 44) + (it.ibscbs || it.is ? 2 : 0));
+/** Altura livre para os itens na folha A4: diminui com o quadro de IBS/CBS, a contingência e as informações complementares longas. */
+function alturaParaItens(d) {
+  const linhasExtras = Math.max(0, linhasDe(d.infCpl, 95) + linhasDe(d.infAdFisco, 95) + (d.homologacao ? 1 : 0) + (d.epec ? 5 : 0) - 8);
+  return 98 - (d.ibsCbsIs ? 20 : 0) - (d.epec ? 7 : 0) - linhasExtras * 3;
+}
+
+/** Separa os itens por folha, pela altura e no máximo ITENS_POR_FOLHA: item que não cabe empurrava uma folha sem cabeçalho. */
+export function itensPorFolha(d) {
+  const limite = alturaParaItens(d);
+  const lotes = [[]];
+  let usada = 0;
+  for (const it of d.itens || []) {
+    const h = alturaDoItem(it);
+    const atual = lotes[lotes.length - 1];
+    if (atual.length && (usada + h > limite || atual.length >= ITENS_POR_FOLHA)) { lotes.push([it]); usada = h; }
+    else { atual.push(it); usada += h; }
+  }
+  return lotes;
+}
+
 /** Corpo HTML do DANFE (uma via; EPEC = duas vias). */
 export function htmlDanfeNfe(d) {
-  const lotes = [];
-  const todos = d.itens || [];
-  for (let i = 0; i < Math.max(1, todos.length); i += ITENS_POR_FOLHA) lotes.push(todos.slice(i, i + ITENS_POR_FOLHA));
+  const lotes = itensPorFolha(d);
   const via = (nomeVia) => `<div class="via">${lotes.map((lote, i) => `<div class="folha">
     ${cabecalho(d, i + 1, lotes.length)}
     ${destinatario(d)}${imposto(d)}${totalIbsCbsIs(d.ibsCbsIs)}${itens(lote)}${adicionais(d)}
@@ -182,7 +207,7 @@ export function htmlDanfeNfe(d) {
 // Faz a janela abrir o diálogo de impressão ao carregar (o "</script>" é partido para não encerrar o <script> do navegador).
 const SCRIPT_IMPRIMIR_AO_CARREGAR = `<script>window.onload=function(){window.print();}</scr` + `ipt>`;
 // Regra de estilo que esconde a barra de "Imprimir" na folha impressa.
-const OCULTAR_BARRA_NA_IMPRESSAO = "@media print{.pp-barra{display:none}}";
+const OCULTAR_BARRA_NA_IMPRESSAO = "@media print{.pp-barra{display:none!important}}";
 
 // Barra com o botão "Imprimir", visível apenas na tela (a regra de impressão a esconde na folha).
 // Entra no modo "visualizar antes de imprimir", no lugar do print() automático.

@@ -18,14 +18,9 @@ lembrete na véspera e 1 h antes. Pula o que já se sabe (inclusive o que o clie
 Entende remarcar, cancelar, outro horário, pedir pessoa e PARAR. Retoma quem parou de responder (até 2 vezes, seg–sex 9h–19h, fora de feriado nacional).
 Sem resposta para uma pergunta, ou sem horário que sirva, passa para a equipe e fica calado naquela conversa.
 
-## Tela (simplificada em 24/12/2026)
-Abas: **Início** (passo a passo do que falta, conversas que precisam de uma pessoa, agenda), **Clientes**, **Testar** e
-**Ajustes** (dias, horários, link e texto do produto; o resto, inclusive a lista fria, em "Opções avançadas").
-Ligar pede confirmação de que o número é só de vendas, porque o robô de cardápio para de atender nele.
-
 ## Funil de vendas simplificado (24/12/2026, etapa 1) — migration 372
 Na empresa de vendas (PPV) o menu tem só o WhatsApp: **Atendimento, Funil de vendas e Configurações**. Os restaurantes mantêm
-o menu completo, com CRM. Captação ativa e Agente de vendas saíram do menu de todos; as telas continuam no código e abrem só pelo endereço, até o funil novo ser validado.
+o menu completo, com CRM. As telas Captação ativa e Agente de vendas foram removidas (ver "Base única").
 O 1º contato é sempre manual: `FunilVendasAdmin.jsx` prepara o texto e abre o WhatsApp; "Já enviei" move o cartão.
 Cartão novo nasce sem `proxima_acao_em`, então a rotina do agente não envia nada para ele.
 **Funil no mesmo número do atendimento de pedidos (centralizado na Burger Station).** O número é conectado uma vez só.
@@ -46,46 +41,41 @@ A IA (`ANTHROPIC_API_KEY`) só responde dúvidas, e só com o texto "Sobre o pro
 ## Peças
 | Peça | Arquivo |
 |---|---|
-| Janela "Sincronizar captação" | `src/components/admin/SincronizarCaptacao.jsx` |
 | Captação → agente (RPCs, colunas, cron) | `supabase/migrations/340_agente_captacao.sql` (**hml**) |
-| Regras puras (as mesmas do simulador da tela) | `supabase/functions/whatsapp-evolution/agenteVendas.js` |
+| Regras puras  | `supabase/functions/whatsapp-evolution/agenteVendas.js` |
 | Banco + envio | `supabase/functions/whatsapp-evolution/agente.js` |
 | Entrada (webhook) e rotina (`evento: agente_vendas`) | `supabase/functions/whatsapp-evolution/index.ts` |
 | Tabelas, funil automático, RPCs de super admin, cron | `supabase/migrations/334_agente_vendas.sql` (**hml**) |
 | Aceite no formulário do site | `supabase/migrations/335_agente_lead_site.sql` (**hml**), `src/landing/components/LeadForm.jsx`, `src/lib/leads.js` |
-| Tela WhatsApp → Agente de vendas | `src/pages/admin/AgenteVendasAdmin.jsx` |
-| Prévia sem banco | `e2e/agente-app/index.html` |
+| Tela do funil | `src/pages/admin/FunilVendasAdmin.jsx`, `ConversasFunil.jsx` |
+| Prévia sem banco | `e2e/funil-app/index.html` |
 
 Entram no agente: quem escreve primeiro, quem envia o formulário público com aceite (333) e quem a equipe cadastra
 declarando a autorização, e (migration 340) os contatos sincronizados da captação.
 
-## Captação (lista fria) — migration 340, branch `feat/captacao-agente-envio`
+## Base única (migration 411)
+- Saíram: telas Captação ativa e Agente de vendas, janela Sincronizar captação, 1º contato frio automático, captação
+  simples (`captacao_ativa`), integração Pipedrive e as tabelas `tab_captacao_fila`, `_modelo` e `_config` (vazias).
+- Ficaram: base de CNPJ (`tab_captacao_lead`), lote das 8h e lista de bloqueio. Contato sem autorização só recebe a
+  1ª mensagem por clique, um por vez.
+- **Bloquear número:** `app_funil_bloquear` (Captar clientes, ou motivo "Pediu para não receber contato" no cartão).
+- **Site:** quem marca o aceite entra em Novos contatos já na fila da 1ª mensagem automática.
+- O funil "Agente de vendas" do CRM é cópia feita por gatilho: continua no banco e não aparece na tela da loja.
+- Ordem: publicar a função `whatsapp-evolution`, publicar o site, aplicar a 411, apagar a função `pipedrive-sync`.
 
-Em 15/12/2026 o dono do projeto pediu o 1º contato para os contatos da captação pelo número oficial
-(18 99607-5887), o que muda a decisão de 11/12 ("sem contato frio pela Evolution").
-
-**Riscos que continuam valendo:** a Evolution não é a API oficial (denúncias podem bloquear o número, o mesmo usado
-em outras rotinas) e o contato é sem autorização prévia (LGPD: legítimo interesse; validar com advogado).
-
-- **Sincronizar** (Funil de vendas ou Agente de vendas → Ajustes → Opções avançadas): coloca na fila e cria o cartão. Não envia.
-  "Tirar da fila" desfaz quem ainda não recebeu nada.
-- **Envio**: só com "Enviar o 1º contato" ligado na Configuração (nasce desligado). Seg–sex 9h–17h, um por vez,
-  10/dia (máx. 20), intervalo de 5 min, sem retomada de quem não responde.
-- **Mensagem**: diz quem é, que o número veio dos dados públicos de CNPJ e como sair (PARAR).
-- **Pausa sozinho**: 3 falhas de envio no dia, ou mais de 15% de recusa depois de 15 envios.
-- Resposta automática do WhatsApp do estabelecimento é ignorada; reclamação ("spam", "não mande") encerra.
-
-**Para ligar em HML, nesta ordem, com autorização:** juntar a branch em `homologacao` → rodar a 340 → publicar
-`whatsapp-evolution` → publicar o front → sincronizar poucos contatos → conferir o texto → ligar o 1º contato.
-Com o agente ligado, o número da empresa deixa de atender pedidos pelo robô.
-
-Ensaiada num PostgreSQL 18 descartável (15/12). Envio real não foi feito.
+## Correções da validação de 27/12/2026 (migration 412)
+- **Celular com e sem o 9** é o mesmo cliente no cadastro, no bloqueio, na autorização e na importação
+  (`app_telefone_variantes`). Telefone fixo não ganha 9.
+- **Remarcar** não desmarca: a etapa continua "agendado", os novos horários valem por 48 h (`perfil.remarcando_em`) e o
+  antigo só sai quando a pessoa escolhe outro. "Manter" encerra a troca. Se nenhum servir, vai para o Marco com o antigo de pé.
+- **Lembrete** que falha tenta de novo na rotina seguinte, até 3 vezes; depois avisa no cartão.
+- Ordem: aplicar a 412, publicar a função `whatsapp-evolution`, publicar o site.
 
 ## Formulário da landing (335)
 A caixa "Quero receber mensagens…" vem desmarcada e é opcional. Só com ela marcada o site chama
 `pub_criar_lead_com_aceite`, que grava o lead como antes, guarda `tab_leads.aceite_contato_em` e cria o contato no
 agente (origem `site`, já com o nome do restaurante, então o agente não o pergunta). Fica de fora quem está em
-`nao_contatar` ou no bloqueio da captação, e quem já está com o agente. Com o agente ligado em mais de uma empresa,
+`nao_contatar` ou na lista de bloqueio. Quem já conversa com o agente só ganha um aviso no cartão. Com o agente ligado em mais de uma empresa,
 vale a de menor id. Sem a 335 (PROD), o formulário envia como antes e **o aceite marcado não é guardado**.
 Quem aceitou com o agente desligado fica só em `tab_leads`: não entra depois sozinho.
 O formulário não confirma que o número é de quem preencheu; valem os limites da 216 e o teto diário do agente.
@@ -171,3 +161,20 @@ WhatsApp (apresentação, perguntas, horário, confirmação, cancelamento, funi
 - 1ª mensagem do funil encurtada: abertura, pergunta do segmento, quem é com convite, e saída com o aviso do assistente.
 - Sem migration. Publicar a função `whatsapp-evolution` e o site.
 - Quem já tem apresentação marcada e toca no link de novo recebe o lembrete do horário; se o horário passou, a equipe é avisada.
+
+## Venda fechada, motivo da perda e resultado da apresentação (27/12/2026) — migration 402
+
+- Etapa nova **Venda fechada** (`convertido`): pede o valor (opcional). O robô não responde a quem já comprou; PARAR bloqueia o contato sem desfazer a venda.
+- **Sem interesse** pela tela exige o motivo (`MOTIVOS_PERDA`). Recusa na conversa grava "Sem interesse"; 3 meses de silêncio, "Não respondeu".
+- Apresentação que já passou pede o resultado no cartão: realizada (Em negociação) ou não compareceu (Sua vez). A futura pode ser cancelada; o cliente não é avisado.
+- O cartão do CRM (331) acompanha: ganha, perdida com motivo ou reaberta. `arquivado_em` tira do quadro sem apagar; mudou de etapa, volta.
+- A captação antiga (311) não responde mais no número que o funil divide com os pedidos.
+- Ordem: publicar a função `whatsapp-evolution`, aplicar a 402, publicar o site e, por fim, rodar `supabase/manual/homologacao/funil-etapa1-2026-12-27/1_ajustes_do_funil.sql`.
+
+## Mesma pessoa, dois assuntos: funil ou loja (27/12/2026)
+
+- Regras em `assunto.js`. A cada mensagem de quem está no funil: falou de pedido (cardápio, quero pedir, meu pedido, taxa de entrega) → atendimento da loja; falou do Pedido Prime, sistema, apresentação ou reunião → funil. Sem pista, continua com quem já estava.
+- `perfil.loja_ate`: a conversa fica com a loja por 2 h, renovadas a cada mensagem, e aparece no Atendimento. Valem as regras da loja (robô ligado, sem atendente na conversa). Pedido mais recente que a conversa do funil também conta; pedido feito em demonstração, não.
+- Cliente da loja que demonstra interesse claro no sistema entra no funil mesmo sem o link.
+- Apresentação marcada: "oi" recebe o lembrete do horário; depois do horário, ou com outro recado, o robô responde e o cartão avisa. A mesma resposta não se repete em 3 h.
+- Sem migration. Publicar a função `whatsapp-evolution` e o site.

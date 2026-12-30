@@ -9,7 +9,7 @@ const FILTROS_DE_MESA = [
   { id: "todas", label: "Todas" },
   { id: "disponiveis", label: "Disponíveis" },
   { id: "ocupadas", label: "Ocupadas" },
-  { id: "bloqueadas", label: "Em uso em outro aparelho" },
+  { id: "bloqueadas", label: "Em uso" },
 ];
 const LIMITE_MESAS_SEM_BUSCA = 8;
 const ATRASO_CONFIGURANDO_MS = 450;
@@ -65,23 +65,23 @@ function agruparPorArea(visiveis, temAreas) {
 function ConfirmacaoMesaOcupada({ mesa, onVoltar, onContinuar }) {
   const numeroFmt = String(mesa.numero).padStart(2, "0");
   return (
-    <div className="fixed inset-0 z-[220] flex items-center justify-center bg-[rgba(33,24,20,0.32)] p-4" style={{ backdropFilter: "blur(2px)" }} onClick={onVoltar}>
+    <div className="fixed inset-0 z-[220] flex items-center justify-center bg-[rgba(1,46,70,0.45)] p-4" onClick={onVoltar}>
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-mesa-ocupada-titulo"
         aria-describedby="confirm-mesa-ocupada-desc"
-        className="w-full max-w-sm rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center shadow-[var(--client-shadow-floating)]"
+        className="w-full max-w-sm rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 text-center"
         onClick={(evento) => evento.stopPropagation()}
       >
         <p id="confirm-mesa-ocupada-titulo" className="text-base font-semibold text-[var(--client-text-primary)]">Esta mesa já está em atendimento</p>
         <p id="confirm-mesa-ocupada-desc" className="mt-2 text-sm leading-relaxed text-[var(--client-text-secondary)]">A Mesa Nº {numeroFmt} possui pedidos ou uma conta em andamento. Deseja utilizar este tablet nesta mesma mesa?</p>
         <div className="mt-4 flex gap-2">
-          <button type="button" onClick={onVoltar} className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] text-sm font-semibold text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]">
-            Escolher outra mesa
+          <button type="button" onClick={onVoltar} className="flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] text-sm font-semibold text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]">
+            Escolher outra
           </button>
-          <button type="button" onClick={onContinuar} className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl btn-laranja bg-[var(--client-primary-hover)] text-sm font-semibold text-[var(--client-info)] transition hover:bg-[var(--client-primary)]">
-            Continuar na Mesa Nº {numeroFmt}
+          <button type="button" onClick={onContinuar} className="flex min-h-[48px] flex-1 items-center justify-center rounded-xl btn-petroleo text-sm font-semibold text-white transition">
+            Usar a Mesa {numeroFmt}
           </button>
         </div>
       </div>
@@ -104,6 +104,7 @@ function EntradaManualDeMesa({ mesaManual, setMesaManual, enviando, sucesso, err
     <div className="space-y-3">
       <p className="text-xs text-[var(--client-text-secondary)]">Nenhuma mesa cadastrada. Informe o número da mesa deste tablet:</p>
       <input
+        aria-label="Número da mesa"
         autoFocus
         type="tel"
         inputMode="numeric"
@@ -112,7 +113,7 @@ function EntradaManualDeMesa({ mesaManual, setMesaManual, enviando, sucesso, err
         onChange={(evento) => setMesaManual(evento.target.value.replace(/\D/g, "").slice(0, 3))}
         onKeyDown={(eventovento) => { if (eventovento.key === "Enter") aoConfirmar(); }}
         placeholder="Nº da mesa"
-        className={`w-full rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-3 text-center text-lg font-semibold text-[var(--client-text-primary)] ${CLASSE_CAMPO_FOCO} placeholder:font-normal placeholder:text-[var(--client-text-muted)] disabled:opacity-60`}
+        className={`w-full rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-3 text-center text-lg font-semibold text-[var(--client-text-primary)] ${CLASSE_CAMPO_FOCO} placeholder:font-normal placeholder:text-[var(--client-text-muted)] disabled:opacity-60`}
       />
       {erro && <MensagemDeErro erro={erro} />}
       <button
@@ -120,22 +121,11 @@ function EntradaManualDeMesa({ mesaManual, setMesaManual, enviando, sucesso, err
         disabled={invalida || enviando || sucesso}
         type="button"
         aria-busy={enviando}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl btn-laranja bg-[var(--client-primary-hover)] py-3.5 text-sm font-semibold text-[var(--client-info)] transition active:scale-95 hover:bg-[var(--client-primary)] disabled:opacity-40"
+        className="flex w-full items-center justify-center gap-2 rounded-xl btn-petroleo py-3.5 text-sm font-semibold text-white transition active:scale-95 disabled:opacity-40"
       >
         {enviando ? <Loader2 aria-hidden="true" size={17} className="animate-spin" /> : null}
         {sucesso ? "Tablet configurado com sucesso" : enviando ? "Configurando tablet…" : "Confirmar mesa"}
       </button>
-    </div>
-  );
-}
-
-function LegendaDosEstados() {
-  return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold">
-      <span className="flex items-center gap-1.5 text-[var(--client-success)]"><span className="h-2.5 w-2.5 rounded-full bg-[var(--client-success)]" aria-hidden="true" /> Disponível</span>
-      <span className="flex items-center gap-1.5 text-[var(--client-warning)]"><span className="h-2.5 w-2.5 rounded-full bg-[var(--client-warning)]" aria-hidden="true" /> Ocupada</span>
-      <span className="flex items-center gap-1.5 text-[var(--client-error)]"><span className="h-2.5 w-2.5 rounded-full bg-[var(--client-error)]" aria-hidden="true" /> Em uso em outro dispositivo</span>
-      <span className="flex items-center gap-1.5 text-[var(--client-primary-active)]"><span className="h-2.5 w-2.5 rounded-full bg-[var(--client-primary-hover)]" aria-hidden="true" /> Selecionada</span>
     </div>
   );
 }
@@ -145,11 +135,11 @@ function BuscaEFiltros({ busca, setBusca, filtro, setFiltro }) {
     <div className="mb-4 space-y-2.5">
       <div className="relative">
         <Search aria-hidden="true" size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--client-text-muted)]" />
-        <input
+        <input aria-label="Buscar mesa ou área"
           value={busca}
           onChange={(evento) => setBusca(evento.target.value)}
           placeholder="Buscar mesa ou área..."
-          className={`w-full rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] py-2.5 pl-10 pr-3 text-sm text-[var(--client-text-primary)] ${CLASSE_CAMPO_FOCO} placeholder:text-[var(--client-text-muted)]`}
+          className={`w-full rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] min-h-11 pl-10 pr-3 text-sm text-[var(--client-text-primary)] ${CLASSE_CAMPO_FOCO} placeholder:text-[var(--client-text-muted)]`}
         />
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -161,7 +151,7 @@ function BuscaEFiltros({ busca, setBusca, filtro, setFiltro }) {
               type="button"
               onClick={() => setFiltro(f.id)}
               aria-pressed={ativo}
-              className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold transition ${ativo ? "border-[var(--client-primary)] bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}
+              className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition ${ativo ? "btn-petroleo border-transparent text-white" : "border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] hover:bg-[var(--client-surface-secondary)]"}`}
             >
               {f.label}
             </button>
@@ -178,7 +168,7 @@ function GradeDeMesas({ grupos, selecionada, aoSelecionar }) {
       {grupos.map((grupo) => (
         <div key={grupo.area ?? "todas"}>
           {grupo.area && (
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--client-text-muted)]">
+            <p className="mb-2 text-sm font-semibold text-[var(--client-text-primary)]">
               {grupo.area} · {grupo.itens.length} {grupo.itens.length === 1 ? "mesa" : "mesas"}
             </p>
           )}
@@ -203,7 +193,7 @@ function RodapeDeConfirmacao({ selecionada, sucesso, erro, enviando, textoBotao,
     ? "bg-[var(--client-success)] text-white"
     : (!selecionada || enviando)
       ? "bg-[var(--client-disabled-background)] text-[var(--client-disabled-text)]"
-      : "btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] hover:bg-[var(--client-primary)]";
+      : "btn-petroleo text-white";
   return (
     <div className="shrink-0 border-t border-[var(--client-border)] px-5 py-4 sm:px-6" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
       {selecionada && !sucesso && (
@@ -217,7 +207,7 @@ function RodapeDeConfirmacao({ selecionada, sucesso, erro, enviando, textoBotao,
         onClick={() => aoConfirmar(selecionada)}
         disabled={!selecionada || enviando || sucesso}
         aria-busy={enviando}
-        className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition active:scale-[0.98] ${classeBotao}`}
+        className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition active:scale-[0.98] ${classeBotao}`}
       >
         {enviando && <Loader2 aria-hidden="true" size={17} className="animate-spin" />}
         {sucesso && <CheckCircle2 aria-hidden="true" size={17} />}
@@ -359,17 +349,17 @@ export default function TabletTableAccess({
 
       {/* Painel de seleção da mesa: ~48% em telas largas */}
       <div className="flex min-h-0 flex-1 flex-col p-3 sm:p-4 lg:h-full lg:w-[48%] lg:p-5">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-[var(--client-border)] bg-[var(--client-surface)] shadow-[var(--client-shadow-md)]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)]">
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--client-border)] px-5 py-4 sm:px-6">
             <div className="flex items-start gap-2.5">
               <span aria-hidden="true" className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-primary-soft)] text-[var(--client-primary-active)]"><LayoutGrid size={17} /></span>
               <div>
-                <h2 className="text-lg font-semibold leading-tight text-[var(--client-text-primary)]">Selecione a mesa deste tablet</h2>
-                <p className="mt-0.5 text-xs leading-5 text-[var(--client-text-secondary)]">Escolha a mesa em que este dispositivo será utilizado neste atendimento.</p>
+                <h2 className="text-lg font-semibold leading-tight text-[var(--client-text-primary)]">Em qual mesa está este tablet?</h2>
+                <p className="mt-0.5 text-xs leading-5 text-[var(--client-text-secondary)]">Toque na mesa e depois confirme no botão abaixo.</p>
               </div>
             </div>
             {podeFechar && (
-              <button onClick={onFechar} type="button" aria-label="Fechar seleção de mesa" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]">
+              <button onClick={onFechar} type="button" aria-label="Fechar seleção de mesa" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text-secondary)] transition hover:bg-[var(--client-surface-secondary)]">
                 <X aria-hidden="true" size={16} />
               </button>
             )}
@@ -387,7 +377,6 @@ export default function TabletTableAccess({
               />
             ) : (
               <>
-                <LegendaDosEstados />
                 {mostrarBuscaFiltro && <BuscaEFiltros busca={busca} setBusca={setBusca} filtro={filtro} setFiltro={setFiltro} />}
                 {semResultado ? (
                   <p className="py-8 text-center text-sm text-[var(--client-text-secondary)]">Nenhuma mesa encontrada para esta busca.</p>

@@ -3,10 +3,10 @@ import * as ReactDOMClient from 'react-dom/client'
 import "./index.css"
 import "./styles/tipografia.css"
 import "./styles/contraste.css"
+import "./styles/conforto.css"
 import { solicitarNavegacaoInterna } from './lib/historicoNavegacao'
 import { guardarPromptInstalacao, limparPromptInstalacao } from './lib/pwaInstallBridge'
 import { linkWhatsappDaUrl, abrirLinkWhatsapp } from './lib/linkWhatsapp.js'
-import BiometriaEnrollDialog from './components/BiometriaEnrollDialog.jsx'
 import AvisoVersaoNova, { AvisoAtualizado } from './components/AvisoVersaoNova.jsx'
 import ConfirmacaoGlobal from './components/ConfirmacaoGlobal.jsx'
 import { sessaoEntreAbas } from './lib/sessaoEntreAbas'
@@ -313,7 +313,6 @@ function Root() {
       <Suspense fallback={<Abrindo />}>
         {mostraSistema ? <App /> : <LandingPage navigate={navigate} />}
       </Suspense>
-      {mostraSistema && <BiometriaEnrollDialog />}
       {mostraSistema && import.meta.env.PROD && <AvisoVersaoNova />}
       {mostraSistema && <AvisoAtualizado />}
       {mostraSistema && <ConfirmacaoGlobal />}

@@ -18,7 +18,7 @@ import { ehAdministrador } from "./lib/telasExternasFiscais.js";
 import { // acesso a dados (Supabase)
   fetchProdutos,  inserirProduto,  atualizarProduto,  atualizarDisponibilidadeDiasProduto,   atualizarProdutosFiscalLote,
   excluirFiscalNcmLote, atualizarFiscalNcmLoteAtivo,
-  inserirFiscalLoteLog, marcarFiscalLoteLogRevertido,
+  fetchHistoricoFiscalProduto, inserirFiscalLoteLog, marcarFiscalLoteLogRevertido, aplicarFiscalLoteSeguro, reverterFiscalLoteSeguro,
   // usuários
   inserirUsuario, atualizarUsuario, atualizarUsuariosPorLoja, excluirUsuario,
   // acessos
@@ -86,7 +86,8 @@ import { // acesso a dados (Supabase)
   gerenciarUsuarioAuth, mapUsuarioDb, SENHA_MIN_AUTH,
   persistirUsuarioCampos,
   criarUsuarioNoBanco,
-  fetchLancamentos, fetchLancamentosCompletos, inserirLancamento, atualizarLancamento, excluirLancamento,
+  fetchLancamentosCompletos, inserirLancamento, atualizarLancamento, cancelarLancamento, darBaixaNoLancamento,
+  alterarSerie, cancelarSerie, completarSeries, criarSerie, fetchLancamentosDaSerie,
   fetchEmpresasConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, salvarVinculoConvenio, bloquearClienteConvenio, definirPinClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, fetchComposicoesDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
@@ -99,6 +100,7 @@ import { parcelasNoCaixa } from "./lib/caixaResumo";
 import { registrarVencimentos, rotuloDoLancamento } from "./lib/relatorios/pontos";
 import { useParametrosCaixa } from "./hooks/useParametrosCaixa";
 import { useCobranca } from "./hooks/useCobranca";
+import { useCustosDasVendas } from "./hooks/useCustosDasVendas";
 import { juntarTransacoes, mensagemDeRecusaDePontos, pontosDaVenda, transacaoDoBanco } from "./lib/fidelidade";
 import { abrirOperacaoMobile } from "./lib/operacaoMobileNav.js";
 import { numeroFidelidade, fidelidadeHabilitada } from "./lib/fidelidade";
@@ -108,20 +110,20 @@ import { nomeDaTela } from "./lib/modulos.js";
 import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueadaPorAjuste, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
 import PedidoRapido from "./components/admin/PedidoRapido";
-import {  } from "./pages/pdv/pdvHelpers";
 import { pedidosRealtimeGuard } from "./lib/pedidosRealtimeGuard";
 import { rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "./lib/numeroPedido";
 import BlocoDoIfood from "./components/ifood/BlocoDoIfood.jsx";
+import EscolhaDoCaixa from "./components/caixa/EscolhaDoCaixa.jsx";
+import { useCaixaDoComputador } from "./hooks/useCaixaDoComputador.js";
+import { ContextoCaixaDoComputador, bancoAceitaVariosCaixas, nomeCurtoDoCaixa, nomeDoCaixa } from "./lib/caixaDoComputador.js";
 import ConfirmModal from "./components/ConfirmModal.jsx";
 import { ehDominioProducao } from "./lib/ehDominioProducao.js";
 import { formatarDuracaoMin } from "./lib/duracaoMin.js";
-import {  } from "./lib/modulosOperacionais.js";
 import CategoriaAdmin from "./pages/admin/CategoriaAdmin.jsx";
 import CuponsAdmin from "./pages/admin/CuponsAdmin.jsx";
 import SetoresCozinhaAdmin from "./pages/admin/SetoresCozinhaAdmin.jsx";
 import ControleAcessosSecao from "./pages/admin/ControleAcessosSecao.jsx";
 import OperacaoMobileView from "./pages/OperacaoMobileView.jsx";
-import {  } from "./components/admin/MenuLateral";
 import { ADMIN_COZINHA_NAV, ACESSO_COZINHA, decidirAcessoCozinhaAdmin, montarSecoesBuscaAdmin } from "./lib/adminCozinhaNav";
 import { aplicarRotaDoApp, irParaFallbackSeguroDoApp } from "./lib/appRota";
 import { useRotasDoApp } from "./hooks/useRotasDoApp";
@@ -150,7 +152,6 @@ import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 
 // Login por usuário (migration 298): nas listas o acesso aparece como
 // "@usuario"; o e-mail só aparece quando é real (o interno nunca).
-import {  } from "./lib/whatsappPedido";
 import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
@@ -158,7 +159,6 @@ import LoginPage from "./login/LoginPage.jsx";
 import PainelPedidos from "./app/PainelPedidos";
 import CozinhaKds from "./app/CozinhaKds";
 import { executarAutoTestes } from "./app/autoTestes";
-import {  } from "./app/relatorios/RelatorioEstoque.jsx";
 import { MesaAdmin } from "./app/MesaAdmin.jsx";
 import { useEstadoBaseDoApp } from "./app/estadoBaseDoApp.js";
 import { useAtalhoDaPaleta, useDestaquesDaSecao, useMenuDoAdmin } from "./app/estadoDoAdmin.js";
@@ -181,13 +181,16 @@ import { CardapioExternoAdmin } from "./app/CardapioExternoAdmin.jsx";
 import { qrMesaEnabled, externalOrderingEnabled } from "./app/modoDeUsoEmpresa.js";
 export { qrMesaEnabled, externalOrderingEnabled };
 import { RelatoriosAdmin, AlternarVisao } from "./app/RelatoriosAdmin.jsx";
-import { CardMetrica } from "./app/CardMetrica.jsx";
 import { SecaoErrorBoundary } from "./app/SecaoErrorBoundary.jsx";
 import { criarAcoesTablet } from "./app/acoesTablet.js";
 import { criarBaixaDeComandas, criarAcoesComandas } from "./app/acoesComandas.js";
 import { criarAcoesStatusPedido, criarAcoesChamados } from "./app/acoesPedidos.js";
 import { criarAcoesOpcoes, criarAcoesIcmsNcm, criarAcoesFiscalLote } from "./app/acoesFiscaisBasicos.js";
 import { criarAcoesProdutos } from "./app/acoesProdutos.js";
+import { SituacaoFiscal, QuadroDaNota, HistoricoFiscal } from "./components/admin/produtos/AbaFiscalProduto.jsx";
+import CampoFiscalValidado from "./components/admin/fiscal/cadastros/CampoFiscalValidado.jsx";
+import { resumoFiscalProduto } from "./lib/fiscal/resumoFiscalProduto.js";
+import { ATIVIDADES_SN } from "./lib/fiscal/ibsCbsSimples.js";
 import { criarAcoesCategoriasBasicas, criarAcoesEmpresa, criarAcoesPromocoes, criarAcoesFidelidade, criarAcoesCaixa } from "./app/acoesGestao.js";
 import { criarAcoesPdvCaixa } from "./app/acoesPdvCaixa.js";
 import { useCaixaControle } from "./hooks/useCaixaControle.js";
@@ -198,20 +201,7 @@ import { criarAcoesFormasPagamento, criarAcoesCargos, criarAcoesMesas, criarAcoe
 import { rawParaMoeda, moedaParaNum, handleMoeda } from "./app/moedaDigitada.js";
 export { promoResumoDesconto, promocaoVigente };
 import { montarMenuDoAdmin } from "./app/menuDoAdmin.jsx";
-import {  } from "./app/MenuLateralAdmin.jsx";
-import {  } from "./app/relatorios/RelatorioSatisfacao.jsx";
-import {  } from "./app/relatorios/RelatorioPermanencia.jsx";
-import {  } from "./app/relatorios/estilosDosRelatorios.js";
-import {  } from "./app/relatorios/RelatorioCupom.jsx";
-import {  } from "./app/relatorios/CupomNaoFiscalModal.jsx";
-import {  } from "./app/relatorios/CuponsProdutoModal.jsx";
-import {  } from "./app/relatorios/emblemas.jsx";
-import {  } from "./app/relatorios/coresDosEmblemas.js";
-import {  } from "./app/relatorios/tempoEContato.js";
-import {  } from "./app/relatorios/perfilCliente.jsx";
-import {  } from "./app/relatorios/cupomVisual.jsx";
-import {  } from "./app/relatorios/menusFlutuantes.jsx";
-import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto } from "./app/pedidoUtil";
+import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto, totalComTaxa } from "./app/pedidoUtil";
 import { catalogoCrudAdd, catalogoCrudEditar, catalogoCrudRemover, fiscalCrudAdd, fiscalCrudEditar, fiscalCrudRemover } from "./app/crudCadastros";
 import {
   
@@ -234,10 +224,11 @@ import { isValidCommand } from "./app/comanda";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
 import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
-import { IconProdutos, IconMesas, IconPagamento, IconUsuarios, IconBusca, IconComanda, IconCheck, IconAlerta, IconCarteira, IconRecibo, IconImpressora, IconRelogio } from "./components/PrimeIcons";
-import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, PrimeModal } from "./components/Prime";
+import { IconProdutos, IconBusca, IconCarteira, IconRecibo, IconImpressora } from "./components/PrimeIcons";
+import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, CampoSelect, PrimeModal, Segmentado, BotaoIcone } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import HistoricoCaixasAdmin from "./pages/admin/HistoricoCaixasAdmin";
+import TesourariaAdmin from "./pages/admin/TesourariaAdmin";
 import AberturaDoCaixa from "./components/caixa/AberturaDoCaixa";
 import PagamentoAdmin from "./pages/admin/PagamentoAdmin";
 import ConfiguracoesAdmin from "./pages/admin/ConfiguracoesAdmin";
@@ -258,20 +249,29 @@ import FiscalAdmin from "./pages/admin/CadastrosFiscaisAdmin";
 import { PP_INP, PP_LBL } from "./lib/classesCampoAdmin.js";
 import { fallbackImage } from "./lib/fallbackImage.js";
 import { soDigitos } from "./lib/soDigitosTexto.js";
-import {  } from "./lib/formatarDataBR.js";
 import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
-import { composicaoDasVendas, separarVendasDivididas, FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente } from "./lib/convenioControle";
+import { composicaoDasVendas, separarVendasDivididas, FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente, vencidoDoConvenio } from "./lib/convenioControle";
 import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.jsx";
 import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
 import { ContextoDadosVendas } from "./components/graficos/contextoDados.js";
 import { intervaloPeriodo } from "./lib/relatorios/analiseVendas.js";
+import { CATEGORIAS, MOTIVO_CANCELAMENTO_MINIMO, categoriaPadrao, convenioRecebido, diaDePagamentoValido, diaDoDinheiro, motivoDaRecusa, motivoDeCancelamentoValido, recebidoNaVenda, recebimentosDasVendas, aCair, vendasComConvenioInformado, vendasDosPedidos } from "./lib/financeiro.js";
 import { escHtml } from "./lib/relatorios/exportacao.js";
+import { novaIdempotencyKey } from "./lib/paymentService.js";
+import { INTERVALOS, PARCELAS_MAXIMO, previaDaRecorrente, previaDasParcelas, vencimentoDeSerieValido } from "./lib/serieDeContas.js";
+import { PERIODOS_DAS_CONTAS, diaNaLista, ehConta, faixaDaConta, gruposPorVencimento, intervaloDasContas, movimentoDoPeriodo, noIntervalo, planilhaDosLancamentos, resumoDasContas } from "./lib/contas.js";
+import { baixarCsv } from "./lib/relatorios/exportacao.js";
+import { avisoDoQueFaltou, avisoForaDaLista, buscarFornecedores, conferirDataDaCompra, nomeComSituacao, passaNoFornecedor } from "./lib/fornecedores.js";
+import { carregarFornecedores } from "./lib/fornecedoresApi.js";
+import CampoFornecedor from "./components/admin/fornecedores/CampoFornecedor.jsx";
+import { CampoDataDaCompra, DataDaCompraDaParcela } from "./components/admin/fornecedores/DataDaCompra.jsx";
+import ListaDeLancamentos from "./pages/admin/financeiro/ListaDeLancamentos.jsx";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
-import { hojeISO as hojeLocal } from "./lib/periodos.js";
-import {  } from "./lib/horarioFuncionamentoService";
+import { emDias, hojeISO as hojeLocal } from "./lib/periodos.js";
+import { inicioDaTendencia } from "./lib/chamadosTendencia.js";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat.js";
 import { useSessaoAuthPerdida } from "./hooks/useSessaoAuthPerdida";
 import { MSG_SESSAO_ENCERRADA } from "./lib/sessaoAuth";
@@ -279,21 +279,29 @@ import { useAccessPageTracking } from "./hooks/useAccessPageTracking.js";
 import { encerrarSessaoAcesso, registrarLoginNegado, verificarDispositivoBloqueado } from "./lib/accessControl/api";
 import { ACCESS_EVENT, MSG_DISPOSITIVO_BLOQUEADO } from "./lib/accessControl/constants";
 import { resolverTelaAcesso } from "./lib/accessControl/screens.js";
+import { TELA_DA_TESOURARIA } from "./lib/historicoNavegacao.js";
 import { obterDeviceIdEstavel } from "./lib/accessControl/deviceInfo.js";
 import { liberarMesaDispositivoNoLogout, infoAparelhoAtual } from "./lib/deviceLifecycle";
 import EstacaoImpressaoAuto from "./components/EstacaoImpressaoAuto.jsx";
 import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
 import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupomValidacao";
 import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
-import { // estilos e cores compartilhados do painel
-  AVISO_EMPRESA_CAIXA, AVISO_LARANJA_SUAVE, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BOTAO_CRIAR_GRUPO, BOTAO_EDITAR_RECOMPENSA, BOTAO_LIMPAR_FILTROS, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CAIXA_PETROLEO_SUAVE, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, FUNDO_BRANCO, FUNDO_LARANJA, ICONE_LARANJA_10, ICONE_LARANJA_6, ICONE_LARANJA_7, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MENU_ACAO_ABERTO, MENU_ACAO_BASE, MENU_ACAO_FECHADO, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_BASE_6, PONTO_LARANJA_6, PONTO_LARANJA_8, SELO_CHAMADO_LARANJA, SELO_CHAMADO_LARANJA_TEXTO_PETROLEO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_LARANJA, SELO_LARANJA_TEXTO_PETROLEO, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_LARANJA, TITULO_PETROLEO } from "./lib/estilosAdmin.js";
+import {
+  // estilos e cores compartilhados do painel
+  AVISO_EMPRESA_CAIXA, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_PETROLEO_6, PONTO_PETROLEO_8, SELO_ATENCAO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_SUAVE, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_PETROLEO,
+} from "./lib/estilosAdmin.js";
 import { useCargaInicialDoApp } from "./app/cargaInicialDoApp";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
 import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole } from "lucide-react";
+import { Activity, AlertTriangle, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Clock, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, EllipsisVertical } from "lucide-react";
+import { somaDosItens } from "./lib/valorDoItem.js";
+import { CarregandoTexto } from "./components/Estados.jsx";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, MaisFiltros, Numeros, Situacao } from "./components/Lista.jsx";
+import ModalCentral from "./components/ModalCentral.jsx";
+import Paginacao from "./components/Paginacao.jsx";
 
 // Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
 // aparecem no menu e no título contextual da tela. Ids, paths e slugs vêm
@@ -302,6 +310,7 @@ import { Activity, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglas
 // Telas do painel baixadas só quando abertas (o login e a operação carregam mais rápido).
 const ImpressoesCozinhaAdmin = React.lazy(() => import("./pages/admin/ImpressoesCozinhaAdmin"));
 const SetorImpressorasAdmin = React.lazy(() => import("./pages/admin/SetorImpressorasAdmin"));
+const AuditoriaRecebimentosAdmin = React.lazy(() => import("./pages/admin/AuditoriaRecebimentosAdmin"));
 const FiscalCaixaAdmin = React.lazy(() => import("./pages/admin/FiscalCaixaAdmin"));
 const DocumentacaoMelhoriasAdmin = React.lazy(() => import("./pages/admin/DocumentacaoMelhoriasAdmin"));
 const EntregadoresAdmin = React.lazy(() => import("./pages/admin/EntregadoresAdmin"));
@@ -309,8 +318,6 @@ const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnal
 const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
 const CrmClientesAdmin = React.lazy(() => import("./pages/admin/CrmClientesAdmin"));
 const CrmWhatsAppAdmin = React.lazy(() => import("./pages/admin/CrmWhatsAppAdmin"));
-const CaptacaoFriaAdmin = React.lazy(() => import("./pages/admin/CaptacaoFriaAdmin"));
-const AgenteVendasAdmin = React.lazy(() => import("./pages/admin/AgenteVendasAdmin"));
 const FunilVendasAdmin = React.lazy(() => import("./pages/admin/FunilVendasAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
 const AnaliseGerencial = React.lazy(() => import("./pages/admin/AnaliseGerencial"));
@@ -331,6 +338,8 @@ const EmissaoFiscalConfig = preguicoso(() => import("./components/admin/fiscal/E
 const TabelaIbptConfig = preguicoso(() => import("./components/admin/fiscal/TabelaIbptConfig.jsx"));
 const PainelFiscal = preguicoso(() => import("./components/admin/fiscal/PainelFiscal.jsx"));
 const MonitorSefaz = preguicoso(() => import("./components/admin/fiscal/MonitorSefaz.jsx"));
+const AtualizacoesFiscais = preguicoso(() => import("./components/admin/fiscal/AtualizacoesFiscais.jsx"));
+const FornecedoresAdmin = preguicoso(() => import("./pages/admin/FornecedoresAdmin.jsx"));
 const IfoodAdmin = preguicoso(() => import("./pages/admin/IfoodAdmin.jsx"));
 const IfoodAlerta = preguicoso(() => import("./components/admin/IfoodAlerta.jsx"));
 const ComoFuncionaFiscal = preguicoso(() => import("./components/admin/fiscal/ComoFuncionaFiscal.jsx"));
@@ -354,6 +363,8 @@ export { formatarDuracaoMin };
 
 // A regra de formato da comanda vive em app/comanda.js; continua exportada daqui.
 export { isValidCommand };
+// Telas do painel que ainda moram neste arquivo: exportadas para os testes.
+export { AdminView, ChamadosPainel, ComandasGestaoAdmin, ConvenioAdmin, FidelidadeAdmin, FinanceiroVisaoAdmin, LancamentosAdmin };
 
 // Documento (CNPJ/CPF) — utilitários
 function docValido(s) { const d = soDigitos(s); return d.length === 11 || d.length === 14; }
@@ -377,6 +388,7 @@ const ERRO_CARGA_VENDAS = "Não foi possível atualizar os dados de vendas. Veri
 // Seções do admin exclusivas do administrador geral (superAdmin) — acesso
 // direto por URL também cai no dashboard para quem não é superAdmin.
 // Abas operacionais que releem pedidos (e, com o tablet, produtos) enquanto estão abertas.
+const MENSAGEM_UM_CAIXA_SO = "Já existe um caixa aberto. Abrir mais de um depende da próxima atualização do banco de dados.";
 const ABAS_RELEITURA_PEDIDOS = ["kitchen", "panel", "cashier", "opmobile"];
 const ABAS_RELEITURA_PRODUTOS = [...ABAS_RELEITURA_PEDIDOS, "tablet"];
 // Origem registrada na fila de impressão dos pedidos feitos no tablet.
@@ -396,9 +408,9 @@ const MENSAGEM_VAZIA = { type: "", text: "" };
 
 
 function CartaoIndicador({ label, value }) {
-  const arvoreDaTela382 = (
+  const arvoreDaTela394 = (
     <div
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      className="rounded-xl border border-slate-200 bg-white p-4"
     >
       <p
         className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400"
@@ -408,7 +420,7 @@ function CartaoIndicador({ label, value }) {
       <p className="mt-1 text-base font-semibold text-slate-900">{value}</p>
     </div>
   );
-  return arvoreDaTela382;
+  return arvoreDaTela394;
 }
 
 export default function RestaurantePedidoApp() { // componente raiz do app
@@ -566,10 +578,10 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     // de login, `message` também carrega os avisos de sessão perdida/sem
     // conexão (MSG_SESSAO_SEM_CONEXAO, MSG_SESSAO_ENCERRADA, "Usuário
     // inativo..."), que precisam ficar visíveis até o usuário recarregar —
-    // sem essa guarda, eles somem sozinhos em 2s e a tela de login fica em
+    // sem essa guarda, eles somem sozinhos e a tela de login fica em
     // branco sem explicação nenhuma.
     if (!message.text || !currentUser) return;
-    mensagemTimerRef.current = setTimeout(() => setMessage(MENSAGEM_VAZIA), 2000);
+    mensagemTimerRef.current = setTimeout(() => setMessage(MENSAGEM_VAZIA), message.type === "error" ? 8000 : 4000);
     return () => clearTimeout(mensagemTimerRef.current);
   }, [message, currentUser]);
 
@@ -782,17 +794,34 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // Abertura do caixa (assistente + aviso "Caixa aberto" no PDV).
   const [assistenteCaixa, setAssistenteCaixa] = useState(false);
   const [avisoCaixaAberto, setAvisoCaixaAberto] = useState(null);
-  const abrirAssistenteCaixa = () => setAssistenteCaixa(true);
 
   const { irParaCozinha } = useAcessoCozinhaDoAdmin({
     usuario: currentUser, planoCtx: planoCtxCozinha, abaAtiva: activeTab, notificar: notify, irParaFallbackSeguro,
     definirSetorInicial: setCozinhaSetorInicial, definirBloqueadaPorPlano: setCozinhaBloqueadaPlano, definirAbaAtiva: setActiveTab,
     assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoesAtuais,
   });
-  // Caixa: sessão aberta da empresa em foco (migration 042)
-  const caixaAberto = caixas.find((c) => c.status === "aberto" && (lojaAtual == null || c.lojaId === lojaAtual)) || null;
+  // Caixa em uso neste computador: o único aberto da empresa em foco ou, com vários (migration 394), o escolhido aqui.
+  const ehGestor = canAccess(currentUser, "admin");
+  const noPdv = activeTab === "cashier" || (activeTab === "opmobile" && opmobileTab === "caixa") || (activeTab === "caixa-sessao" && !ehGestor);
+  const { abertos: caixasAbertos, caixa: caixaAberto, precisaEscolher: precisaEscolherCaixa, fechouOdaqui, usarCaixa } = useCaixaDoComputador({ caixas, lojaId: lojaAtual, noPdv });
+  const [escolhaDoCaixa, setEscolhaDoCaixa] = useState(false);
+  // O segundo caixa só abre com a migration 394 no banco: sem ela, estorno e iFood cairiam no caixa errado.
+  const podeAbrirMaisUm = () => bancoAceitaVariosCaixas(supabase).catch(() => false);
+  async function abrirAssistenteCaixa() {
+    if (caixasAbertos.length && !(await podeAbrirMaisUm())) return notify("error", MENSAGEM_UM_CAIXA_SO);
+    setEscolhaDoCaixa(false);
+    setAssistenteCaixa(true);
+  }
+  const abrirOuEscolherCaixa = () => (precisaEscolherCaixa ? setEscolhaDoCaixa(true) : abrirAssistenteCaixa());
+  // Painel do gestor: vê e fecha qualquer caixa aberto, sem mudar o caixa deste computador.
+  const [caixaDoPainelId, setCaixaDoPainelId] = useState(null);
+  const caixaDoPainel = caixasAbertos.find((c) => c.id === caixaDoPainelId) || caixaAberto || caixasAbertos[0] || null;
   // Controle financeiro do caixa por loja + PDVs (migration 360).
-  const { caixaPolitica, setCaixaPolitica, pdvs, setPdvs } = useCaixaControle(lojaAtual);
+  const { caixaPolitica, setCaixaPolitica, pdvs, setPdvs, controleConsultado } = useCaixaControle(lojaAtual);
+  // Ao entrar no PDV com vários abertos e nenhum lembrado, a pergunta vem sozinha. Se o caixa daqui acabou de
+  // ser fechado, não: a fita do fechamento está na tela, e a pergunta vem no botão "Abrir caixa" ou ao receber.
+  // A pergunta espera os PDVs chegarem: sem os nomes, os caixas não seriam reconhecidos.
+  const perguntarCaixa = !assistenteCaixa && !avisoCaixaAberto && controleConsultado && (escolhaDoCaixa || (noPdv && precisaEscolherCaixa && !fechouOdaqui));
   // PDV da venda: o do caixa aberto (controle SIM) ou o padrão da loja (controle NÃO).
   const pdvDaVenda = caixaPolitica?.controla === false ? pdvPadraoDaLoja(pdvs) : (pdvs.find((p) => p.id === caixaAberto?.pdvId) || null);
   // Operador de caixa (migration 266) que abriu a sessão atual: sai no cupom da
@@ -924,7 +953,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     [activeProducts, selectedCategory],
   );
 
-  const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const subtotal = somaDosItens(cart);
   // Tablet do salão: taxa de serviço da empresa, a mesma que o caixa cobra.
   const { parametros: parametrosTablet } = useParametrosCaixa(supabase, currentUser ? lojaAtual : null);
   const taxaPercentualMesa = taxaDaMesa(parametrosTablet.taxaServico, currentTable);
@@ -1077,7 +1106,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // A fila de impressão e os chamados vêm de blocos mais abaixo: entram por funções, lidas só quando a ação roda.
   const { addToCart, addConfiguredToCart, removeFromCart, adicionarComboTablet, desfazerComboTablet, handleSendOrder, requestBill } = criarAcoesTablet({
     currentUser, canAccess, notify, clearMessage, dbReady, lojaAtual, lojaInfo, cart, setCart, tableNumber, currentTable, commandCode, setCommandCode,
-    customerName, setCustomerName, comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet, setActiveTab,
+    customerName, setCustomerName, comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet,
     enfileirarImpressaoPedido: (...args) => enfileirarImpressaoPedido(...args),
     registrarChamadoFn: (...args) => registrarChamadoFn(...args),
     servicos: { createCartItem, itemPersistidoDoCarrinho, isValidCommand, inserirPedido, solicitarContaMesa, mensagemDeItemRecusado, ORIGEM_FILA_TABLET },
@@ -1103,7 +1132,9 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     // homologação (loja_id ia null, RLS exige loja_id = app_loja_id()). Prioriza o lojaId do
     // usuário explícito, com o mesmo fallback de isSuperAdmin/lojaContexto de sempre.
     const lojaIdEfetivo = usuario ? (resolverLojaAtual({ isSuperAdmin, lojaContexto, lojaIdUsuario: usuario?.lojaId }) ?? lojaAtual) : lojaAtual;
-    registrarAuditoria({ lojaId: lojaIdEfetivo, usuarioId: u?.id ?? null, usuarioNome: u?.name || u?.email || "—", acao, entidade, entidadeId, dados, userAgent: (navigator.userAgent || "").slice(0, 200) })
+    // Feito no PDV: guarda em qual caixa, para a fita do fechamento não somar o que é de outro caixa.
+    const dadosDoRegistro = noPdv && caixaAberto ? { caixaId: caixaAberto.id, ...dados } : dados;
+    registrarAuditoria({ lojaId: lojaIdEfetivo, usuarioId: u?.id ?? null, usuarioNome: u?.name || u?.email || "—", acao, entidade, entidadeId, dados: dadosDoRegistro, userAgent: (navigator.userAgent || "").slice(0, 200) })
       .then((row) => { if (row) setAuditoria((cur) => [row, ...cur].slice(0, 500)); })
       // Erro engolido em silêncio sumia sem rastro (achado testando desconto/cupom em
       // homologação: INSERT em tab_auditoria falhou 1x com 403 intermitente e ninguém saberia
@@ -1120,7 +1151,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // PDV — ações sobre pedidos (criar venda, editar itens, cliente, transferir e separar mesa).
   // Lógica em lib/appPedidosPdv.js (ctx remontado a cada render). A fila de impressão é declarada
   // mais abaixo: a chamada vai por função para ser resolvida só quando a ação rodar.
-  const { criarPedidoCaixa, editarItensPedido, atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos } = criarAcoesPedidosPdv({
+  const { criarPedidoCaixa: criarPedidoNoCaixa, editarItensPedido, atualizarClientePedidos, transferirMesaPedidos, separarItensPedidos } = criarAcoesPedidosPdv({
     currentUser, canAccess, notify, auditar, dbReady, lojaAtual, lojaInfo, orders, ordersAll, setOrders, setClientes, caixaAberto, politicaCaixa: caixaPolitica,
     enfileirarImpressaoPedido: (...args) => enfileirarImpressaoPedido(...args),
     mensagemDeItemRecusado, copiarItemPedido,
@@ -1170,7 +1201,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // Baixa das comandas após o pagamento (pagamento + estoque + registro) e gestão das
   // comandas geradas — app/acoesComandas.js. O cupom e a fidelidade vêm de blocos mais abaixo,
   // por isso entram por funções/valores lidos só quando a baixa roda.
-  const { baixarComandas } = criarBaixaDeComandas({
+  const { baixarComandas: baixarNoCaixa } = criarBaixaDeComandas({
     currentUser, canAccess, notify, dbReady, lojaAtual, orders, clientes, caixaAberto, politicaCaixa: caixaPolitica, fidRegraAtual, fidTransacoes, formasPagamentoLoja, parametrosTablet,
     processandoBaixaRef: () => processandoBaixaRef, setOrders, setProducts, setFidTransacoes,
     consumirCupomCaixa: (...args) => consumirCupomCaixa(...args),
@@ -1180,6 +1211,15 @@ export default function RestaurantePedidoApp() { // componente raiz do app
       formatCurrency, totalDoPedido, taxaEntregaDoPedido, taxaEntregaDosPedidos, pontosDaVenda,
     },
   });
+  // Há caixa aberto, mas nenhum em uso neste computador: pergunta antes de vender ou receber. A venda continua na tela.
+  const faltaEscolherCaixa = () => {
+    if (!precisaEscolherCaixa || !canAccess(currentUser, "cashier")) return false;
+    notify("error", "Escolha o caixa deste computador para continuar.");
+    setEscolhaDoCaixa(true);
+    return true;
+  };
+  const baixarComandas = async (...args) => (faltaEscolherCaixa() ? { recusado: true } : baixarNoCaixa(...args));
+  const criarPedidoCaixa = async (...args) => (faltaEscolherCaixa() ? null : criarPedidoNoCaixa(...args));
   const { registrarComandas, excluirComandaFn, toggleComandaFn, renomearComandaFn } = criarAcoesComandas({
     currentUser, canAccess, notify, dbReady, lojaAtual, comandas, setComandas, setComandasCarregadas,
     servicos: { chaveComanda, inserirComandas, excluirComanda, toggleComandaAtivo, renomearComanda },
@@ -1200,10 +1240,13 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   });
 
   // ── Fechamento de Caixa (migration 042) ────────────────────
-  const { abrirCaixaFn, movimentarCaixaFn, fecharCaixaFn, conferirTesourariaFn } = criarAcoesCaixa({
-    currentUser, canAccess, notify, dbReady, lojaAtual, caixaAberto, setCaixas, auditar, politicaCaixa: caixaPolitica,
-    servicos: { abrirCaixa, registrarMovimentoCaixa, fecharCaixa, conferirTesouraria, mensagemErroCaixa },
-  });
+  const ctxDoCaixa = {
+    currentUser, canAccess, notify, dbReady, lojaAtual, caixaAberto, caixasAbertos, setCaixas, auditar, politicaCaixa: caixaPolitica,
+    servicos: { abrirCaixa, registrarMovimentoCaixa, fecharCaixa, conferirTesouraria, mensagemErroCaixa, podeAbrirMaisUm },
+  };
+  const { abrirCaixaFn, movimentarCaixaFn, fecharCaixaFn, conferirTesourariaFn } = criarAcoesCaixa(ctxDoCaixa);
+  const acoesDoPainel = criarAcoesCaixa({ ...ctxDoCaixa, caixaAberto: caixaDoPainel });
+  const caixaApiDoPainel = { abrir: abrirCaixaFn, movimentar: acoesDoPainel.movimentarCaixaFn, fechar: acoesDoPainel.fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa, conferir: conferirTesourariaFn, auditar: (acao) => auditar(acao, "caixa") };
   const { criarPdvFn, editarPdvFn, removerPdvFn, definirPdvPadraoFn, salvarPoliticaCaixaFn, avisarPdv } = criarAcoesPdvCaixa({
     notify, auditar, lojaAtual, confirmar, setPdvs, setCaixaPolitica,
     podeGerir: () => canAccess(currentUser, "admin"),
@@ -1256,9 +1299,9 @@ export default function RestaurantePedidoApp() { // componente raiz do app
       excluirFiscalNcmLote, atualizarFiscalNcmLoteAtivo, inserirFiscalNcmLote, soDigitos, gerarIdLocal,
     },
   });
-  const { aplicarFiscalLote, vincularProdutosConfigFiscal, reverterFiscalLote } = criarAcoesFiscalLote({
+  const { aplicarFiscalLote, vincularProdutosConfigFiscal, reverterFiscalLote, preverReversaoFiscal } = criarAcoesFiscalLote({
     currentUser, canAccess, notify, auditar, dbReady, lojaAtual, setProducts, setFiscalLoteLog,
-    servicos: { atualizarProdutosFiscalLote, inserirFiscalLoteLog, marcarFiscalLoteLogRevertido, gerarTid },
+    servicos: { atualizarProdutosFiscalLote, inserirFiscalLoteLog, marcarFiscalLoteLogRevertido, aplicarFiscalLoteSeguro, reverterFiscalLoteSeguro, gerarTid },
   });
 
   // Cadastro, edição e exclusão de produtos — app/acoesProdutos.js.
@@ -1635,20 +1678,20 @@ export default function RestaurantePedidoApp() { // componente raiz do app
         style={{ minHeight: "100dvh" }}
       >
         <div
-          className="w-full max-w-md rounded-[2rem] border border-[#FECDD3] bg-[#FFF1F2] p-7 text-center shadow-[0_8px_24px_rgba(16,24,40,0.06)]"
+          className="w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-white p-7 text-center"
         >
           <div
-            className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFE4E6] text-3xl"
+            className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-[#FEF3F2]"
           >
-            🔒
+            <LockKeyhole size={28} className="text-[#B42318]" aria-hidden="true" />
           </div>
           <h1 className="page-title text-xl font-semibold text-[#182230]">{bloqueioEmpresa.titulo}</h1>
           <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#475467]">
             {bloqueioEmpresa.descricao}
           </p>
           <a href={`https://wa.me/${PLANO_WHATS}?text=${encodeURIComponent(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e preciso liberar o acesso ao Pedido Prime (${bloqueioEmpresa.titulo}).`)}`} target="_blank" rel="noopener noreferrer"
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#22A06B] py-3.5 text-sm font-semibold text-white transition active:scale-95 hover:bg-[#2DBE7E]">💬 Falar com o consultor / suporte</a>
-          <button onClick={logout} className="mt-2 w-full rounded-2xl border border-[#E5E7EB] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl btn-verde py-3.5 text-sm font-semibold text-white"><MessageSquare size={18} aria-hidden="true" /> Falar com o consultor / suporte</a>
+          <button onClick={logout} className="mt-2 w-full rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
         </div>
       </div>
     );
@@ -1663,6 +1706,9 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // hub geral) — container mais compacto (pt-4 em vez de py-6).
   const emOperacional = activeTab === "opmobile";
 
+  // Estorno e iFood ficam longe daqui na árvore: recebem o caixa deste computador por contexto.
+  const caixaParaEstorno = { caixaId: caixaAberto?.id ?? null, abertos: caixasAbertos.map((c) => ({ id: c.id, nome: nomeDoCaixa(c, pdvs) })), trocar: () => setEscolhaDoCaixa(true) };
+
   const situacaoDoPainelCozinha = {
     permitido: acessoCozinha.podeRenderizarPainel,
     lojas, hydrated: lojaContextoHydrated, superAdmin: isSuperAdmin,
@@ -1676,7 +1722,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     >
       {avisoOverdue && (
         <div className="sticky top-0 z-[80] border-b border-amber-400/30 bg-amber-500/15 px-4 py-2.5 text-center backdrop-blur-xl">
-          <p className="text-sm font-semibold text-amber-100">⚠ Pagamento pendente — seu acesso será bloqueado em <b className="text-white">{Math.max(0, avisoOverdue.dias)} dia(s)</b> se o pagamento não for regularizado.{avisoOverdue.obs ? ` Motivo: ${avisoOverdue.obs}.` : ""} Entre em contato com o suporte.</p>
+          <p className="text-sm font-semibold text-amber-100"><AlertTriangle size={16} className="mr-1.5 inline align-text-bottom" aria-hidden="true" />Pagamento pendente — seu acesso será bloqueado em <b className="text-white">{Math.max(0, avisoOverdue.dias)} dia(s)</b> se o pagamento não for regularizado.{avisoOverdue.obs ? ` Motivo: ${avisoOverdue.obs}.` : ""} Entre em contato com o suporte.</p>
         </div>
       )}
       {/* Administrador numa tela externa (PDV, Painel, Tablet, Cozinha): volta ao painel sem sair do sistema. */}
@@ -1684,7 +1730,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
       {TELAS_EXTERNAS_ADMIN.includes(activeTab) && activeTab !== "cashier" && ehAdministrador(currentUser) && (
         <button type="button" data-testid="voltar-painel-admin"
           onClick={voltarAoPainelAdmin}
-          className="fixed bottom-3 left-3 z-[9998] inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#012E46] px-3.5 text-xs font-semibold text-white shadow-lg shadow-black/25 transition hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
+          className="fixed bottom-3 left-3 z-[9998] inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#012E46] px-3.5 text-xs font-semibold text-white transition hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
           style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
           <ChevronRight className="h-4 w-4 rotate-180" aria-hidden="true" /> Painel admin
         </button>
@@ -1718,7 +1764,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
         className="relative mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
       >
         <header
-          className="mb-6 rounded-[2rem] border border-[#174A63] p-5 shadow-2xl sm:p-7"
+          className="mb-6 rounded-[2rem] border border-[#174A63] p-5 sm:p-7"
           style={{ background: "#012E46", color: "#FFFFFF" }}
         >
           <div
@@ -1775,16 +1821,19 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           <div
             role="alert"
             aria-live="assertive"
-            className={`pp-anim-fade fixed inset-x-0 top-0 z-[9999] w-full border-b p-4 shadow-2xl ${message.type === "error" ? "border-red-400/30 bg-[#2a1210] text-red-100" : "border-emerald-400/30 bg-[#0f2a1c] text-emerald-100"}`}
+            className={`pp-anim-fade fixed inset-x-0 top-0 z-[9999] w-full border-b-2 bg-white px-4 py-3 text-[var(--pp-text)] ${message.type === "error" ? "border-[#C81E4A]" : "border-[#1F7A3D]"}`}
           >
             <div
-              className="mx-auto flex max-w-5xl items-start justify-between gap-3"
+              className="mx-auto flex max-w-5xl items-center gap-3"
             >
-              <div>
+              {message.type === "error"
+                ? <AlertTriangle aria-hidden="true" size={22} className="shrink-0 text-[#C81E4A]" />
+                : <CheckCircle2 aria-hidden="true" size={22} className="shrink-0 text-[#1F7A3D]" />}
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold">{message.type === "error" ? "Atenção necessária" : "Operação concluída"}</p>
-                <p className="text-sm opacity-90">{message.text}</p>
+                <p className="text-sm">{message.text}</p>
               </div>
-              <button type="button" onClick={clearMessage} aria-label="Fechar aviso" className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold opacity-70 hover:opacity-100">✕</button>
+              <button type="button" onClick={clearMessage} aria-label="Fechar aviso" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.04)]"><X aria-hidden="true" size={18} /></button>
             </div>
           </div>
         )}
@@ -1806,7 +1855,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
             data-theme="light"
             className="pp-admin-module fixed inset-0 z-50 overflow-y-auto bg-white p-4 sm:p-6"
           >
-            <div className="flex justify-end"><button type="button" onClick={logout} className="rounded-xl border border-[#E5E7EB] px-4 py-2.5 text-[13px] font-semibold text-[#012E46]">Sair</button></div>
+            <div className="flex justify-end"><button type="button" onClick={logout} className="rounded-xl border border-[var(--pp-border)] px-4 py-2.5 text-[13px] font-semibold text-[#012E46]">Sair</button></div>
             <ModuloBloqueado slug={activeTab} liberacoes={liberacoesAtuais} />
           </div>
         )}
@@ -1814,7 +1863,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           <>
             <TabletCliente
               resumoDesconto={promoResumoDesconto}
-              promocoes={filtraLoja(promocoes).filter((p) => p.ativo && p.mostrarTablet && promocaoVigente(p))}
+              promocoes={filtraLoja(promocoes).filter((p) => p.ativo && p.mostrarTablet && promocaoVigente(p, new Date(), lojaInfo?.funcionamento?.timezone))}
               categoriasDb={categoriasDbLoja}
               economiaCart={economiaCart}
               onAdicionarCombo={adicionarComboTablet}
@@ -1861,17 +1910,11 @@ export default function RestaurantePedidoApp() { // componente raiz do app
               />
             )}
             {comboRemoverTablet && (
-              <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/75 p-6 backdrop-blur-sm" onClick={() => setComboRemoverTablet(null)}>
-                <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-slate-900 p-5 text-center" onClick={(e) => e.stopPropagation()}>
-                  <span className="text-4xl">🍔</span>
-                  <p className="mt-2 text-base font-semibold text-white">Sair do combo?</p>
-                  <p className="mt-1 text-sm text-slate-400">Ao remover <b className="text-white">{comboRemoverTablet.name}</b>, o combo <b className="text-emerald-300">{comboRemoverTablet.comboNome}</b> será desfeito. Os demais itens deixam a regra do combo e <b className="text-amber-300">voltam ao preço normal</b>.</p>
-                  <div className="mt-4 flex gap-2">
-                    <button onClick={() => setComboRemoverTablet(null)} className="flex-1 rounded-2xl border border-white/10 bg-white/[0.06] py-3 text-sm font-semibold text-slate-300 hover:bg-white/10">Manter combo</button>
-                    <button onClick={() => desfazerComboTablet(comboRemoverTablet)} className="flex-1 rounded-2xl bg-red-500 py-3 text-sm font-semibold text-white hover:bg-red-400">Remover assim mesmo</button>
-                  </div>
-                </div>
-              </div>
+              <ConfirmModal tema="claro" titulo="Sair do combo?"
+                mensagem={<>Ao remover <b>{comboRemoverTablet.name}</b>, o combo <b>{comboRemoverTablet.comboNome}</b> será desfeito. Os demais itens deixam a regra do combo e <b>voltam ao preço normal</b>.</>}
+                textoCancelar="Manter combo" confirmar="Remover assim mesmo"
+                onCancelar={() => setComboRemoverTablet(null)} onConfirmar={() => desfazerComboTablet(comboRemoverTablet)}
+              />
             )}
           </>
         )}
@@ -1905,7 +1948,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           </div>
         )}
         {activeTab === "panel" && !bloqueadaPorAjuste("panel", planoCtxCozinha) && podeAbrirTela(currentUser, "panel") && <PainelPedidos groupedOrders={groupedOrders} products={products} lojaInfo={lojaInfo} />}
-        {activeTab === "cashier" && !bloqueadaPorAjuste("cashier", planoCtxCozinha) && podeAbrirTela(currentUser, "cashier") && <CashierPdv orders={semIfoodAberto(orders)} blocoIfood={<BlocoDoIfood modo="caixa" lojaId={lojaInfo?.id} orders={orders} produtos={products} formasPagamento={formasPagamentoLoja} ctxFiscal={ctxFiscalPdv} impressoras={filtraLoja(impressoras)} onMarcarPronto={canAccess(currentUser, "kitchen") ? (id) => updateOrderStatus(id, "ready") : undefined} />} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} operadorCaixaAtual={operadorCaixaAtual} politicaCaixa={caixaPolitica} operadoresCaixa={filtraLoja(operadoresCaixa)} pdvAtual={pdvDaVenda} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} comandasRegistradas={filtraLoja(comandas)} products={products} categories={categoriasDbLoja} gruposOpcoes={filtraLoja(gruposOpcoes)} opcoes={filtraLoja(opcoes)} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} onVoltarPainelAdmin={ehAdministrador(currentUser) ? voltarAoPainelAdmin : undefined} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={caixaAberto ? irParaFecharCaixa : abrirAssistenteCaixa} janelaExternaAberta={assistenteCaixa || !!avisoCaixaAberto} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
+        {activeTab === "cashier" && !bloqueadaPorAjuste("cashier", planoCtxCozinha) && podeAbrirTela(currentUser, "cashier") && <CashierPdv orders={semIfoodAberto(orders)} blocoIfood={<BlocoDoIfood modo="caixa" lojaId={lojaInfo?.id} orders={orders} produtos={products} formasPagamento={formasPagamentoLoja} ctxFiscal={ctxFiscalPdv} impressoras={filtraLoja(impressoras)} onMarcarPronto={canAccess(currentUser, "kitchen") ? (id) => updateOrderStatus(id, "ready") : undefined} />} mesas={filtraLoja(mesas).filter((m) => m.active !== false)} clientes={filtraLoja(clientes)} baixarComandas={baixarComandas} formasPagamento={formasPagamentoLoja} lojaInfo={lojaInfo} currentUser={currentUser} caixaAberto={caixaAberto} caixaDoPc={{ varios: caixasAbertos.length > 1 || precisaEscolherCaixa, curto: nomeCurtoDoCaixa(caixaAberto, pdvs), nome: nomeDoCaixa(caixaAberto, pdvs), trocar: () => setEscolhaDoCaixa(true), abrirOutro: abrirAssistenteCaixa }} operadorCaixaAtual={operadorCaixaAtual} politicaCaixa={caixaPolitica} operadoresCaixa={filtraLoja(operadoresCaixa)} pdvAtual={pdvDaVenda} fetchMovimentosCaixa={fetchMovimentosCaixa} registrarMovimentoCaixa={movimentarCaixaFn} empresasConvenio={filtraLoja(empresasConvenioGlobal)} auditar={auditar} conexaoOk={conexaoOk} editarItensPedido={editarItensPedido} criarPedidoCaixa={criarPedidoCaixa} cancelarContaCaixa={cancelarContaCaixa} comandasRegistradas={filtraLoja(comandas)} products={products} categories={categoriasDbLoja} gruposOpcoes={filtraLoja(gruposOpcoes)} opcoes={filtraLoja(opcoes)} setores={filtraLoja(setoresCozinha)} fidCaixa={fidCaixa} atualizarClientePedidos={atualizarClientePedidos} transferirMesaPedidos={transferirMesaPedidos} separarItensPedidos={separarItensPedidos} notify={notify} validarCupom={validarCupomCaixa} onSair={logout} onVoltarPainelAdmin={ehAdministrador(currentUser) ? voltarAoPainelAdmin : undefined} emitenteFiscal={emitenteFiscalLoja} ctxFiscal={ctxFiscalPdv} configFiscalVenda={configFiscalVendaLoja} supabase={supabase} impressoras={filtraLoja(impressoras)} onAbrirNotasFiscais={irParaNotasFiscais} onAbrirFecharCaixa={caixaAberto ? irParaFecharCaixa : abrirOuEscolherCaixa} janelaExternaAberta={assistenteCaixa || !!avisoCaixaAberto || perguntarCaixa} fecharCaixa={fecharCaixaFn} auditoria={auditoria} />}
         {activeTab === "caixa-sessao" && (canAccess(currentUser, "admin") || canAccess(currentUser, "cashier")) && (
           <div
             data-theme="light"
@@ -1916,17 +1959,22 @@ export default function RestaurantePedidoApp() { // componente raiz do app
                 ← Voltar para o caixa
               </button>
               <CaixaSessaoAdmin
-                caixaAberto={caixaAberto}
-                caixas={filtraLoja(caixas)}
-                api={{ abrir: abrirCaixaFn, movimentar: movimentarCaixaFn, fechar: fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa }}
+                key={(ehGestor ? caixaDoPainel : caixaAberto)?.id ?? "fechado"}
+                caixaAberto={ehGestor ? caixaDoPainel : caixaAberto}
+                abertos={ehGestor ? caixasAbertos : []}
+                onEscolherCaixa={setCaixaDoPainelId}
+                variosAbertos={caixasAbertos.length > 1}
+                api={ehGestor ? caixaApiDoPainel : { abrir: abrirCaixaFn, movimentar: movimentarCaixaFn, fechar: fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa }}
                 operadores={filtraLoja(operadoresCaixa)}
                 politica={caixaPolitica}
                 pdvs={pdvs}
                 avisar={avisarPdv}
                 operadoresApi={canAccess(currentUser, "admin") ? { criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn } : null}
                 usuarioNome={currentUser?.name || ""}
-                onAbrirCaixa={abrirAssistenteCaixa}
+                onAbrirCaixa={ehGestor ? abrirAssistenteCaixa : abrirOuEscolherCaixa}
                 supabase={supabase}
+                lojaInfo={lojaInfo}
+                impressoras={filtraLoja(impressoras)}
               />
             </div>
           </div>
@@ -1938,20 +1986,29 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           atualizadoEm: vendasMudaramEm,
           // Sem servidor, o app está em dados locais: só recarregar a página resolve.
           atualizar: falhaBackend ? () => window.location.reload() : atualizarDadosVendas,
-        }}><AdminView setAuditoria={setAuditoria} confirmarRetirada={confirmarRetirada} onAbrirTelaExterna={abrirTelaExterna} fiscalVendaPdv={fiscalVendaPdv} currentUser={currentUser} products={products} categories={categories} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} users={users} accesses={accesses} userForm={userForm} setUserForm={setUserForm} addUser={addUser} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleUserAccess={toggleUserAccess} definirAcessos={definirAcessos} definirAcoesUsuario={definirAcoesUsuario} toggleUserStatus={toggleUserStatus} toggleAccessStatus={toggleAccessStatus} usersLoja={filtraLoja(users)} adminSection={adminSection} setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }} relatorioSub={relatorioSub} onRelatorioSubChange={(id) => setRelatorioSub(ehIdRelatorioValido(id) ? id : "geral")} formasPagamento={formasPagamentoLoja} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} editarProduto={editarProduto} removerProduto={removerProduto} editarUsuario={editarUsuario} removerUsuario={removerUsuario} categoriasDb={categoriasDbLoja} addCategoria={addCategoria} toggleCategoria={toggleCategoria} removerCategoria={removerCategoria} renomearCategoria={renomearCategoria} lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} lojaInfo={lojaInfo} orders={orders} onSair={logout} isSuperAdmin={isSuperAdmin} filtraLoja={filtraLoja} pesquisas={pesquisas} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} cancelarPedido={cancelarPedido} criarEmpresa={criarEmpresa} cargos={cargos} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} registrarComandas={registrarComandas} comandasRegistradas={filtraLoja(comandas)} excluirComandaFn={excluirComandaFn} renomearComandaFn={renomearComandaFn} toggleComandaFn={toggleComandaFn} salvarLogoEmpresa={salvarLogoEmpresa} salvarConfigExterno={salvarConfigExterno} salvarConfigCrm={salvarConfigCrm} clientes={filtraLoja(clientes)} mesas={filtraLoja(mesas)} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} definirAssinatura={definirAssinatura} assinaturas={assinaturas} liberacoes={liberacoesAtuais} definirLiberacao={definirLiberacao} promocoes={filtraLoja(promocoes)} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} cupons={cuponsLoja} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupomLoja} toggleCupom={toggleCupom} removerCupom={removerCupom} opcoesApi={{ grupos: filtraLoja(gruposOpcoes), opcoes: filtraLoja(opcoes), addGrupo: addGrupoOpcoes, editarGrupo: editarGrupoOpcoes, removerGrupo: removerGrupoOpcoes, addOpcao, editarOpcao, removerOpcao }} fiscalIcms={filtraLoja(fiscalIcms)} fiscalNcm={filtraLoja(fiscalNcm)} carregandoNcm={carregandoNcm} fiscalCfop={filtraLoja(fiscalCfop)} fiscalPis={filtraLoja(fiscalPis)} fiscalCofins={filtraLoja(fiscalCofins)} fiscalIpi={filtraLoja(fiscalIpi)} fiscalCest={filtraLoja(fiscalCest)} fiscalApi={{ addIcms: addFiscalIcms, editarIcms: editarFiscalIcms, removerIcms: removerFiscalIcms, addNcm: addFiscalNcm, editarNcm: editarFiscalNcm, removerNcm: removerFiscalNcm, importarNcm: importarFiscalNcmLote, addCfop: hCfop.add, editarCfop: hCfop.editar, removerCfop: hCfop.remover, addPis: hPis.add, editarPis: hPis.editar, removerPis: hPis.remover, addCofins: hCofins.add, editarCofins: hCofins.editar, removerCofins: hCofins.remover, addIpi: hIpi.add, editarIpi: hIpi.editar, removerIpi: hIpi.remover, addCest: hCest.add, editarCest: hCest.editar, removerCest: hCest.remover, aplicarLote: aplicarFiscalLote, reverterLote: reverterFiscalLote, excluirNcmLote: excluirFiscalNcmEmLote, inativarNcmLote: inativarFiscalNcmEmLote }} fiscalLoteLog={filtraLoja(fiscalLoteLog)} centralFiscal={{ ncm: catNcm, cest: catCest, cfop: catCfop, cstIcms: catCstIcms, csosn: catCsosn, cstPis: catCstPis, cstCofins: catCstCofins }} centralFiscalApi={centralFiscalApi} fiscalRegras={fiscalRegras} fiscalRegraVersoes={fiscalRegraVersoes} regrasFiscalApi={regrasFiscalApi} lojaFiscalRegras={filtraLoja(lojaFiscalRegras)} lojaFiscalApi={lojaFiscalApi} fiscalTemplates={fiscalTemplates} fiscalTemplateRegras={fiscalTemplateRegras} templatesFiscalApi={templatesFiscalApi} impressoras={filtraLoja(impressoras)} impressorasApi={{ add: addImpressoraCadastro, editar: editarImpressoraCadastro, remover: removerImpressoraCadastro }} setores={filtraLoja(setoresCozinha)} setoresApi={{ add: addSetorCozinha, editar: editarSetorCozinha, remover: removerSetorCozinha }} vincularProdutoSetor={vincularProdutoSetor} salvarProdutoQr={salvarProdutoQr} irParaCozinha={irParaCozinha} forcarBloqueioCozinha={cozinhaBloqueadaPlano} caixaAberto={caixaAberto} caixasLoja={filtraLoja(caixas)} caixaApi={{ abrir: abrirCaixaFn, movimentar: movimentarCaixaFn, fechar: fecharCaixaFn, fetchMovimentos: fetchMovimentosCaixa, conferir: conferirTesourariaFn }} operadoresCaixa={filtraLoja(operadoresCaixa)} operadoresCaixaApi={{ criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn }} operadorCaixaAtual={operadorCaixaAtual} caixaPolitica={caixaPolitica} pdvsCaixa={pdvs} pdvApi={{ criar: criarPdvFn, editar: editarPdvFn, remover: removerPdvFn, definirPadrao: definirPdvPadraoFn, avisar: avisarPdv }} salvarPoliticaCaixa={salvarPoliticaCaixaFn} avisarCaixa={avisarPdv} onAbrirCaixa={abrirAssistenteCaixa} fidRegra={fidRegraAtual} fidRecompensas={filtraLoja(fidRecompensas)} fidTransacoes={filtraLoja(fidTransacoes)} fidApi={{ salvarRegra: salvarRegraFid, addRecompensa: addRecompensaFid, removerRecompensa: removerRecompensaFid, editarRecompensa: editarRecompensaFid, lancarPontos }} fidCaixa={fidCaixa} chamados={filtraLoja(chamados)} atenderChamado={atenderChamadoFn} assumirChamado={assumirChamadoFn} auditoria={filtraLoja(auditoria)} impressoesCozinha={filtraLoja(impressoesCozinha)} onAtualizarImpressao={atualizarStatusImpressao} onRecarregarImpressoes={async () => { try { setImpressoesCozinha(await fetchImpressoesCozinha(lojaAtual)); } catch { /* falha aqui não impede o restante */ } }} editarCategoriaCampos={editarCategoriaCampos} empresasConvenio={filtraLoja(empresasConvenioGlobal)} notify={notify} /></ContextoDadosVendas.Provider>}
+        }}><AdminView setAuditoria={setAuditoria} confirmarRetirada={confirmarRetirada} onAbrirTelaExterna={abrirTelaExterna} fiscalVendaPdv={fiscalVendaPdv} currentUser={currentUser} products={products} categories={categories} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} users={users} accesses={accesses} userForm={userForm} setUserForm={setUserForm} addUser={addUser} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleUserAccess={toggleUserAccess} definirAcessos={definirAcessos} definirAcoesUsuario={definirAcoesUsuario} toggleUserStatus={toggleUserStatus} toggleAccessStatus={toggleAccessStatus} usersLoja={filtraLoja(users)} adminSection={adminSection} setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }} relatorioSub={relatorioSub} onRelatorioSubChange={(id) => setRelatorioSub(ehIdRelatorioValido(id) ? id : "geral")} formasPagamento={formasPagamentoLoja} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} editarProduto={editarProduto} removerProduto={removerProduto} editarUsuario={editarUsuario} removerUsuario={removerUsuario} categoriasDb={categoriasDbLoja} addCategoria={addCategoria} toggleCategoria={toggleCategoria} removerCategoria={removerCategoria} renomearCategoria={renomearCategoria} lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} lojaInfo={lojaInfo} orders={orders} onSair={logout} isSuperAdmin={isSuperAdmin} filtraLoja={filtraLoja} pesquisas={pesquisas} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} cancelarPedido={cancelarPedido} criarEmpresa={criarEmpresa} cargos={cargos} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} registrarComandas={registrarComandas} comandasRegistradas={filtraLoja(comandas)} excluirComandaFn={excluirComandaFn} renomearComandaFn={renomearComandaFn} toggleComandaFn={toggleComandaFn} salvarLogoEmpresa={salvarLogoEmpresa} salvarConfigExterno={salvarConfigExterno} salvarConfigCrm={salvarConfigCrm} clientes={filtraLoja(clientes)} mesas={filtraLoja(mesas)} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} definirAssinatura={definirAssinatura} assinaturas={assinaturas} liberacoes={liberacoesAtuais} definirLiberacao={definirLiberacao} promocoes={filtraLoja(promocoes)} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} cupons={cuponsLoja} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupomLoja} toggleCupom={toggleCupom} removerCupom={removerCupom} opcoesApi={{ grupos: filtraLoja(gruposOpcoes), opcoes: filtraLoja(opcoes), addGrupo: addGrupoOpcoes, editarGrupo: editarGrupoOpcoes, removerGrupo: removerGrupoOpcoes, addOpcao, editarOpcao, removerOpcao }} fiscalIcms={filtraLoja(fiscalIcms)} fiscalNcm={filtraLoja(fiscalNcm)} carregandoNcm={carregandoNcm} fiscalCfop={filtraLoja(fiscalCfop)} fiscalPis={filtraLoja(fiscalPis)} fiscalCofins={filtraLoja(fiscalCofins)} fiscalIpi={filtraLoja(fiscalIpi)} fiscalCest={filtraLoja(fiscalCest)} fiscalApi={{ addIcms: addFiscalIcms, editarIcms: editarFiscalIcms, removerIcms: removerFiscalIcms, addNcm: addFiscalNcm, editarNcm: editarFiscalNcm, removerNcm: removerFiscalNcm, importarNcm: importarFiscalNcmLote, addCfop: hCfop.add, editarCfop: hCfop.editar, removerCfop: hCfop.remover, addPis: hPis.add, editarPis: hPis.editar, removerPis: hPis.remover, addCofins: hCofins.add, editarCofins: hCofins.editar, removerCofins: hCofins.remover, addIpi: hIpi.add, editarIpi: hIpi.editar, removerIpi: hIpi.remover, addCest: hCest.add, editarCest: hCest.editar, removerCest: hCest.remover, aplicarLote: aplicarFiscalLote, reverterLote: reverterFiscalLote, preverReversao: preverReversaoFiscal, excluirNcmLote: excluirFiscalNcmEmLote, inativarNcmLote: inativarFiscalNcmEmLote }} fiscalLoteLog={filtraLoja(fiscalLoteLog)} centralFiscal={{ ncm: catNcm, cest: catCest, cfop: catCfop, cstIcms: catCstIcms, csosn: catCsosn, cstPis: catCstPis, cstCofins: catCstCofins }} centralFiscalApi={centralFiscalApi} fiscalRegras={fiscalRegras} fiscalRegraVersoes={fiscalRegraVersoes} regrasFiscalApi={regrasFiscalApi} lojaFiscalRegras={filtraLoja(lojaFiscalRegras)} lojaFiscalApi={lojaFiscalApi} fiscalTemplates={fiscalTemplates} fiscalTemplateRegras={fiscalTemplateRegras} templatesFiscalApi={templatesFiscalApi} impressoras={filtraLoja(impressoras)} impressorasApi={{ add: addImpressoraCadastro, editar: editarImpressoraCadastro, remover: removerImpressoraCadastro }} setores={filtraLoja(setoresCozinha)} setoresApi={{ add: addSetorCozinha, editar: editarSetorCozinha, remover: removerSetorCozinha }} vincularProdutoSetor={vincularProdutoSetor} salvarProdutoQr={salvarProdutoQr} irParaCozinha={irParaCozinha} forcarBloqueioCozinha={cozinhaBloqueadaPlano} caixaAberto={caixaDoPainel} caixasAbertos={caixasAbertos} onEscolherCaixa={setCaixaDoPainelId} caixasLoja={filtraLoja(caixas)} caixaApi={caixaApiDoPainel} operadoresCaixa={filtraLoja(operadoresCaixa)} operadoresCaixaApi={{ criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn }} operadorCaixaAtual={operadorCaixaAtual} caixaPolitica={caixaPolitica} pdvsCaixa={pdvs} pdvApi={{ criar: criarPdvFn, editar: editarPdvFn, remover: removerPdvFn, definirPadrao: definirPdvPadraoFn, avisar: avisarPdv }} salvarPoliticaCaixa={salvarPoliticaCaixaFn} avisarCaixa={avisarPdv} onAbrirCaixa={abrirAssistenteCaixa} fidRegra={fidRegraAtual} fidRecompensas={filtraLoja(fidRecompensas)} fidTransacoes={filtraLoja(fidTransacoes)} fidApi={{ salvarRegra: salvarRegraFid, addRecompensa: addRecompensaFid, removerRecompensa: removerRecompensaFid, editarRecompensa: editarRecompensaFid, lancarPontos }} fidCaixa={fidCaixa} chamados={filtraLoja(chamados)} atenderChamado={atenderChamadoFn} assumirChamado={assumirChamadoFn} auditoria={filtraLoja(auditoria)} impressoesCozinha={filtraLoja(impressoesCozinha)} onAtualizarImpressao={atualizarStatusImpressao} onRecarregarImpressoes={async () => { try { setImpressoesCozinha(await fetchImpressoesCozinha(lojaAtual)); } catch { /* falha aqui não impede o restante */ } }} editarCategoriaCampos={editarCategoriaCampos} empresasConvenio={filtraLoja(empresasConvenioGlobal)} notify={notify} /></ContextoDadosVendas.Provider>}
 
       </div>
       )}
       <AberturaDoCaixa
         assistenteAberto={assistenteCaixa} onFecharAssistente={() => setAssistenteCaixa(false)} abrirCaixa={abrirCaixaFn}
         avisoAberto={avisoCaixaAberto} onAviso={setAvisoCaixaAberto}
-        onCaixaAberto={() => { if (podeAbrirTela(currentUser, "cashier") && !bloqueadaPorAjuste("cashier", planoCtxCozinha)) setActiveTab("cashier"); }}
+        onCaixaAberto={(caixa) => { usarCaixa(caixa.id); if (podeAbrirTela(currentUser, "cashier") && !bloqueadaPorAjuste("cashier", planoCtxCozinha)) setActiveTab("cashier"); }}
         lojaInfo={lojaInfo} impressoras={filtraLoja(impressoras)} operadores={filtraLoja(operadoresCaixa)} pdvs={pdvs} caixas={filtraLoja(caixas)}
         lojaId={lojaAtual} politica={caixaPolitica} usuarioNome={currentUser?.name || ""}
       />
+      {perguntarCaixa && (
+        <EscolhaDoCaixa
+          abertos={caixasAbertos} atualId={caixaAberto?.id ?? null} pdvs={pdvs} operadores={filtraLoja(operadoresCaixa)}
+          onUsar={(id) => { usarCaixa(id); setEscolhaDoCaixa(false); }}
+          onAbrirOutro={caixaPolitica?.controla === false ? undefined : abrirAssistenteCaixa}
+          onFechar={escolhaDoCaixa ? () => setEscolhaDoCaixa(false) : ehGestor ? voltarAoPainelAdmin : logout}
+          rotuloFechar={escolhaDoCaixa ? "Cancelar" : ehGestor ? "Voltar ao painel" : "Sair"}
+        />
+      )}
     </div>
   );
-  return arvoreDaTela1624;
+  return <ContextoCaixaDoComputador.Provider value={caixaParaEstorno}>{arvoreDaTela1624}</ContextoCaixaDoComputador.Provider>;
 }
 
 // Tela do PDV desktop (rota /app/caixa): src/pages/pdv/CashierPdv.jsx
@@ -1973,19 +2030,12 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
     return data >= a && data <= b;
   };
   const filtrados = orders.filter((o) => noPeriodo(o.createdAtISO));
-  const pagos = filtrados.filter((o) => o.paymentStatus === "paid");
-  const abertos = filtrados.filter((o) => o.status !== "cancelled" && o.paymentStatus !== "paid");
-  const receita = pagos.reduce((s, o) => s + orderTotal(o), 0);
-  const emAberto = abertos.reduce((s, o) => s + orderTotal(o), 0);
-  const ticket = pagos.length ? receita / pagos.length : 0;
-  const porForma = {};
-  pagos.forEach((o) => { const f = (o.pagamentoForma || "Não informado"); porForma[f] = (porForma[f] || 0) + orderTotal(o); });
-  const formas = Object.entries(porForma).map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor);
+  const { pagos, receita, ticket, emAberto, qtdEmAberto, emConvenio, formas: todasAsFormas } = vendasDosPedidos(filtrados);
+  // As combinações de pagamento viram uma linha só, para a lista caber numa olhada.
+  const formas = todasAsFormas.length > 6
+    ? [...todasAsFormas.slice(0, 5), { nome: "Demais formas", valor: todasAsFormas.slice(5).reduce((s, f) => s + f.valor, 0) }]
+    : todasAsFormas;
   const maxForma = Math.max(1, ...formas.map((f) => f.valor));
-  const PALETA_FORMAS = [
-    "#012E46", "#0B5B75", "#23879D",
-    "#2E7D62", "#5A7180", "#F38525",
-  ];
 
   // ── Programa de Pontos (Fidelidade) — reflete a REGRA ATUAL em tempo real.
   // Ao salvar uma nova regra no painel Fidelidade, `fidRegra` muda e estes
@@ -2017,94 +2067,93 @@ function FinanceiroVisaoAdmin({ orders = [], fidRegra = null, fidTransacoes = []
     <main
       className="space-y-5"
     >
-      <PageHeader icone={<IconPagamento />} titulo="Visão Financeira"
-        descricao="Receitas, valores em aberto e formas de pagamento — consolidados dos pedidos do período." />
-      <FiltroPeriodo valor={preset} onMudar={setPreset} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />
-      <div
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <CardMetrica compact titulo="Receitas (pago)" valor={formatCurrency(receita)} sub={`${pagos.length} pedidos pagos`} icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>} />
-        <CardMetrica compact titulo="Valores em aberto" valor={formatCurrency(emAberto)} sub={`${abertos.length} comandas pendentes`} icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>} />
-        <CardMetrica compact titulo="Saldo previsto" valor={formatCurrency(receita + emAberto)} sub="pago + em aberto" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 17l6-6 4 4 8-8" /><path d="M17 7h4v4" /></svg>} />
-        <CardMetrica compact titulo="Ticket médio" valor={formatCurrency(ticket)} sub="por pedido pago" icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></svg>} />
-      </div>
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
-        <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receita por forma de pagamento</h3>
+      <PageHeader titulo="Visão financeira"
+        descricao="Vendas, valores em aberto e formas de pagamento dos pedidos do período. O que já entrou em dinheiro está no Dashboard, aba Dinheiro. Contas a pagar e a receber têm telas próprias."
+        acao={<FiltroPeriodo valor={preset} onMudar={setPreset} ini={ini} fim={fim} onIni={setIni} onFim={setFim} />} />
+      <Numeros rotulo="Vendas do período" itens={[
+        { rotulo: "Vendas fechadas", valor: formatCurrency(receita), apoio: emConvenio > 0 ? `${pagos.length} pedidos, ${formatCurrency(emConvenio)} em convênio` : `${pagos.length} pedidos` },
+        { rotulo: "Em aberto", valor: formatCurrency(emAberto), apoio: `${qtdEmAberto} comandas` },
+        { rotulo: "Total previsto", valor: formatCurrency(receita + emAberto) },
+        { rotulo: "Ticket médio", valor: formatCurrency(ticket) },
+      ]} />
+      <section className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
+        <h2 className="text-base font-semibold text-[#012E46]">Vendas por forma de pagamento</h2>
         {formas.length === 0 ? (
-          <EmptyState titulo="Sem receitas no período" dica="Não há pedidos pagos no período selecionado." />
+          <EmptyState compacto titulo="Nenhum pedido pago no período" dica="Mude o período para ver as formas de pagamento." />
         ) : (
-          <div className="mt-4 space-y-3">
-            {formas.map((forma, indice) => (
-              <div key={forma.nome}>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-semibold text-[#012E46]">{forma.nome}</span>
-                  <span className="font-semibold text-[#012E46]">{formatCurrency(forma.valor)}</span>
-                </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]">
-                  <div
-                    className="h-full rounded-full transition-[width] duration-300"
-                    style={{
-                      width: `${(forma.valor / maxForma) * 100}%`,
-                      backgroundColor: PALETA_FORMAS[indice % PALETA_FORMAS.length],
-                    }}
-                  />
-                </div>
-              </div>
+          <ul className="mt-4 space-y-3">
+            {formas.map((forma) => (
+              <li key={forma.nome} className="text-sm">
+                <p className="mb-1 flex justify-between gap-3"><span className="text-[var(--pp-text)]">{forma.nome}</span><span className="font-semibold tabular-nums text-[#012E46]">{formatCurrency(forma.valor)}</span></p>
+                <div className="h-2 overflow-hidden rounded-full bg-[#E5EAED]"><div className={BARRA_PETROLEO} style={{ width: `${(forma.valor / maxForma) * 100}%` }} /></div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-        <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">Visão consolidada dos pedidos. Contas a pagar e a receber ficam nas telas próprias do Financeiro.</p>
-      </div>
+      </section>
 
       {/* Programa de Pontos — espelha a regra atual da Fidelidade em tempo real */}
-      <div className="rounded-[2rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Programa de Pontos (Fidelidade)</h3>
-          <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${fidAtivo ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{fidAtivo ? "Ativo" : "Inativo"}</span>
+      <section aria-label="Pontos da fidelidade" className="space-y-3">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 className="text-lg font-semibold text-[#012E46]">Pontos da fidelidade</h2>
+          <Situacao tom={fidAtivo ? "ok" : "neutro"}>{fidAtivo ? "Programa ativo" : "Programa inativo"}</Situacao>
         </div>
-        <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">Regra atual: <b className="text-[var(--pp-text-body)]">1 ponto a cada R$ {String(vppFin).replace(".", ",")}</b> · Resgate: <b className="text-[var(--pp-text-body)]">{fmtInt(pprFin)} pts = R$ 1,00</b>. Atualiza automaticamente ao alterar a regra em Fidelidade.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pontos em circulação</p>
-            <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{fmtInt(fidCirculante)}</p>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">emitidos − resgatados</p>
-          </div>
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Passivo de pontos</p>
-            <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{formatCurrency(fidPassivoReais)}</p>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">valor ainda resgatável em R$</p>
-          </div>
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pago com pontos {preset === "tudo" ? "(total)" : "(período)"}</p>
-            <p className="page-title mt-0.5 text-xl font-semibold text-[#5E8C31]">{formatCurrency(fidPagoComPontosReais)}</p>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{fmtInt(fidResgatadosPeriodo)} pts resgatados</p>
-          </div>
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-            <p className="text-[11px] font-semibold text-[var(--pp-text-muted)]">Pontos emitidos (total)</p>
-            <p className="page-title mt-0.5 text-xl font-semibold text-[var(--pp-text)]">{fmtInt(fidEmitidosTot)}</p>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">acumulados no programa</p>
-          </div>
-        </div>
-      </div>
+        <Numeros rotulo="Pontos da fidelidade" itens={[
+          { rotulo: "Ainda podem ser usados", valor: formatCurrency(fidPassivoReais), apoio: `${fmtInt(fidCirculante)} pontos, a ${fmtInt(pprFin)} por R$ 1,00` },
+          { rotulo: preset === "tudo" ? "Pago com pontos" : "Pago com pontos no período", valor: formatCurrency(fidPagoComPontosReais), apoio: `${fmtInt(fidResgatadosPeriodo)} pontos` },
+          { rotulo: "Pontos emitidos até hoje", valor: fmtInt(fidEmitidosTot), apoio: `1 ponto a cada R$ ${String(vppFin).replace(".", ",")}` },
+        ]} />
+      </section>
     </main>
   );
   return arvoreDaTela1967;
 }
 
+// Fornecedores e data da compra (migration 407): "desligado" enquanto lê, sem a função no banco ou sem Contas a Pagar liberada.
+const SEM_FORNECEDORES = { situacao: "desligado", lista: [], compras: {} };
 // ── Financeiro → Lançamentos (CRUD) — migration 063, front tolerante ──
 function LancamentoModal({
   inicial,
   contexto = "todos",
+  permiteSerie = false,
+  erro = "",
   onFechar,
   onSalvar,
   salvando,
+  forn = SEM_FORNECEDORES,
+  onFornecedor,
+  onCompra,
 }) {
   const [f, setF] = useState(() => ({ ...inicial, valor: (inicial.valor !== "" && inicial.valor != null) ? rawParaMoeda(String(Math.round(Number(inicial.valor) * 100))) : "" }));
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
   const inp = CAMPO_INPUT_CLS;
   const lbl = CAMPO_LABEL_CLS;
-  const catsSugeridas = f.tipo === "receita" ? ["Vendas", "Serviços", "Gorjetas", "Outros"] : ["Insumos", "Aluguel", "Salários", "Energia", "Água", "Marketing", "Manutenção", "Impostos", "Outros"];
-  const valido = f.descricao.trim() && moedaParaNum(String(f.valor)) > 0 && f.data;
+  const categorias = CATEGORIAS[f.tipo] || CATEGORIAS.despesa;
+  const [outraCategoria, setOutraCategoria] = useState(() => !!inicial.categoria && !categorias.includes(inicial.categoria));
+  const trocarNatureza = (tipo) => { setF((c) => ({ ...c, tipo, categoria: outraCategoria || CATEGORIAS[tipo].includes(c.categoria) ? c.categoria : "" })); };
+  const mudaContaPaga = !!f.id && inicial.status === "pago"; // o banco exige o motivo (migration 390)
+  const nova = !f.id && ["parcelada", "recorrente"].includes(f.repeticao); // o banco cria as contas (migration 399)
+  const emSerie = nova || f.alcance === "proximas";
+  const podeEscolherAlcance = permiteSerie && !!f.serieId && inicial.status === "pendente";
+  const pago = !emSerie && f.status === "pago";
+  const hoje = hojeLocal();
+  const antigaSemDia = pago && inicial.status === "pago" && !inicial.dataPagamento; // paga antes da migration 391: fica na data do lançamento
+  const diaValido = !pago || (f.dataPagamento ? f.dataPagamento === inicial.dataPagamento || diaDePagamentoValido(f.dataPagamento, hoje) : antigaSemDia);
+  const previa = f.repeticao === "parcelada" ? previaDasParcelas({ ...f, valor: moedaParaNum(String(f.valor)) }) : null;
+  const vencimentoValido = !emSerie || (!!f.id && !!f.vencimento && f.vencimento === inicial.vencimento) || vencimentoDeSerieValido(f.vencimento);
+  const nascem = f.repeticao === "recorrente" && vencimentoValido ? previaDaRecorrente(f.vencimento, f.intervalo) : null;
+  const temFornecedor = forn.situacao === "ok" && f.tipo === "despesa";
+  const pedeCompra = temFornecedor && !f.id && f.repeticao === "parcelada";
+  // Só vai o que a pessoa mudou: assim um fornecedor inativado continua na conta.
+  const envio = () => ({ ...f, valor: moedaParaNum(String(f.valor)), categoria: categoriaPadrao(f.categoria), dataCompra: pedeCompra ? f.dataCompra : null,
+    enviaFornecedor: temFornecedor && (f.fornecedorId ?? null) !== (inicial.fornecedorId ?? null) });
+  const valido = f.descricao.trim() && (!pedeCompra || !conferirDataDaCompra(f.dataCompra, hoje).erro) && moedaParaNum(String(f.valor)) > 0 && f.data && diaValido && vencimentoValido && (!nova || f.repeticao === "recorrente" || previa) && (!mudaContaPaga || motivoDeCancelamentoValido(f.motivoAlteracao));
+  // Conta nova já paga: sugere a data do lançamento, para a despesa antiga não cair no mês de hoje. Na baixa, sugere hoje.
+  const diaSugerido = (c) => (!c.id && diaDePagamentoValido(c.data, hoje) ? c.data : hoje);
+  const mudarSituacao = (status) => setF((c) => ({ ...c, status, dataPagamento: status === "pago" ? c.dataPagamento || diaSugerido(c) : null }));
+  // As próximas seguem a natureza da repetição, que não muda.
+  const mudarAlcance = (alcance) => setF((c) => ({ ...c, alcance, ...(alcance === "proximas" && c.tipo !== inicial.tipo ? { tipo: inicial.tipo, categoria: inicial.categoria } : {}) }));
+  const mudarData = (data) => setF((c) => ({ ...c, data, ...(!c.id && c.status === "pago" && c.dataPagamento === diaSugerido(c) ? { dataPagamento: diaSugerido({ ...c, data }) } : {}) }));
   const ehEntrada = f.tipo === "receita";
   const contextoReceber = contexto === "receber";
   const contextoPagar = contexto === "pagar";
@@ -2122,267 +2171,374 @@ function LancamentoModal({
   const tituloModal = titulosPorContexto[chaveContexto][f.id ? "editar" : "novo"];
   const descricaoContexto = descricoesPorContexto[chaveContexto];
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="tema-claro-area flex w-full max-w-lg flex-col overflow-hidden rounded-[1.75rem] border border-[var(--pp-border)] bg-white shadow-2xl max-h-[92dvh]">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <div><h3 className="page-title text-lg font-semibold text-[var(--pp-text)]">{tituloModal}</h3>
-            <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{descricaoContexto}</p>
-          </div>
-          <button onClick={onFechar} className="rounded-lg p-1.5 text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.06)]">✕</button>
-        </div>
-        <div className="grid gap-3 overflow-y-auto p-6 sm:grid-cols-2">
+    <PrimeModal titulo={tituloModal} subtitulo={descricaoContexto} onFechar={onFechar}
+      footer={<>
+        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
+        <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
+        <PrimeButton onClick={() => valido && onSalvar(envio())} disabled={!valido} carregando={salvando}>{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</PrimeButton>
+      </>}>
+        <div className="grid gap-3 sm:grid-cols-2">
           <div
             className="sm:col-span-2"
           >
-            <label className={lbl}>Descrição do lançamento *</label>
-            <input
+            <label htmlFor="app-descricao-do-lancamento" className={lbl}>Descrição do lançamento *</label>
+            <input id="app-descricao-do-lancamento"
               autoFocus
               value={f.descricao}
               onChange={(e) => set("descricao", e.target.value)}
-              placeholder={contextoReceber ? "Ex.: Serviço prestado ou venda faturada" : contextoPagar ? "Ex.: Fornecedor de insumos ou aluguel" : "Ex.: Compra de insumos ou serviço prestado"}
+              placeholder={contextoReceber ? "Ex.: Serviço prestado ou venda faturada" : contextoPagar ? "Ex.: Compra de bebidas ou aluguel" : "Ex.: Compra de insumos ou serviço prestado"}
               className={inp}
             />
           </div>
-          <div><label className={lbl}>Natureza *</label><select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} disabled={contexto !== "todos"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-          <div><label className={lbl}>Valor (R$) *</label><input inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
-          <div><label className={lbl}>Data do lançamento *</label>
-            <input type="date" value={f.data} onChange={(e) => set("data", e.target.value)} className={inp} />
-          </div>
-          <div>
-            <label className={lbl}>Data de vencimento</label>
-            <input type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
-          </div>
-          <div><label className={lbl}>Situação</label><select value={f.status} onChange={(e) => set("status", e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="cancelado">Cancelado</option></select></div>
-          <div
-            className="sm:col-span-2"
-          >
-            <label className={lbl}>Categoria</label>
-            <input
-              value={f.categoria}
-              onChange={(e) => set("categoria", e.target.value)}
-              placeholder={ehEntrada ? "Ex.: Vendas ou Serviços" : "Ex.: Insumos ou Aluguel"}
-              className={inp}
-            />
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {catsSugeridas.map((cat) => (
-                <FilterChip
-                  key={cat}
-                  size="sm"
-                  selected={f.categoria === cat}
-                  label={cat}
-                  onClick={() => set("categoria", cat)}
-                />
-              ))}
+          {temFornecedor && (
+            <div className="sm:col-span-2">
+              <CampoFornecedor lojaId={forn.lojaId} lista={forn.lista} valor={f.fornecedorId ?? null} onMudar={(id) => set("fornecedorId", id)} onCadastro={onFornecedor} />
             </div>
+          )}
+          {forn.situacao === "falhou" && f.tipo === "despesa" && <p role="status" className="text-[12px] font-semibold text-[#012E46] sm:col-span-2">Não foi possível carregar os fornecedores. Você pode salvar a conta: o fornecedor dela não muda.</p>}
+          <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => trocarNatureza(e.target.value)} disabled={contexto !== "todos" || f.alcance === "proximas"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          <div><label htmlFor="app-valor-r" className={lbl}>{f.repeticao === "parcelada" ? (f.valorDe === "parcela" ? "Valor de cada parcela (R$) *" : "Valor total (R$) *") : "Valor (R$) *"}</label><input id="app-valor-r" inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
+          {podeEscolherAlcance && (
+            <div className="sm:col-span-2">
+              <Segmentado rotulo="Mudar" opcoes={[["uma", "Só esta conta"], ["proximas", "Esta e as próximas"]]} valor={f.alcance || "uma"} onMudar={mudarAlcance} />
+              {f.alcance === "proximas" && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Vale para as contas pendentes desta em diante. As pagas não mudam. O valor é o de cada conta, e as próximas seguem o dia deste vencimento; se só esta foi adiada para outro mês (ou outra semana, na semanal), as outras ficam como estão. Para dar baixa, use “Só esta conta”.</p>}
+            </div>
+          )}
+          {permiteSerie && !f.id && (
+            <div className={nova ? "" : "sm:col-span-2"}>
+              <label htmlFor="lancamento-repeticao" className={lbl}>Repetição</label>
+              <select id="lancamento-repeticao" value={f.repeticao || "nao"} className={CAMPO_SELECT_CLS} onChange={(e) => setF((c) => ({ ...c, repeticao: e.target.value, valorDe: c.valorDe || "total", intervalo: c.intervalo || "mensal", parcelas: c.parcelas || "2" }))}>
+                <option value="nao">Não repete</option>
+                <option value="parcelada">Parcelada</option>
+                <option value="recorrente">Repete sempre</option>
+              </select>
+            </div>
+          )}
+          {nova && (
+            <div><label htmlFor="lancamento-intervalo" className={lbl}>Uma conta a cada</label>
+              <select id="lancamento-intervalo" value={f.intervalo} onChange={(e) => set("intervalo", e.target.value)} className={CAMPO_SELECT_CLS}>{INTERVALOS.map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}</select>
+            </div>
+          )}
+          {nova && f.repeticao === "parcelada" && <>
+            <div><label htmlFor="lancamento-parcelas" className={lbl}>Número de parcelas *</label>
+              <input id="lancamento-parcelas" inputMode="numeric" value={f.parcelas} onChange={(e) => set("parcelas", e.target.value.replace(/\D/g, "").slice(0, 2))} className={inp} />
+              {(Number(f.parcelas) < 2 || Number(f.parcelas) > PARCELAS_MAXIMO) && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">De 2 a {PARCELAS_MAXIMO} parcelas.</p>}
+            </div>
+            <Segmentado rotulo="O valor informado é" opcoes={[["total", "O total"], ["parcela", "Cada parcela"]]} valor={f.valorDe} onMudar={(v) => set("valorDe", v)} />
+          </>}
+          {pedeCompra && <CampoDataDaCompra valor={f.dataCompra} onMudar={(v) => set("dataCompra", v)} hoje={hoje} primeiroVencimento={f.vencimento} />}
+          {temFornecedor && inicial.tipo === "despesa" && !!f.id && !!f.serieId && !!f.parcelas && <DataDaCompraDaParcela lojaId={forn.lojaId} serieId={f.serieId} data={forn.compras[f.serieId]} hoje={hoje} onSalva={(data) => onCompra(f.serieId, data)} />}
+          {!emSerie && <div><label htmlFor="app-data-do-lancamento" className={lbl}>Data do lançamento *</label>
+            <input id="app-data-do-lancamento" type="date" value={f.data} onChange={(e) => mudarData(e.target.value)} className={inp} />
+          </div>}
+          <div>
+            <label htmlFor="app-data-de-vencimento" className={lbl}>{nova ? "Primeiro vencimento *" : `Data de vencimento${emSerie ? " *" : ""}`}</label>
+            <input id="app-data-de-vencimento" type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
+            {emSerie && f.vencimento && !vencimentoValido && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">Data muito distante. Confira o ano.</p>}
+          </div>
+          {nova && f.repeticao === "recorrente" && <p className="self-center text-[12px] text-[var(--pp-text-muted)] sm:col-span-2">{nascem && <b data-testid="previa-da-recorrente" className={nascem.vencidas ? "text-[#C81E4A]" : "text-[var(--pp-text)]"}>{nascem.contas === 1 ? "Será criada 1 conta pendente" : `Serão criadas ${nascem.contas} contas pendentes`}{nascem.vencidas ? `, ${nascem.vencidas} já ${nascem.vencidas === 1 ? "vencida" : "vencidas"}` : ""}. </b>}As próximas contas aparecem sozinhas, com até 60 dias de antecedência. Para parar, cancele uma conta escolhendo “Esta e as próximas”.</p>}
+          {nova && previa && <p data-testid="previa-das-parcelas" className="text-[13px] text-[var(--pp-text-body)] sm:col-span-2">
+            {previa.maiores ? <><b>{previa.maiores} de {formatCurrency(previa.valorMaior)}</b> e <b>{previa.parcelas - previa.maiores} de {formatCurrency(previa.valor)}</b></> : <b>{previa.parcelas} parcelas de {formatCurrency(previa.valor)}</b>}. Total {formatCurrency(previa.total)}. A última vence em {previa.ultima.split("-").reverse().join("/")}. Todas nascem pendentes.
+          </p>}
+          {!emSerie && <div><label htmlFor="app-situacao" className={lbl}>Situação</label><select id="app-situacao" value={f.status} onChange={(e) => mudarSituacao(e.target.value)} className={CAMPO_SELECT_CLS}><option value="pendente">Pendente</option><option value="pago">Pago</option></select></div>}
+          {pago && (
+            <div>
+              <label className={lbl} htmlFor="lancamento-data-pagamento">{ehEntrada ? "Data do recebimento" : "Data do pagamento"}{antigaSemDia ? "" : " *"}</label>
+              <input id="lancamento-data-pagamento" type="date" max={hoje} value={f.dataPagamento || ""} onChange={(e) => set("dataPagamento", e.target.value)} className={inp} />
+              {f.dataPagamento && !diaValido && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">{f.dataPagamento > hoje ? "Não pode ser depois de hoje." : "Data muito antiga. Confira o ano."}</p>}
+              {antigaSemDia && !f.dataPagamento && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Sem o dia, vale a data do lançamento.</p>}
+            </div>
+          )}
+          <div
+            className="sm:col-span-2"
+          >
+            <label htmlFor="app-categoria" className={lbl}>Categoria</label>
+            <select id="app-categoria" value={outraCategoria ? "outra" : f.categoria || ""} className={CAMPO_SELECT_CLS}
+              onChange={(e) => { const outra = e.target.value === "outra"; setOutraCategoria(outra); set("categoria", outra ? "" : e.target.value); }}>
+              <option value="">Sem categoria</option>
+              {categorias.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+              <option value="outra">Outra categoria…</option>
+            </select>
+            {outraCategoria && <input aria-label="Nome da categoria" value={f.categoria} onChange={(e) => set("categoria", e.target.value)} placeholder="Nome da categoria" className={`${inp} mt-2`} />}
+            {f.tipo === "despesa" && categoriaPadrao(f.categoria) === "Insumos" && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Compra de insumos sai do caixa, mas não é descontada de novo do lucro: ela já está no custo dos produtos.</p>}
           </div>
           <div
             className="sm:col-span-2"
           >
-            <label className={lbl}>{ehEntrada ? "Forma de recebimento" : "Forma de pagamento"}</label>
+            <label htmlFor="app-forma-de-pagamento" className={lbl}>{ehEntrada ? "Forma de recebimento" : "Forma de pagamento"}</label>
             <input
+              id="app-forma-de-pagamento"
               value={f.formaPagamento}
               onChange={(e) => set("formaPagamento", e.target.value)}
               placeholder={ehEntrada ? "Ex.: PIX, cartão ou transferência" : "Ex.: PIX, cartão, boleto ou dinheiro"}
               className={inp}
             />
           </div>
+          {mudaContaPaga && (
+            <div className="sm:col-span-2">
+              <label htmlFor="lancamento-motivo" className={lbl}>Motivo da alteração *</label>
+              <input id="lancamento-motivo" value={f.motivoAlteracao || ""} maxLength={300} onChange={(e) => set("motivoAlteracao", e.target.value)} placeholder={`Pelo menos ${MOTIVO_CANCELAMENTO_MINIMO} letras`} className={inp} />
+              <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Esta conta já está paga. O motivo fica na Auditoria.</p>
+            </div>
+          )}
         </div>
-        <div className="flex justify-end gap-2 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">Cancelar</button>
-          <button onClick={() => valido && onSalvar({ ...f, valor: moedaParaNum(String(f.valor)) })} disabled={!valido || salvando} className="rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</button>
-        </div>
-      </div>
-    </div>
+    </PrimeModal>
   );
 }
-function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
-  const meta = modo === "receber" ? { t: "Contas a Receber", d: "Receitas pendentes de recebimento da empresa." }
-    : modo === "pagar" ? { t: "Contas a Pagar", d: "Despesas pendentes de pagamento da empresa." }
+function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comFornecedores = false, fornecedorInicial = "", situacaoInicial = "pendente" }) {
+  const deContas = modo !== "todos"; // Contas a Pagar e a Receber: por vencimento, com cartões próprios
+  const meta = modo === "receber" ? { t: "Contas a receber", d: "O que a empresa tem a receber, por vencimento." }
+    : modo === "pagar" ? { t: "Contas a pagar", d: "O que a empresa tem a pagar, por vencimento." }
     : { t: "Lançamentos", d: "Receitas, despesas e contas a pagar/receber da empresa." };
   const [lista, setLista] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [msg, setMsg] = useState(null);
   const [filtroTipo, setFiltroTipo] = useState(modo === "receber" ? "receita" : modo === "pagar" ? "despesa" : "todos");
-  const [filtroStatus, setFiltroStatus] = useState(modo === "todos" ? "todos" : "pendente");
+  const [filtroStatus, setFiltroStatus] = useState(modo === "todos" ? "todos" : situacaoInicial);
+  const [periodo, setPeriodo] = useState(modo === "todos" ? "mes" : "tudo");
+  const [periodoIni, setPeriodoIni] = useState("");
+  const [periodoFim, setPeriodoFim] = useState("");
   const [termoBusca, setTermoBusca] = useState("");
   const [modalAberto, setModalAberto] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [mostrarVendas, setMostrarVendas] = useState(false);
+  const [falhaAoLer, setFalhaAoLer] = useState(false); // separado de `msg`, que some em 2 segundos
+  const [series, setSeries] = useState("ausente"); // "ok", "falhou" ou "ausente" (banco sem a migration 399)
+  const temSerie = series !== "ausente";
+  const [lido, setForn] = useState(SEM_FORNECEDORES);
+  const forn = comFornecedores && lido.lojaId === lojaId ? lido : SEM_FORNECEDORES; // de outra empresa não vale
+  const [filtroFornecedor, setFiltroFornecedor] = useState(fornecedorInicial); // só em Contas a Pagar: "", "sem" ou o número
+  const [erroAoSalvar, setErroAoSalvar] = useState(""); // aparece dentro da janela, que continua aberta com o que foi digitado
 
   useEffect(() => {
-    let vivo = true; setCarregando(true);
-    fetchLancamentos(lojaId).then((l) => { if (vivo) { setLista(l); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); } });
+    let vivo = true; setCarregando(true); setFalhaAoLer(false);
+    completarSeries(lojaId).then((n) => { if (vivo) setSeries(n); return fetchLancamentosCompletos(lojaId); }).then((l) => { if (vivo) { setLista(l.map((x) => ({ ...x, categoria: categoriaPadrao(x.categoria) }))); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); setFalhaAoLer(true); } });
     return () => { vivo = false; };
   }, [lojaId]);
 
-  const flash = (t, m) => { setMsg({ t, m }); setTimeout(() => setMsg(null), 2000); };
-  async function salvar(form) {
-    setSalvando(true);
+  const lerFornecedores = useCallback(() => carregarFornecedores(lojaId).then((r) => ({ ...r, lojaId })), [lojaId]);
+  useEffect(() => {
+    let vivo = true;
+    if (comFornecedores) lerFornecedores().then((r) => { if (vivo) setForn(r); });
+    return () => { vivo = false; };
+  }, [comFornecedores, lerFornecedores]);
+
+  const flash = (t, m) => { setMsg({ t, m }); setTimeout(() => setMsg(null), t === "error" ? 6000 : 2000); };
+  // A repetição já foi gravada: se esta leitura falhar, o aviso é para recarregar, não para tentar de novo.
+  async function relerSerie(serieId, feito) {
     try {
-      if (form.id) { const up = await atualizarLancamento(form.id, form); setLista((c) => c.map((x) => x.id === up.id ? up : x)); flash("success", "Lançamento atualizado."); }
-      else { const novo = await inserirLancamento({ ...form, lojaId }); setLista((c) => [novo, ...c]); flash("success", "Lançamento adicionado."); }
+      const contas = (await fetchLancamentosDaSerie(serieId)).map((x) => ({ ...x, categoria: categoriaPadrao(x.categoria) }));
+      setLista((c) => [...contas, ...c.filter((x) => x.serieId !== serieId)]);
+      const resultado = await feito(contas);
+      if (resultado?.erro) flash("error", resultado.erro); else flash("success", resultado);
+    } catch { flash("error", "Gravado, mas a lista não foi atualizada. Recarregue a página."); }
+  }
+  // Paga ou cancelada uma conta que repete, a seguinte já aparece: é dela que se encerra a repetição.
+  async function trocarNaLista(up, feito) {
+    setLista((c) => c.map((x) => x.id === up.id ? up : x));
+    if (up.serieId && !up.parcelas && up.status !== "pendente") { await completarSeries(lojaId); await relerSerie(up.serieId, () => feito || "Baixa registrada."); }
+    else if (feito) flash("success", feito);
+  }
+  async function salvar(form) {
+    setSalvando(true); setErroAoSalvar("");
+    try {
+      if (form.alcance === "proximas") { const n = await alterarSerie(form.id, form); await relerSerie(form.serieId, (contas) => (form.enviaFornecedor && contas.some((c) => c.id === form.id && c.fornecedorId !== form.fornecedorId)
+        ? { erro: "As contas foram atualizadas, mas o fornecedor não mudou: falta uma atualização do banco." } : n === 1 ? "1 conta atualizada." : `${n} contas atualizadas.`)); }
+      else if (!form.id && ["parcelada", "recorrente"].includes(form.repeticao)) {
+        await relerSerie(await criarSerie(lojaId, form.chave, form), async (contas) => {
+          if (form.enviaFornecedor || form.dataCompra) {
+            const r = await lerFornecedores(); // a função do banco pode ter sido desfeita com a página aberta
+            if (r.situacao !== "falhou") setForn(r);
+            const faltou = avisoDoQueFaltou(form, contas, r.situacao === "falhou" ? null : r.compras);
+            if (faltou) return { erro: faltou };
+          }
+          return `${contas.length === 1 ? "1 conta criada." : `${contas.length} contas criadas.`}${avisoForaDaLista(contas, (l) => semPeriodo || noPeriodo(l), filtraFornecedor)}`;
+        });
+      }
+      else if (form.id) { await trocarNaLista(await atualizarLancamento(form.id, form), "Lançamento atualizado."); }
+      else { const novo = await inserirLancamento({ ...form, lojaId }); setLista((c) => [novo, ...c]); flash("success", `Lançamento adicionado.${avisoForaDaLista([novo], (l) => semPeriodo || noPeriodo(l), filtraFornecedor)}`); }
       setModalAberto(null);
-    } catch { flash("error", "Não foi possível salvar. Verifique se a migration 063 foi aplicada no Supabase."); }
+    } catch (e) { setErroAoSalvar(motivoDaRecusa(e, "Não foi possível salvar o lançamento. Tente de novo.")); }
     setSalvando(false);
   }
-  async function mudarStatus(l, status) {
-    try { const up = await atualizarLancamento(l.id, { ...l, status }); setLista((c) => c.map((x) => x.id === up.id ? up : x)); }
-    catch { flash("error", "Não foi possível atualizar o status."); }
+  async function darBaixa(l) {
+    const hojeISO = hojeLocal();
+    const dia = await confirmar({
+      titulo: l.tipo === "receita" ? "Confirmar recebimento" : "Confirmar pagamento", confirmar: "Dar baixa", perigo: false,
+      mensagem: `"${l.descricao}", de ${formatCurrency(l.valor)}. O valor conta no dia informado, que pode ser até hoje.`,
+      campo: { rotulo: l.tipo === "receita" ? "Data do recebimento" : "Data do pagamento", tipo: "date", inicial: hojeISO, obrigatorio: true, valido: (dia) => diaDePagamentoValido(dia, hojeISO) },
+    });
+    if (dia === null) return;
+    try { await trocarNaLista(await darBaixaNoLancamento(l.id, dia)); }
+    catch (e) { flash("error", motivoDaRecusa(e, "Não foi possível dar baixa. Tente de novo.")); }
   }
-  async function remover(l) {
-    if ((await confirmar({ titulo: "Excluir lançamento", mensagem: "Excluir este lançamento?", confirmar: "Excluir" })) === null) return;
-    try { await excluirLancamento(l.id); setLista((c) => c.filter((x) => x.id !== l.id)); flash("success", "Lançamento excluído."); }
-    catch { flash("error", "Não foi possível excluir."); }
+  async function cancelar(l) {
+    const repete = temSerie && l.serieId && l.status === "pendente";
+    const resposta = await confirmar({
+      titulo: "Cancelar lançamento", confirmar: "Cancelar lançamento", desistir: "Voltar",
+      ...(repete ? { escolha: { rotulo: "O que cancelar", opcoes: [["uma", "Só esta conta"], ["proximas", l.parcelas ? "Esta e as próximas parcelas" : "Esta e as próximas, e parar de repetir"]] } } : {}),
+      mensagem: `"${l.descricao}", de ${formatCurrency(l.valor)}, sai dos totais e fica no filtro Cancelados, com o motivo. Não dá para desfazer.`,
+      campo: { rotulo: `Motivo (pelo menos ${MOTIVO_CANCELAMENTO_MINIMO} letras)`, obrigatorio: true, valido: motivoDeCancelamentoValido },
+    });
+    if (resposta === null) return;
+    const { texto: motivo, escolha } = repete ? resposta : { texto: resposta };
+    if (!motivoDeCancelamentoValido(motivo)) return flash("error", `Escreva o motivo do cancelamento (pelo menos ${MOTIVO_CANCELAMENTO_MINIMO} letras).`);
+    if (escolha === "proximas") {
+      try { const n = await cancelarSerie(l.id, motivo.trim()); await relerSerie(l.serieId, () => (n === 1 ? "1 conta cancelada." : `${n} contas canceladas.`)); }
+      catch (e) { flash("error", motivoDaRecusa(e, "Não foi possível cancelar. Tente de novo.")); }
+      return;
+    }
+    try { await trocarNaLista(await cancelarLancamento(l.id, motivo.trim()), "Lançamento cancelado."); }
+    catch (e) { flash("error", motivoDaRecusa(e, "Não foi possível cancelar. Tente de novo.")); }
   }
 
   const hoje = hojeLocal();
-  // Lançamento de nota fiscal (documentoFiscalId) aparece na lista, mas não soma de novo: a mesma venda já entra em "Vendas (pedidos)".
+  // Lançamento de nota fiscal (documentoFiscalId) aparece em Lançamentos, mas não soma de novo: a mesma venda já entra nos pedidos.
   const ativos = lista.filter((l) => l.status !== "cancelado" && !l.documentoFiscalId);
-  // Título de convênio pago também não soma: a venda dele já está em "Vendas (pedidos)".
-  const receitasPagas = ativos.filter((l) => l.tipo === "receita" && l.status === "pago" && !ehTituloDeConvenio(l)).reduce((s, l) => s + l.valor, 0);
-  const despesasPagas = ativos.filter((l) => l.tipo === "despesa" && l.status === "pago").reduce((s, l) => s + l.valor, 0);
-  const aReceber = ativos.filter((l) => l.tipo === "receita" && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
-  const aPagar = ativos.filter((l) => l.tipo === "despesa" && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
+  const pendentes = (tipo) => ativos.filter((l) => l.tipo === tipo && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
 
-  // Vendas (pedidos pagos) — receita AUTOMÁTICA, virtual/somente-leitura (não gravada).
-  const pedidosPagos = orders.filter((o) => o.paymentStatus === "paid");
-  const vendasPagas = pedidosPagos.reduce((s, o) => s + orderTotal(o), 0);
+  const { pagos: pedidosPagos } = vendasDosPedidos(orders);
+  const intervalo = periodo === "tudo" ? [null, null] : intervaloPeriodo(periodo, periodoIni, periodoFim);
+  // Vencidas e "até 7 dias" já têm data própria; em Lançamentos, o que está em aberto aparece seja de quando for.
+  const ignoraPeriodo = (situacao) => ["vencidas", "semana"].includes(situacao) || (!deContas && situacao === "pendente");
+  const semPeriodo = ignoraPeriodo(filtroStatus);
+  const noPeriodo = deContas
+    ? (l) => noIntervalo(diaNaLista(l, true), intervaloDasContas(periodo, periodoIni, periodoFim))
+    : (l) => noIntervalo(diaNaLista(l), periodo === "mes" ? intervaloDasContas("mes") : intervalo.map((d) => d && hojeLocal(d))); // a lista vai até o fim do mês; os cartões, até hoje
+  // Vendas (pedidos pagos, pelo valor cobrado) — receita AUTOMÁTICA, virtual/somente-leitura (não gravada).
   const autoRows = pedidosPagos.map((o) => ({
-    id: `venda-${o.id}`, auto: true, data: (o.createdAtISO ? o.createdAtISO.slice(0, 10) : hoje),
+    id: `venda-${o.id}`, auto: true, data: (o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)) : hoje),
     descricao: `Venda ${o.command || o.table || ""}`.trim(), tipo: "receita", categoria: "Vendas",
-    valor: orderTotal(o), status: "pago", formaPagamento: o.pagamentoForma || "", vencimento: null,
+    valor: totalComTaxa(o), status: "pago", formaPagamento: o.pagamentoForma || "", vencimento: null,
   }));
-  const saldo = receitasPagas + vendasPagas - despesasPagas;
 
   // Receitas × Despesas por mês (últimos 6) — para o gráfico
   const meses = (() => { const arr = []; const now = new Date(); for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); arr.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("pt-BR", { month: "short" }), rec: 0, desp: 0 }); } return arr; })();
   const mesMap = Object.fromEntries(meses.map((m) => [m.key, m]));
-  lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && !ehTituloDeConvenio(l)).forEach((l) => { const k = (l.data || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
-  pedidosPagos.forEach((o) => { const k = (o.createdAtISO || "").slice(0, 7); if (mesMap[k]) mesMap[k].rec += orderTotal(o); });
+  const informadas = vendasComConvenioInformado(orders);
+  lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && (!ehTituloDeConvenio(l) || convenioRecebido(l, informadas))).forEach((l) => { const k = (diaDoDinheiro(l) || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
+  pedidosPagos.forEach((o) => { const k = o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)).slice(0, 7) : ""; if (mesMap[k]) mesMap[k].rec += recebidoNaVenda(o); });
+  recebimentosDasVendas(pedidosPagos).filter((r) => r.dia <= hoje).forEach((r) => { const k = r.dia.slice(0, 7); if (mesMap[k]) mesMap[k].rec += r.liquido; });
   const maxMes = Math.max(1, ...meses.flatMap((m) => [m.rec, m.desp]));
   const barH = (v) => Math.max(v > 0 ? 3 : 0, Math.round((v / maxMes) * 120));
 
   const q = termoBusca.trim().toLowerCase();
-  const base = mostrarVendas ? [...autoRows, ...lista] : lista;
-  const filtrada = base.filter((l) => {
-    const okTipo = filtroTipo === "todos" || l.tipo === filtroTipo;
-    const okStatus = filtroStatus === "todos" ? true
-      : filtroStatus === "vencidas" ? (l.status === "pendente" && l.vencimento && l.vencimento < hoje)
-      : l.status === filtroStatus;
-    const okBusca = !q || `${l.descricao} ${l.categoria}`.toLowerCase().includes(q);
-    return okTipo && okStatus && okBusca;
+  const temFornecedores = forn.situacao === "ok";
+  const porId = useMemo(() => new Map(forn.lista.map((x) => [x.id, x])), [forn.lista]);
+  const fornecedorDe = (l) => (temFornecedores && l.fornecedorId ? nomeComSituacao(porId.get(l.fornecedorId)) : "");
+  const filtraFornecedor = modo === "pagar" && temFornecedores && (filtroFornecedor === "sem" || porId.has(Number(filtroFornecedor))) ? filtroFornecedor : ""; // vale para cartões, lista e planilha
+  const base = deContas ? lista.filter((l) => ehConta(l, modo === "receber" ? "receita" : "despesa") && passaNoFornecedor(l, filtraFornecedor)) : mostrarVendas ? [...autoRows, ...lista] : lista;
+  // Veio do Resumo com o fornecedor escolhido: sem a lista de fornecedores, os valores seriam os de todas as contas.
+  const esperaFornecedor = modo === "pagar" && comFornecedores && !!filtroFornecedor && (forn.situacao === "desligado" || (carregando && lista.length === 0));
+  const semFiltro = modo === "pagar" && !!filtroFornecedor && !filtraFornecedor && forn.situacao !== "desligado"; // pedido, mas não pôde valer
+  const achados = new Set(q ? buscarFornecedores(forn.lista, q, { soNome: true }).map((x) => x.id) : []);
+  const recorte = base.filter((l) => (filtroTipo === "todos" || l.tipo === filtroTipo) && (!q || `${l.descricao} ${l.categoria}`.toLowerCase().includes(q) || achados.has(l.fornecedorId)));
+  // A lista e a quantidade de cada situação usam a mesma regra, período incluído.
+  const daSituacao = (situacao) => recorte.filter((l) => {
+    const okStatus = situacao === "todos" ? true
+      : situacao === "vencidas" || situacao === "semana" ? l.status === "pendente" && faixaDaConta(l) === situacao
+      : l.status === situacao;
+    return okStatus && (ignoraPeriodo(situacao) || noPeriodo(l));
   });
+  const filtrada = daSituacao(filtroStatus).sort((a, b) => String(diaNaLista(b, deContas) || "").localeCompare(String(diaNaLista(a, deContas) || "")));
+  const soPendentes = ["pendente", "vencidas", "semana"].includes(filtroStatus);
+  const grupos = deContas && soPendentes ? gruposPorVencimento(filtrada) : filtrada.length ? [{ id: "unico", linhas: filtrada }] : [];
+  const linhasNaTela = grupos.flatMap((g) => g.linhas);
 
-  function exportarCSV() {
-    let csv = "Data;Descricao;Tipo;Categoria;Valor;Status;Forma;Vencimento\n";
-    filtrada.forEach((l) => { csv += `${l.data};${l.descricao};${l.tipo};${l.categoria};${l.valor.toFixed(2)};${l.status};${l.formaPagamento};${l.vencimento || ""}\n`; });
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "lancamentos.csv"; a.click(); URL.revokeObjectURL(url);
-  }
-  const novoVazio = () => ({ descricao: "", tipo: modo === "receber" ? "receita" : "despesa", valor: "", data: hoje, vencimento: "", status: "pendente", categoria: "", formaPagamento: "" });
-  const badgeStatus = { pendente: "bg-[rgba(243,133,37,0.12)] text-[var(--pp-laranja)]", pago: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]", cancelado: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]" };
-  const CARDS = [
-    { l: "Vendas (pedidos)", v: formatCurrency(vendasPagas), c: "text-[#5E8C31]" },
-    { l: "Receitas manuais", v: formatCurrency(receitasPagas), c: "text-[#5E8C31]" },
-    { l: "Despesas (pago)", v: formatCurrency(despesasPagas), c: "text-[#C81E4A]" },
-    { l: "Saldo", v: formatCurrency(saldo), c: saldo < 0 ? "text-[#C81E4A]" : "text-[var(--pp-text)]" },
-    { l: "A receber", v: formatCurrency(aReceber), c: "text-[var(--pp-laranja)]" },
-    { l: "A pagar", v: formatCurrency(aPagar), c: "text-[var(--pp-laranja)]" },
-  ];
+  const exportarPlanilha = () => baixarCsv(`${modo === "receber" ? "contas-a-receber" : modo === "pagar" ? "contas-a-pagar" : "lancamentos"}-${hoje}.csv`, ...planilhaDosLancamentos(linhasNaTela, temFornecedores ? { nomeDe: fornecedorDe, compras: forn.compras } : null));
+  const novoVazio = () => ({ descricao: "", tipo: modo === "receber" ? "receita" : "despesa", valor: "", data: hoje, vencimento: "", status: "pendente", categoria: "", formaPagamento: "", dataCompra: hoje, chave: novaIdempotencyKey() });
+  const rotuloDaBusca = temFornecedores ? "Buscar descrição, categoria ou fornecedor" : "Buscar descrição ou categoria";
+  const rotuloNovo = deContas ? "Nova conta" : "Novo lançamento";
+  const qtdDeContas = (n) => (n === 0 ? "nenhuma conta" : `${n} ${n === 1 ? "conta" : "contas"}`);
+  const cartoesDeContas = () => {
+    const r = resumoDasContas(base);
+    return [
+      { rotulo: "Vencidas", valor: r.vencidas.valor, cor: r.vencidas.valor > 0 ? "#C81E4A" : null },
+      { rotulo: "Vencem em até 7 dias", valor: r.semana.valor, apoio: r.hoje > 0 ? `${formatCurrency(r.hoje)} hoje` : null },
+      { rotulo: modo === "receber" ? "Total a receber" : "Total a pagar", valor: r.abertas.valor, apoio: qtdDeContas(r.abertas.qtd) },
+      { rotulo: modo === "receber" ? "Recebido neste mês" : "Pago neste mês", valor: r.pagasNoMes.valor, apoio: qtdDeContas(r.pagasNoMes.qtd) },
+    ];
+  };
+  const cartoesDoPeriodo = () => {
+    const m = movimentoDoPeriodo(pedidosPagos, lista, intervalo);
+    return [
+      { rotulo: "Vendas recebidas", valor: m.vendas + m.cartao, apoio: m.convenioNaoConferido ? "há convênio não conferido, somado inteiro" : m.cartao > 0 ? `${formatCurrency(m.cartao)} de cartão, sem a taxa` : null },
+      { rotulo: "Outras receitas", valor: m.outras + m.convenio, apoio: m.convenio > 0 ? `${formatCurrency(m.convenio)} de convênio` : null },
+      { rotulo: "Despesas pagas", valor: m.despesas },
+      { rotulo: "Entrou menos saiu", valor: m.sobra, cor: m.sobra < 0 ? "#C81E4A" : null, apoio: "não é saldo do banco" },
+      { rotulo: "A receber", valor: pendentes("receita"), apoio: "total em aberto" },
+      { rotulo: "A pagar", valor: pendentes("despesa"), apoio: "total em aberto" },
+    ];
+  };
+  const cartaoACair = modo === "receber" ? aCair(pedidosPagos, hoje) : 0;
+  const cartaoNaSemana = cartaoACair > 0 ? aCair(pedidosPagos, hoje, emDias(hoje, 7)) : 0;
+  const numeros = deContas ? cartoesDeContas() : cartoesDoPeriodo();
+  const FILTROS_DE_SITUACAO = deContas
+    ? [["pendente", "Em aberto"], ["vencidas", "Vencidas"], ["semana", "Até 7 dias"], ["pago", modo === "receber" ? "Recebidas" : "Pagas"], ["cancelado", "Canceladas"], ["todos", "Todas"]]
+    : [["todos", "Todos"], ["pendente", "Pendentes"], ["pago", "Pagos"], ["vencidas", "Vencidas"], ["cancelado", "Cancelados"]];
 
   const arvoreDaTela2236 = (
     <main
       className="space-y-5"
     >
-      <PageHeader icone={<IconPagamento />} titulo={meta.t} descricao={meta.d}
-        acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}><span className="text-lg leading-none">+</span> Novo lançamento</PrimeButton>} />
+      <PageHeader titulo={meta.t} descricao={meta.d}
+        acao={<div className="flex flex-wrap gap-2">
+          <PrimeButton variante="ghost" onClick={exportarPlanilha} disabled={esperaFornecedor || linhasNaTela.length === 0}>Exportar para Excel</PrimeButton>
+          <PrimeButton onClick={() => setModalAberto(novoVazio())}>{rotuloNovo}</PrimeButton>
+        </div>} />
 
-      {msg && <div className={`rounded-2xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.m}</div>}
+      {falhaAoLer && <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página.</div>}
+      {series === "falhou" && !falhaAoLer && !carregando && <div role="status" className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.10)] px-4 py-2.5 text-sm font-semibold text-[#012E46]">As próximas contas que se repetem não puderam ser criadas agora. Recarregue a página para tentar de novo.</div>}
+      {/* Fixo na tela: numa lista longa, o aviso no topo da página não era visto. */}
+      {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`fixed inset-x-4 top-4 z-[210] mx-auto max-w-xl rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[#EFB9C6] bg-[#FDECEF] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.m}</div>}
 
-      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
-        {CARDS.map((c) => (
-          <div key={c.l} className="pp-cartao-valor rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">{c.l}</p>
-            <p className={`page-title pp-valor-cartao mt-1.5 font-semibold ${c.c}`}>{c.v}</p>
-          </div>
-        ))}
+      {semFiltro && <div role="alert" className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.10)] px-4 py-2.5 text-sm font-semibold text-[#012E46]">Não foi possível filtrar por fornecedor. Os valores abaixo são de todas as contas: recarregue a página.</div>}
+      {modo === "pagar" && temFornecedores && (
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+          <CampoSelect rotulo="Fornecedor" className="w-full sm:w-80" value={filtraFornecedor} onChange={(e) => setFiltroFornecedor(e.target.value)}>
+            <option value="">Todos os fornecedores</option>
+            <option value="sem">Sem fornecedor</option>
+            {forn.lista.map((x) => <option key={x.id} value={String(x.id)}>{nomeComSituacao(x)}</option>)}
+          </CampoSelect>
+          {filtraFornecedor && (
+            <div className="flex min-h-11 w-full items-center justify-between gap-3 sm:w-auto">
+              <p role="status" data-testid="filtro-fornecedor" className="min-w-0 break-words text-[13px] text-[var(--pp-text-muted)]">{filtraFornecedor === "sem" ? "Valores só das contas sem fornecedor." : `Valores só de ${nomeComSituacao(porId.get(Number(filtraFornecedor)))}.`}</p>
+              <PrimeButton variante="ghost" compacto className="shrink-0 whitespace-nowrap" onClick={() => setFiltroFornecedor("")}>Limpar filtro</PrimeButton>
+            </div>
+          )}
+        </div>
+      )}
+
+      {esperaFornecedor ? <div className="rounded-xl border border-[var(--pp-border)] bg-white"><CarregandoTexto rotulo="Carregando valores…" /></div>
+        : <Numeros rotulo={deContas ? "Resumo das contas" : "Movimento do período"} itens={numeros.map((n) => ({ ...n, valor: formatCurrency(n.valor) }))} />}
+      {modo === "receber" && cartaoACair > 0 && (
+        <p data-testid="cartao-a-cair" className="text-sm text-[var(--pp-text-body)]">
+          Além destas contas, <b className="tabular-nums text-[var(--pp-text)]">{formatCurrency(cartaoACair)}</b> de vendas no cartão ainda vão cair, já sem as taxas. Nos próximos 7 dias: <b className="tabular-nums text-[var(--pp-text)]">{formatCurrency(cartaoNaSemana)}</b>.
+        </p>
+      )}
+
+      <div className="space-y-3">
+        <BarraDaLista>
+          <CampoBusca rotulo={rotuloDaBusca} placeholder={rotuloDaBusca.replace("Buscar d", "D")} valor={termoBusca} onMudar={setTermoBusca} />
+          <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim}
+            {...(deContas ? { opcoes: PERIODOS_DAS_CONTAS, futuro: true, rotulo: filtroStatus === "pago" ? (modo === "receber" ? "Recebimento" : "Pagamento") : filtroStatus === "todos" ? "Período" : "Vencimento" } : {})} />
+          {!deContas && <MaisFiltros onLimpar={() => { setFiltroTipo("todos"); setMostrarVendas(false); }} campos={[
+            { rotulo: "Natureza", valor: filtroTipo, padrao: "todos", onMudar: setFiltroTipo, opcoes: [["todos", "Receitas e despesas"], ["receita", "Só receitas"], ["despesa", "Só despesas"]] },
+            { rotulo: "Vendas dos pedidos", valor: mostrarVendas ? "sim" : "nao", padrao: "nao", onMudar: (v) => setMostrarVendas(v === "sim"), opcoes: [["sim", "Mostrar na lista"], ["nao", "Não mostrar"]] },
+          ]} />}
+        </BarraDaLista>
+        <FiltroContado valor={filtroStatus} onMudar={setFiltroStatus} opcoes={FILTROS_DE_SITUACAO.map(([id, nome]) => [id, nome, esperaFornecedor ? null : daSituacao(id).length])} />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
-        <div
-          className="flex flex-wrap gap-2"
-        >
-          {[["todos", "Todos"], ["receita", "Receitas"], ["despesa", "Despesas"]].map(([id, l]) => (
-            <FilterChip
-              key={id}
-              size="sm"
-              selected={filtroTipo === id}
-              label={l}
-              onClick={() => setFiltroTipo(id)}
-            />
-          ))}
-          <span className="mx-1 h-6 w-px self-center bg-[var(--pp-border)]" />
-          {[["todos", "Todos"], ["pendente", "Pendentes"], ["pago", "Pagos"], ["vencidas", "Vencidas"], ["cancelado", "Cancelados"]].map(([id, l]) => (
-            <FilterChip
-              key={id}
-              size="sm"
-              selected={filtroStatus === id}
-              label={l}
-              onClick={() => setFiltroStatus(id)}
-            />
-          ))}
-        </div>
-        <div
-          className="flex flex-wrap gap-2"
-        >
-          <FilterChip
-            selected={mostrarVendas}
-            label={mostrarVendas ? "Vendas: on" : "Vendas: off"}
-            onClick={() => setMostrarVendas((v) => !v)}
-            tooltip="Listar as vendas dos pedidos pagos (sempre somadas ao saldo)"
-          />
-          <input value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} placeholder="Buscar descrição ou categoria…" className="min-w-[12rem] flex-1 rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60 placeholder:text-[var(--pp-text-muted)] lg:w-56 lg:flex-none" />
-          <button onClick={exportarCSV} disabled={filtrada.length === 0} className="shrink-0 rounded-2xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--pp-text)] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.04)] disabled:opacity-40">Exportar CSV</button>
-        </div>
-      </div>
+      {semPeriodo && periodo !== "tudo" && <p className="text-[12px] text-[var(--pp-text-muted)]">Este filtro mostra todas, sem depender do período.</p>}
 
-      <div className="overflow-hidden rounded-[2rem] border border-[var(--pp-border)] bg-white shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-        {carregando ? (
-          <p className="py-14 text-center text-sm text-[var(--pp-text-muted)]">Carregando lançamentos…</p>
+      <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
+        {carregando || esperaFornecedor ? (
+          <CarregandoTexto rotulo="Carregando lançamentos…" />
         ) : filtrada.length === 0 ? (
-          <EmptyState titulo="Nenhum lançamento" dica={lista.length === 0 ? "Cadastre o primeiro lançamento. (Requer a migration 063 aplicada no Supabase.)" : "Ajuste os filtros para ver os lançamentos."} acao={<PrimeButton onClick={() => setModalAberto(novoVazio())}>+ Novo lançamento</PrimeButton>} />
+          <EmptyState titulo={deContas ? "Nenhuma conta" : "Nenhum lançamento"} dica={base.length === 0 && !filtraFornecedor ? `Use ${rotuloNovo} para cadastrar.` : deContas ? "Mude o período ou os filtros para ver as outras." : "Mude o período ou os filtros para ver os outros."} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead><tr className="border-b border-[var(--pp-border)] text-left text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
-                <th className="px-5 py-3">Data</th><th className="px-3 py-3">Descrição</th><th className="px-3 py-3">Categoria</th><th className="px-3 py-3 text-right">Valor</th><th className="px-3 py-3">Status</th><th className="px-5 py-3 text-right">Ações</th>
-              </tr></thead>
-              <tbody className="divide-y divide-[var(--pp-border)]">
-                {filtrada.map((l) => (
-                  <tr key={l.id} className="hover:bg-[rgba(1,46,70,0.03)]">
-                    <td className="whitespace-nowrap px-5 py-3 text-[var(--pp-text-body)]">{l.data ? new Date(`${l.data}T00:00:00`).toLocaleDateString("pt-BR") : "—"}{l.vencimento && l.status === "pendente" && l.vencimento < hoje && <span className="ml-1.5 rounded-full bg-[rgba(200,30,74,0.08)] px-1.5 py-0.5 text-[9px] font-semibold text-[#C81E4A]">vencida</span>}</td>
-                    <td className="px-3 py-3"><span className="font-semibold text-[var(--pp-text)]">{l.descricao}</span><span className={`ml-2 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${l.tipo === "receita" ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]"}`}>{l.tipo}</span></td>
-                    <td className="px-3 py-3 text-[var(--pp-text-muted)]">{l.categoria || "—"}</td>
-                    <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${l.tipo === "receita" ? "text-[#5E8C31]" : "text-[#C81E4A]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</td>
-                    <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${badgeStatus[l.status] || badgeStatus.pendente}`}>{l.status}</span></td>
-                    <td className="whitespace-nowrap px-5 py-3 text-right">
-                      {l.auto ? (
-                        <span className="rounded-full border border-[rgba(94,140,49,0.25)] bg-[rgba(94,140,49,0.1)] px-2.5 py-1 text-[10px] font-semibold text-[#3F6420]">venda automática</span>
-                      ) : l.documentoFiscalId ? (
-                        <span title="Gerado pela nota fiscal; mudanças acontecem na nota (cancelamento)" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-[10px] font-semibold text-[#012E46]">nota fiscal</span>
-                      ) : ehTituloDeConvenio(l) ? (
-                        <span title="Venda em convênio: faturar e dar baixa na tela Convênio" className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2.5 py-1 text-[10px] font-semibold text-[#012E46]">pelo Convênio</span>
-                      ) : (<>
-                        {l.status === "pendente" && <button onClick={() => mudarStatus(l, "pago")} className="mr-1.5 rounded-lg bg-[rgba(94,140,49,0.12)] px-2.5 py-1 text-[11px] font-semibold text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]">Baixar</button>}
-                        <button onClick={() => setModalAberto({ ...l })} className="mr-1.5 rounded-lg border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.04)]">Editar</button>
-                        <button onClick={() => remover(l)} className="rounded-lg bg-[rgba(200,30,74,0.08)] px-2.5 py-1 text-[11px] font-semibold text-[#C81E4A] hover:bg-[rgba(200,30,74,0.16)]">Excluir</button>
-                      </>)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ListaDeLancamentos grupos={grupos} porVencimento={deContas} fornecedorDe={fornecedorDe} onBaixar={darBaixa} onEditar={(l) => setModalAberto({ ...l })} onCancelar={cancelar} />
         )}
       </div>
 
@@ -2390,7 +2546,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         <div className={CARTAO_ADMIN}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receitas × Despesas — últimos 6 meses</h3>
-            <div className="flex items-center gap-4 text-[11px] text-[var(--pp-text-muted)]">
+            <div className="flex items-center gap-4 text-xs text-[var(--pp-text-muted)]">
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#5E8C31]" /> Receitas (com vendas)</span>
               <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#C81E4A]" /> Despesas</span>
             </div>
@@ -2399,10 +2555,10 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
             {meses.map((m) => (
               <div key={m.key} className="flex flex-1 flex-col items-center justify-end gap-1.5">
                 <div className="flex items-end justify-center gap-1">
-                  <div style={{ height: barH(m.rec) }} className="w-3.5 rounded-t bg-gradient-to-t from-[#3F6420] to-[#5E8C31]" title={`Receitas: ${formatCurrency(m.rec)}`} />
-                  <div style={{ height: barH(m.desp) }} className="w-3.5 rounded-t bg-gradient-to-t from-[#8C1537] to-[#C81E4A]" title={`Despesas: ${formatCurrency(m.desp)}`} />
+                  <div style={{ height: barH(m.rec) }} className="w-3.5 rounded-t bg-[#5E8C31]" title={`Receitas: ${formatCurrency(m.rec)}`} />
+                  <div style={{ height: barH(m.desp) }} className="w-3.5 rounded-t bg-[#C81E4A]" title={`Despesas: ${formatCurrency(m.desp)}`} />
                 </div>
-                <span className="text-[10px] font-semibold uppercase text-[var(--pp-text-muted)]">{m.label.replace(".", "")}</span>
+                <span className="text-xs font-semibold uppercase text-[var(--pp-text-muted)]">{m.label.replace(".", "")}</span>
               </div>
             ))}
           </div>
@@ -2413,9 +2569,14 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos" }) {
         <LancamentoModal
           inicial={modalAberto}
           contexto={modo}
+          permiteSerie={temSerie}
           salvando={salvando}
-          onFechar={() => setModalAberto(null)}
+          erro={erroAoSalvar}
+          onFechar={() => { setModalAberto(null); setErroAoSalvar(""); }}
           onSalvar={salvar}
+          forn={forn}
+          onFornecedor={(x) => setForn((c) => ({ ...c, lista: [...c.lista.filter((y) => y.id !== x.id), x].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")) }))}
+          onCompra={(serieId, data) => { setForn((c) => ({ ...c, compras: { ...c.compras, [serieId]: data } })); flash("success", "Data da compra salva."); }}
         />
       )}
     </main>
@@ -2484,52 +2645,51 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
   return (
     <>
       <div className="mb-3">
-        <label className={lbl}>Cliente já cadastrado</label>
+        <label htmlFor="app-cliente-ja-cadastrado" className={lbl}>Cliente já cadastrado</label>
         {clienteEditando ? (
-          <p className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm text-[var(--pp-text)]">{clienteEditando.nome} · {telefoneMascarado(clienteEditando.telefone)}</p>
+          <p className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm text-[var(--pp-text)]">{clienteEditando.nome} · {telefoneMascarado(clienteEditando.telefone)}</p>
         ) : (
           <div
             className="flex gap-2"
           >
-            <input value={f.telefone} onChange={(e) => { set("telefone", e.target.value); setClienteEncontrado(undefined); }} placeholder="Telefone do cliente" className={inp} />
-            <button type="button" onClick={buscarTelefone} disabled={buscando || !f.telefone.trim()} className="shrink-0 whitespace-nowrap rounded-2xl bg-[#012E46] px-3 text-sm font-semibold text-white disabled:opacity-60">
+            <input id="app-cliente-ja-cadastrado" value={f.telefone} onChange={(e) => { set("telefone", e.target.value); setClienteEncontrado(undefined); }} placeholder="Telefone do cliente" className={inp} />
+            <PrimeButton onClick={buscarTelefone} disabled={!f.telefone.trim()} carregando={buscando} className="shrink-0">
               {buscando ? "Buscando…" : "Buscar"}
-            </button>
+            </PrimeButton>
           </div>
         )}
-        {clienteEncontrado === null && <p className="mt-1 text-[11px] font-semibold text-amber-700">Telefone novo — preencha o nome abaixo para cadastrar.</p>}
-        {!clienteEditando && clienteEncontrado === undefined && <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]">+ Cadastrar cliente novo: busque um telefone que ainda não existe.</p>}
+        {clienteEncontrado === null && <p className="mt-1 text-xs font-semibold text-[#012E46]">Telefone novo — preencha o nome abaixo para cadastrar.</p>}
+        {!clienteEditando && clienteEncontrado === undefined && <p className="mt-1 text-xs text-[var(--pp-text-muted)]">+ Cadastrar cliente novo: busque um telefone que ainda não existe.</p>}
       </div>
       {(clienteEncontrado === null || (!clienteEditando && clienteEncontrado === undefined && f.telefone)) && (
-        <div className="mb-3"><label className={lbl}>Nome *</label><input value={f.nome} onChange={(e) => set("nome", e.target.value)} className={inp} /></div>
+        <div className="mb-3"><label htmlFor="app-nome" className={lbl}>Nome *</label><input id="app-nome" value={f.nome} onChange={(e) => set("nome", e.target.value)} className={inp} /></div>
       )}
 
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <CampoDocumentoFiscal label="CPF" obrigatorio value={f.documento} onChange={(v) => set("documento", v)} placeholder="000.000.000-00" className={CAMPO_INPUT_CLS} labelClassName={CAMPO_LABEL_CLS} />
-        <div><label className={lbl}>Matrícula na empresa</label><input value={f.matriculaConvenio} onChange={(e) => set("matriculaConvenio", e.target.value)} placeholder="Ex.: RS-0045" className={inp} /></div>
+        <div><label htmlFor="app-matricula-na-empresa" className={lbl}>Matrícula na empresa</label><input id="app-matricula-na-empresa" value={f.matriculaConvenio} onChange={(e) => set("matriculaConvenio", e.target.value)} placeholder="Ex.: RS-0045" className={inp} /></div>
       </div>
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <CampoMoeda rotulo="Limite no ciclo" value={f.limiteCicloConvenio || null} onChange={(v) => set("limiteCicloConvenio", v ?? "")} placeholder={empresa?.limiteClientePadrao != null ? formatCurrency(empresa.limiteClientePadrao) : "Sem limite"} />
-        <div><label className={lbl}>Validade do vínculo</label><input type="date" value={f.validadeVinculoConvenio || ""} onChange={(e) => set("validadeVinculoConvenio", e.target.value)} placeholder="Sem validade" className={inp} /></div>
+        <div><label htmlFor="app-validade-do-vinculo" className={lbl}>Validade do vínculo</label><input id="app-validade-do-vinculo" type="date" value={f.validadeVinculoConvenio || ""} onChange={(e) => set("validadeVinculoConvenio", e.target.value)} placeholder="Sem validade" className={inp} /></div>
       </div>
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <div><label className={lbl}>PIN para compras</label><input type="password" inputMode="numeric" maxLength={8} value={f.pin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, ""))} placeholder="••••" className={inp} /></div>
-        <div><label className={lbl}>Setor / centro de custo</label><input value={f.setorConvenio} onChange={(e) => set("setorConvenio", e.target.value)} placeholder="Ex.: Motoristas" className={inp} /></div>
+        <div><label htmlFor="app-pin-para-compras" className={lbl}>PIN para compras</label><input id="app-pin-para-compras" type="password" inputMode="numeric" maxLength={8} value={f.pin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, ""))} placeholder="••••" className={inp} /></div>
+        <div><label htmlFor="app-setor-centro-de-custo" className={lbl}>Setor / centro de custo</label><input id="app-setor-centro-de-custo" value={f.setorConvenio} onChange={(e) => set("setorConvenio", e.target.value)} placeholder="Ex.: Motoristas" className={inp} /></div>
       </div>
       <div className="mb-5 space-y-2">
         <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.autorizouDescontoFolha} onChange={(e) => set("autorizouDescontoFolha", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Cliente autorizou o desconto em folha (termo assinado)</label>
         <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.podeComprarDependentes} onChange={(e) => set("podeComprarDependentes", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Pode comprar para dependentes</label>
       </div>
-      {erro && <p className="mb-3 text-[12px] font-semibold text-red-600">{erro}</p>}
+      {erro && <p className="mb-3 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--pp-border)] pt-4">
         {clienteEditando && (
-          <button onClick={() => onBloquear(clienteEditando)} disabled={bloqueando}
-            className="rounded-xl border border-[#DDE4E8] bg-white px-5 py-2.5 text-sm font-semibold text-[#012E46] transition hover:border-[#AFC2CC] hover:bg-[#F7F9FA] disabled:opacity-60">
+          <PrimeButton variante="ghost" onClick={() => onBloquear(clienteEditando)} carregando={bloqueando}>
             {clienteEditando.bloqueadoConvenio ? "Desbloquear" : "Bloquear"}
-          </button>
+          </PrimeButton>
         )}
-        <PrimeButton onClick={() => podeSalvar && salvar()} disabled={!podeSalvar || salvando}>{salvando ? "Salvando…" : "Salvar vínculo"}</PrimeButton>
+        <PrimeButton onClick={() => podeSalvar && salvar()} disabled={!podeSalvar} carregando={salvando}>{salvando ? "Salvando…" : "Salvar vínculo"}</PrimeButton>
       </div>
     </>
   );
@@ -2605,7 +2765,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   // só "cancelado" fica de fora, pois não compõe nenhum relatório de cobrança).
   const relatorioEmpresaIdNum = relatorioEmpresaId ? Number(relatorioEmpresaId) : null;
   const relatorioTitulosBase = todosTitulos.filter((t) =>
-    t.empresaConvenioId != null && // só lançamentos de convênio — fetchLancamentos(lojaId) traz TODO o financeiro da loja
+    t.empresaConvenioId != null && // só lançamentos de convênio — fetchLancamentosCompletos(lojaId) traz TODO o financeiro da loja
     (!relatorioEmpresaIdNum || t.empresaConvenioId === relatorioEmpresaIdNum) &&
     (!relatorioIni || t.data >= relatorioIni) && (!relatorioFim || t.data <= relatorioFim) &&
     (relatorioStatusFiltro === "todos" || (relatorioStatusFiltro === "aberto" ? (t.status === "pendente" && !t.fechamentoConvenioId) : !!t.fechamentoConvenioId))
@@ -2671,7 +2831,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const abertosNoPeriodo = titulosNoPeriodo.filter((t) => t.status === "pendente" && !t.fechamentoConvenioId);
   const totalAbertoPeriodo = abertosNoPeriodo.reduce((s, t) => s + t.valor, 0);
   const totalFaturadoNfe = fechamentosEscopo.filter((f) => f.status === "faturado" && f.documentoFiscalId).reduce((s, f) => s + f.valorTotal, 0);
-  const totalVencidoTab = fechamentosEscopo.filter((f) => f.status === "faturado" && f.vencimento && f.vencimento < hoje).reduce((s, f) => s + f.valorTotal, 0);
+  const vencidoTab = vencidoDoConvenio(titulosEscopo, hoje);
   const agora = new Date();
   const mesAtualNome = agora.toLocaleDateString("pt-BR", { month: "long" });
   const inicioMesIso = new Date(agora.getFullYear(), agora.getMonth(), 1).toISOString().slice(0, 10);
@@ -3123,7 +3283,11 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       recarregarTitulosEFechamentos();
       setModalBaixa(null);
       setMsg({ tipo: "sucesso", texto: `Baixa registrada em ${dataBr(dataBaixa)}.` });
-    } catch (e) { setMsg({ tipo: "erro", texto: e?.message || "Erro ao dar baixa." }); }
+    } catch (e) {
+      const texto = e?.message || "Erro ao dar baixa.";
+      setMsg({ tipo: "erro", texto });
+      setModalBaixa((atual) => (atual ? { ...atual, erro: texto } : null)); // a janela cobre o aviso da página
+    }
   }
   function toggleFechamentoSelecionado(id) {
     setFechamentosSelecionados((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -3145,24 +3309,15 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   }
 
   const arvoreDaTela3373 = (
-    <main className="tema-claro-area mx-auto max-w-6xl p-4 sm:p-6">
-      <div className="mb-4">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Financeiro</p>
-        <h2 className="page-title text-2xl font-semibold text-[var(--pp-text)]">Convênios</h2>
-        <p className="text-[12px] text-[var(--pp-text-muted)]">Empresas que pagam depois, em um fechamento único (venda a prazo). Títulos entram automaticamente em "Contas a Receber" ao fechar a conta com a forma Convênio.</p>
-      </div>
-      {msg && <div className={`mb-4 rounded-xl px-4 py-2.5 text-sm font-medium ${msg.tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{msg.texto}</div>}
+    <main className="space-y-5">
+      <PageHeader titulo="Convênio"
+        descricao="Empresas que pagam depois, em um fechamento único. Os títulos entram em Contas a receber ao fechar a conta com a forma Convênio. O limite do cliente é renovado no dia de fechamento da empresa." />
+      {msg && <div role={msg.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.tipo === "erro" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.texto}</div>}
 
-      <div className="mb-4 flex flex-wrap gap-1 border-b border-[var(--pp-border)]">
-        {[["controle", "Controle"], ["clientes", "Clientes vinculados"], ["titulos", "Títulos e fechamento"], ["relatorio", "Relatório"]].map(([v, l]) => (
-          <button key={v} type="button" onClick={() => setAba(v)}
-            className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-[13px] font-semibold transition ${aba === v ? "border-[#F38525] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[#012E46]"}`}>
-            {l}
-          </button>
-        ))}
-      </div>
+      <FiltroContado rotulo="Seções do convênio" valor={aba} onMudar={setAba}
+        opcoes={[["controle", "Controle"], ["clientes", "Clientes"], ["titulos", "Fechamento"], ["relatorio", "Relatório"]]} />
 
-      {aba === "controle" && (carregando ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p> : (
+      {aba === "controle" && (carregando ? <CarregandoTexto /> : (
         <ControleConvenio empresas={empresas} titulos={todosTitulos} fechamentos={todosFechamentos} clientes={clientesConv} hoje={hoje}
           onCadastrarEmpresa={onCadastrarEmpresa}
           onVerTitulos={(e) => { setFiltroEmpresaTitulos(String(e.id)); setFiltroCliente(""); setGruposSelecionados(new Set()); setIni(""); setAba("titulos"); }}
@@ -3171,124 +3326,62 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
       {aba === "clientes" && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-[var(--pp-text)]">Clientes vinculados</h3>
-              <PrimeButton onClick={() => { setClienteSelecionado(null); setVincularClienteAberto(true); }} disabled={!empresaSelecionada} className="!px-3 !py-2 text-[12px]">
-                <span className="text-lg leading-none">+</span> Vincular cliente
-              </PrimeButton>
+          <BarraDaLista>
+            <div className="min-w-0 flex-[1_1_16rem]">
+              <select aria-label="Empresa conveniada" value={empresaSelecionada?.id || ""} onChange={(e) => { setEmpresaSelecionada(empresas.find((x) => x.id === Number(e.target.value)) || null); setClienteSelecionado(null); }}
+                className={CAMPO_SELECT_CLS}>
+                <option value="">Escolha a empresa…</option>
+                {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial} ({clientesConv.filter((c) => c.empresaConvenioId === e.id).length})</option>)}
+              </select>
             </div>
-            <div className="mb-4 grid gap-3 sm:grid-cols-3">
-              <div>
-                <label className={CAMPO_LABEL_CLS}>Empresa conveniada</label>
-                <select value={empresaSelecionada?.id || ""} onChange={(e) => { setEmpresaSelecionada(empresas.find((x) => x.id === Number(e.target.value)) || null); setClienteSelecionado(null); }}
-                  className={CAMPO_SELECT_CLS}>
-                  <option value="">Selecione…</option>
-                  {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial} · {clientesConv.filter((c) => c.empresaConvenioId === e.id).length} clientes</option>)}
-                </select>
-              </div>
-              <div>
-                <label className={CAMPO_LABEL_CLS}>Buscar cliente</label>
-                <input value={buscaCliente} onChange={(e) => setBuscaCliente(e.target.value)} placeholder="Nome, CPF ou matrícula"
-                  className={CAMPO_INPUT_CLS} />
-              </div>
-              <div>
-                <label className={CAMPO_LABEL_CLS}>Situação</label>
-                <select value={filtroSituacaoCliente} onChange={(e) => setFiltroSituacaoCliente(e.target.value)}
-                  className={CAMPO_SELECT_CLS}>
-                  <option value="todos">Todos</option>
-                  <option value="ativo">Ativo</option>
-                  <option value="perto_limite">Perto do limite</option>
-                  <option value="vencido">Vencido</option>
-                  <option value="bloqueado">Bloqueado</option>
-                </select>
-              </div>
-            </div>
+            {empresaSelecionada && <CampoBusca rotulo="Buscar cliente" placeholder="Nome, CPF ou matrícula" valor={buscaCliente} onMudar={setBuscaCliente} />}
+            <PrimeButton onClick={() => { setClienteSelecionado(null); setVincularClienteAberto(true); }} disabled={!empresaSelecionada}>Vincular cliente</PrimeButton>
+          </BarraDaLista>
 
-            {!empresaSelecionada ? (
-              <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa para ver os clientes vinculados.</p>
-            ) : (() => {
-              const termo = buscaCliente.trim().toLowerCase();
-              const linhas = clientesDaEmpresa
-                .map((c) => ({ c, resumoCli: calcResumoCliente(c, empresaSelecionada), situacao: situacaoDoCliente(c, calcResumoCliente(c, empresaSelecionada), hoje) }))
-                .filter(({ c }) => !termo || `${c.nome} ${c.documento} ${c.matriculaConvenio}`.toLowerCase().includes(termo))
-                .filter(({ situacao }) => filtroSituacaoCliente === "todos" || situacao === filtroSituacaoCliente);
-              if (clientesDaEmpresa.length === 0) return <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum cliente vinculado a {empresaSelecionada.razaoSocial} ainda.</p>;
-              if (linhas.length === 0) return <p className="rounded-2xl border border-dashed border-[var(--pp-border)] p-6 text-center text-[13px] text-[var(--pp-text-muted)]">Nenhum cliente encontrado com esse filtro.</p>;
-              const SITUACAO_BADGE = {
-                ativo: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
-                perto_limite: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]",
-                vencido: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
-                bloqueado: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
-              };
-              const SITUACAO_LABEL = { ativo: "Ativo", perto_limite: "Perto do limite", vencido: "Vencido", bloqueado: "Bloqueado" };
-              return (
-                <>
-                {/* Celular: cartões (a tabela de 6 colunas não cabe confortavelmente numa tela pequena) */}
-                <div className="space-y-2 sm:hidden">
-                  {linhas.map(({ c, resumoCli, situacao }) => {
-                    const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
-                    const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
-                    return (
-                      <button key={c.id} type="button" onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }}
-                        className={`block w-full rounded-2xl border p-3.5 text-left transition ${clienteSelecionado?.id === c.id ? "border-[#F38525] bg-[#F38525]/[0.07]" : "border-[var(--pp-border)] bg-white"}`}>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{c.nome}</p>
-                            <p className="text-[11px] text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "sem CPF"}{c.matriculaConvenio ? ` · ${c.matriculaConvenio}` : ""}</p>
+          {!empresaSelecionada ? (
+            <EmptyState titulo="Escolha uma empresa" dica="Os clientes vinculados a ela aparecem aqui." />
+          ) : clientesDaEmpresa.length === 0 ? (
+            <EmptyState titulo="Nenhum cliente vinculado ainda" dica={`Vincule o primeiro cliente de ${empresaSelecionada.razaoSocial}.`} />
+          ) : (() => {
+            const termo = buscaCliente.trim().toLowerCase();
+            const encontrados = clientesDaEmpresa
+              .filter((c) => !termo || `${c.nome} ${c.documento} ${c.matriculaConvenio}`.toLowerCase().includes(termo))
+              .map((c) => { const resumoCli = calcResumoCliente(c, empresaSelecionada); return { c, resumoCli, situacao: situacaoDoCliente(c, resumoCli, hoje) }; });
+            const daSituacao = (id) => encontrados.filter(({ situacao }) => id === "todos" || situacao === id);
+            const linhas = daSituacao(filtroSituacaoCliente);
+            const SITUACOES = [["ativo", "Ativo", "ok"], ["perto_limite", "Perto do limite", "destaque"], ["vencido", "Vencido", "erro"], ["bloqueado", "Bloqueado", "erro"]];
+            return (
+              <>
+                <FiltroContado valor={filtroSituacaoCliente} onMudar={setFiltroSituacaoCliente}
+                  opcoes={[["todos", "Todos"], ...SITUACOES].map(([id, nome]) => [id, nome, daSituacao(id).length])} />
+                {linhas.length === 0 ? <EmptyState titulo="Nenhum cliente encontrado" dica="Mude a busca ou a situação." /> : (
+                  <ul className={CLASSE_LISTA}>
+                    {linhas.map(({ c, resumoCli, situacao }) => {
+                      const [, nomeSituacao, tom] = SITUACOES.find(([id]) => id === situacao) || SITUACOES[0];
+                      const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
+                      return (
+                        <li key={c.id} className={CLASSE_LINHA}>
+                          <div className="min-w-0 flex-[1_1_13rem]">
+                            <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{c.nome}</p>
+                            <p className="text-[13px] text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "Sem CPF"}{c.matriculaConvenio ? `, matrícula ${c.matriculaConvenio}` : ""}</p>
                           </div>
-                          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${SITUACAO_BADGE[situacao]}`}>
-                            {situacao === "bloqueado" && c.motivoBloqueioConvenio ? `Bloqueado · ${c.motivoBloqueioConvenio}` : SITUACAO_LABEL[situacao]}
-                          </span>
-                        </div>
-                        <p className="mt-2 text-[12px] text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "usados · sem limite"} · {resumoCli.compras} compra{resumoCli.compras === 1 ? "" : "s"}</p>
-                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={`h-full rounded-full ${corBarra}`} style={{ width: `${pct}%` }} /></div>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setFiltroCliente(String(c.id)); setAba("titulos"); }} className="mt-2 text-[12px] font-semibold text-[#012E46] underline hover:no-underline">ver títulos</button>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="hidden overflow-x-auto sm:block">
-                  <table className="w-full min-w-[720px] text-left text-[13px]">
-                    <thead><tr className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                      <th className="px-3 py-2">Cliente</th><th className="px-3 py-2">Matrícula</th><th className="px-3 py-2">Limite / usado no ciclo</th><th className="px-3 py-2">Compras</th><th className="px-3 py-2">Situação</th><th className="px-3 py-2"></th>
-                    </tr></thead>
-                    <tbody className="divide-y divide-[var(--pp-border)]">
-                      {linhas.map(({ c, resumoCli, situacao }) => {
-                        const pct = resumoCli.limite ? Math.min(100, (resumoCli.usadoCiclo / resumoCli.limite) * 100) : 0;
-                        const corBarra = situacao === "bloqueado" || situacao === "vencido" || resumoCli.usadoCiclo === 0 ? "bg-[var(--pp-border)]" : pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
-                        return (
-                          <tr key={c.id} onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }}
-                            className={`cursor-pointer transition ${clienteSelecionado?.id === c.id ? "bg-[#F38525]/[0.08]" : "hover:bg-[var(--pp-bg)]"}`}>
-                            <td className="px-3 py-2.5">
-                              <p className="font-semibold text-[var(--pp-text)]">{c.nome}</p>
-                              <p className="text-[11px] text-[var(--pp-text-muted)]">{c.documento ? `CPF ${c.documento.replace(/^(\d{3})\d{3}(\d{3})\d{2}$/, "***.$2-**")}` : "sem CPF"}</p>
-                            </td>
-                            <td className="px-3 py-2.5 text-[var(--pp-text)]">{c.matriculaConvenio || "—"}</td>
-                            <td className="px-3 py-2.5">
-                              <p className="text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "usados · sem limite"}</p>
-                              <div className="mt-1 h-1.5 w-32 overflow-hidden rounded-full bg-[var(--pp-bg)]"><div className={`h-full rounded-full ${corBarra}`} style={{ width: `${pct}%` }} /></div>
-                            </td>
-                            <td className="px-3 py-2.5 text-[var(--pp-text)]">{resumoCli.compras}</td>
-                            <td className="px-3 py-2.5">
-                              <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${SITUACAO_BADGE[situacao]}`}>
-                                {situacao === "bloqueado" && c.motivoBloqueioConvenio ? `Bloqueado · ${c.motivoBloqueioConvenio}` : SITUACAO_LABEL[situacao]}
-                              </span>
-                            </td>
-                            <td className="px-3 py-2.5 text-right">
-                              <button type="button" onClick={(e) => { e.stopPropagation(); setFiltroCliente(String(c.id)); setAba("titulos"); }} className="text-[12px] font-semibold text-[#012E46] underline hover:no-underline">ver títulos</button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                </>
-              );
-            })()}
-            <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">O limite é renovado no dia de fechamento da empresa. Cliente bloqueado não compra no convênio, mas o histórico e os títulos continuam visíveis.</p>
-          </div>
+                          <div className="w-full sm:w-52">
+                            <p className="text-[13px] text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "sem limite"}<span className="text-[var(--pp-text-muted)]">, {resumoCli.compras} compra{resumoCli.compras === 1 ? "" : "s"}</span></p>
+                            {resumoCli.limite != null && <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#E5EAED]"><div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 90 ? "#C81E4A" : pct >= 70 ? "#F38525" : "#012E46" }} /></div>}
+                          </div>
+                          <div className="sm:w-36"><Situacao tom={tom}>{nomeSituacao}{situacao === "bloqueado" && c.motivoBloqueioConvenio ? `: ${c.motivoBloqueioConvenio}` : ""}</Situacao></div>
+                          <AcoesDaLinha>
+                            <AcaoDaLinha aria-label={`Editar ${c.nome}`} onClick={() => { setClienteSelecionado(c); setVincularClienteAberto(true); }}>Editar</AcaoDaLinha>
+                            <AcaoDaLinha aria-label={`Ver títulos de ${c.nome}`} onClick={() => { setFiltroCliente(String(c.id)); setAba("titulos"); }}>Títulos</AcaoDaLinha>
+                          </AcoesDaLinha>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            );
+          })()}
 
           {vincularClienteAberto && empresaSelecionada && (
             <PrimeModal titulo={clienteSelecionado ? clienteSelecionado.nome : "Vincular cliente"}
@@ -3333,125 +3426,83 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           }, {})
         ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
         const mesAtualLabel = mesAtualNome.replace(/^./, (c) => c.toUpperCase());
-        const statusBadge = (t) => {
-          if (tituloEstaAberto(t)) return <span className="inline-flex rounded-full bg-[#F38525]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-laranja)]">Em aberto</span>;
+        const situacaoDoTitulo = (t) => {
+          if (tituloEstaAberto(t)) return <Situacao tom="destaque">Em aberto</Situacao>;
           const f = loteDoTitulo(t);
-          const rotulo = f?.status === "cancelado" ? "Cancelado" : f?.status === "pago" ? "Pago" : "Faturado";
-          const cor = f?.status === "cancelado" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700";
-          return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${cor}`}>{rotulo}</span>;
+          return (
+            <>
+              <Situacao tom={f?.status === "cancelado" ? "erro" : "ok"}>{f?.status === "cancelado" ? "Cancelado" : f?.status === "pago" ? "Pago" : "Faturado"}</Situacao>
+              {f && <span className="block text-[13px] text-[var(--pp-text-muted)]">Lote {numeroLote(f)}</span>}
+            </>
+          );
         };
-        const loteLabel = (t) => { const f = loteDoTitulo(t); return f ? `Lote ${numeroLote(f)}` : "—"; };
 
         return (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-              <h3 className="page-title mb-4 text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Gerar relatório</h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <CampoPeriodo className="contents" ini={relatorioIni} fim={relatorioFim} onIniChange={setRelatorioIni} onFimChange={setRelatorioFim} />
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Status</label>
-                  <div className="flex rounded-2xl border border-[var(--pp-border)] p-1">
-                    {[["todos", "Todos"], ["aberto", "Em aberto"], ["fechado", "Fechados (NF-e)"]].map(([v, l]) => (
-                      <button key={v} type="button" onClick={() => setRelatorioStatusFiltro(v)}
-                        className={`flex-1 rounded-xl px-2 py-2 text-[12px] font-semibold transition ${relatorioStatusFiltro === v ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>{l}</button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Selecionar por</label>
-                  <div className="flex rounded-2xl border border-[var(--pp-border)] p-1">
-                    <button type="button" onClick={() => setRelatorioSelecionarPor("empresa")} className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${relatorioSelecionarPor === "empresa" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Empresa</button>
-                    <button type="button" onClick={() => setRelatorioSelecionarPor("cliente")} className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${relatorioSelecionarPor === "cliente" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Cliente</button>
-                  </div>
-                </div>
+                <Segmentado rotulo="Status" valor={relatorioStatusFiltro} onMudar={setRelatorioStatusFiltro}
+                  opcoes={[["todos", "Todos"], ["aberto", "Em aberto"], ["fechado", "Fechados (NF-e)"]]} />
+                <Segmentado rotulo="Selecionar por" valor={relatorioSelecionarPor} onMudar={setRelatorioSelecionarPor}
+                  opcoes={[["empresa", "Empresa"], ["cliente", "Cliente"]]} />
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px]">
-                <span className="font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Atalhos</span>
-                <button type="button" onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }}
-                  className="font-semibold text-[#012E46] underline hover:no-underline">{mesAtualLabel}</button>
-                <button type="button" onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth() - 2, 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }}
-                  className="font-semibold text-[#012E46] underline hover:no-underline">Últimos 3 meses</button>
-              </div>
-              <div className="mt-3">
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa conveniada</label>
-                <select value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)}
-                  className="w-full max-w-sm rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <select aria-label="Empresa conveniada" value={relatorioEmpresaId} onChange={(e) => setRelatorioEmpresaId(e.target.value)} className={`${CAMPO_SELECT_CLS} sm:!w-72`}>
                   <option value="">Todas as empresas</option>
                   {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
                 </select>
+                <AcaoDaLinha onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }}>{mesAtualLabel}</AcaoDaLinha>
+                <AcaoDaLinha onClick={() => { const d = new Date(); setRelatorioIni(new Date(d.getFullYear(), d.getMonth() - 2, 1).toISOString().slice(0, 10)); setRelatorioFim(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10)); }}>Últimos 3 meses</AcaoDaLinha>
               </div>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-              <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[var(--pp-text)]">Títulos encontrados · {titulosFiltrados.length}</h3>
-                  <div className="flex items-center gap-3 text-[12px] font-semibold text-[#012E46]">
-                    <button type="button" onClick={() => setRelatorioTitulosSelecionados(new Set(titulosFiltrados.map((t) => t.id)))} className="underline hover:no-underline">Marcar todos</button>
-                    <button type="button" onClick={() => setRelatorioTitulosSelecionados(new Set())} className="underline hover:no-underline">Desmarcar todos</button>
-                  </div>
+              <section aria-label="Títulos do relatório" className="min-w-0">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold text-[#012E46]">Marque o que entra no relatório</h2>
+                  <AcoesDaLinha>
+                    <AcaoDaLinha onClick={() => setRelatorioTitulosSelecionados(new Set(titulosFiltrados.map((t) => t.id)))}>Marcar todos</AcaoDaLinha>
+                    <AcaoDaLinha onClick={() => setRelatorioTitulosSelecionados(new Set())}>Desmarcar</AcaoDaLinha>
+                  </AcoesDaLinha>
                 </div>
-                <p className="mb-3 text-[11px] text-[var(--pp-text-muted)]">Só os marcados entram no relatório.</p>
                 {titulosFiltrados.length === 0 ? (
-                  <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum título encontrado para esse filtro.</p>
+                  <EmptyState titulo="Nenhum título encontrado" dica="Mude o período, a empresa ou o status." />
                 ) : (
-                  <>
-                    <div className="space-y-2 sm:hidden">
-                      {titulosFiltrados.map((t) => (
-                        <label key={t.id} className="flex items-start gap-2.5 rounded-xl border border-[var(--pp-border)] p-3">
-                          <input type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="mt-0.5 h-4 w-4 accent-[#012E46]" />
-                          <span className="flex-1 text-[13px]">
-                            <span className="block font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"} · {nomeCliente(t.clienteId)}</span>
-                            <span className="block text-[11px] text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)} · {dataBr(t.data)} · {loteLabel(t)}</span>
-                            <span className="mt-1 flex items-center justify-between gap-2">
-                              {statusBadge(t)}
-                              <span className="font-semibold text-[var(--pp-text)]">{formatCurrency(t.valor)}</span>
-                            </span>
+                  <ul className={CLASSE_LISTA}>
+                    {titulosFiltrados.map((t) => (
+                      <li key={t.id}>
+                        <label className={`${CLASSE_LINHA} cursor-pointer`}>
+                          <input aria-label={`Selecionar venda ${t.pagamentoId ?? ""}`} type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="h-5 w-5 shrink-0 accent-[#012E46]" />
+                          <span className="min-w-0 flex-[1_1_13rem]">
+                            <span className="block pp-cabe text-sm font-medium text-[var(--pp-text)]">{nomeCliente(t.clienteId)}</span>
+                            <span className="block pp-cabe text-[13px] text-[var(--pp-text-muted)]">V#{t.pagamentoId ?? "—"}, {dataBr(t.data)}, {empresaNomeDe(t.empresaConvenioId)}</span>
                           </span>
+                          <span className="sm:w-28">{situacaoDoTitulo(t)}</span>
+                          <span className="ml-auto text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(t.valor)}</span>
                         </label>
-                      ))}
-                    </div>
-                    <div className="hidden overflow-x-auto sm:block">
-                      <table className="w-full min-w-[680px] text-left text-[13px]">
-                        <thead><tr className="border-b border-[var(--pp-border)] text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                          <th className="w-8 px-2 py-2"></th><th className="px-2 py-2">Venda</th><th className="px-2 py-2">Data</th><th className="px-2 py-2">Cliente</th><th className="px-2 py-2">Empresa</th><th className="px-2 py-2">Status</th><th className="px-2 py-2">Lote / NF-e</th><th className="px-2 py-2 text-right">Valor</th>
-                        </tr></thead>
-                        <tbody className="divide-y divide-[var(--pp-border)]">
-                          {titulosFiltrados.map((t) => (
-                            <tr key={t.id}>
-                              <td className="px-2 py-2"><input type="checkbox" checked={relatorioTitulosSelecionados.has(t.id)} onChange={() => toggleRelatorioTitulo(t.id)} className="h-4 w-4 accent-[#012E46]" /></td>
-                              <td className="px-2 py-2 font-semibold text-[var(--pp-text)]">V#{t.pagamentoId ?? "—"}</td>
-                              <td className="px-2 py-2 text-[var(--pp-text-muted)]">{dataBr(t.data)}</td>
-                              <td className="px-2 py-2">{nomeCliente(t.clienteId)}</td>
-                              <td className="px-2 py-2 text-[var(--pp-text-muted)]">{empresaNomeDe(t.empresaConvenioId)}</td>
-                              <td className="px-2 py-2">{statusBadge(t)}</td>
-                              <td className="px-2 py-2 text-[var(--pp-text-muted)]">{loteLabel(t)}</td>
-                              <td className="px-2 py-2 text-right font-semibold text-[var(--pp-text)]">{formatCurrency(t.valor)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </div>
+              </section>
 
               <div className="space-y-4">
-                <div className="rounded-2xl bg-[#012E46] p-4 text-white">
-                  <p className="text-[11px] uppercase tracking-widest text-white/70">No relatório · {titulosSelecionadosObjs.length} de {titulosFiltrados.length} títulos</p>
-                  <p className="mt-1 text-[26px] font-semibold">{formatCurrency(totalSelecionado)}</p>
-                  <p className="mt-1 text-[11px] text-white/80">Em aberto: {formatCurrency(totalAbertoSel)} · Faturado: {formatCurrency(totalFechadoSel)}</p>
+                <div>
+                  <p className="text-[13px] text-[var(--pp-text-muted)]">{titulosSelecionadosObjs.length} de {titulosFiltrados.length} títulos marcados</p>
+                  <p className="text-2xl font-semibold tabular-nums text-[#012E46]">{formatCurrency(totalSelecionado)}</p>
+                  <p className="text-[13px] text-[var(--pp-text-muted)]">{formatCurrency(totalAbertoSel)} em aberto, {formatCurrency(totalFechadoSel)} faturado</p>
                 </div>
 
-                <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Prévia · subtotal por {relatorioSelecionarPor === "cliente" ? "cliente" : "empresa"}</p>
+                <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
+                  <p className="mb-2 text-sm font-semibold text-[#012E46]">Total por {relatorioSelecionarPor === "cliente" ? "cliente" : "empresa"}</p>
                   {previaGrupos.length === 0 ? (
-                    <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhum título marcado.</p>
+                    <p className="text-xs text-[var(--pp-text-muted)]">Nenhum título marcado.</p>
                   ) : (
                     <ul className="space-y-1.5 text-[13px]">
                       {previaGrupos.map((g) => (
                         <li key={g.chave} className="flex items-center justify-between gap-2">
-                          <span className="text-[var(--pp-text)]">{g.nome} <span className="text-[11px] text-[var(--pp-text-muted)]">· {g.vendas} venda{g.vendas === 1 ? "" : "s"}</span></span>
+                          <span className="text-[var(--pp-text)]">{g.nome} <span className="text-xs text-[var(--pp-text-muted)]">· {g.vendas} venda{g.vendas === 1 ? "" : "s"}</span></span>
                           <span className="font-semibold text-[#012E46]">{formatCurrency(g.subtotal)}</span>
                         </li>
                       ))}
@@ -3459,8 +3510,8 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Opções do relatório</p>
+                <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
+                  <p className="mb-2 text-sm font-semibold text-[#012E46]">O que mostrar no PDF</p>
                   <div className="space-y-2 text-[13px] text-[var(--pp-text)]">
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.subtotalPorCliente} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, subtotalPorCliente: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Subtotal por cliente dentro da empresa</label>
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.mostrarProdutos} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, mostrarProdutos: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Mostrar os produtos de cada venda</label>
@@ -3468,21 +3519,15 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.espacoAssinatura} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, espacoAssinatura: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Espaço para assinatura de aceite</label>
                     <label className="flex items-center gap-2"><input type="checkbox" checked={relatorioOpcoes.umaPaginaPorCliente} onChange={(e) => setRelatorioOpcoes((o) => ({ ...o, umaPaginaPorCliente: e.target.checked }))} className="h-4 w-4 accent-[#012E46]" /> Uma página por cliente (para o RH)</label>
                   </div>
-                  <div className="mt-3">
-                    <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Formato</label>
-                    <select disabled value="pdf" className="w-full cursor-not-allowed rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-2.5 text-sm text-[var(--pp-text-muted)] outline-none">
-                      <option value="pdf">PDF (A4)</option>
-                    </select>
-                  </div>
                 </div>
 
-                <PrimeButton className="!w-full !py-3 !text-[14px]" disabled={titulosSelecionadosObjs.length === 0 || gerandoRelatorio}
+                <PrimeButton className="w-full" disabled={titulosSelecionadosObjs.length === 0} carregando={gerandoRelatorio}
                   onClick={() => gerarRelatorioConvenio(titulosSelecionadosObjs, relatorioOpcoes)}>
                   {gerandoRelatorio ? "Gerando…" : "Gerar relatório"}
                 </PrimeButton>
                 <div className="grid grid-cols-2 gap-2">
                   <PrimeButton variante="ghost" disabled={titulosSelecionadosObjs.length === 0} onClick={() => enviarRelatorioPorEmail(titulosSelecionadosObjs)}>Enviar por e-mail</PrimeButton>
-                  <PrimeButton variante="ghost" disabled={relatorioSalvandoFiltro} onClick={salvarFiltroRelatorioConvenio}>{relatorioSalvandoFiltro ? "Salvando…" : "Salvar filtro"}</PrimeButton>
+                  <PrimeButton variante="ghost" carregando={relatorioSalvandoFiltro} onClick={salvarFiltroRelatorioConvenio}>{relatorioSalvandoFiltro ? "Salvando…" : "Salvar filtro"}</PrimeButton>
                 </div>
               </div>
             </div>
@@ -3492,239 +3537,179 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
       {aba === "titulos" && (
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Em aberto no período (a fechar)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalAbertoPeriodo)}</p></div>
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Faturado a receber (NF-e emitida)</p><p className="text-[20px] font-semibold text-[#012E46]">{formatCurrency(totalFaturadoNfe)}</p></div>
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Vencido</p><p className={`text-[20px] font-semibold ${totalVencidoTab > 0 ? "text-red-700" : "text-emerald-700"}`}>{formatCurrency(totalVencidoTab)}</p></div>
-            <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4"><p className="text-[11px] text-[var(--pp-text-muted)]">Recebido em {mesAtualNome}</p><p className="text-[20px] font-semibold text-emerald-700">{formatCurrency(totalRecebidoMes)}</p></div>
-          </div>
+          <Numeros rotulo="Resumo do convênio" itens={[
+            { rotulo: "A fechar no período", valor: formatCurrency(totalAbertoPeriodo) },
+            { rotulo: "Faturado a receber", valor: formatCurrency(totalFaturadoNfe) },
+            { rotulo: "Vencido", valor: formatCurrency(vencidoTab.total), cor: vencidoTab.total > 0 ? "#C81E4A" : null, apoio: vencidoTab.semFechamento > 0 ? `${formatCurrency(vencidoTab.semFechamento)} sem fechamento` : null },
+            { rotulo: `Recebido em ${mesAtualNome}`, valor: formatCurrency(totalRecebidoMes) },
+          ]} />
 
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <CampoPeriodo className="contents" ini={ini} fim={fim} onIniChange={setIni} onFimChange={setFim} />
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Empresa</label>
-                <select value={filtroEmpresaTitulos} onChange={(e) => { setFiltroEmpresaTitulos(e.target.value); setGruposSelecionados(new Set()); }}
-                  className="w-full rounded-2xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/60">
-                  <option value="">Todas</option>
-                  {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Ver por</label>
-                <div className="flex rounded-2xl border border-[var(--pp-border)] p-1">
-                  <button type="button" onClick={() => { setVerPorTitulos("empresa"); setGruposSelecionados(new Set()); setFiltroCliente(""); }}
-                    className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${verPorTitulos === "empresa" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Empresa</button>
-                  <button type="button" onClick={() => { setVerPorTitulos("cliente"); setGruposSelecionados(new Set()); }}
-                    className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-semibold transition ${verPorTitulos === "cliente" ? "bg-[#012E46] text-white" : "text-[#012E46]"}`}>Cliente</button>
-                </div>
-              </div>
+          <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <CampoPeriodo className="contents" ini={ini} fim={fim} onIniChange={setIni} onFimChange={setFim} />
+            <div>
+              <label htmlFor="app-empresa" className={CAMPO_LABEL_CLS}>Empresa</label>
+              <select id="app-empresa" value={filtroEmpresaTitulos} onChange={(e) => { setFiltroEmpresaTitulos(e.target.value); setGruposSelecionados(new Set()); }} className={CAMPO_SELECT_CLS}>
+                <option value="">Todas</option>
+                {empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
+              </select>
             </div>
+            <Segmentado rotulo="Ver por" valor={verPorTitulos} opcoes={[["empresa", "Empresa"], ["cliente", "Cliente"]]}
+              onMudar={(v) => { setVerPorTitulos(v); setGruposSelecionados(new Set()); if (v === "empresa") setFiltroCliente(""); }} />
           </div>
 
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-            <h3 className="page-title mb-3 text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Títulos em aberto</h3>
+          <section aria-label="Títulos em aberto" className="space-y-3">
+            <h2 className="text-lg font-semibold text-[#012E46]">Títulos em aberto</h2>
             {filtroCliente && (
-              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-[#F38525]/10 px-3 py-2 text-[12px] font-semibold text-[var(--pp-laranja)]">
-                Filtrado por {nomeCliente(Number(filtroCliente))}
-                <button type="button" onClick={() => setFiltroCliente("")} className="underline hover:no-underline">limpar</button>
-              </div>
+              <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--pp-text)]">Só de {nomeCliente(Number(filtroCliente))}<AcaoDaLinha onClick={() => setFiltroCliente("")}>Mostrar todos</AcaoDaLinha></p>
             )}
             {gruposTitulosAbertos.length === 0 ? (
-              <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum título em aberto no período.</p>
+              <EmptyState compacto titulo="Nenhum título em aberto no período." dica="Mude o período ou a empresa." />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-[13px]">
-                  <thead><tr className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                    <th className="w-10 px-2 py-2"></th>
-                    <th className="px-2 py-2">{verPorTitulos === "cliente" ? "Cliente" : "Empresa"}</th>
-                    <th className="px-2 py-2">Vendas</th>
-                    <th className="px-2 py-2">Período</th>
-                    <th className="px-2 py-2 text-right">Valor</th>
-                  </tr></thead>
-                  <tbody>
-                    {gruposTitulosAbertos.map((g) => {
-                      const aberto = gruposTituloAbertos.has(g.chave);
-                      return (
-                        <React.Fragment key={g.chave}>
-                          <tr className="border-t border-[var(--pp-border)]">
-                            <td className="px-2 py-2">
-                              <button type="button" onClick={() => toggleGrupoTituloAberto(g.chave)} aria-expanded={aberto}
-                                className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--pp-border)] text-[13px] font-semibold leading-none text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
-                                {aberto ? "−" : "+"}
-                              </button>
-                            </td>
-                            <td className="px-2 py-2 font-semibold text-[var(--pp-text)]">
-                              <label className="flex items-center gap-2">
-                                <input type="checkbox" checked={gruposSelecionados.has(g.chave)} onChange={() => toggleGrupoSelecionado(g.chave)} className="h-4 w-4 accent-[#012E46]" />
-                                {g.nome}
-                              </label>
-                            </td>
-                            <td className="px-2 py-2 text-[var(--pp-text)]">{g.vendas}</td>
-                            <td className="px-2 py-2 text-[var(--pp-text-muted)]">{dataBr(g.periodoInicio)} a {dataBr(g.periodoFim)}</td>
-                            <td className="px-2 py-2 text-right font-semibold text-[#012E46]">{formatCurrency(g.valor)}</td>
-                          </tr>
-                          {aberto && (
-                            <tr><td colSpan={5} className="bg-[rgba(1,46,70,0.03)] p-0">
-                              <div className="divide-y divide-[var(--pp-border)]">
-                                {g.titulos.map((t) => (
-                                  <div key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2 text-[12px]">
-                                    <span className="w-16 shrink-0 text-[var(--pp-text-muted)]">{referenciaVenda(t)}</span>
-                                    <span className="w-16 shrink-0 text-[var(--pp-text-muted)]">{dataBr(t.data)}</span>
-                                    <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text)]">{verPorTitulos === "empresa" ? nomeCliente(t.clienteId) : refCupom(t)}</span>
-                                    <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
-                                    <button type="button" onClick={() => verVenda(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver venda</button>
-                                    <button type="button" onClick={() => reimprimirSegundaVia(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">2ª via{t.numeroCupomFiscal ? "" : " (sem cupom)"}</button>
-                                  </div>
-                                ))}
-                              </div>
-                            </td></tr>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <ul className={CLASSE_LISTA}>
+                {gruposTitulosAbertos.map((g) => {
+                  const aberto = gruposTituloAbertos.has(g.chave);
+                  return (
+                    <li key={g.chave}>
+                      <div className={CLASSE_LINHA}>
+                        <label className="flex min-w-0 flex-[1_1_14rem] cursor-pointer items-center gap-3">
+                          <input type="checkbox" checked={gruposSelecionados.has(g.chave)} onChange={() => toggleGrupoSelecionado(g.chave)} className="h-5 w-5 shrink-0 accent-[#012E46]" />
+                          <span className="min-w-0">
+                            <span className="block pp-cabe text-sm font-medium text-[var(--pp-text)]">{g.nome}</span>
+                            <span className="block text-[13px] text-[var(--pp-text-muted)]">{g.vendas} venda{g.vendas === 1 ? "" : "s"}, de {dataBr(g.periodoInicio)} a {dataBr(g.periodoFim)}</span>
+                          </span>
+                        </label>
+                        <p className="text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(g.valor)}</p>
+                        <AcaoDaLinha onClick={() => toggleGrupoTituloAberto(g.chave)} aria-expanded={aberto} aria-label={`${aberto ? "Esconder" : "Ver"} as vendas de ${g.nome}`} className="min-w-[8.5rem]">{aberto ? "Esconder vendas" : "Ver vendas"}</AcaoDaLinha>
+                      </div>
+                      {aberto && (
+                        <ul className="border-t border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] [&>*+*]:border-t [&>*+*]:border-[var(--pp-border)]">
+                          {g.titulos.map((t) => (
+                            <li key={t.id} className={CLASSE_LINHA}>
+                              <p className="min-w-0 flex-[1_1_14rem] pp-cabe text-[13px] text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[var(--pp-text-muted)]">{dataBr(t.data)}, {verPorTitulos === "empresa" ? nomeCliente(t.clienteId) : refCupom(t)}</span></p>
+                              <p className="text-[13px] font-semibold tabular-nums text-[#012E46]">{formatCurrency(t.valor)}</p>
+                              <AcoesDaLinha>
+                                <AcaoDaLinha onClick={() => verVenda(t)}>Ver venda</AcaoDaLinha>
+                                <AcaoDaLinha onClick={() => reimprimirSegundaVia(t)}>2ª via{t.numeroCupomFiscal ? "" : " (sem cupom)"}</AcaoDaLinha>
+                              </AcoesDaLinha>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-4">
-              <span className="text-[12px] font-semibold text-[var(--pp-text-muted)]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm text-[var(--pp-text-muted)]">
                 {gruposSelecionados.size} {verPorTitulos === "cliente" ? "cliente(s)" : "empresa(s)"} selecionado(s) · {formatCurrency(totalSelecionadoTitulos)}
               </span>
               <div
                 className="flex flex-wrap gap-2"
               >
-                <button type="button" onClick={imprimirRelatorioPeriodo} disabled={gruposTitulosAbertos.length === 0}
-                  className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] disabled:cursor-not-allowed disabled:opacity-40 hover:bg-[rgba(1,46,70,0.06)]">
+                <PrimeButton variante="ghost" onClick={imprimirRelatorioPeriodo} disabled={gruposTitulosAbertos.length === 0}>
                   Imprimir relatório do período
-                </button>
-                <PrimeButton onClick={fecharLoteEEmitir} disabled={gruposSelecionados.size === 0 || fechandoLote}>
+                </PrimeButton>
+                <PrimeButton onClick={fecharLoteEEmitir} disabled={gruposSelecionados.size === 0} carregando={fechandoLote}>
                   {fechandoLote ? "Fechando…" : "Fechar lote e emitir NF-e"}
                 </PrimeButton>
               </div>
             </div>
-          </div>
+          </section>
 
-          <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 sm:p-5">
-            <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+          <section aria-label="Lotes faturados" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="page-title text-lg font-semibold uppercase tracking-tight text-[var(--pp-text)]">Lotes faturados (NF-e)</h3>
-                <p className="text-[12px] text-[var(--pp-text-muted)]">Clique no + para ver as vendas de cada lote.</p>
+                <h2 className="text-lg font-semibold text-[#012E46]">Lotes faturados</h2>
+                <p className="text-[13px] text-[var(--pp-text-muted)]">Dar baixa registra o recebimento e libera a empresa. Cancelar a NF-e devolve as vendas para “em aberto”.</p>
               </div>
               {fechamentosSelecionados.size > 0 && (
-                <button onClick={mesclarFechamentos} disabled={fechamentosSelecionados.size < 2 || mesclando}
-                  className="rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]">
-                  {mesclando ? "Mesclando…" : `Mesclar em 1 fechamento (${fechamentosSelecionados.size})`}
-                </button>
+                <PrimeButton onClick={mesclarFechamentos} disabled={fechamentosSelecionados.size < 2} carregando={mesclando}>
+                  {mesclando ? "Juntando…" : `Juntar em 1 lote (${fechamentosSelecionados.size})`}
+                </PrimeButton>
               )}
             </div>
-            <div className="space-y-2">
-              {fechamentosEscopo.length === 0 ? (
-                <p className="text-[13px] text-[var(--pp-text-muted)]">Nenhum lote faturado ainda.</p>
-              ) : [...fechamentosEscopo].sort((a, b) => b.id - a.id).map((f) => {
-                const boletoVencido = f.boletoStatus !== "pago" && f.vencimento && f.vencimento < hoje;
-                const mesclavel = f.status === "faturado" && !f.documentoFiscalId && f.boletoStatus === "nao_emitido";
-                const titulosDoFechamento = titulosEscopo.filter((t) => t.fechamentoConvenioId === f.id);
-                const aberto = fechamentosAbertos.has(f.id);
-                return ( // cartão do fechamento
-                <div key={f.id} className={`overflow-hidden rounded-2xl border bg-white ${fechamentosSelecionados.has(f.id) ? "border-[#012E46]" : "border-[var(--pp-border)]"}`}>
-                  <div className="p-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--pp-text)]">
+            {fechamentosEscopo.length === 0 ? (
+              <EmptyState compacto titulo="Nenhum lote faturado ainda" dica="Marque os títulos em aberto e feche o lote." />
+            ) : (
+              <ul className={CLASSE_LISTA}>
+                {[...fechamentosEscopo].sort((a, b) => b.id - a.id).map((f) => {
+                  const boletoVencido = f.boletoStatus !== "pago" && f.vencimento && f.vencimento < hoje;
+                  const mesclavel = f.status === "faturado" && !f.documentoFiscalId && f.boletoStatus === "nao_emitido";
+                  const titulosDoFechamento = titulosEscopo.filter((t) => t.fechamentoConvenioId === f.id);
+                  const aberto = fechamentosAbertos.has(f.id);
+                  const [tom, situacao] = f.status === "pago" ? ["ok", `Pago em ${dataBr(f.pagoEm?.slice(0, 10))}`]
+                    : f.status === "cancelado" ? ["neutro", "Cancelado"]
+                    : boletoVencido ? ["erro", `Vencido há ${Math.floor((new Date(hoje) - new Date(f.vencimento)) / 86400000)} dias`]
+                    : ["destaque", "A receber"];
+                  return (
+                    <li key={f.id}>
+                      <div className={CLASSE_LINHA}>
                         {mesclavel && (
                           <input type="checkbox" checked={fechamentosSelecionados.has(f.id)} onChange={() => toggleFechamentoSelecionado(f.id)}
-                            aria-label={`Selecionar lote ${numeroLote(f)} para mesclar`} className="h-4 w-4 accent-[#012E46]" />
+                            aria-label={`Selecionar lote ${numeroLote(f)} para juntar`} className="h-5 w-5 shrink-0 accent-[#012E46]" />
                         )}
-                        <button type="button" onClick={() => toggleFechamentoAberto(f.id)} aria-expanded={aberto}
-                          aria-label={`${aberto ? "Fechar" : "Abrir"} a lista de vendas do lote ${numeroLote(f)}`}
-                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[var(--pp-border)] text-[13px] font-semibold leading-none text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">
-                          {aberto ? "−" : "+"}
-                        </button>
-                        <div>
-                          <p className="font-semibold">Lote {numeroLote(f)}</p>
-                          {!empresaFiltroIdNum && <p className="text-[11px] text-[var(--pp-text-muted)]">{empresaNomeDe(f.empresaConvenioId)}</p>}
+                        <div className="min-w-0 flex-[1_1_14rem]">
+                          <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">Lote {numeroLote(f)}{!empresaFiltroIdNum && `, ${empresaNomeDe(f.empresaConvenioId)}`}</p>
+                          <p className="text-[13px] text-[var(--pp-text-muted)]">{titulosDoFechamento.length} venda{titulosDoFechamento.length === 1 ? "" : "s"}, de {dataBr(f.periodoInicio)} a {dataBr(f.periodoFim)}</p>
                         </div>
-                        <span className="text-[var(--pp-text-muted)]">{dataBr(f.periodoInicio)} a {dataBr(f.periodoFim)} · {titulosDoFechamento.length} venda{titulosDoFechamento.length === 1 ? "" : "s"}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.status === "pago" ? "bg-emerald-50 text-emerald-700" : f.status === "cancelado" ? "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]" : boletoVencido ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}>
-                          {f.status === "pago" ? `Pago em ${dataBr(f.pagoEm?.slice(0, 10))}` : f.status === "cancelado" ? "Cancelado" : boletoVencido ? `Vencido há ${Math.floor((new Date(hoje) - new Date(f.vencimento)) / 86400000)} dias` : "A receber"}
-                        </span>
-                        {f.documentoFiscalId && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">NF-e emitida</span>}
+                        <div className="sm:w-44">
+                          <Situacao tom={tom}>{situacao}</Situacao>
+                          {f.documentoFiscalId && <p className="text-[13px] text-[var(--pp-text-muted)]">NF-e emitida</p>}
+                        </div>
+                        <p className="ml-auto text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(f.valorTotal)}</p>
+                        <AcoesDaLinha className="w-full sm:justify-end">
+                          <AcaoDaLinha onClick={() => toggleFechamentoAberto(f.id)} aria-expanded={aberto} aria-label={`${aberto ? "Esconder" : "Ver"} as vendas do lote ${numeroLote(f)}`}>{aberto ? "Esconder vendas" : "Ver vendas"}</AcaoDaLinha>
+                          {f.boletoUrl && <a href={f.boletoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center px-2.5 text-[13px] font-semibold text-[#012E46] hover:underline">Ver boleto</a>}
+                          {f.status === "faturado" && !f.documentoFiscalId && (
+                            <PrimeButton compacto variante="ghost" onClick={() => emitirNfeFechamento(f)} carregando={emitindoNfe === f.id}>
+                              {emitindoNfe === f.id ? "Emitindo…" : boletoAtivo ? "Emitir NF-e e boleto" : "Emitir NF-e"}
+                            </PrimeButton>
+                          )}
+                          {boletoAtivo && f.status === "faturado" && f.documentoFiscalId && f.boletoStatus === "nao_emitido" && (
+                            <PrimeButton compacto variante="ghost" onClick={() => emitirBoleto(f, empresas.find((e) => e.id === f.empresaConvenioId))} carregando={emitindoBoleto === f.id}>
+                              {emitindoBoleto === f.id ? "Emitindo…" : "Emitir boleto"}
+                            </PrimeButton>
+                          )}
+                          {f.status === "faturado" && <PrimeButton compacto variante="ghost" onClick={() => registrarBaixa(f)}>Dar baixa</PrimeButton>}
+                        </AcoesDaLinha>
                       </div>
-                      <span className="text-[16px] font-semibold text-[#012E46]">{formatCurrency(f.valorTotal)}</span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      {f.status === "faturado" && !f.documentoFiscalId && (
-                        <button onClick={() => emitirNfeFechamento(f)} disabled={emitindoNfe === f.id}
-                          className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
-                          {emitindoNfe === f.id ? "Emitindo…" : boletoAtivo ? "Emitir NF-e + boleto" : "Emitir NF-e"}
-                        </button>
-                      )}
-                      {boletoAtivo && f.status === "faturado" && f.documentoFiscalId && f.boletoStatus === "nao_emitido" && (
-                        <button onClick={() => emitirBoleto(f, empresas.find((e) => e.id === f.empresaConvenioId))} disabled={emitindoBoleto === f.id}
-                          className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)] disabled:opacity-50">
-                          {emitindoBoleto === f.id ? "Emitindo…" : "Boleto"}
-                        </button>
-                      )}
-                      {f.boletoUrl && (
-                        <a href={f.boletoUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver boleto</a>
-                      )}
-                      {f.status === "faturado" && <button onClick={() => registrarBaixa(f)} className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Baixar pgto</button>}
-                    </div>
-                  </div>
-                  {aberto && (
-                    <div className="border-t border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] p-3">
-                      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Vendas deste lote</p>
-                      {titulosDoFechamento.length === 0 ? (
-                        <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma venda encontrada (fora do filtro de período/empresa atual).</p>
+                      {aberto && (titulosDoFechamento.length === 0 ? (
+                        <p className="border-t border-[var(--pp-border)] px-4 py-3 text-[13px] text-[var(--pp-text-muted)]">Nenhuma venda encontrada com o período e a empresa escolhidos.</p>
                       ) : (
-                        <div
-                          className="space-y-1.5"
-                        >
+                        <ul className="border-t border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] [&>*+*]:border-t [&>*+*]:border-[var(--pp-border)]">
                           {[...titulosDoFechamento].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => (
-                            <div
-                            key={t.id}
-                            className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-sm"
-                          >
-                              <span className="min-w-0 flex-[1_1_12rem] pp-cabe text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[11px] text-[var(--pp-text-muted)]">· {dataBr(t.data)} · {nomeCliente(t.clienteId)}</span></span>
-                              <span className="font-semibold text-[#012E46]">{formatCurrency(t.valor)}</span>
-                              <button type="button" onClick={() => verVenda(t)} className="rounded-lg border border-[var(--pp-border)] px-2 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Ver venda</button>
-                            </div>
+                            <li key={t.id} className={CLASSE_LINHA}>
+                              <p className="min-w-0 flex-[1_1_14rem] pp-cabe text-[13px] text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[var(--pp-text-muted)]">{dataBr(t.data)}, {nomeCliente(t.clienteId)}</span></p>
+                              <p className="text-[13px] font-semibold tabular-nums text-[#012E46]">{formatCurrency(t.valor)}</p>
+                              <AcoesDaLinha><AcaoDaLinha onClick={() => verVenda(t)}>Ver venda</AcaoDaLinha></AcoesDaLinha>
+                            </li>
                           ))}
-                          <div className="flex items-center justify-between rounded-xl border border-[#012E46] bg-[rgba(1,46,70,0.06)] px-3 py-2 text-[13px] font-semibold text-[#012E46]">
-                            <span>Total do lote · {titulosDoFechamento.length} venda{titulosDoFechamento.length === 1 ? "" : "s"}</span>
-                            <span>{formatCurrency(f.valorTotal)}</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );})}
-            </div>
-            <p className="mt-4 text-[11px] text-[var(--pp-text-muted)]">Cancelar a NF-e devolve as vendas do lote para "em aberto". Baixar pagamento registra o recebimento no financeiro e desbloqueia a empresa.</p>
-          </div>
+                        </ul>
+                      ))}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         </div>
       )}
 
       <ModalBaixaFechamento baixa={modalBaixa} aoAlterarBaixa={setModalBaixa} aoConfirmar={concluirBaixa} formatarData={dataBr} />
       {vendaDetalhe && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4" onClick={() => setVendaDetalhe(null)}>
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-[15px] font-semibold text-[var(--pp-text)]">Venda · {dataBr(vendaDetalhe.titulo?.data)}</h3>
-              <button onClick={() => setVendaDetalhe(null)} className="rounded-full p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">✕</button>
-            </div>
+        <PrimeModal titulo={`Venda · ${dataBr(vendaDetalhe.titulo?.data)}`} onFechar={() => setVendaDetalhe(null)} maxWidth="max-w-md">
             {vendaDetalhe.carregando ? (
-              <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+              <CarregandoTexto />
             ) : vendaDetalhe.erro ? (
-              <p className="text-sm text-red-700">{vendaDetalhe.erro}</p>
+              <p role="alert" className="text-sm text-[#C81E4A]">{vendaDetalhe.erro}</p>
             ) : !vendaDetalhe.pedidos.length ? (
               <p className="text-sm text-[var(--pp-text-muted)]">Não encontrei os itens originais desta venda (pedido removido/arquivado).</p>
             ) : (
               <div className="space-y-3">
                 {vendaDetalhe.pedidos.map((p) => (
                   <div key={p.id} className="rounded-xl border border-[var(--pp-border)] p-3">
-                    <p className="mb-1.5 text-[12px] font-semibold text-[var(--pp-text-muted)]">{rotuloMesa(p.table) || rotuloNumeroPedidoDia(p)}</p>
+                    <p className="mb-1.5 text-xs font-semibold text-[var(--pp-text-muted)]">{rotuloMesa(p.table) || rotuloNumeroPedidoDia(p)}</p>
                     <div className="space-y-1">
                       {(p.items || []).map((it, i) => (
                         <div key={i} className="flex items-center justify-between text-sm">
@@ -3741,8 +3726,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
               <span className="text-[13px] font-semibold text-[var(--pp-text)]">Total da venda</span>
               <span className="text-[16px] font-semibold text-[#012E46]">{formatCurrency(vendaDetalhe.titulo?.valor || 0)}</span>
             </div>
-          </div>
-        </div>
+        </PrimeModal>
       )}
     </main>
   );
@@ -3755,17 +3739,12 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 // Selos de situação — tema CLARO do painel, paleta oficial (laranja de ação,
 // azul petróleo institucional, verde de sucesso, âmbar semântico, vermelho erro).
 const SIT_COMANDA = {
-  aberta:               { label: "Aberta",            cls: SELO_LARANJA },
-  em_preparo:           { label: "Em preparo",        cls: SELO_PETROLEO },
-  pronta:               { label: "Pronta",            cls: "border-[rgba(94,140,49,0.35)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
-  aguardando_pagamento: { label: "Aguard. pagamento", cls: SELO_LARANJA_TEXTO_PETROLEO },
-  finalizada:           { label: "Finalizada",        cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
-  cancelada:            { label: "Cancelada",         cls: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]" },
-};
-// Rótulo da última movimentação por situação da comanda.
-const MOV_COMANDA = {
-  aberta: "Novo pedido", em_preparo: "Itens enviados", pronta: "Pronto para servir",
-  aguardando_pagamento: "Aguardando pagamento", finalizada: "Pagamento recebido", cancelada: "Comanda cancelada",
+  aberta:               { label: "Aberta",            nome: "Aberta",               tom: "neutro",   cls: SELO_SUAVE },
+  em_preparo:           { label: "Em preparo",        nome: "Em preparo",           tom: "acao",     cls: SELO_PETROLEO },
+  pronta:               { label: "Pronta",            nome: "Pronta",               tom: "ok",       cls: "border-[rgba(94,140,49,0.35)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
+  aguardando_pagamento: { label: "Aguard. pagamento", nome: "Aguardando pagamento", tom: "destaque", cls: SELO_ATENCAO },
+  finalizada:           { label: "Finalizada",        nome: "Finalizada",           tom: "ok",       cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
+  cancelada:            { label: "Cancelada",         nome: "Cancelada",            tom: "erro",     cls: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]" },
 };
 // Formatação de horário / tempo relativo / duração para a tabela de comandas.
 function fmtHoraComanda(iso) {
@@ -3775,13 +3754,8 @@ function fmtHoraComanda(iso) {
   const hoje = d.toDateString() === new Date().toDateString();
   return hoje ? `Hoje, ${hh}:${mm}` : `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}, ${hh}:${mm}`;
 }
-function fmtRelativoComanda(ms) {
-  const min = Math.max(0, Math.round(ms / 60000));
-  if (min < 1) return "Agora mesmo";
-  if (min < 60) return `Há ${min} min`;
-  const h = Math.floor(min / 60), r = min % 60;
-  return `Há ${h}h${r ? ` ${String(r).padStart(2, "0")}min` : ""}`;
-}
+// Na tela, a partir de dois dias o tempo aparece em dias (o arquivo exportado segue em horas).
+const fmtTempoNaTela = (min) => (min >= 2880 ? `${Math.floor(min / 1440)} dias` : fmtDuracaoComanda(min));
 function fmtDuracaoComanda(min) {
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60), r = min % 60;
@@ -4015,10 +3989,6 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
 
   const abertos = grupos.filter((g) => ABERTAS_KEYS.includes(g.sit));
   const mediaMin = abertos.length ? abertos.reduce((s, g) => s + g.mins, 0) / abertos.length : 0;
-  const kAbertas = grupos.filter((g) => g.sit === "aberta").length;
-  const kPreparo = grupos.filter((g) => g.sit === "em_preparo").length;
-  const kPronta = grupos.filter((g) => g.sit === "pronta").length;
-  const kPagto = grupos.filter((g) => g.sit === "aguardando_pagamento").length;
   const kValor = abertos.reduce((s, g) => s + g.totalComTaxa, 0);
   const kTempo = abertos.length ? Math.round(mediaMin) : 0;
 
@@ -4031,7 +4001,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
     const d = new Date(g.iso);
     return d >= periodoIniData && d <= periodoFimData;
   };
-  const casaStatus = (g) => filtro === "todas" ? true : filtro === "em_andamento" ? ABERTAS_KEYS.includes(g.sit) : g.sit === filtro;
+  const casaStatus = (g, situacao = filtro) => situacao === "todas" ? true : situacao === "em_andamento" ? ABERTAS_KEYS.includes(g.sit) : g.sit === situacao;
   const casaOrigem = (g) => origem === "todas" ? true : origem === "externo" ? g.externo : !g.externo;
   // Ordena SEMPRE pelo dia primeiro (para manter cada data em um bloco contíguo)
   // e, dentro do dia, pela ordenação escolhida. Dias mais recentes no topo —
@@ -4043,8 +4013,10 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
     menor: (a, b) => a.totalComTaxa - b.totalComTaxa,
   };
   const diaDir = ordenacao === "antigas" ? 1 : -1;
-  const filtradas = grupos
-    .filter((g) => casaStatus(g) && casaOrigem(g) && dentroPeriodo(g) && (!q || pedidoCombinaBuscaCompleta(g.pedidos[0], busca)))
+  // As quantidades do filtro de situação contam o mesmo recorte da lista (período, origem e busca).
+  const recorte = grupos.filter((g) => casaOrigem(g) && dentroPeriodo(g) && (!q || pedidoCombinaBuscaCompleta(g.pedidos[0], busca)));
+  const filtradas = recorte
+    .filter((g) => casaStatus(g))
     .sort((a, b) => diaDir * a.diaKey.localeCompare(b.diaKey) || (ORDENADORES[ordenacao] || ORDENADORES.recentes)(a, b));
 
   // Totais por dia (sobre o conjunto filtrado, não só a página) — alimentam o
@@ -4063,15 +4035,14 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
   const totalPaginas = Math.max(1, Math.ceil(totalItens / porPagina));
   const pgAtual = Math.min(pagina, totalPaginas);
   const inicio = (pgAtual - 1) * porPagina;
-  const visiveis = filtradas.slice(inicio, inicio + porPagina);
-  const paginasVisiveis = () => {
-    if (totalPaginas <= 7) return Array.from({ length: totalPaginas }, (_, i) => i + 1);
-    if (pgAtual <= 4) return [1, 2, 3, 4, 5, "…", totalPaginas];
-    if (pgAtual >= totalPaginas - 3) return [1, "…", totalPaginas - 4, totalPaginas - 3, totalPaginas - 2, totalPaginas - 1, totalPaginas];
-    return [1, "…", pgAtual - 1, pgAtual, pgAtual + 1, "…", totalPaginas];
-  };
-
-  function limparFiltros() { setBusca(""); setFiltro("em_andamento"); setPeriodo("hoje"); setPeriodoIni(""); setPeriodoFim(""); setOrigem("todas"); setOrdenacao("recentes"); setPagina(1); }
+  // Um bloco por dia, na ordem da lista.
+  const dias = [];
+  filtradas.slice(inicio, inicio + porPagina).forEach((g) => {
+    const ultimo = dias[dias.length - 1];
+    if (ultimo?.dia === g.diaKey) ultimo.linhas.push(g);
+    else dias.push({ dia: g.diaKey, linhas: [g] });
+  });
+  function limparFiltros() { setOrigem("todas"); setOrdenacao("recentes"); setPorPagina(20); setPagina(1); }
   function atualizar() { setAtualizadoEm(Date.now()); }
   function exportar() {
     const dataCurta = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? d.toLocaleDateString("pt-BR") : ""; };
@@ -4107,217 +4078,83 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
   }
   const grupoMenu = menu ? filtradas.find((g) => g.chave === menu.chave) : null;
 
-  const CHIPS = [
-    { id: "em_andamento", label: "Em andamento", dot: true }, { id: "todas", label: "Todas" }, { id: "aberta", label: "Abertas" },
-    { id: "em_preparo", label: "Em preparo" }, { id: "pronta", label: "Prontas" }, { id: "aguardando_pagamento", label: "Aguard. pagamento" },
-    { id: "finalizada", label: "Finalizadas" }, { id: "cancelada", label: "Canceladas" },
-  ];
-  const KPIS = [
-    { rot: "Pedidos abertos", val: kAbertas, cor: LARANJA, Icone: IconComanda },
-    { rot: "Em preparo", val: kPreparo, cor: PETROLEO, Icone: IconRecibo },
-    { rot: "Prontos", val: kPronta, cor: "#5E8C31", Icone: IconCheck },
-    { rot: "Aguardando pagamento", val: kPagto, cor: LARANJA, Icone: IconPagamento },
-    { rot: "Valor em aberto", val: formatCurrency(kValor), cor: "#5E8C31", Icone: IconCarteira },
-    { rot: "Tempo médio em aberto", val: kTempo ? fmtDuracaoComanda(kTempo) : "—", cor: PETROLEO, Icone: IconRelogio },
+  const SITUACOES = [
+    ["em_andamento", "Em andamento"], ["aberta", "Abertas"], ["em_preparo", "Em preparo"], ["pronta", "Prontas"],
+    ["aguardando_pagamento", "Aguardando pagamento"], ["finalizada", "Finalizadas"], ["cancelada", "Canceladas"], ["todas", "Todas"],
   ];
   const horaAtualizacao = `${String(new Date(atualizadoEm).getHours()).padStart(2, "0")}:${String(new Date(atualizadoEm).getMinutes()).padStart(2, "0")}`;
-  const selBox = "flex min-w-0 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5";
 
   const arvoreDaTela4387 = (
-    <main
-      className="space-y-5"
-    >
-      {/* Cabeçalho */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-            <span className={ICONE_LARANJA_10}><IconComanda /></span>
-            Controle de Comandas
-          </h2>
-          <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Pedidos separados por dia, com status, taxa de serviço e valores em tempo real.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-[var(--pp-text-muted)]"><b className="text-dash-navy">{totalItens}</b> {totalItens === 1 ? "pedido encontrado" : "pedidos encontrados"}</span>
-          <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" /></span>
-          <button onClick={atualizar} className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]"><IconRelogio /> Atualizar</button>
-          <button onClick={exportar} disabled={totalItens === 0} className="btn-laranja inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-40"><IconRecibo /> Exportar</button>
-        </div>
+    <main className="space-y-5">
+      <PageHeader titulo="Comandas" descricao="Um pedido por linha, separado por dia, com situação, taxa de serviço e total."
+        acao={<div className="flex flex-wrap gap-2">
+          <PrimeButton variante="ghost" onClick={atualizar} title={`Atualizado às ${horaAtualizacao}`}>Atualizar</PrimeButton>
+          <PrimeButton variante="ghost" onClick={exportar} disabled={totalItens === 0}>Exportar</PrimeButton>
+        </div>} />
+
+      <Numeros rotulo="Em aberto agora" itens={[
+        { rotulo: "Em aberto agora", valor: formatCurrency(kValor), apoio: `${abertos.length} ${abertos.length === 1 ? "pedido" : "pedidos"}, de todas as datas` },
+        { rotulo: "Tempo médio em aberto", valor: kTempo ? fmtTempoNaTela(kTempo) : "—" },
+      ]} />
+
+      <div className="space-y-3">
+        <BarraDaLista>
+          <CampoBusca rotulo="Buscar pedido por número, comanda, mesa, cliente, telefone ou item" placeholder="Pedido, mesa ou cliente" valor={busca} onMudar={comReset(setBusca)} />
+          <FiltroPeriodo valor={periodo === "todos" ? "tudo" : periodo} onMudar={(v) => comReset(setPeriodo)(v === "tudo" ? "todos" : v)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} />
+          <MaisFiltros onLimpar={limparFiltros} campos={[
+            { rotulo: "Origem", valor: origem, padrao: "todas", onMudar: comReset(setOrigem), opcoes: [["todas", "Todas"], ["local", "Local"], ["externo", "Externo"]] },
+            { rotulo: "Ordenação", valor: ordenacao, padrao: "recentes", onMudar: comReset(setOrdenacao), opcoes: [["recentes", "Mais recentes"], ["antigas", "Mais antigas"], ["maior", "Maior valor"], ["menor", "Menor valor"]] },
+            { rotulo: "Itens por página", valor: String(porPagina), padrao: "20", onMudar: (v) => comReset(setPorPagina)(Number(v)), opcoes: [["10", "10"], ["20", "20"], ["50", "50"]] },
+          ]} />
+        </BarraDaLista>
+        <FiltroContado valor={filtro} onMudar={comReset(setFiltro)}
+          opcoes={SITUACOES.map(([id, nome]) => [id, nome, recorte.filter((g) => casaStatus(g, id)).length])} />
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        {KPIS.map((k) => (
-          <div key={k.rot} className="flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl [&>svg]:h-6 [&>svg]:w-6" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
-            <div className="min-w-0">
-              <p className="text-xs leading-tight font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
-              <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Chips de status */}
-      <div
-        className="flex flex-wrap gap-2"
-      >
-        {CHIPS.map((c) => (
-          <button key={c.id} onClick={() => comReset(setFiltro)(c.id)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition ${filtro === c.id ? "border-[#F38525] bg-[#F38525] text-[#012E46] shadow-sm" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50 hover:text-[#F38525]"}`}>
-            {c.label}{c.dot && <span className={`${PONTO_BASE_6} ${filtro === c.id ? FUNDO_BRANCO : FUNDO_LARANJA}`} />}
-          </button>
-        ))}
-      </div>
-
-      {/* Barra de filtros */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
-        <label className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
-          <span className="text-[var(--pp-text-muted)]"><IconBusca /></span>
-          <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por Pedido Nº, comanda, mesa, externo, whatsapp, pix, cliente, telefone…"
-            className="pp-busca-pedidos w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />
-        </label>
-        <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2 sm:grid-cols-3 xl:flex xl:flex-wrap xl:items-center">
-          {[
-            { rot: "Status", val: filtro, set: setFiltro, ops: [["em_andamento", "Em andamento"], ["todas", "Todos"], ["aberta", "Abertas"], ["em_preparo", "Em preparo"], ["pronta", "Prontas"], ["aguardando_pagamento", "Aguard. pagamento"], ["finalizada", "Finalizadas"], ["cancelada", "Canceladas"]] },
-            { rot: "Origem", val: origem, set: setOrigem, ops: [["todas", "Todas"], ["local", "Local"], ["externo", "Externo"]] },
-            { rot: "Ordenação", val: ordenacao, set: setOrdenacao, ops: [["recentes", "Mais recentes"], ["antigas", "Mais antigas"], ["maior", "Maior valor"], ["menor", "Menor valor"]] },
-          ].map((s) => (
-            <label key={s.rot} className={`${selBox} xl:w-48`}>
-              <div
-                className="min-w-0 flex-1"
-              >
-                <span className="block text-[9px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{s.rot}</span>
-                <select value={s.val} onChange={(e) => comReset(s.set)(e.target.value)} className="w-full cursor-pointer bg-transparent text-[13px] font-semibold text-dash-navy outline-none">
-                  {s.ops.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-              </div>
-            </label>
-          ))}
-          <FiltroPeriodo valor={periodo === "todos" ? "tudo" : periodo} onMudar={(v) => comReset(setPeriodo)(v === "tudo" ? "todos" : v)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} className="col-span-full" />
-          <button onClick={limparFiltros} className={BOTAO_LIMPAR_FILTROS}>Limpar filtros</button>
-        </div>
-      </div>
-
-      {/* Tabela */}
       {totalItens === 0 ? (
-        <EmptyState titulo="Nenhum pedido encontrado" dica="Ajuste os filtros ou aguarde novas movimentações no salão." />
+        <EmptyState titulo="Nenhum pedido encontrado" dica="Mude a situação, o período ou a busca." />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1080px] text-sm">
-              <thead>
-                <tr className="border-b border-[var(--pp-border)] text-left text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
-                  <th className="py-3 pl-4 pr-3">Comanda</th>
-                  <th className="py-3 pr-3">Cliente/Origem</th>
-                  <th className="py-3 pr-3">Status</th>
-                  <th className="py-3 pr-3">Itens</th>
-                  <th className="py-3 pr-3">Horário</th>
-                  <th className="py-3 pr-3">Tempo/Duração</th>
-                  <th className="py-3 pr-3">Financeiro</th>
-                  <th className="py-3 pr-3 text-right">Total</th>
-                  <th className="py-3 pr-3">Última movimentação</th>
-                  <th className="py-3 pr-4 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(() => {
-                  let ultimoDia = null;
-                  const linhas = [];
-                  visiveis.forEach((g) => {
-                    // Cabeçalho de seção sempre que o dia muda — separa os pedidos
-                    // por data, com o total do dia (já com a taxa de serviço).
-                    if (g.diaKey !== ultimoDia) {
-                      ultimoDia = g.diaKey;
-                      const td = totaisPorDia[g.diaKey] || { count: 0, taxa: 0, total: 0 };
-                      linhas.push(
-                        <tr key={`dia-${g.diaKey}`} className="bg-[var(--pp-bg)]">
-                          <td colSpan={10} className="border-y border-[var(--pp-border)] px-4 py-2.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="flex items-center gap-2 text-[13px] font-semibold text-dash-navy">
-                                <span className={ICONE_LARANJA_6}><IconRelogio /></span>
-                                {fmtDiaComanda(g.iso)}
-                                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">{td.count} {td.count === 1 ? "pedido" : "pedidos"}</span>
-                              </span>
-                              <span className="text-[13px] font-semibold text-dash-navy">
-                                {formatCurrency(td.total)}
-                                {td.taxa > 0 && <span className="ml-1.5 text-[11px] font-semibold text-[var(--pp-text-muted)]">(inclui taxa {formatCurrency(td.taxa)})</span>}
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    }
+        <div className="space-y-5">
+          {dias.map(({ dia, linhas }) => {
+            const td = totaisPorDia[dia];
+            return (
+              <section key={dia} aria-label={fmtDiaComanda(linhas[0].iso)}>
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+                  <h2 className="text-base font-semibold text-[#012E46]">{fmtDiaComanda(linhas[0].iso)} <span className="text-[13px] font-normal text-[var(--pp-text-muted)]">{td.count} {td.count === 1 ? "pedido" : "pedidos"}</span></h2>
+                  <p className="text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(td.total)}{td.taxa > 0 && <span className="ml-1.5 text-[13px] font-normal text-[var(--pp-text-muted)]">com taxa de {formatCurrency(td.taxa)}</span>}</p>
+                </div>
+                <ul className={CLASSE_LISTA}>
+                  {linhas.map((g) => {
                     const sit = SIT_COMANDA[g.sit] || SIT_COMANDA.aberta;
                     const acimaMedia = ABERTAS_KEYS.includes(g.sit) && mediaMin > 0 && g.mins > mediaMin;
-                    const corTempo = g.sit === "em_preparo" ? "#012E46" : g.sit === "pronta" ? "#3F6420" : g.sit === "aguardando_pagamento" ? "#012E46" : acimaMedia ? "#F38525" : "#F38525";
-                    const itensPed = g.pedidos[0]?.items || [];
-                    const preview = itensPed.map((it) => `${it.quantity}× ${it.name}`);
-                    const previewTxt = preview.slice(0, 2).join(", ") + (preview.length > 2 ? ` +${preview.length - 2}` : "");
-                    linhas.push(
-                      <tr key={g.chave} className="border-b border-[var(--pp-border)] last:border-0 transition hover:bg-[var(--pp-bg)]">
-                        <td className="py-3 pl-4 pr-3 font-mono text-[13px] font-semibold text-dash-navy">{g.comanda || `Mesa ${g.mesa || "—"}`}</td>
-                        <td className="py-3 pr-3">
-                          <p className="font-semibold text-dash-navy">{g.mesa ? `${g.mesa}` : "Externo"}{g.cliente ? ` · ${g.cliente}` : ""}</p>
-                          <p className="text-xs text-[var(--pp-text-muted)]">{g.externo ? "Externo" : "Atendimento local"}</p>
-                        </td>
-                        <td className="py-3 pr-3"><span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${sit.cls}`}>{sit.label}</span></td>
-                        <td className="py-3 pr-3">
-                          <p className="font-semibold text-dash-navy">{g.itens} {g.itens === 1 ? "item" : "itens"}</p>
-                          {previewTxt && <p className="max-w-[220px] pp-cabe text-xs text-[var(--pp-text-muted)]" title={preview.join(", ")}>{previewTxt}</p>}
-                        </td>
-                        <td className="py-3 pr-3"><p className="font-medium text-dash-navy">{fmtHoraComanda(g.iso)}</p></td>
-                        <td className="py-3 pr-3">
-                          <p className="font-semibold" style={{ color: corTempo }}>
-                            {g.finalizado ? `${sit.label} · ${fmtDuracaoComanda(g.duracao)}` : `${g.sit === "em_preparo" ? "Em preparo há" : g.sit === "pronta" ? "Pronta há" : g.sit === "aguardando_pagamento" ? "Aguardando há" : "Aberto há"} ${fmtDuracaoComanda(g.mins)}`}
-                          </p>
-                          <p className="text-xs text-[var(--pp-text-muted)]">{g.finalizado ? "Duração total" : acimaMedia ? "Acima da média" : "Dentro da média"}</p>
-                        </td>
-                        <td className="py-3 pr-3">
-                          <p className="font-medium text-dash-navy">{formatCurrency(g.totalComTaxa)}</p>
-                          {g.taxa > 0 && <p className="text-[11px] text-[var(--pp-text-muted)]">{formatCurrency(g.total)} + taxa {formatCurrency(g.taxa)}</p>}
-                          <p className={`text-xs font-semibold ${g.sit === "finalizada" ? "text-[#3F6420]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
-                            {g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"}
-                          </p>
-                        </td>
-                        <td className="py-3 pr-3 text-right font-semibold text-dash-navy">{formatCurrency(g.totalComTaxa)}</td>
-                        <td className="py-3 pr-3">
-                          <p className="font-medium text-dash-navy">{fmtRelativoComanda(g.movMs)}</p>
-                          <p className="text-xs text-[var(--pp-text-muted)]">{MOV_COMANDA[g.sit] || "—"}</p>
-                        </td>
-                        <td className="py-3 pr-4 text-right">
-                          <button onClick={(e) => abrirMenu(e, g.chave)} aria-label="Ações do pedido" aria-haspopup="menu" aria-expanded={menu?.chave === g.chave}
-                            className={`${MENU_ACAO_BASE} ${menu?.chave === g.chave ? MENU_ACAO_ABERTO : MENU_ACAO_FECHADO}`}>⋮</button>
-                        </td>
-                      </tr>
+                    const itensPed = (g.pedidos[0]?.items || []).map((it) => `${it.quantity}× ${it.name}`);
+                    const quem = [g.comanda || null, g.mesa || (g.externo ? "Externo" : null), g.cliente].filter(Boolean).join(" · ") || "Mesa —";
+                    const pagamento = g.sit === "finalizada" ? `Pago${g.forma ? `, ${g.forma}` : ""}` : g.taxa > 0 ? `${formatCurrency(g.total)} + taxa` : null;
+                    return (
+                      <li key={g.chave} className={CLASSE_LINHA}>
+                        <div className="min-w-0 flex-[1_1_14rem] max-sm:basis-full">
+                          <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{quem}</p>
+                          <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]" title={itensPed.join(", ")}>{fmtHoraComanda(g.iso)} · {itensPed.slice(0, 2).join(", ") || "Sem itens"}{itensPed.length > 2 && ` e mais ${itensPed.length - 2}`}</p>
+                        </div>
+                        <div className="min-w-0 max-sm:flex-[1_1_7rem] sm:w-64">
+                          <Situacao tom={sit.tom}>{sit.nome}</Situacao>
+                          <p className="text-[13px] text-[var(--pp-text-muted)]">{g.finalizado ? `Durou ${fmtTempoNaTela(g.duracao)}` : <>há {fmtTempoNaTela(g.mins)}{acimaMedia && <span className="font-semibold text-[#8A5200]">, acima da média</span>}</>}</p>
+                        </div>
+                        <div className="ml-auto flex items-center gap-2">
+                        <div className="text-right sm:w-32">
+                          <p className="text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(g.totalComTaxa)}</p>
+                          {pagamento && <p className="text-[13px] text-[var(--pp-text-muted)]">{pagamento}</p>}
+                        </div>
+                        <AcaoDaLinha onClick={(e) => abrirMenu(e, g.chave)} aria-label={`Ações do pedido ${quem}`} aria-haspopup="menu" aria-expanded={menu?.chave === g.chave} className="w-11"><EllipsisVertical className="h-5 w-5" aria-hidden="true" /></AcaoDaLinha>
+                        </div>
+                      </li>
                     );
-                  });
-                  return linhas;
-                })()}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Rodapé / paginação */}
-          <div className="flex flex-col gap-3 border-t border-[var(--pp-border)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-[var(--pp-text-muted)]">Mostrando {totalItens === 0 ? 0 : inicio + 1}–{Math.min(inicio + porPagina, totalItens)} de {totalItens} {totalItens === 1 ? "pedido" : "pedidos"}</p>
-            <div
-              className="flex items-center gap-2"
-            >
-              <span className="text-sm text-[var(--pp-text-muted)]">Itens por página</span>
-              <select value={porPagina} onChange={(e) => comReset(setPorPagina)(Number(e.target.value))} className="cursor-pointer rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1 text-sm font-semibold text-dash-navy outline-none">
-                {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </div>
-            <div className="flex items-center gap-1">
-              <button onClick={() => setPagina(Math.max(1, pgAtual - 1))} disabled={pgAtual <= 1} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">‹</button>
-              {paginasVisiveis().map((p, i) => p === "…" ? (
-                <span key={`e${i}`} className="px-1.5 text-sm text-[var(--pp-text-muted)]">…</span>
-              ) : (
-                <button key={p} onClick={() => setPagina(p)} className={`flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition ${p === pgAtual ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>{p}</button>
-              ))}
-              <button onClick={() => setPagina(Math.min(totalPaginas, pgAtual + 1))} disabled={pgAtual >= totalPaginas} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">›</button>
-            </div>
-          </div>
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+          <Paginacao pagina={pgAtual} totalPaginas={totalPaginas} total={totalItens} porPagina={porPagina} onMudar={setPagina} rotulo="pedidos" />
         </div>
       )}
 
@@ -4326,7 +4163,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         <>
           <div className="fixed inset-0 z-[110]" onClick={() => setMenu(null)} />
           <div role="menu" onClick={(e) => e.stopPropagation()} style={{ position: "fixed", top: menu.top, left: menu.left, width: 208 }}
-            className="z-[120] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white py-1 shadow-xl">
+            className="z-[120] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white py-1">
             {[
               { ic: <IconBusca />, label: "Ver detalhes", on: () => { setDetalhe(grupoMenu); setMenu(null); } },
               { ic: <IconRecibo />, label: "Copiar código", on: () => copiarCodigo(grupoMenu) },
@@ -4348,35 +4185,26 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         const t = temposEtapaComanda(g);
         const metricas = [
           ["Itens", g.itens], ["Subtotal", formatCurrency(g.total)],
-          ["Taxa de serviço", formatCurrency(g.taxa || 0)], ["Total c/ taxa", formatCurrency(g.totalComTaxa ?? g.total)],
-          [g.finalizado ? "Duração" : "Aberto há", fmtDuracaoComanda(g.finalizado ? g.duracao : g.mins)],
+          ["Taxa de serviço", formatCurrency(g.taxa || 0)], ["Total com taxa", formatCurrency(g.totalComTaxa ?? g.total)],
+          ["Pagamento", g.sit === "finalizada" ? `Pago${g.forma ? `, ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"],
+          [g.finalizado ? "Duração" : "Aberto há", fmtTempoNaTela(g.finalizado ? g.duracao : g.mins)],
         ];
         const passos = [["Abertura", g.iso], ["Início do preparo", t.prepISO], ["Pronto", t.pronISO], ["Última movimentação", g.ultima]].filter(([, v]) => v);
         const etapas = [["Recebido → Preparo", t.recebidoPreparo], ["Preparo → Pronto", t.preparoPronto], ["Pronto → Finalização", t.prontoFim]].filter(([, v]) => v != null);
         const arvoreDaTela4609 = (
-          <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[rgba(15,23,42,0.5)] p-4 backdrop-blur-sm" onClick={() => setDetalhe(null)}>
-            <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-2xl">
-              <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] p-5">
-                <div className="min-w-0">
-                  <div
-                    className="flex flex-wrap items-center gap-2"
-                  >
-                    <span className="font-mono text-sm font-semibold text-dash-navy">{g.comanda ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`)}</span>
-                    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${sit.cls}`}>{sit.label}</span>
-                  </div>
-                  <p className="mt-1 text-sm text-[var(--pp-text-muted)]">{g.mesa || "Externo"}{g.cliente ? ` · ${g.cliente}` : ""} · {g.externo ? "Externo" : "Atendimento local"}</p>
-                </div>
-                <button onClick={() => setDetalhe(null)} aria-label="Fechar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--pp-border)] text-[var(--pp-text-muted)] transition hover:bg-[var(--pp-bg)]">✕</button>
-              </div>
-              <div className="space-y-5 overflow-y-auto p-5">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <ModalCentral ariaLabel={`Detalhes de ${g.comanda || g.mesa || "pedido externo"}`} tamanho="md" onFechar={() => setDetalhe(null)}
+            titulo={g.comanda ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`)} badges={<Situacao tom={sit.tom}>{sit.nome}</Situacao>}
+            subtitulo={`${g.mesa || "Externo"}${g.cliente ? ` · ${g.cliente}` : ""} · ${g.externo ? "Externo" : "Atendimento local"}`}
+            rodape={<div className="flex flex-wrap justify-end gap-2">
+              <PrimeButton variante="ghost" onClick={() => copiarCodigo(g)}>Copiar código</PrimeButton>
+              <PrimeButton variante="ghost" onClick={() => exportarUma(g)}>Exportar CSV</PrimeButton>
+              <PrimeButton onClick={() => abrirPDFComanda(g, pdfOpts)}>Exportar PDF</PrimeButton>
+            </div>}>
+                <dl className="text-sm [&>*+*]:border-t [&>*+*]:border-[var(--pp-border)]">
                   {metricas.map(([l, v]) => (
-                    <div key={l} className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-                      <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{l}</p>
-                      <p className="page-title mt-0.5 text-base font-semibold text-dash-navy">{v}</p>
-                    </div>
+                    <div key={l} className="flex items-baseline justify-between gap-3 py-2"><dt className="text-[var(--pp-text-muted)]">{l}</dt><dd className="font-semibold tabular-nums text-[#012E46]">{v}</dd></div>
                   ))}
-                </div>
+                </dl>
                 {etapas.length > 0 && (
                   <div><p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Tempo de preparo por etapa</p>
                     <div
@@ -4398,20 +4226,12 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                   >
                     {passos.map(([l, v]) => (
                       <div key={l} className="flex items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5">
-                        <span className={PONTO_LARANJA_8} />
+                        <span className={PONTO_PETROLEO_8} />
                         <span className="text-xs font-semibold text-dash-navy">{l}</span>
                         <span className="text-xs text-[var(--pp-text-muted)]">{fmtHoraComanda(v)}</span>
                       </div>
                     ))}
                   </div>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-                  <div><p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Financeiro</p>
-                    <p className={`text-sm font-semibold ${g.sit === "finalizada" ? "text-[#3F6420]" : g.sit === "aguardando_pagamento" ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>
-                      {g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"}
-                    </p>
-                  </div>
-                  <span className="page-title text-xl font-semibold text-dash-navy">{formatCurrency(g.totalComTaxa ?? g.total)}</span>
                 </div>
                 <div><p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos e itens</p>
                   <div className="space-y-3">
@@ -4433,30 +4253,26 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
                     ))}
                   </div>
                 </div>
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--pp-border)] p-4">
-                <button onClick={() => copiarCodigo(g)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Copiar código</button>
-                <button onClick={() => exportarUma(g)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Exportar CSV</button>
-                <button onClick={() => abrirPDFComanda(g, pdfOpts)} className="btn-laranja rounded-xl px-4 py-2 text-sm font-semibold">Exportar PDF</button>
-              </div>
-            </div>
-          </div>
+          </ModalCentral>
         );
         return arvoreDaTela4609;
       })()}
 
-      {copiado && <div className="fixed bottom-6 left-1/2 z-[140] -translate-x-1/2 rounded-full bg-[#012E46] px-4 py-2 text-sm font-semibold text-white shadow-lg">Código copiado</div>}
+      {copiado && <div className="fixed bottom-6 left-1/2 z-[140] -translate-x-1/2 rounded-full bg-[#012E46] px-4 py-2 text-sm font-semibold text-white">Código copiado</div>}
     </main>
   );
   return arvoreDaTela4387;
 }
 
-function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmarRetirada = async () => {}, onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, currentUser = null, products, categories, adminForm, setAdminForm, addProduct, toggleProduct, users, accesses, userForm, setUserForm, addUser, accessForm, setAccessForm, addAccess, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus, toggleAccessStatus, usersLoja, filtraLoja = (a) => a, pesquisas = [], adminSection, setAdminSection, relatorioSub = "geral", onRelatorioSubChange = () => {}, formasPagamento, addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento = async()=>{}, editarProduto, removerProduto, editarUsuario, removerUsuario, categoriasDb, addCategoria, toggleCategoria, removerCategoria, renomearCategoria, lojas = [], toggleLoja, editarLoja, emitenteFiscalApi = null, setLicencaEmpresa = async()=>{}, setValidadeLicenca = async()=>{}, lojaInfo, orders: pedidosDoApp = [], onSair, isSuperAdmin = false, updateOrderStatus = async()=>{}, marcarEntregue = async()=>{}, marcarSetorPronto = async()=>{}, baixarComandas = async()=>{}, cancelarPedido, criarEmpresa, cargos = [], addCargo, editarCargo, toggleCargo, removerCargo, lojaContexto, setLojaContexto, registrarComandas, comandasRegistradas = [], excluirComandaFn = async()=>{}, renomearComandaFn = async()=>{}, toggleComandaFn = async()=>{}, salvarLogoEmpresa = async()=>{}, salvarConfigExterno = async()=>{}, salvarConfigCrm = async()=>{}, mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa, removerMesa, clientes = [], planoAtual = null, assinaturaAtual = null, assinaturas = [], planos = [], planoModulos = [], definirAssinatura = async()=>{}, liberacoes = [], definirLiberacao = async()=>{}, promocoes = [], addPromocao = async()=>{}, editarPromocao = async()=>{}, togglePromocao = async()=>{}, removerPromocao = async()=>{}, cupons = [], cuponsErro = "", addCupom = async()=>{}, editarCupom = async()=>{}, toggleCupom = async()=>{}, removerCupom = async()=>{}, opcoesApi = null, fiscalIcms = [], fiscalNcm = [], carregandoNcm = false, fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], fiscalLoteLog = [], fiscalApi = null, centralFiscal = null, centralFiscalApi = null, fiscalRegras = [], fiscalRegraVersoes = [], regrasFiscalApi = null, lojaFiscalRegras = [], lojaFiscalApi = null, fiscalTemplates = [], fiscalTemplateRegras = [], templatesFiscalApi = null, impressoras = [], impressorasApi = null, setores = [], setoresApi = null, vincularProdutoSetor = async () => {}, salvarProdutoQr = async () => {}, irParaCozinha = () => {}, forcarBloqueioCozinha = false, caixaAberto = null, caixasLoja = [], caixaApi = null, operadoresCaixa = [], operadoresCaixaApi = null, operadorCaixaAtual = null, caixaPolitica = null, pdvsCaixa = [], pdvApi = null, salvarPoliticaCaixa = async () => {}, avisarCaixa = () => {}, fidRegra = null, fidRecompensas = [], fidTransacoes = [], fidApi = null, chamados = [], atenderChamado = async()=>{}, assumirChamado = async()=>{}, auditoria = [], fidCaixa = null, impressoesCozinha = [], onAtualizarImpressao = async () => {}, onRecarregarImpressoes = async () => {}, editarCategoriaCampos = async () => {}, empresasConvenio = [], notify = () => {} }) {
+function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmarRetirada = async () => {}, onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, currentUser = null, products, categories, adminForm, setAdminForm, addProduct, toggleProduct, users, accesses, userForm, setUserForm, addUser, accessForm, setAccessForm, addAccess, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus, toggleAccessStatus, usersLoja, filtraLoja = (a) => a, pesquisas = [], adminSection, setAdminSection, relatorioSub = "geral", onRelatorioSubChange = () => {}, formasPagamento, addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento = async()=>{}, editarProduto, removerProduto, editarUsuario, removerUsuario, categoriasDb, addCategoria, toggleCategoria, removerCategoria, renomearCategoria, lojas = [], toggleLoja, editarLoja, emitenteFiscalApi = null, setLicencaEmpresa = async()=>{}, setValidadeLicenca = async()=>{}, lojaInfo, orders: pedidosDoApp = [], onSair, isSuperAdmin = false, updateOrderStatus = async()=>{}, marcarEntregue = async()=>{}, marcarSetorPronto = async()=>{}, baixarComandas = async()=>{}, cancelarPedido, criarEmpresa, cargos = [], addCargo, editarCargo, toggleCargo, removerCargo, lojaContexto, setLojaContexto, registrarComandas, comandasRegistradas = [], excluirComandaFn = async()=>{}, renomearComandaFn = async()=>{}, toggleComandaFn = async()=>{}, salvarLogoEmpresa = async()=>{}, salvarConfigExterno = async()=>{}, salvarConfigCrm = async()=>{}, mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa, removerMesa, clientes = [], planoAtual = null, assinaturaAtual = null, assinaturas = [], planos = [], planoModulos = [], definirAssinatura = async()=>{}, liberacoes = [], definirLiberacao = async()=>{}, promocoes = [], addPromocao = async()=>{}, editarPromocao = async()=>{}, togglePromocao = async()=>{}, removerPromocao = async()=>{}, cupons = [], cuponsErro = "", addCupom = async()=>{}, editarCupom = async()=>{}, toggleCupom = async()=>{}, removerCupom = async()=>{}, opcoesApi = null, fiscalIcms = [], fiscalNcm = [], carregandoNcm = false, fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], fiscalLoteLog = [], fiscalApi = null, centralFiscal = null, centralFiscalApi = null, fiscalRegras = [], fiscalRegraVersoes = [], regrasFiscalApi = null, lojaFiscalRegras = [], lojaFiscalApi = null, fiscalTemplates = [], fiscalTemplateRegras = [], templatesFiscalApi = null, impressoras = [], impressorasApi = null, setores = [], setoresApi = null, vincularProdutoSetor = async () => {}, salvarProdutoQr = async () => {}, irParaCozinha = () => {}, forcarBloqueioCozinha = false, caixaAberto = null, caixasAbertos = [], onEscolherCaixa = () => {}, caixasLoja = [], caixaApi = null, operadoresCaixa = [], operadoresCaixaApi = null, operadorCaixaAtual = null, caixaPolitica = null, pdvsCaixa = [], pdvApi = null, salvarPoliticaCaixa = async () => {}, avisarCaixa = () => {}, fidRegra = null, fidRecompensas = [], fidTransacoes = [], fidApi = null, chamados = [], atenderChamado = async()=>{}, assumirChamado = async()=>{}, auditoria = [], fidCaixa = null, impressoesCozinha = [], onAtualizarImpressao = async () => {}, onRecarregarImpressoes = async () => {}, editarCategoriaCampos = async () => {}, empresasConvenio = [], notify = () => {} }) {
   // Valor realmente cobrado em cada pedido (migration 221); em aberto, a taxa atual da empresa em foco.
   const { parametros: parametrosCobranca, doServidor: temParametros } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
   const percentualAberto = temParametros && parametrosCobranca.taxaServico.enabled !== false && parametrosCobranca.taxaServico.chargingRule !== "nao_cobrar"
     ? Number(parametrosCobranca.taxaServico.percent) || 0 : temParametros ? 0 : null;
-  const orders = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto);
+  const [versaoDasTaxas, setVersaoDasTaxas] = useState(0); // taxa ou prazo de forma de pagamento mudou → relê os valores
+  const pedidosCobrados = useCobranca(supabase, pedidosDoApp, lojaInfo?.id ?? null, percentualAberto, versaoDasTaxas);
+  // Margem e lucro usam o custo do dia da venda (migration 397); só quem vê o painel administrativo precisa dele.
+  const orders = useCustosDasVendas(supabase, pedidosCobrados, products, lojaInfo?.id ?? null, isSuperAdmin || canAccess(currentUser, "admin"));
   // Mensagens não lidas do WhatsApp da loja (contador no item do menu lateral).
   const naoLidas = useNaoLidasWhatsapp(lojaInfo?.id ?? null, { separarFunil: isSuperAdmin });
   // Plano + ajustes da empresa em foco: a mesma regra para menu, busca, abas e conteúdo.
@@ -4479,7 +4295,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
   const vendePorPeso = useMemo(() => lojaVendePorPeso(products), [products]);
   useEffect(() => { conteudoAdminRef.current?.scrollTo(0, 0); }, [ativo, relatorioSub]);
   // Painel Fiscal → abre a Configuração Fiscal já na aba certa; some ao sair da tela (menu volta ao padrão).
-  const { fiscalAba, setFiscalAba, abaAtalhos, setAbaAtalhos, fiscalFoco, setFiscalFoco } = useDestaquesDaSecao(adminSection);
+  const { fiscalAba, setFiscalAba, abaAtalhos, setAbaAtalhos, fiscalFoco, setFiscalFoco, contasDe, setContasDe } = useDestaquesDaSecao(adminSection);
   // Mesmo contexto fiscal que o caixa usa ao emitir (regras da loja + cadastros de NCM, CFOP, ICMS, PIS…). As telas
   // do módulo fiscal precisam dele para enxergar o que foi vinculado ao produto pela "Atualização em lote".
   const ctxFiscalAdmin = useMemo(() => fiscalVendaPdv?.ctx || { lojaFiscalRegras, fiscalNcm, fiscalIcms, fiscalCfop, fiscalPis, fiscalCofins, fiscalIpi, fiscalCest },
@@ -4582,10 +4398,10 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
               irParaRelatorio={abrirRelatorio}
             />
           ))}
-          {ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} onAbaChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} pdvs={pdvsCaixa} />}
+          {ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} vendePorPeso={vendePorPeso} pdvs={pdvsCaixa} />}
           {ativo === "crm"        && <CrmClientesAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} statusMap={statusMap} statusLabels={STATUS_TABLET_LABEL} clientes={clientes} orders={orders} fidTransacoes={fidTransacoes} fidRecompensas={fidRecompensas} lancarPontos={fidApi?.lancarPontos} configCrm={lojaInfo?.configCrm || {}} salvarConfigCrm={salvarConfigCrm} />}
           {ativo === "fidelidade" && (precisaEmpresa ? avisoEmpresa : <FidelidadeAdmin key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null} regra={fidRegra} recompensas={fidRecompensas} transacoes={fidTransacoes} clientes={clientes} orders={orders} api={fidApi} onVerClientes={() => setAdminSection("crm")} />)}
-          {ativo === "products"   && (precisaEmpresa ? avisoEmpresa : <ProductAdmin   products={products} categories={categories} categoriasDb={categoriasDb} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} editarProduto={editarProduto} removerProduto={removerProduto} lojaId={lojaInfo?.id} opcoesApi={opcoesApi} setores={setores} impressoras={impressoras} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalCfop={fiscalCfop} fiscalPis={fiscalPis} fiscalCofins={fiscalCofins} fiscalIpi={fiscalIpi} fiscalCest={fiscalCest} lojaFiscalRegras={lojaFiscalRegras} />)}
+          {ativo === "products"   && (precisaEmpresa ? avisoEmpresa : <ProductAdmin   products={products} categories={categories} categoriasDb={categoriasDb} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} editarProduto={editarProduto} removerProduto={removerProduto} lojaId={lojaInfo?.id} opcoesApi={opcoesApi} setores={setores} impressoras={impressoras} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalCfop={fiscalCfop} fiscalPis={fiscalPis} fiscalCofins={fiscalCofins} fiscalIpi={fiscalIpi} fiscalCest={fiscalCest} lojaFiscalRegras={lojaFiscalRegras} crt={String(fiscalVendaPdv?.emitente?.crt || "")} />)}
           {ativo === "fiscal"     && (precisaEmpresa ? avisoEmpresa : <FiscalAdmin supabase={supabase} ncm={fiscalNcm} carregandoNcm={carregandoNcm} icms={fiscalIcms} cfop={fiscalCfop} pis={fiscalPis} cofins={fiscalCofins} ipi={fiscalIpi} cest={fiscalCest} loteLog={fiscalLoteLog} api={fiscalApi} produtos={products} categoriasDb={categoriasDb} lojaInfo={lojaInfo} onIr={(destino) => setAdminSection(destino === "notas" ? "notas-fiscais" : "emissao-fiscal")} />)}
           {ativo === "como-funciona-fiscal" && (
             <main className="space-y-3">
@@ -4593,6 +4409,12 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
               <ComoFuncionaFiscal onIr={(tela) => { setFiscalAba(null); setAdminSection(tela); }} />
             </main>
           )}
+          {ativo === "atualizacoes-fiscais" && (precisaEmpresa && !isSuperAdmin ? avisoEmpresa : (
+            <main className="space-y-3">
+              <PageHeader icone={<ClipboardList className="h-4 w-4" />} titulo="Atualizações fiscais" descricao="Mudanças oficiais que podem afetar as suas notas, conferidas antes de aparecer aqui. Nada muda sozinho no seu sistema." />
+              <AtualizacoesFiscais key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null} />
+            </main>
+          ))}
           {ativo === "monitor-sefaz" && (
             <main className="space-y-3">
               <PageHeader icone={<Activity className="h-4 w-4" />} titulo="Monitor SEFAZ" descricao="Situação da NFC-e, da NF-e e do CT-e em todos os estados, com aviso de instabilidade e contingência." />
@@ -4615,7 +4437,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           ))}
           {ativo === "vendas-sem-nota" && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
-              <PageHeader icone={<Receipt className="h-4 w-4" />} titulo="Venda Balcão" descricao={`Vendas já pagas da ${lojaInfo?.nome || "sua loja"} sem nota fiscal: consulte o cupom e emita a NFC-e ou a NF-e.`} />
+              <PageHeader icone={<Receipt className="h-4 w-4" />} titulo="Venda Balcão" descricao={`Vendas já pagas da ${lojaInfo?.nome || "sua loja"} sem nota fiscal: consulte o cupom e emita a NFC-e ou a NF-e. Nota com problema fica em Notas emitidas.`} />
               <VendasSemNotaFiscal supabase={supabase} lojaInfo={lojaInfo} orders={orders} produtos={products} formasPagamento={filtraLoja(formasPagamento)} ctxFiscal={ctxFiscalAdmin} impressoras={impressoras} />
             </main>
           ))}
@@ -4666,7 +4488,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           ))}
           {ativo === "testes-fiscais" && (precisaEmpresa ? avisoEmpresa : (
             <main className="space-y-3">
-              <PageHeader icone={<Hourglass className="h-4 w-4" />} titulo="Testes (homologação)" descricao="Simule uma nota antes de emitir de verdade: monta a NFC-e com um pedido real e mostra o que falta, sem enviar à SEFAZ." />
+              <PageHeader icone={<Hourglass className="h-4 w-4" />} titulo="Testar nota" descricao="Simule uma nota antes de emitir de verdade: monta a NFC-e com um pedido real e mostra o que falta, sem enviar à SEFAZ." />
               {emitenteFiscalApi
                 ? <LojaNfcePreValidacao lojaInfo={lojaInfo} produtos={products} importadas={lojaFiscalRegras} ctxFiscalBase={ctxFiscalAdmin} emitenteApi={emitenteFiscalApi} />
                 : <EmptyState titulo="Testes indisponíveis" dica="O cadastro fiscal da empresa ainda não está disponível neste ambiente." />}
@@ -4690,10 +4512,8 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "acessosop" && (<AcessosOperacionaisAdmin definirAcessos={definirAcessos} users={filtraLoja(users)} />)}
           {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin separarFunil={isSuperAdmin} key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeUsuario={currentUser?.name || ""} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
           {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
-          {ativo === "whatsapp-captacao" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <CaptacaoFriaAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
           {ativo === "whatsapp-funil" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <FunilVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
-          {ativo === "whatsapp-agente" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <AgenteVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} lojaNome={lojaInfo?.nome || lojaInfo?.name || ""} onConfigurarWhatsApp={() => setAdminSection("whatsapp-config")} />)}
-          {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <CrmWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeLoja={lojaInfo?.nome} nomeUsuario={currentUser?.name || ""} superAdmin={isSuperAdmin} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
+          {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <CrmWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeLoja={lojaInfo?.nome} nomeUsuario={currentUser?.name || ""} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}
           {ativo === "auditoria"  && <AuditoriaAdmin
             logs={auditoria} lojas={lojas}
@@ -4707,16 +4527,19 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "controle-acessos" && <ControleAcessosSecao isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} lojas={lojas} lojaContexto={lojaContexto} onLojaContextoChange={setLojaContexto} />}
           {isSuperAdmin && ativo === "audiencia-landing" && <LandingAnalyticsAdmin />}
           {ativo === "financeiro" && (precisaEmpresa ? avisoEmpresa : <FinanceiroVisaoAdmin orders={filtraLoja(orders)} fidRegra={fidRegra} fidTransacoes={fidTransacoes} />)}
-          {ativo === "lancamentos" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} />)}
+          {ativo === "lancamentos" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} comFornecedores={canAccessModule("contas-pagar", planoCtx)} />)}
           {ativo === "contas-receber" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="receber" />)}
-          {ativo === "contas-pagar" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="pagar" />)}
+          {ativo === "contas-pagar" && (precisaEmpresa ? avisoEmpresa : <LancamentosAdmin lojaId={lojaInfo?.id} orders={filtraLoja(orders)} modo="pagar" comFornecedores {...(contasDe?.lojaId === lojaInfo?.id && { fornecedorInicial: contasDe?.fornecedor, situacaoInicial: contasDe?.situacao })} />)}
+          {ativo === "fornecedores" && (precisaEmpresa ? avisoEmpresa : <FornecedoresAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} periodoDaVolta={contasDe?.lojaId === lojaInfo?.id ? contasDe?.periodo : null} onVerContas={(escolha) => { setContasDe({ lojaId: lojaInfo?.id, ...escolha }); setAdminSection("contas-pagar"); }} />)}
           {ativo === "convenio-empresas" && (precisaEmpresa ? avisoEmpresa : <EmpresasConvenioAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
           {ativo === "convenio" && (precisaEmpresa ? avisoEmpresa : <ConvenioAdmin lojaId={lojaInfo?.id} lojaInfo={lojaInfo}
             onCadastrarEmpresa={() => setAdminSection("convenio-empresas")}
             emitenteFiscal={fiscalVendaPdv?.emitente ?? null} configFiscalVenda={fiscalVendaPdv?.config} ctxFiscal={ctxFiscalAdmin}
             produtos={products} formasPagamento={formasPagamento} currentUser={currentUser} />)}
-          {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin caixaAberto={caixaAberto} caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} politica={caixaPolitica} pdvs={pdvsCaixa} avisar={avisarCaixa} onAbrirCaixa={onAbrirCaixa} onVerHistorico={() => setAdminSection("caixa-historico")} />)}
-          {ativo === "caixa-historico" && (precisaEmpresa ? avisoEmpresa : <HistoricoCaixasAdmin caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} />)}
+          {ativo === "auditoria-recebimentos" && (precisaEmpresa ? avisoEmpresa : <AuditoriaRecebimentosAdmin key={lojaInfo?.id} supabase={supabase} lojaId={lojaInfo?.id} onTesouraria={() => setAdminSection(TELA_DA_TESOURARIA)} />)}
+          {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin key={caixaAberto?.id ?? "fechado"} caixaAberto={caixaAberto} abertos={caixasAbertos} onEscolherCaixa={onEscolherCaixa} variosAbertos={caixasAbertos.length > 1} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} politica={caixaPolitica} pdvs={pdvsCaixa} avisar={avisarCaixa} onAbrirCaixa={onAbrirCaixa} lojaInfo={lojaInfo} impressoras={impressoras} onVerHistorico={() => setAdminSection("caixa-historico")} />)}
+          {ativo === "caixa-historico" && (precisaEmpresa ? avisoEmpresa : <HistoricoCaixasAdmin caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} supabase={supabase} lojaId={lojaInfo?.id ?? null} onTesouraria={() => setAdminSection("caixa-tesouraria")} onMostrarValores={() => caixaApi?.auditar?.("ver_valores_antes_da_conferencia")} />)}
+          {ativo === "caixa-tesouraria" && (precisaEmpresa ? avisoEmpresa : <TesourariaAdmin key={lojaInfo?.id} supabase={supabase} lojaId={lojaInfo?.id ?? null} formasPagamento={formasPagamento} />)}
           {ativo === "caixa-pdvs" && (precisaEmpresa ? avisoEmpresa : <PdvsCaixaAdmin pdvs={pdvsCaixa} politica={caixaPolitica} api={pdvApi} lojaId={lojaInfo?.id ?? null} />)}
           {ativo === "caixa-operadores" && (precisaEmpresa ? avisoEmpresa : <OperadoresCaixaAdmin operadores={operadoresCaixa} api={operadoresCaixaApi} />)}
           {ativo === "users"      && <UsuariosAdmin  users={filtraLoja(users)} userForm={userForm} setUserForm={setUserForm} addUser={addUser} toggleUserStatus={toggleUserStatus} editarUsuario={editarUsuario} removerUsuario={removerUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} cargos={cargos} currentUser={currentUser} />}
@@ -4739,11 +4562,11 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "mesas" && (!precisaEmpresa ? <MesaAdmin mesas={mesas} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} orders={orders} /> : avisoEmpresa)}
           {ativo === "comandas-gestao" && (precisaEmpresa ? avisoEmpresa : <ComandasGestaoAdmin orders={filtraLoja(orders)} products={filtraLoja(products)} lojaPrefixo={lojaInfo?.prefixo || ""} lojaId={lojaInfo?.id} />)}
           {ativo === "comandas"   && (precisaEmpresa ? avisoEmpresa : <GeradorComandas prefixoLoja={lojaInfo?.prefixo || "CMD"} empresa={lojaInfo?.nome || "Restaurante"} onGerar={registrarComandas} comandasRegistradas={comandasRegistradas} orders={orders} onExcluirComanda={excluirComandaFn} onRenomearComanda={renomearComandaFn} onToggleComanda={toggleComandaFn} lojaId={lojaInfo?.id} logoSalvo={lojaInfo?.logoUrl || ""} onSalvarLogo={(url) => salvarLogoEmpresa(lojaInfo?.id, url)} onIrCardapioExterno={() => setAdminSection("cardapioext")} />)}
-          {ativo === "pagamento"  && (precisaEmpresa ? avisoEmpresa : <PagamentoAdmin formasPagamento={formasPagamento} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} />)}
+          {ativo === "pagamento"  && (precisaEmpresa ? avisoEmpresa : <PagamentoAdmin formasPagamento={formasPagamento} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} supabase={supabase} lojaId={lojaInfo?.id ?? null} aoMudarTaxa={() => setVersaoDasTaxas((v) => v + 1)} />)}
           {ativo === "fiscal-caixa" && (precisaEmpresa ? avisoEmpresa : <FiscalCaixaAdmin lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojas={lojas} />)}
           {ativo === "config"     && <ConfiguracoesAdmin atalhos={abaAtalhos} lojaInfo={lojaInfo} currentUser={currentUser} supabase={supabase} caixaPolitica={caixaPolitica} pdvsCaixa={pdvsCaixa} caixaAberto={caixaAberto} salvarPoliticaCaixa={salvarPoliticaCaixa} avisarCaixa={avisarCaixa} />}
           {ativo === "plano"      && <MeuPlanoAdmin liberacoes={liberacoes} definirLiberacao={definirLiberacao} carregarHistorico={fetchHistoricoLiberacoes} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojaAtual={lojaInfo?.id} definirAssinatura={definirAssinatura} assinaturas={assinaturas} lojas={lojas} />}
-          {ativo === "promocoes"  && (precisaEmpresa ? avisoEmpresa : <PromocoesAdmin promocoes={promocoes} produtos={products} categoriasDb={categoriasDb} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} />)}
+          {ativo === "promocoes"  && (precisaEmpresa ? avisoEmpresa : <PromocoesAdmin fuso={lojaInfo?.funcionamento?.timezone} promocoes={promocoes} produtos={products} categoriasDb={categoriasDb} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} />)}
           {ativo === "cupons" && (!precisaEmpresa ? <CuponsAdmin cupons={cupons} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupom} toggleCupom={toggleCupom} removerCupom={removerCupom} /> : avisoEmpresa)}
           {ativo === "central-fiscal" && <CentralFiscalAdmin dados={centralFiscal} api={centralFiscalApi} regras={fiscalRegras} versoes={fiscalRegraVersoes} regrasApi={regrasFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} templatesApi={templatesFiscalApi} ehSuper={isSuperAdmin} />}
           {ativo === "lojas"      && <EmpresasAdmin lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} lojaInfo={lojaInfo} criarEmpresa={criarEmpresa} emitenteFiscalApi={emitenteFiscalApi} />}
@@ -4830,28 +4653,28 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
   const inp = "w-full rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-white outline-none focus:border-gold-400/60 placeholder:text-slate-600";
   const lbl = "mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-slate-500";
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
-      <div className="w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/85 p-4">
+      <div className="w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900">
         <div className="border-b border-white/10 px-6 py-4">
-          <h2 className="text-lg font-semibold text-white">📱 Identifique este aparelho</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-white"><Tablet size={18} aria-hidden="true" /> Identifique este aparelho</h2>
           <p className="mt-0.5 text-xs text-slate-400">Informe o CNPJ/CPF da empresa e uma referência deste tablet para o controle de versões.</p>
         </div>
         <div className="px-6 py-5 space-y-4">
           <div>
-            <span className={lbl}>CNPJ ou CPF da empresa *</span>
-            <input autoFocus inputMode="numeric" value={formatarDoc(doc)}
+            <label htmlFor="app-cnpj-ou-cpf-da-empresa" className={lbl}>CNPJ ou CPF da empresa *</label>
+            <input id="app-cnpj-ou-cpf-da-empresa" autoFocus inputMode="numeric" value={formatarDoc(doc)}
               onChange={(e) => setDoc(soDigitos(e.target.value).slice(0, 14))}
               placeholder="00.000.000/0000-00 ou 000.000.000-00" className={`${inp} font-mono`} />
             {empresa && (
-              <p className="mt-1.5 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-200">✓ Empresa: {empresa.nome}</p>
+              <p className="mt-1.5 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-200"><Check size={14} className="mr-1 inline align-text-bottom" aria-hidden="true" />Empresa: {empresa.nome}</p>
             )}
             {naoEncontrada && (
               <p className="mt-1.5 rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-200">CNPJ/CPF não encontrado no cadastro de empresas.</p>
             )}
           </div>
           <div>
-            <span className={lbl}>Referência do tablet *</span>
-            <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Ex.: Tablet Mesa 1, Cozinha, Caixa" className={inp}
+            <label htmlFor="app-referencia-do-tablet" className={lbl}>Referência do tablet *</label>
+            <input id="app-referencia-do-tablet" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Ex.: Tablet Mesa 1, Cozinha, Caixa" className={inp}
               onKeyDown={(e) => { if (e.key === "Enter") salvar(); }} />
           </div>
           {valido && (
@@ -4862,7 +4685,7 @@ function NomearDispositivoModal({ lojas = [], onSalvar }) {
         </div>
         <div className="border-t border-white/10 px-6 py-4">
           <button onClick={salvar} disabled={!valido || salvando}
-            className="w-full rounded-2xl bg-[#F38525] py-3.5 text-sm font-semibold text-white hover:brightness-95 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
+            className="w-full rounded-xl bg-[#F38525] py-3.5 text-sm font-semibold text-[#012E46] hover:brightness-95 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed">
             {salvando ? "Salvando…" : "Salvar e continuar"}
           </button>
         </div>
@@ -4883,14 +4706,14 @@ function ModuloBloqueado({ slug, liberacoes = [] }) {
   const up = useUpgradeModais(moduloNome);
   return (
     <main className="flex min-h-[60vh] items-center justify-center">
-      <div className="w-full max-w-lg rounded-[2rem] border border-gold-400/30 bg-gold-400/[0.05] p-8 text-center shadow-2xl">
+      <div className="w-full max-w-lg rounded-[2rem] border border-gold-400/30 bg-gold-400/[0.05] p-8 text-center">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-gold-400/40 bg-gold-400/10 text-gold-300">
           <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
         </span>
         <h2 className="page-title mt-4 text-2xl font-semibold tracking-tight text-white">{msg.titulo}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">{msg.descricao}</p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-          <button onClick={() => up.abrirConsultor(`Quero contratar o módulo ${moduloNome}`)} className="font-display rounded-2xl bg-gold-400 px-6 py-3 text-sm font-semibold text-blue-950 hover:bg-gold-300 transition active:scale-95 shadow-lg shadow-gold-900/30">Falar com consultor</button>
+          <button onClick={() => up.abrirConsultor(`Quero contratar o módulo ${moduloNome}`)} className="font-display rounded-2xl bg-gold-400 px-6 py-3 text-sm font-semibold text-blue-950 hover:bg-gold-300 transition active:scale-95 shadow-gold-900/30">Falar com consultor</button>
           <button onClick={up.abrirPlanos} className="rounded-2xl border border-gold-400/40 bg-gold-400/10 px-6 py-3 text-sm font-semibold text-gold-200 hover:bg-gold-400/20 transition">Ver planos</button>
         </div>
       </div>
@@ -4905,20 +4728,6 @@ function ModuloBloqueado({ slug, liberacoes = [] }) {
 //  Fidelidade — tela admin
 // ════════════════════════════════════════════════════════════
 // ── Ícones inline (tema claro) para o Programa de Fidelidade ──
-const FidIco = {
-  pessoas: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
-  estrela: (p) => <svg viewBox="0 0 24 24" fill="currentColor" {...p}><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77 5.82 21l1.18-6.88-5-4.87 7.1-1.01z" /></svg>,
-  presente: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" /></svg>,
-  dinheiro: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="9" /><path d="M14.5 9a2.5 2 0 0 0-2.5-1.5c-1.4 0-2.5.7-2.5 1.8 0 2.4 5 1.2 5 3.6 0 1.1-1.1 1.8-2.5 1.8A2.5 2 0 0 1 9.5 15M12 6.5v11" /></svg>,
-  config: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>,
-  info: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>,
-  download: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>,
-  lapis: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>,
-  lixo: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /></svg>,
-  mais: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M12 5v14M5 12h14" /></svg>,
-  check: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M20 6L9 17l-5-5" /></svg>,
-  seta: (p) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><path d="M5 12h14M12 5l7 7-7 7" /></svg>,
-};
 const fmtInt = (n) => Number(n || 0).toLocaleString("pt-BR");
 // Variação mês a mês de uma métrica (soma no mês atual vs. anterior)
 function deltaMesFid(atual, anterior) {
@@ -4937,7 +4746,6 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
   const [modalRec, setModalRec] = useState(null); // null | {} (nova) | recompensa (editar)
   const [confirmarExcluir, setConfirmarExcluir] = useState(null);
   const [verTodasRec, setVerTodasRec] = useState(false);
-  const regraRef = useRef(null);
   useEffect(() => { setValorPorPonto(regra?.valorPorPonto ?? 1); setPontosPorReal(regra?.pontosPorReal ?? 100); setValidade(String(regra?.validadeDias ?? "")); }, [regra?.id, regra?.valorPorPonto, regra?.pontosPorReal, regra?.validadeDias]);
 
   const fidelidadeLigada = fidelidadeHabilitada(regra);
@@ -4973,7 +4781,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
     const m = {};
     (clientes || []).forEach((c) => {
       const peds = (orders || []).filter((o) => o.clienteTelefone && o.clienteTelefone === c.telefone && o.status !== "cancelled");
-      const total = peds.reduce((s, o) => s + o.items.reduce((a, i) => a + i.price * i.quantity, 0), 0);
+      const total = peds.reduce((s, o) => s + somaDosItens(o.items), 0);
       const ultimo = peds.map((o) => o.createdAtISO).filter(Boolean).sort().slice(-1)[0] || null;
       m[c.id] = { total, ultimo };
     });
@@ -4984,12 +4792,12 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
     .filter((c) => c.pontos > 0).sort((a, b) => b.pontos - a.pontos);
   const recVisiveis = verTodasRec ? recompensas : recompensas.slice(0, 5);
 
-  const KPIS = [
-    { rot: "Clientes Cadastrados", val: fmtInt(met.totalClientes), d: deltaMesFid(met.cadMes, met.cadAnt), cor: LARANJA, Icone: FidIco.pessoas },
-    { rot: "Pontos Emitidos", val: fmtInt(met.emitidos), d: deltaMesFid(met.emitidosMes, met.emitidosAnt), cor: PETROLEO, Icone: FidIco.estrela },
-    { rot: "Pontos Resgatados", val: fmtInt(met.resgatados), d: deltaMesFid(met.resgMes, met.resgAnt), cor: "#5E8C31", Icone: FidIco.presente },
-    { rot: "Valor Gerado", val: formatCurrency(met.valorGerado), d: deltaMesFid(met.valorMes, met.valorAnt), cor: PETROLEO, Icone: FidIco.dinheiro },
-  ];
+  const numeros = [
+    ["Clientes cadastrados", fmtInt(met.totalClientes), deltaMesFid(met.cadMes, met.cadAnt)],
+    ["Pontos emitidos", fmtInt(met.emitidos), deltaMesFid(met.emitidosMes, met.emitidosAnt)],
+    ["Pontos resgatados", fmtInt(met.resgatados), deltaMesFid(met.resgMes, met.resgAnt)],
+    ["Vendas que geraram pontos", formatCurrency(met.valorGerado), deltaMesFid(met.valorMes, met.valorAnt)],
+  ].map(([rotulo, valor, delta]) => ({ rotulo, valor, apoio: delta.txt, corDoApoio: delta.cor }));
 
   // Exportações CSV (dados reais)
   function baixarCsv(nome, linhas) {
@@ -5007,35 +4815,26 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
       ...transacoes.map((t) => [t.criadoEmISO ? new Date(t.criadoEmISO).toLocaleString("pt-BR") : "", nomeCli[t.clienteId] || "—", rotuloDoLancamento(t), t.pontos, t.descricao || ""])]);
   }
 
-  const inpCard = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2.5 text-sm text-dash-navy outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
-  const COMO = [
-    { n: 1, cor: LARANJA, Icone: FidIco.dinheiro, t: "Cliente faz compra", d: "A cada real gasto, pontos são acumulados automaticamente." },
-    { n: 2, cor: PETROLEO, Icone: FidIco.estrela, t: "Pontos acumulam", d: "Os pontos ficam disponíveis na conta do cliente." },
-    { n: 3, cor: "#3F6420", Icone: FidIco.presente, t: "Troca por recompensas", d: "Cliente troca pontos por recompensas incríveis!" },
-  ];
-  const DICAS = ["Divulgue o programa nas redes sociais", "Informe os clientes no momento do pedido", "Crie recompensas atrativas", "Acompanhe os relatórios regularmente"];
 
   const arvoreDaTela5255 = (
     <main
       className="space-y-5"
     >
       {/* Cabeçalho */}
-      <PageHeader icone={<FidIco.presente />}
-        titulo="Programa de Fidelidade" descricao="Gerencie regras de pontuação, recompensas e acompanhe a performance do programa."
-        indicadores={[{ valor: fidelidadeLigada ? "Ativo" : "Inativo", rotulo: "status", tom: fidelidadeLigada ? "ok" : "alerta" }]}
+      <PageHeader titulo="Fidelidade" descricao="O cliente acumula pontos a cada compra e troca por recompensas ou por desconto na conta. Aqui ficam a regra de pontos, as recompensas e quem tem mais pontos."
+        indicadores={[{ valor: "Programa", rotulo: fidelidadeLigada ? "ativo" : "inativo", tom: fidelidadeLigada ? "ok" : "alerta" }]}
         acao={<div
           className="relative"
         >
-          <button onClick={() => setConfigAberto((v) => !v)} className="inline-flex items-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-sm font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] [&>svg]:h-4 [&>svg]:w-4"><FidIco.config /> Configurações do Programa</button>
+          <PrimeButton variante="ghost" aria-expanded={configAberto} onClick={() => setConfigAberto((v) => !v)}>Ligar ou desligar</PrimeButton>
           {configAberto && (
             <>
               <div className="fixed inset-0 z-[90]" onClick={() => setConfigAberto(false)} />
-              <div className="absolute right-0 z-[95] mt-2 w-64 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-xl">
-                <p className="text-sm font-semibold text-dash-navy">Status do programa</p>
-                <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Quando inativo, novas compras não creditam pontos.</p>
+              <div className="absolute right-0 z-[95] mt-2 w-64 rounded-xl border border-[var(--pp-border)] bg-white p-4">
+                <p className="text-[13px] text-[var(--pp-text-muted)]">Quando inativo, novas compras não creditam pontos.</p>
                 <div className="mt-3 flex items-center justify-between">
                   <span className="text-sm font-semibold text-dash-navy">{fidelidadeLigada ? "Ativo" : "Inativo"}</span>
-                  <button type="button" role="switch" aria-checked={fidelidadeLigada} onClick={() => { api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: !fidelidadeLigada && regraLiveAtiva }); setConfigAberto(false); }}
+                  <button type="button" role="switch" aria-label="Programa de fidelidade" aria-checked={fidelidadeLigada} onClick={() => { api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: !fidelidadeLigada && regraLiveAtiva }); setConfigAberto(false); }}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${fidelidadeLigada ? "bg-[#5E8C31]" : "bg-[var(--pp-border)]"}`}>
                     <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${fidelidadeLigada ? "translate-x-5" : "translate-x-0.5"}`} />
                   </button>
@@ -5053,205 +4852,88 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         </React.Suspense>
       )}
       {visao === "programa" && (<>
-      {/* KPIs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {KPIS.map((k) => (
-          <div key={k.rot} className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
-            <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl [&>svg]:h-5 [&>svg]:w-5" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
-              <div className="min-w-0">
-                <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
-                <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
-                <p className="mt-0.5 text-[11px] font-semibold" style={{ color: k.d.cor }}>{k.d.txt}</p>
-              </div>
-            </div>
+      <Numeros rotulo="Números do programa" itens={numeros} />
+
+      <section aria-label="Regra de pontos" className="rounded-xl border border-[var(--pp-border)] bg-white p-5">
+        <h2 className="text-base font-semibold text-[#012E46]">Regra de pontos</h2>
+        <div className={`mt-4 grid gap-4 sm:grid-cols-2 ${regra?.temValidade ? "lg:grid-cols-3" : ""}`}>
+          <div>
+            <label htmlFor="fidelidade-ganho" className={CAMPO_LABEL_CLS}>Compras para ganhar 1 ponto (R$)</label>
+            <input id="fidelidade-ganho" inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={CAMPO_INPUT_CLS} />
           </div>
-        ))}
-      </div>
-
-      {/* Corpo: 2/3 (regra + recompensas + ranking) · 1/3 (como funciona + dicas + exportar) */}
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
-          {/* Regra de Pontuação */}
-          <section ref={regraRef} className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="flex items-center gap-1.5 text-base font-semibold text-dash-navy">Regra de Pontuação <span className="text-[var(--pp-text-muted)] [&>svg]:h-3.5 [&>svg]:w-3.5" title="A cada R$ gasto o cliente acumula pontos."><FidIco.info /></span></h3>
-            <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              {/* Ganho */}
-              <div>
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Ganho — valor em R$ para ganhar 1 ponto:</span>
-                <div
-                  className="flex items-center gap-2"
-                >
-                  <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
-                  <input inputMode="decimal" value={valorPorPonto} onChange={(e) => setValorPorPonto(e.target.value.replace(/[^\d.,]/g, ""))} className={`${inpCard} font-semibold`} />
-                  <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">= 1 ponto</span>
-                </div>
-                <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">A cada <b className="text-dash-navy">R$ {String(vppLive).replace(".", ",")}</b> em compras o cliente ganha <b className="text-dash-navy">1 ponto</b> · R$ {String(Math.round(vppLive * 50 * 100) / 100).replace(".", ",")} = <b className="text-dash-navy">50 pontos</b></p>
-              </div>
-              {/* Resgate */}
-              <div>
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Resgate — pontos que valem R$ 1,00:</span>
-                <div
-                  className="flex items-center gap-2"
-                >
-                  <input inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={`${inpCard} font-semibold`} />
-                  <span className="shrink-0 text-sm font-semibold text-[var(--pp-text-muted)]">pts = R$ 1</span>
-                </div>
-                <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">O cliente pode pagar a conta com pontos: <b className="text-dash-navy">{fmtInt(pprLive)} pts = R$ 1,00</b>.</p>
-              </div>
+          <div>
+            <label htmlFor="fidelidade-resgate" className={CAMPO_LABEL_CLS}>Pontos para descontar R$ 1,00</label>
+            <input id="fidelidade-resgate" inputMode="numeric" value={pontosPorReal} onChange={(e) => setPontosPorReal(e.target.value.replace(/[^\d]/g, ""))} className={CAMPO_INPUT_CLS} />
+          </div>
+          {regra?.temValidade && (
+            <div>
+              <label htmlFor="validade-pontos" className={CAMPO_LABEL_CLS}>Validade dos pontos (dias)</label>
+              <input id="validade-pontos" inputMode="numeric" value={validade} onChange={(e) => setValidade(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Não vencem" className={CAMPO_INPUT_CLS} />
+              <p className="mt-1.5 text-[13px] text-[var(--pp-text-muted)]">Vale para os pontos novos; os que o cliente já tem não mudam.</p>
             </div>
-            {/* Descrição viva de como o programa funciona com a configuração atual */}
-            <p className="mt-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-4 py-3 text-sm leading-6 text-[var(--pp-text-body)]">
-              {regraLiveAtiva
-                ? <><b className="text-dash-navy">Como funciona hoje:</b> o cliente ganha <b className="text-dash-navy">1 ponto</b> a cada <b className="text-dash-navy">R$ {String(vppLive).replace(".", ",")}</b> em compras e pode usar <b className="text-dash-navy">{fmtInt(pprLive)} pontos</b> para abater <b className="text-dash-navy">R$ 1,00</b> no pagamento da conta. Exemplo: uma compra de <b className="text-dash-navy">R$ 100,00</b> gera <b className="text-dash-navy">{fmtInt(ptsEmCem)} pontos</b> (≈ <b className="text-dash-navy">{formatCurrency(creditoCem)}</b> em créditos para resgate).</> : <><b className="text-dash-navy">Programa sem pontuação:</b> ao salvar ganho e resgate com valor zero, novos pontos não serão acumulados ou trocados. Os saldos já existentes permanecerão armazenados internamente e não serão exibidos aos clientes.</>}
-            </p>
-            {regra?.temValidade && (
-              <div className="mt-4">
-                <label htmlFor="validade-pontos" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Validade dos pontos (dias)</label>
-                <input id="validade-pontos" inputMode="numeric" value={validade} onChange={(e) => setValidade(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Não vencem" className={`${inpCard} max-w-[12rem] font-semibold`} />
-                <p className="mt-1.5 text-xs text-[var(--pp-text-muted)]">{Number(validade) > 0
-                  ? <>Pontos lançados a partir de agora vencem em <b className="text-dash-navy">{Number(validade)} dia(s)</b>. Os que o cliente já tem não mudam. No resgate saem primeiro os que vencem antes.</>
-                  : "Vazio: os pontos novos não vencem. Os que já têm data continuam com ela."}</p>
-              </div>
-            )}
-            <div className="mt-4 flex justify-end">
-              <button onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (fidelidadeLigada || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })} className="btn-laranja rounded-xl px-5 py-2.5 text-sm font-semibold">Salvar Regra</button>
-            </div>
-          </section>
-
-          {/* Recompensas Disponíveis */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <div
-              className="flex flex-wrap items-center justify-between gap-2"
-            >
-              <h3 className="text-base font-semibold text-dash-navy">Recompensas Disponíveis</h3>
-              <button onClick={() => setModalRec({})} className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(1,46,70,0.3)] bg-[rgba(1,46,70,0.08)] px-3.5 py-2 text-sm font-semibold text-[#012E46] transition hover:bg-[rgba(1,46,70,0.14)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.mais /> Nova Recompensa</button>
-            </div>
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[560px] text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--pp-border)] text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
-                    <th className="pb-2 pr-3">Recompensa</th><th className="pb-2 pr-3">Descrição</th><th className="pb-2 pr-3">Pontos Necessários</th><th className="pb-2 pr-3">Status</th><th className="pb-2 text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recompensas.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-[var(--pp-text-muted)]">Nenhuma recompensa cadastrada.</td></tr>}
-                  {recVisiveis.map((r) => (
-                    <tr key={r.id} className="border-b border-[var(--pp-border)] last:border-0">
-                      <td className="py-3 pr-3">
-                        <span className="flex items-center gap-2 font-semibold text-dash-navy">
-                          <span className={ICONE_LARANJA_7}><FidIco.presente /></span>
-                          {r.nome}
-                        </span>
-                      </td>
-                      <td className="py-3 pr-3 text-[var(--pp-text-muted)]">{r.descricao || "—"}</td>
-                      <td className="py-3 pr-3 font-semibold text-dash-navy">{fmtInt(r.pontosNecessarios)} pts</td>
-                      <td className="py-3 pr-3">
-                        <button onClick={() => api?.editarRecompensa?.(r.id, { ativo: r.ativo === false })} title="Alternar status"
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${r.ativo === false ? "bg-[var(--pp-border)] text-[var(--pp-text-muted)]" : "bg-[#5E8C31]/15 text-[#3F6021] hover:bg-[#5E8C31]/25"}`}>
-                          {r.ativo === false ? "Inativa" : "Ativa"}
-                        </button>
-                      </td>
-                      <td className="py-3">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button onClick={() => setModalRec(r)} title="Editar" className={BOTAO_EDITAR_RECOMPENSA}><FidIco.lapis /></button>
-                          <button onClick={() => setConfirmarExcluir(r)} title="Excluir" className="rounded-lg border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-1.5 text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.12)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.lixo /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {recompensas.length > 5 && (
-              <div className="mt-3 text-center">
-                <button onClick={() => setVerTodasRec((v) => !v)} className="text-sm font-semibold text-[#012E46] hover:underline">{verTodasRec ? "Mostrar menos" : `Ver todas as recompensas (${recompensas.length})`}</button>
-              </div>
-            )}
-          </section>
-
-          {/* Clientes com Mais Pontos */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <div
-              className="flex items-center justify-between gap-2"
-            >
-              <h3 className="text-base font-semibold text-dash-navy">Clientes com Mais Pontos</h3>
-              {onVerClientes && <button onClick={onVerClientes} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#012E46] hover:underline [&>svg]:h-3.5 [&>svg]:w-3.5">Ver todos os clientes <FidIco.seta /></button>}
-            </div>
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[560px] text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--pp-border)] text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
-                    <th className="pb-2 pr-3">Posição</th><th className="pb-2 pr-3">Cliente</th><th className="pb-2 pr-3">Pontos</th><th className="pb-2 pr-3">Última Compra</th><th className="pb-2 text-right">Total Gasto</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ranking.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-[var(--pp-text-muted)]">Nenhum cliente com pontos ainda.</td></tr>}
-                  {ranking.slice(0, 5).map((c, i) => {
-                    const medalha = [LARANJA, "#9CA3AF", PETROLEO][i];
-                    return (
-                      <tr key={c.id} className="border-b border-[var(--pp-border)] last:border-0">
-                        <td className="py-3 pr-3">
-                          <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${medalha ? "text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"}`} style={medalha ? { background: medalha } : undefined}>{i + 1}</span>
-                        </td>
-                        <td className="py-3 pr-3 font-semibold text-dash-navy">
-                          <button type="button" onClick={() => setClienteHistorico(c.id)} title="Ver histórico" className="text-left font-semibold text-[#012E46] underline-offset-2 hover:underline">{c.nome}</button>
-                        </td>
-                        <td className="py-3 pr-3 font-semibold text-dash-navy">{fmtInt(c.pontos)} pts</td>
-                        <td className="py-3 pr-3 text-[var(--pp-text-muted)]">{c.ultimo ? new Date(c.ultimo).toLocaleDateString("pt-BR") : "—"}</td>
-                        <td className="py-3 text-right font-semibold text-dash-navy">{formatCurrency(c.total)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          )}
         </div>
-
-        {/* Coluna lateral */}
-        <div className="space-y-5">
-          {/* Como funciona */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="text-base font-semibold text-dash-navy">Como funciona?</h3>
-            <div className="mt-4 space-y-4">
-              {COMO.map((c, i) => (
-                <div key={c.n} className="relative flex gap-3">
-                  {i < COMO.length - 1 && <span className="absolute left-[15px] top-9 h-[calc(100%-4px)] w-px bg-[var(--pp-border)]" />}
-                  <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ background: c.cor }}>{c.n}</span>
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold text-dash-navy"><span className="[&>svg]:h-4 [&>svg]:w-4" style={{ color: c.cor }}><c.Icone /></span> {c.t}</p>
-                    <p className="mt-0.5 text-xs leading-snug text-[var(--pp-text-muted)]">{c.d}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Dicas */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="text-base font-semibold text-dash-navy">Dicas para engajar mais</h3>
-            <ul className="mt-3 space-y-2.5">
-              {DICAS.map((d) => (
-                <li key={d} className="flex items-start gap-2 text-sm text-dash-navy">
-                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#5E8C31]/15 text-[#3F6021] [&>svg]:h-3 [&>svg]:w-3"><FidIco.check /></span>
-                  {d}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* Exportar Relatórios */}
-          <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-5">
-            <h3 className="text-base font-semibold text-dash-navy">Exportar Relatórios</h3>
-            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Baixe relatórios detalhados do programa.</p>
-            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2.5">
-              <button onClick={exportarClientes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Clientes</button>
-              <button onClick={exportarMovimentacoes} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4"><FidIco.download /> Movimentações</button>
-            </div>
-          </section>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 flex-[1_1_18rem] text-sm text-[var(--pp-text-body)]">
+            {regraLiveAtiva
+              ? <>Uma compra de R$ 100,00 gera <b className="text-[#012E46]">{fmtInt(ptsEmCem)} pontos</b>, que valem <b className="text-[#012E46]">{formatCurrency(creditoCem)}</b> de desconto.</>
+              : "Com ganho ou resgate em zero, o cliente não acumula nem troca pontos. Os saldos atuais ficam guardados, mas não aparecem para ele."}
+          </p>
+          <PrimeButton onClick={() => api?.salvarRegra({ valorPorPonto: vppLive, pontosPorReal: pprLive, ativo: regraLiveAtiva && (fidelidadeLigada || !regra), ...(regra?.temValidade ? { validadeDias: validade } : {}) })}>Salvar regra</PrimeButton>
         </div>
-      </div>
+      </section>
+
+      <section aria-label="Recompensas" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-[#012E46]">Recompensas</h2>
+          <PrimeButton onClick={() => setModalRec({})}>Nova recompensa</PrimeButton>
+        </div>
+        {recompensas.length === 0 ? <EmptyState titulo="Nenhuma recompensa cadastrada" dica="Crie a primeira para o cliente ter o que trocar pelos pontos." /> : (
+          <ul className={CLASSE_LISTA}>
+            {recVisiveis.map((r) => (
+              <li key={r.id} className={CLASSE_LINHA}>
+                <div className="min-w-0 flex-[1_1_14rem]">
+                  <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{r.nome}</p>
+                  {r.descricao && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{r.descricao}</p>}
+                </div>
+                <p className="text-sm font-semibold tabular-nums text-[#012E46] sm:w-28">{fmtInt(r.pontosNecessarios)} pontos</p>
+                <div className="sm:w-24"><Situacao tom={r.ativo === false ? "neutro" : "ok"}>{r.ativo === false ? "Inativa" : "Ativa"}</Situacao></div>
+                <AcoesDaLinha>
+                  <AcaoDaLinha onClick={() => setModalRec(r)} aria-label={`Editar ${r.nome}`}>Editar</AcaoDaLinha>
+                  <AcaoDaLinha className="sm:min-w-[5.25rem]" onClick={() => api?.editarRecompensa?.(r.id, { ativo: r.ativo === false })} aria-label={`${r.ativo === false ? "Ativar" : "Inativar"} ${r.nome}`}>{r.ativo === false ? "Ativar" : "Inativar"}</AcaoDaLinha>
+                  <AcaoDaLinha perigo onClick={() => setConfirmarExcluir(r)} aria-label={`Excluir ${r.nome}`}>Excluir</AcaoDaLinha>
+                </AcoesDaLinha>
+              </li>
+            ))}
+          </ul>
+        )}
+        {recompensas.length > 5 && <AcaoDaLinha onClick={() => setVerTodasRec((v) => !v)}>{verTodasRec ? "Mostrar menos" : `Ver todas (${recompensas.length})`}</AcaoDaLinha>}
+      </section>
+
+      <section aria-label="Clientes com mais pontos" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-[#012E46]">Clientes com mais pontos</h2>
+          <div className="flex flex-wrap gap-2">
+            <PrimeButton variante="ghost" onClick={exportarClientes}>Exportar clientes</PrimeButton>
+            <PrimeButton variante="ghost" onClick={exportarMovimentacoes}>Exportar movimentações</PrimeButton>
+          </div>
+        </div>
+        {ranking.length === 0 ? <EmptyState titulo="Nenhum cliente com pontos ainda" dica="Os pontos aparecem depois da primeira compra com o programa ativo." /> : (
+          <ul className={CLASSE_LISTA}>
+            {ranking.slice(0, 5).map((c) => (
+              <li key={c.id} className={CLASSE_LINHA}>
+                <div className="min-w-0 flex-[1_1_14rem]">
+                  <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{c.nome}</p>
+                  <p className="text-[13px] text-[var(--pp-text-muted)]">{c.ultimo ? `Última compra em ${new Date(c.ultimo).toLocaleDateString("pt-BR")}` : "Sem compras"} · {formatCurrency(c.total)} no total</p>
+                </div>
+                <p className="text-sm font-semibold tabular-nums text-[#012E46] sm:w-28 sm:text-right">{fmtInt(c.pontos)} pontos</p>
+                <AcoesDaLinha><AcaoDaLinha onClick={() => setClienteHistorico(c.id)} aria-label={`Histórico de ${c.nome}`}>Histórico</AcaoDaLinha></AcoesDaLinha>
+              </li>
+            ))}
+          </ul>
+        )}
+        {onVerClientes && <AcaoDaLinha onClick={onVerClientes}>Ver todos os clientes</AcaoDaLinha>}
+      </section>
 
       </>)}
 
@@ -5277,18 +4959,13 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
 
       {/* Confirmar exclusão */}
       {confirmarExcluir && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={() => setConfirmarExcluir(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-6 shadow-xl">
-            <div>
-              <h2 className="text-lg font-semibold text-dash-navy">Excluir recompensa?</h2>
-              <p className="mt-1 text-sm text-[var(--pp-text-muted)]">A recompensa <b className="text-dash-navy">{confirmarExcluir.nome}</b> será removida do programa.</p>
-            </div>
-            <div className="flex gap-3">
-              <button onClick={() => setConfirmarExcluir(null)} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-              <button onClick={() => { api?.removerRecompensa?.(confirmarExcluir.id); setConfirmarExcluir(null); }} className="flex-[1.5] rounded-xl bg-[#C81E4A] py-3 text-sm font-semibold text-white transition hover:opacity-90">Excluir</button>
-            </div>
-          </div>
-        </div>
+        <PrimeModal titulo="Excluir recompensa?" onFechar={() => setConfirmarExcluir(null)} maxWidth="max-w-sm"
+          footer={<>
+            <PrimeButton variante="ghost" onClick={() => setConfirmarExcluir(null)}>Cancelar</PrimeButton>
+            <PrimeButton variante="danger" onClick={() => { api?.removerRecompensa?.(confirmarExcluir.id); setConfirmarExcluir(null); }}>Excluir</PrimeButton>
+          </>}>
+          <p className="text-sm text-[var(--pp-text-body)]">A recompensa <b className="text-dash-navy">{confirmarExcluir.nome}</b> será removida do programa.</p>
+        </PrimeModal>
       )}
     </main>
   );
@@ -5302,23 +4979,17 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
   const lbl = CAMPO_LABEL_CLS;
   const valido = f.nome.trim().length > 0 && Number(f.pontosNecessarios) > 0;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(33,24,20,0.4)] p-4 backdrop-blur-sm" onClick={onFechar}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-6 py-4">
-          <h2 className="text-lg font-semibold text-dash-navy">{recompensa ? "Editar recompensa" : "Nova recompensa"}</h2>
-          <button onClick={onFechar} className="rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5 text-sm font-semibold text-dash-navy hover:bg-[var(--pp-bg)]">✕</button>
+    <PrimeModal titulo={recompensa ? "Editar recompensa" : "Nova recompensa"} onFechar={onFechar} maxWidth="max-w-md"
+      footer={<>
+        <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
+        <PrimeButton onClick={() => valido && onSalvar({ nome: f.nome.trim(), descricao: f.descricao.trim(), pontosNecessarios: Number(f.pontosNecessarios) || 0 })} disabled={!valido}>{recompensa ? "Salvar alterações" : "Criar recompensa"}</PrimeButton>
+      </>}>
+        <div className="space-y-4">
+          <div><label htmlFor="app-nome-2" className={lbl}>Nome *</label><input id="app-nome-2" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Sobremesa grátis" className={inp} autoFocus /></div>
+          <div><label htmlFor="app-descricao" className={lbl}>Descrição</label><input id="app-descricao" value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Opcional (ex.: A escolher)" className={inp} /></div>
+          <div><label htmlFor="app-pontos-necessarios" className={lbl}>Pontos necessários *</label><input id="app-pontos-necessarios" inputMode="numeric" value={f.pontosNecessarios} onChange={(e) => setF({ ...f, pontosNecessarios: e.target.value.replace(/\D/g, "") })} placeholder="100" className={inp} /></div>
         </div>
-        <div className="space-y-4 px-6 py-5">
-          <div><span className={lbl}>Nome *</span><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Sobremesa grátis" className={inp} autoFocus /></div>
-          <div><span className={lbl}>Descrição</span><input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="Opcional (ex.: A escolher)" className={inp} /></div>
-          <div><span className={lbl}>Pontos necessários *</span><input inputMode="numeric" value={f.pontosNecessarios} onChange={(e) => setF({ ...f, pontosNecessarios: e.target.value.replace(/\D/g, "") })} placeholder="100" className={inp} /></div>
-        </div>
-        <div className="flex gap-3 border-t border-[var(--pp-border)] px-6 py-4">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Cancelar</button>
-          <button onClick={() => valido && onSalvar({ nome: f.nome.trim(), descricao: f.descricao.trim(), pontosNecessarios: Number(f.pontosNecessarios) || 0 })} disabled={!valido} className="btn-laranja flex-[2] rounded-xl py-3 text-sm font-semibold disabled:opacity-50">{recompensa ? "Salvar alterações" : "Criar recompensa"}</button>
-        </div>
-      </div>
-    </div>
+    </PrimeModal>
   );
 }
 
@@ -5328,17 +4999,14 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
 // Tipos de chamado — tema CLARO do painel (paleta oficial): laranja de ação
 // (garçom), âmbar (conta), roxo (ajuda) e verde (limpeza).
 const CHAMADO_TIPOS = {
-  garcom:  { label: "Garçom",  emoji: "🔔", cor: LARANJA, cls: SELO_CHAMADO_LARANJA },
-  conta:   { label: "Conta",   emoji: "🧾", cor: LARANJA, cls: SELO_CHAMADO_LARANJA_TEXTO_PETROLEO },
-  ajuda:   { label: "Ajuda",   emoji: "🆘", cor: "#7C3AED", cls: "border-[#7C3AED]/30 bg-[#7C3AED]/10 text-[#6D28D9]" },
-  limpeza: { label: "Limpeza", emoji: "🧹", cor: "#5E8C31", cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
+  garcom: { label: "Garçom" }, conta: { label: "Conta" }, ajuda: { label: "Ajuda" }, limpeza: { label: "Limpeza" },
 };
 // Prioridade pelo tempo de espera (SLA): crítico ≥ 10 min, atenção ≥ 5 min.
 const CHAMADO_SLA_CRITICO = 10, CHAMADO_SLA_ATENCAO = 5;
 const CHAMADO_PRIOS = {
-  critico: { label: "Crítico", cor: "#C81E4A" },
-  atencao: { label: "Atenção", cor: LARANJA },
-  normal:  { label: "Normal",  cor: "#5E8C31" },
+  critico: { label: "Crítico", tom: "erro" },
+  atencao: { label: "Atenção", tom: "destaque" },
+  normal:  { label: "Normal",  tom: "neutro" },
 };
 const CHAMADO_PRIO_PESO = { critico: 3, atencao: 2, normal: 1 };
 function chamadoPrioridade(esperaMin) {
@@ -5350,6 +5018,7 @@ function fmtEsperaChamado(min) {
   const m = Math.max(0, Math.round(min));
   if (m < 1) return "agora mesmo";
   if (m < 60) return `há ${m} min`;
+  if (m >= 2880) return `há ${Math.floor(m / 1440)} dias`;
   const h = Math.floor(m / 60), r = m % 60;
   return `há ${h}h${r ? ` ${r}min` : ""}`;
 }
@@ -5381,7 +5050,6 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   const [periodoFim, setPeriodoFim] = useState("");
   const [pagina, setPagina] = useState(1);
   const [expandido, setExpandido] = useState(null);
-  const [alertasAbertos, setAlertasAbertos] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState(() => Date.now());
   const agora = Date.now();
   const POR_PAGINA = 8;
@@ -5402,10 +5070,8 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
     }), [chamados, agora, usuarios]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── KPIs operacionais AO VIVO (independem do período): fila aberta agora ──
-  const h1 = agora - 3600000;
   const abertos = enriquecidos.filter((c) => !c.atendido);
   const criticos = abertos.filter((c) => c.prioridade === "critico").length;
-  const novosUltimaHora = abertos.filter((c) => c.criadoMs >= h1).length;
 
   // ── Período de análise (rege KPIs de análise + Visão analítica) ──
   const [aData, bData] = intervaloPeriodo(periodoAnalise, periodoIni, periodoFim);
@@ -5426,7 +5092,6 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   // Ranking de mesas e análise por tipo / SLA / tendência — no período.
   const porMesa = {}; chamadosPeriodo.forEach((c) => { const m = c.mesa || "—"; porMesa[m] = (porMesa[m] || 0) + 1; });
   const mesasRank = Object.entries(porMesa).map(([mesa, n]) => ({ mesa, n })).sort((a, b) => b.n - a.n);
-  const mesaTop = mesasRank[0] || null;
 
   const porTipo = Object.keys(CHAMADO_TIPOS).map((t) => ({ t, ...CHAMADO_TIPOS[t], n: chamadosPeriodo.filter((c) => c.tipo === t).length }));
   const totalTipo = porTipo.reduce((s, x) => s + x.n, 0);
@@ -5437,12 +5102,14 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   // Tendência adaptativa: divide o período em faixas iguais e conta os chamados
   // criados em cada faixa. Rótulos por hora (1 dia) ou por data (vários dias).
   const umDia = 86400000;
-  const multiDias = durMs > umDia * 1.5;
-  const nFaixas = Math.min(12, Math.max(4, multiDias ? Math.ceil(durMs / umDia) : 6));
-  const faixaMs = durMs / nFaixas;
+  const tendenciaMs = inicioDaTendencia(aMs, bMs, chamadosPeriodo);
+  const durTendencia = Math.max(1, bMs - tendenciaMs);
+  const multiDias = durTendencia > umDia * 1.5;
+  const nFaixas = Math.min(12, Math.max(4, multiDias ? Math.ceil(durTendencia / umDia) : 6));
+  const faixaMs = durTendencia / nFaixas;
   const buckets = [];
   for (let i = 0; i < nFaixas; i++) {
-    const ini = aMs + i * faixaMs, fim = i === nFaixas - 1 ? bMs + 1 : aMs + (i + 1) * faixaMs;
+    const ini = tendenciaMs + i * faixaMs, fim = i === nFaixas - 1 ? bMs + 1 : tendenciaMs + (i + 1) * faixaMs;
     const d = new Date(ini);
     const rot = multiDias ? d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : fmtHoraChamado(d.toISOString());
     buckets.push({ n: enriquecidos.filter((c) => c.criadoMs >= ini && c.criadoMs < fim).length, rot });
@@ -5458,13 +5125,16 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
     antigos: (a, b) => a.criadoMs - b.criadoMs,
     recentes: (a, b) => b.criadoMs - a.criadoMs,
   };
-  const fila = enriquecidos
-    .filter((c) => fEstado === "abertos" ? !c.atendido : c.estado === fEstado)
+  const noEstado = (c, estado) => estado === "abertos" ? !c.atendido : c.estado === estado;
+  // As quantidades do filtro de situação contam o mesmo recorte da fila.
+  const recorte = enriquecidos
     .filter((c) => fTipo === "todos" || c.tipo === fTipo)
     .filter((c) => fPrio === "todas" || c.prioridade === fPrio)
     .filter((c) => fEspera === "todos" || (c.esperaMin != null && c.esperaMin >= Number(fEspera)))
     .filter((c) => fResp === "todos" || (fResp === "nao" ? c.atendidoPor == null : String(c.atendidoPor) === fResp))
-    .filter((c) => !q || `${c.mesa || ""} ${CHAMADO_TIPOS[c.tipo]?.label || ""} ${c.responsavel || ""}`.toLowerCase().includes(q))
+    .filter((c) => !q || `${c.mesa || ""} ${CHAMADO_TIPOS[c.tipo]?.label || ""} ${c.responsavel || ""}`.toLowerCase().includes(q));
+  const fila = recorte
+    .filter((c) => noEstado(c, fEstado))
     .sort(ORDENADORES[ordenacao] || ORDENADORES.prioridade);
   const totalFila = fila.length;
   const totalPaginas = Math.max(1, Math.ceil(totalFila / POR_PAGINA));
@@ -5474,311 +5144,127 @@ function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async 
   const recentes = enriquecidos.filter((c) => c.atendido && c.atendidoEmISO).sort((a, b) => new Date(b.atendidoEmISO) - new Date(a.atendidoEmISO)).slice(0, 6);
   const respOpcoes = [...new Set(enriquecidos.map((c) => c.atendidoPor).filter((x) => x != null).map(String))];
 
-  function limparFiltros() { setBusca(""); setFTipo("todos"); setFEstado("abertos"); setFPrio("todas"); setFEspera("todos"); setFResp("todos"); setOrdenacao("prioridade"); setPeriodoAnalise("hoje"); setPeriodoIni(""); setPeriodoFim(""); setPagina(1); }
+  function limparFiltros() { setFTipo("todos"); setFPrio("todas"); setFEspera("todos"); setFResp("todos"); setOrdenacao("prioridade"); setPagina(1); }
   const horaAtualizacao = `${String(new Date(atualizadoEm).getHours()).padStart(2, "0")}:${String(new Date(atualizadoEm).getMinutes()).padStart(2, "0")}`;
-  const periodoBaixo = periodoLabel.toLowerCase();
-
-  const KPIS = [
-    { rot: "Pendentes agora", val: abertos.length, cor: LARANJA, Icone: IconComanda, sub: novosUltimaHora > 0 ? `+${novosUltimaHora} na última hora` : "estável na última hora" },
-    { rot: "Críticos", val: criticos, cor: "#C81E4A", Icone: IconAlerta, sub: `acima de ${CHAMADO_SLA_CRITICO} min de espera` },
-    { rot: "Tempo médio de resposta", val: tmr != null ? fmtRespostaChamado(tmr) : "—", cor: "#012E46", Icone: IconRelogio, sub: deltaTmr != null ? `${deltaTmr <= 0 ? "−" : "+"}${fmtRespostaChamado(Math.abs(deltaTmr))} vs. período anterior` : `${periodoBaixo} · sem base anterior`, subCor: deltaTmr != null ? (deltaTmr <= 0 ? "#3F6420" : "#C81E4A") : null },
-    { rot: "Mesa com mais chamados", val: mesaTop ? mesaTop.mesa : "—", cor: PETROLEO, Icone: IconUsuarios, sub: mesaTop ? `${mesaTop.n} ${mesaTop.n === 1 ? "chamado" : "chamados"} · ${periodoBaixo}` : `sem chamados · ${periodoBaixo}` },
-    { rot: "Atendidos", val: atendidosPeriodo.length, cor: "#5E8C31", Icone: IconCheck, sub: deltaAtend != null ? `${deltaAtend >= 0 ? "+" : "−"}${Math.abs(deltaAtend)} vs. período anterior` : `${dentroPrazo} no prazo · ${periodoBaixo}`, subCor: deltaAtend != null ? (deltaAtend >= 0 ? "#3F6420" : "#C81E4A") : null },
-  ];
-  const selBox = "flex min-w-0 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5";
-  const CHIP_ESTADOS = [["pendente", "Pendentes"], ["em_atendimento", "Em atendimento"], ["atendido", "Atendidos"]];
-  const CHIP_TIPOS = [["todos", "Todos"], ...Object.keys(CHAMADO_TIPOS).map((t) => [t, CHAMADO_TIPOS[t].label])];
+  const ESTADOS = [["abertos", "Em aberto"], ["pendente", "Pendentes"], ["em_atendimento", "Em atendimento"], ["atendido", "Atendidos"]];
+  const TITULO_BLOCO = "mb-3 text-sm font-semibold text-[#012E46]";
+  const barras = (itens, maior) => (
+    <ul className="space-y-2.5">
+      {itens.map(({ nome, n, apoio }) => (
+        <li key={nome} className="text-[13px]">
+          <p className="mb-1 flex justify-between gap-2"><span className="text-[var(--pp-text)]">{nome}</span><span className="font-semibold tabular-nums text-[#012E46]">{n}{apoio && <span className="ml-1 font-normal text-[var(--pp-text-muted)]">{apoio}</span>}</span></p>
+          <div className="h-2 overflow-hidden rounded-full bg-[#E5EAED]"><div className={BARRA_PETROLEO} style={{ width: `${maior ? (n / maior) * 100 : 0}%` }} /></div>
+        </li>
+      ))}
+    </ul>
+  );
 
   const arvoreDaTela5713 = (
-    <main
-      className="space-y-5"
-    >
-      {/* Cabeçalho */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h2 className="page-title flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-dash-navy">
-            <span className={ICONE_LARANJA_10}><IconMesas /></span>
-            Chamados de Mesa
-          </h2>
-          <p className="mt-1 text-sm text-[var(--pp-text-muted)]">Solicitações dos clientes em tempo real — garçom, conta, ajuda e limpeza.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="hidden items-center gap-1.5 text-sm text-[var(--pp-text-muted)] sm:inline-flex">Última atualização: hoje às {horaAtualizacao} <span className="h-1.5 w-1.5 rounded-full bg-[#5E8C31]" /></span>
-          <button onClick={() => setAtualizadoEm(Date.now())} className="inline-flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3.5 py-2 text-sm font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]"><IconRelogio /> Atualizar</button>
-          <button onClick={() => setAlertasAbertos((v) => !v)} className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${alertasAbertos ? "border-[#F38525] bg-[#F38525]/10 text-[#F38525]" : "border-[#F38525]/40 bg-[#F38525]/8 text-[#F38525] hover:bg-[#F38525]/15"}`}><IconAlerta /> Configurar alertas</button>
-        </div>
-      </div>
+    <main className="space-y-5">
+      <PageHeader titulo="Chamados de mesa"
+        descricao={`Pedidos de garçom, conta, ajuda e limpeza feitos pelas mesas. Depois de ${CHAMADO_SLA_ATENCAO} minutos sem atendimento o chamado entra em atenção; a partir de ${CHAMADO_SLA_CRITICO} minutos ele fica crítico.`}
+        indicadores={criticos > 0 ? [{ valor: criticos, rotulo: criticos === 1 ? "crítico" : "críticos", tom: "erro" }] : []}
+        acao={<PrimeButton variante="ghost" onClick={() => setAtualizadoEm(Date.now())} title={`Atualizado às ${horaAtualizacao}`}>Atualizar</PrimeButton>} />
 
-      {alertasAbertos && (
-        <div className={AVISO_LARANJA_SUAVE}>
-          <p className="font-semibold">Regras de alerta por tempo de espera (SLA)</p>
-          <p className="mt-1 text-[var(--pp-text-muted)]">Um chamado entra em <b className="text-[#012E46]">Atenção</b> ao passar de {CHAMADO_SLA_ATENCAO} min sem atendimento e vira <b className="text-[#C81E4A]">Crítico</b> a partir de {CHAMADO_SLA_CRITICO} min. Esses limites definem os KPIs "Críticos" e "SLA de atendimento".</p>
-        </div>
-      )}
+      <section aria-label="Fila de chamados" className="space-y-3">
+        <BarraDaLista>
+          <FiltroContado valor={fEstado} onMudar={comReset(setFEstado)}
+            opcoes={ESTADOS.map(([id, nome]) => [id, nome, recorte.filter((c) => noEstado(c, id)).length])} />
+          <CampoBusca rotulo="Buscar chamado por mesa, tipo ou responsável" placeholder="Mesa, tipo ou responsável" valor={busca} onMudar={comReset(setBusca)} />
+          <MaisFiltros onLimpar={limparFiltros} campos={[
+            { rotulo: "Tipo", valor: fTipo, padrao: "todos", onMudar: comReset(setFTipo), opcoes: [["todos", "Todos"], ...Object.keys(CHAMADO_TIPOS).map((t) => [t, CHAMADO_TIPOS[t].label])] },
+            { rotulo: "Prioridade", valor: fPrio, padrao: "todas", onMudar: comReset(setFPrio), opcoes: [["todas", "Todas"], ["critico", "Crítico"], ["atencao", "Atenção"], ["normal", "Normal"]] },
+            { rotulo: "Tempo de espera", valor: fEspera, padrao: "todos", onMudar: comReset(setFEspera), opcoes: [["todos", "Qualquer"], ["5", "Acima de 5 min"], ["10", "Acima de 10 min"]] },
+            { rotulo: "Responsável", valor: fResp, padrao: "todos", onMudar: comReset(setFResp), opcoes: [["todos", "Todos"], ["nao", "Não atribuído"], ...respOpcoes.map((id) => [id, nomeResp(id)])] },
+            { rotulo: "Ordenar por", valor: ordenacao, padrao: "prioridade", onMudar: comReset(setOrdenacao), opcoes: [["prioridade", "Prioridade"], ["antigos", "Mais antigos"], ["recentes", "Mais recentes"]] },
+          ]} />
+        </BarraDaLista>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {KPIS.map((k) => (
-          <div key={k.rot} className="flex items-start gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl [&>svg]:h-6 [&>svg]:w-6" style={{ background: `${k.cor}1A`, color: k.cor }}><k.Icone /></span>
-            <div className="min-w-0">
-              <p className="pp-cabe text-xs font-semibold text-[var(--pp-text-muted)]">{k.rot}</p>
-              <p className="page-title text-xl font-semibold text-dash-navy">{k.val}</p>
-              {k.sub && <p className="mt-0.5 pp-cabe text-[11px] font-semibold" style={{ color: k.subCor || "var(--pp-text-muted)" }}>{k.sub}</p>}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Barra de filtros */}
-      <div className="space-y-3 rounded-2xl border border-[var(--pp-border)] bg-white p-3">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <label className="flex flex-1 items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2">
-            <span className="text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => comReset(setBusca)(e.target.value)} placeholder="Buscar por mesa, tipo ou responsável"
-              className="w-full bg-transparent text-sm text-dash-navy outline-none placeholder:text-[var(--pp-text-muted)]" />
-          </label>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {CHIP_TIPOS.map(([id, label]) => (
-              <button key={id} onClick={() => comReset(setFTipo)(id)}
-                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fTipo === id ? "border-[#F38525] bg-[#F38525] text-[#012E46] shadow-sm" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#F38525]/50"}`}>{label}</button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {CHIP_ESTADOS.map(([id, label]) => (
-              <button key={id} onClick={() => comReset(setFEstado)(fEstado === id ? "abertos" : id)}
-                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${fEstado === id ? "border-[#012E46] bg-[#012E46] text-white shadow-sm" : "border-[var(--pp-border)] bg-white text-dash-navy hover:border-[#012E46]/40"}`}>{label}</button>
-            ))}
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            { rot: "Prioridade", val: fPrio, set: setFPrio, ops: [["todas", "Todas"], ["critico", "Crítico"], ["atencao", "Atenção"], ["normal", "Normal"]] },
-            { rot: "Tempo de espera", val: fEspera, set: setFEspera, ops: [["todos", "Qualquer"], ["5", "Acima de 5 min"], ["10", "Acima de 10 min"]] },
-            { rot: "Responsável", val: fResp, set: setFResp, ops: [["todos", "Todos"], ["nao", "Não atribuído"], ...respOpcoes.map((id) => [id, nomeResp(id)])] },
-            { rot: "Ordenar por", val: ordenacao, set: setOrdenacao, ops: [["prioridade", "Prioridade"], ["antigos", "Mais antigos"], ["recentes", "Mais recentes"]] },
-          ].map((s) => (
-            <label key={s.rot} className={selBox}>
-              <div
-                className="min-w-0 flex-1"
-              >
-                <span className="block text-[9px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{s.rot}</span>
-                <select value={s.val} onChange={(e) => comReset(s.set)(e.target.value)} className="w-full cursor-pointer bg-transparent text-[13px] font-semibold text-dash-navy outline-none">
-                  {s.ops.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-              </div>
-            </label>
-          ))}
-          <FiltroPeriodo valor={periodoAnalise} onMudar={comReset(setPeriodoAnalise)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} className="col-span-full" />
-          <button onClick={limparFiltros} className={BOTAO_LIMPAR_FILTROS}>Limpar filtros</button>
-        </div>
-      </div>
-
-      {/* Fila de chamados + Visão analítica */}
-      <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        {/* Fila */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="page-title flex items-center gap-2 text-lg font-semibold text-dash-navy">Fila de chamados
-              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F38525]/12 px-1.5 text-xs font-semibold text-[#F38525]">{totalFila}</span>
-            </h3>
-            <span className="text-xs font-semibold text-[var(--pp-text-muted)]">Ordenar por: <b className="text-dash-navy">{({ prioridade: "Prioridade", antigos: "Mais antigos", recentes: "Mais recentes" })[ordenacao]}</b></span>
-          </div>
-
-          {totalFila === 0 ? (
-            <EmptyState titulo="Nenhum chamado nesta fila" dica="Ajuste os filtros ou aguarde novas solicitações das mesas." />
-          ) : (
-            <div className="space-y-2.5">
+        {totalFila === 0 ? (
+          <EmptyState titulo="Nenhum chamado nesta fila" dica="Quando uma mesa chamar, o pedido aparece aqui." />
+        ) : (
+          <>
+            <ul className={CLASSE_LISTA}>
               {visiveis.map((c) => {
                 const t = CHAMADO_TIPOS[c.tipo] || CHAMADO_TIPOS.garcom;
-                const p = c.atendido ? null : (CHAMADO_PRIOS[c.prioridade] || CHAMADO_PRIOS.normal);
-                const critico = c.prioridade === "critico";
+                const p = CHAMADO_PRIOS[c.prioridade] || CHAMADO_PRIOS.normal;
                 const aberto = expandido === c.id;
                 return (
-                  <div key={c.id} className={`rounded-2xl border bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)] transition ${critico ? "border-[rgba(200,30,74,0.4)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)]"}`}>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <div className="min-w-[120px]">
-                        <p className="page-title text-base font-semibold text-dash-navy">{c.mesa || "Mesa —"}</p>
-                        <p className="text-[11px] text-[var(--pp-text-muted)]">Origem: {c.origem}</p>
-                      </div>
-                      <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${t.cls}`}>{t.emoji} {t.label}</span>
-                      <div className="min-w-[110px] text-[13px]">
-                        <p className="flex items-center gap-1.5 font-semibold text-dash-navy"><IconRelogio /> {fmtEsperaChamado(c.esperaMin ?? 0)}</p>
-                        <p className="text-[11px] text-[var(--pp-text-muted)]">Responsável: {c.responsavel || "Não atribuído"}</p>
-                      </div>
-                      {p && <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: p.cor }}><span className="h-2 w-2 rounded-full" style={{ background: p.cor }} />{p.label}</span>}
-                      <div className="ml-auto flex items-center gap-2">
-                        {c.estado === "em_atendimento"
-                          ? <button onClick={() => atenderChamado(c.id)} className="btn-verde rounded-xl px-4 py-2 text-[13px] font-semibold">Marcar atendido</button>
-                          : <button onClick={() => assumirChamado(c.id)} className="btn-laranja rounded-xl px-4 py-2 text-[13px] font-semibold">Assumir</button>}
-                        <button onClick={() => setExpandido(aberto ? null : c.id)} className="rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)]">Ver detalhes</button>
-                      </div>
+                  <li key={c.id} className={CLASSE_LINHA}>
+                    <div className="min-w-0 flex-[1_1_12rem]">
+                      <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{c.mesa || "Mesa —"} <span className="font-normal">· {t.label}</span></p>
+                      <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{c.responsavel ? `Com ${c.responsavel}` : "Sem responsável"}</p>
                     </div>
+                    <div className="min-w-0 sm:w-48">
+                      {c.atendido ? <Situacao tom="ok">Atendido</Situacao> : <Situacao tom={p.tom}>{p.label}</Situacao>}
+                      <p className="text-[13px] text-[var(--pp-text-muted)]">{c.atendido ? `respondido em ${c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}` : fmtEsperaChamado(c.esperaMin ?? 0)}</p>
+                    </div>
+                    <AcoesDaLinha className="sm:w-60 sm:justify-end">
+                      <AcaoDaLinha aria-expanded={aberto} aria-label={`Detalhes do chamado de ${c.mesa || "mesa"}`} onClick={() => setExpandido(aberto ? null : c.id)}>Detalhes</AcaoDaLinha>
+                      {c.estado === "em_atendimento" && <PrimeButton compacto onClick={() => atenderChamado(c.id)}>Marcar atendido</PrimeButton>}
+                      {c.estado === "pendente" && <PrimeButton compacto onClick={() => assumirChamado(c.id)}>Assumir</PrimeButton>}
+                    </AcoesDaLinha>
                     {aberto && (
-                      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pp-border)] pt-3 text-[13px] sm:grid-cols-4">
-                        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Comanda</p><p className="font-semibold text-dash-navy">{c.comanda || "—"}</p></div>
-                        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Aberto às</p><p className="font-semibold text-dash-navy">{fmtHoraChamado(c.criadoEmISO)}</p></div>
-                        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Estado</p><p className="font-semibold text-dash-navy">{c.estado === "em_atendimento" ? "Em atendimento" : c.estado === "atendido" ? "Atendido" : "Pendente"}</p></div>
-                        <div><p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Origem</p><p className="font-semibold text-dash-navy">{c.origem}</p></div>
-                      </div>
+                      <dl className="flex w-full flex-wrap gap-x-8 gap-y-1 pb-1 text-[13px]">
+                        {[["Comanda", c.comanda || "—"], ["Aberto às", fmtHoraChamado(c.criadoEmISO)], ["Origem", c.origem]].map(([rotulo, valor]) => (
+                          <div key={rotulo} className="flex gap-1.5"><dt className="text-[var(--pp-text-muted)]">{rotulo}</dt><dd className="font-semibold text-[var(--pp-text)]">{valor}</dd></div>
+                        ))}
+                      </dl>
                     )}
-                  </div>
+                  </li>
                 );
               })}
+            </ul>
+            <Paginacao pagina={pgAtual} totalPaginas={totalPaginas} total={totalFila} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="chamados" />
+          </>
+        )}
+      </section>
 
-              {/* Paginação */}
-              {totalFila > POR_PAGINA && (
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <p className="text-sm text-[var(--pp-text-muted)]">Mostrando {inicio + 1}–{Math.min(inicio + POR_PAGINA, totalFila)} de {totalFila} chamados</p>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => setPagina(Math.max(1, pgAtual - 1))} disabled={pgAtual <= 1} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">‹</button>
-                    {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((pp) => (
-                      <button key={pp} onClick={() => setPagina(pp)} className={`flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-sm font-semibold transition ${pp === pgAtual ? "border-[#F38525] bg-[#F38525] text-[#012E46]" : "border-[var(--pp-border)] bg-white text-dash-navy hover:bg-[var(--pp-bg)]"}`}>{pp}</button>
-                    ))}
-                    <button onClick={() => setPagina(Math.min(totalPaginas, pgAtual + 1))} disabled={pgAtual >= totalPaginas} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pp-border)] bg-white text-dash-navy transition hover:bg-[var(--pp-bg)] disabled:opacity-40">›</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+      <section aria-label="Análise dos chamados" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-[#012E46]">Análise</h2>
+          <FiltroPeriodo valor={periodoAnalise} onMudar={setPeriodoAnalise} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim} />
         </div>
-
-        {/* Visão analítica */}
-        <div className="space-y-4 rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_2px_8px_rgba(43,35,32,0.04)]">
-          <h3 className="page-title text-lg font-semibold text-dash-navy">Visão analítica <span className="text-xs font-semibold text-[var(--pp-text-muted)]">· {periodoBaixo}</span></h3>
-
-          {/* Chamados por tipo (rosca) */}
-          <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Chamados por tipo</p>
-            <div
-              className="flex-wrap flex items-center gap-4"
-            >
-              <div className="relative h-[130px] w-[130px] shrink-0">
-                <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
-                  <circle cx="70" cy="70" r="54" fill="none" stroke="#EAE0D6" strokeWidth="18" />
-                  {totalTipo > 0 && (() => {
-                    const C = 2 * Math.PI * 54; let acc = 0;
-                    return porTipo.filter((x) => x.n > 0).map((x) => {
-                      const len = (x.n / totalTipo) * C; const el = <circle key={x.t} cx="70" cy="70" r="54" fill="none" stroke={x.cor} strokeWidth="18" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-acc} strokeLinecap="butt" />; acc += len; return el;
-                    });
-                  })()}
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Total</span>
-                  <span className="page-title text-2xl font-semibold text-dash-navy">{totalTipo}</span>
-                </div>
-              </div>
-              <div className="min-w-0 flex-1 space-y-1.5">
-                {porTipo.map((x) => (
-                  <div key={x.t} className="flex flex-wrap items-center gap-2 text-[13px]">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: x.cor }} />
-                    <span className="text-dash-navy">{x.label}</span>
-                    <span className="ml-auto font-semibold text-dash-navy">{x.n} <span className="font-semibold text-[var(--pp-text-muted)]">({totalTipo ? Math.round((x.n / totalTipo) * 100) : 0}%)</span></span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Mesas com mais chamados */}
-          <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Mesas com mais chamados</p>
-            {mesasRank.length === 0 ? <p className="text-sm text-[var(--pp-text-muted)]">Sem chamados no período.</p> : (
-              <div className="space-y-2">
-                {mesasRank.slice(0, 4).map((m) => (
-                  <div key={m.mesa} className="flex items-center gap-2 text-[13px]">
-                    <span className="w-16 shrink-0 font-semibold text-dash-navy">{m.mesa}</span>
-                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#EAE0D6]"><div className={BARRA_PETROLEO} style={{ width: `${Math.max(8, (m.n / mesasRank[0].n) * 100)}%` }} /></div>
-                    <span className="w-5 shrink-0 text-right font-semibold text-dash-navy">{m.n}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* SLA + Tendência */}
-          <div
-            className="grid gap-3 sm:grid-cols-2"
-          >
-            <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">SLA de atendimento</p>
-              <div
-                className="flex items-center gap-3"
-              >
-                <div className="relative h-[76px] w-[76px] shrink-0">
-                  <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
-                    <circle cx="40" cy="40" r="32" fill="none" stroke="#EAE0D6" strokeWidth="10" />
-                    <circle cx="40" cy="40" r="32" fill="none" stroke={slaPct >= 80 ? "#5E8C31" : slaPct >= 50 ? "#F38525" : "#C81E4A"} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(slaPct / 100) * 2 * Math.PI * 32} ${2 * Math.PI * 32}`} />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center"><span className="page-title text-base font-semibold text-dash-navy">{slaPct}%</span></div>
-                </div>
-                <div className="min-w-0 text-[12px]">
-                  <p className="font-semibold text-[#3F6420]">Dentro do prazo <b>{slaPct}%</b></p>
-                  <p className="mt-1 text-[var(--pp-text-muted)]">Acima de {CHAMADO_SLA_CRITICO} min</p>
-                  <p className="font-semibold text-[#C81E4A]">{acimaPrazo} {acimaPrazo === 1 ? "chamado" : "chamados"}</p>
-                </div>
-              </div>
-            </div>
-            <div className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-4">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Tendência <span className="normal-case text-[var(--pp-text-muted)]">· {periodoBaixo}</span></p>
-              <svg viewBox="0 0 240 80" className="h-[70px] w-full">
+        <Numeros rotulo={`Números do período: ${periodoLabel}`} itens={[
+          { rotulo: "Tempo médio de resposta", valor: tmr != null ? fmtRespostaChamado(tmr) : "—", apoio: deltaTmr != null ? `${deltaTmr <= 0 ? "−" : "+"}${fmtRespostaChamado(Math.abs(deltaTmr))} que no período anterior` : null, corDoApoio: deltaTmr != null ? (deltaTmr <= 0 ? "#3F6420" : "#C81E4A") : null },
+          { rotulo: "Atendidos", valor: atendidosPeriodo.length, apoio: deltaAtend != null ? `${deltaAtend >= 0 ? "+" : "−"}${Math.abs(deltaAtend)} que no período anterior` : null },
+          { rotulo: `Em até ${CHAMADO_SLA_CRITICO} minutos`, valor: atendidosPeriodo.length ? `${slaPct}%` : "—", apoio: atendidosPeriodo.length ? `${acimaPrazo} fora do prazo` : null },
+        ]} />
+        {totalTipo > 0 && (
+          <div className="grid gap-x-10 gap-y-6 rounded-xl border border-[var(--pp-border)] bg-white p-5 md:grid-cols-3">
+            <div><h3 className={TITULO_BLOCO}>Por tipo</h3>{barras(porTipo.map((x) => ({ nome: x.label, n: x.n, apoio: `(${Math.round((x.n / totalTipo) * 100)}%)` })), Math.max(...porTipo.map((x) => x.n)))}</div>
+            <div><h3 className={TITULO_BLOCO}>Mesas que mais chamam</h3>{barras(mesasRank.slice(0, 4).map((m) => ({ nome: m.mesa, n: m.n })), mesasRank[0].n)}</div>
+            <div>
+              <h3 className={TITULO_BLOCO}>Chamados ao longo do período</h3>
+              <svg viewBox="0 0 240 80" className="h-24 w-full" role="img" aria-label={buckets.map((b) => `${b.rot}: ${b.n}`).join(", ")}>
                 {(() => {
-                  const pts = buckets.map((b, i) => { const x = 10 + (i / (buckets.length - 1)) * 220; const y = 70 - (b.n / maxBucket) * 56; return [x, y]; });
+                  const pts = buckets.map((b, i) => [10 + (i / (buckets.length - 1)) * 220, 70 - (b.n / maxBucket) * 56]);
                   const linha = pts.map((p) => p.join(",")).join(" ");
-                  const area = `10,70 ${linha} 230,70`;
                   return <>
-                    <polygon points={area} fill={PETROLEO} opacity="0.08" />
-                    <polyline points={linha} fill="none" stroke={PETROLEO} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                    {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="2.5" fill={PETROLEO} />)}
+                    <polygon points={`10,70 ${linha} 230,70`} fill={PETROLEO} opacity="0.08" />
+                    <polyline points={linha} fill="none" stroke={PETROLEO} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </>;
                 })()}
               </svg>
-              <div className="mt-1 flex justify-between text-[10px] font-semibold text-[var(--pp-text-muted)]"><span>{buckets[0]?.rot}</span><span>{buckets[buckets.length - 1]?.rot}</span></div>
+              <p className="flex justify-between text-[13px] text-[var(--pp-text-muted)]"><span>{buckets[0]?.rot}</span><span>{buckets[buckets.length - 1]?.rot}</span></p>
             </div>
           </div>
+        )}
+      </section>
 
-          {/* Sugestão do sistema */}
-          {mesaTop && mesaTop.n >= 3 && (
-            <div className={CAIXA_PETROLEO_SUAVE}>
-              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#012E46]">💡 Sugestão do sistema</p>
-              <p className="mt-1.5 text-[13px] text-dash-navy">{mesaTop.mesa} concentrou {mesaTop.n} chamados ({periodoBaixo}). Verificar necessidade de apoio no salão.</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Atendidos recentemente */}
       {recentes.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
-          <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3">
-            <h3 className="page-title flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-dash-navy"><IconCheck /> Atendidos recentemente</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead>
-                <tr className="border-b border-[var(--pp-border)] text-left text-[10px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">
-                  <th className="py-2.5 pl-5 pr-3">Mesa</th><th className="py-2.5 pr-3">Tipo</th><th className="py-2.5 pr-3">Responsável</th>
-                  <th className="py-2.5 pr-3">Horário</th><th className="py-2.5 pr-3">Tempo de resposta</th><th className="py-2.5 pr-5">Origem</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentes.map((c) => {
-                  const t = CHAMADO_TIPOS[c.tipo] || CHAMADO_TIPOS.garcom;
-                  return (
-                    <tr key={c.id} className="border-b border-[var(--pp-border)] last:border-0">
-                      <td className="py-2.5 pl-5 pr-3 font-semibold text-dash-navy">{c.mesa || "—"}</td>
-                      <td className="py-2.5 pr-3"><span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${t.cls}`}>{t.emoji} {t.label}</span></td>
-                      <td className="py-2.5 pr-3 text-dash-navy">{c.responsavel || "—"}</td>
-                      <td className="py-2.5 pr-3 text-[var(--pp-text-muted)]">{fmtHoraChamado(c.atendidoEmISO)}</td>
-                      <td className="py-2.5 pr-3 font-semibold text-dash-navy">{c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}</td>
-                      <td className="py-2.5 pr-5 text-[var(--pp-text-muted)]">{c.origem}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <section aria-label="Atendidos recentemente">
+          <h2 className="mb-3 text-lg font-semibold text-[#012E46]">Atendidos recentemente</h2>
+          <ul className={CLASSE_LISTA}>
+            {recentes.map((c) => (
+              <li key={c.id} className={CLASSE_LINHA}>
+                <p className="min-w-0 flex-[1_1_12rem] text-sm text-[var(--pp-text)]"><span className="font-semibold">{c.mesa || "—"}</span> · {(CHAMADO_TIPOS[c.tipo] || CHAMADO_TIPOS.garcom).label}</p>
+                <p className="text-[13px] text-[var(--pp-text-muted)] sm:w-56">{fmtHoraChamado(c.atendidoEmISO)}{c.responsavel && ` por ${c.responsavel}`}</p>
+                <p className="ml-auto text-sm font-semibold tabular-nums text-[#012E46]">{c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </main>
   );
@@ -5808,15 +5294,15 @@ function AdicionaisEditor({ value = [], onChange }) {
           aria-label="Nome do adicional" placeholder="Adicional (ex.: Bacon)" className={`${inp} flex-1 basis-full sm:basis-0`} />
         <input value={preco} onChange={(e) => { const { display } = handleMoeda(e); setPreco(display); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
           aria-label="Preço do adicional" inputMode="numeric" placeholder="R$ 0,00" className={`${inp} min-w-0 flex-1 sm:w-28 sm:flex-none`} />
-        <button type="button" onClick={add} className="flex h-11 shrink-0 items-center justify-center rounded-xl bg-[#F38525] px-4 text-sm font-semibold text-[#012E46] transition hover:bg-[#F38525]">＋ Incluir</button>
+        <PrimeButton onClick={add} className="shrink-0"><Plus className="h-4 w-4" aria-hidden="true" /> Incluir</PrimeButton>
       </div>
       {(value || []).length > 0 && (
         <div className="mt-2 space-y-1.5">
           {value.map((a, i) => (
             <div key={i} className={LINHA_ITEM_BRANCA}>
               <span className="min-w-0 break-words text-sm font-semibold text-[var(--pp-text)]">{a.nome}</span>
-              <span className="flex shrink-0 items-center gap-2 text-sm"><span className="font-semibold text-[#2F9E52]">{(Number(a.preco) || 0) > 0 ? formatCurrency(Number(a.preco)) : "Grátis"}</span>
-                <button type="button" aria-label={`Remover ${a.nome}`} onClick={() => onChange(value.filter((_, idx) => idx !== i))} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[rgba(200,30,74,0.12)] text-xs text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.24)]">✕</button></span>
+              <span className="flex shrink-0 items-center gap-2 text-sm"><span className="font-semibold text-[#1F7A3D]">{(Number(a.preco) || 0) > 0 ? formatCurrency(Number(a.preco)) : "Grátis"}</span>
+                <BotaoIcone perigo aria-label={`Remover ${a.nome}`} onClick={() => onChange(value.filter((_, idx) => idx !== i))}><X className="h-4 w-4" aria-hidden="true" /></BotaoIcone></span>
             </div>
           ))}
         </div>
@@ -5825,7 +5311,7 @@ function AdicionaisEditor({ value = [], onChange }) {
   );
 }
 
-function ProductAdmin({ products, categories, categoriasDb = [], addProduct, toggleProduct, editarProduto, removerProduto, lojaId, opcoesApi = null, setores = [], impressoras = [], fiscalNcm = [], fiscalIcms = [], fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], lojaFiscalRegras = [] }) {
+function ProductAdmin({ products, categories, categoriasDb = [], addProduct, toggleProduct, editarProduto, removerProduto, lojaId, opcoesApi = null, setores = [], impressoras = [], fiscalNcm = [], fiscalIcms = [], fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], lojaFiscalRegras = [], crt = "" }) {
   const [edicao, setEdicao] = useState(null); // { produto, aba }
   const [paraExcluir, setParaExcluir] = useState(null);
   const [cadastrando, setCadastrando] = useState(false);
@@ -5837,7 +5323,7 @@ function ProductAdmin({ products, categories, categoriasDb = [], addProduct, tog
   const fiscalVinc = { ncm: fiscalNcm, icms: fiscalIcms, cfop: fiscalCfop, pis: fiscalPis, cofins: fiscalCofins, ipi: fiscalIpi, cest: fiscalCest };
   // O que as duas janelas (criar e editar) recebem igualmente.
   const propsDaJanela = {
-    categoriasAtivas: categoriasHabilitadas, lojaId, setores, impressoras, opcoesApi, fiscalNcm, fiscalIcms, fiscalVinc, lojaFiscalRegras,
+    categoriasAtivas: categoriasHabilitadas, lojaId, setores, impressoras, opcoesApi, fiscalNcm, fiscalIcms, fiscalVinc, lojaFiscalRegras, crt,
   };
 
   // O ProdutoAdminModal (modo="criar") mantém o próprio estado local.
@@ -5924,7 +5410,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
         <div className={MOLDURA_FOTO_80}>
           {exibir
             ? <img src={exibir} alt="prévia" className="h-full w-full object-cover" onError={() => {}} />
-            : <div className="flex h-full w-full items-center justify-center text-2xl">🖼️</div>
+            : <div className="flex h-full w-full items-center justify-center text-[var(--pp-text-muted)]"><ImageIcone className="h-7 w-7" aria-hidden="true" /></div>
           }
           {uploading && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/40">
@@ -5939,21 +5425,20 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
           <div
             className="flex gap-2"
           >
-            <button type="button" onClick={() => fileRef.current?.click()}
-              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(1,46,70,0.25)] bg-white px-3 py-2.5 text-[13px] font-semibold text-[#012E46] shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition hover:bg-[rgba(1,46,70,0.05)]">
-              ⬆ {exibir ? "Trocar foto" : "Escolher foto"}
-            </button>
+            <PrimeButton variante="ghost" onClick={() => fileRef.current?.click()} className="flex-1">
+              <Upload className="h-4 w-4" aria-hidden="true" /> {exibir ? "Trocar foto" : "Escolher foto"}
+            </PrimeButton>
             {exibir && (
-              <button type="button" onClick={() => { setPrevia(""); setErroArquivo(""); onFileChange(null); onImageUrl(""); }}
-                className="min-h-11 shrink-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[#C81E4A]">Remover</button>
+              <PrimeButton variante="danger" onClick={() => { setPrevia(""); setErroArquivo(""); onFileChange(null); onImageUrl(""); }} className="shrink-0">Remover</PrimeButton>
             )}
           </div>
           {/* OU URL */}
           <div
             className="relative"
           >
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--pp-text-muted)]">🔗</span>
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--pp-text-muted)]"><Link2 className="h-3.5 w-3.5" aria-hidden="true" /></span>
             <input
+              aria-label="Endereço da imagem (URL)"
               value={previa ? "" : (urlAtual || "")}
               onChange={(e) => { setPrevia(""); onFileChange(null); onImageUrl(e.target.value); }}
               placeholder="ou cole uma URL de imagem..."
@@ -5962,15 +5447,18 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
           </div>
         </div>
       </div>
-      {previa && <p className="text-[11px] font-semibold text-[#1F7A3D]">✅ Arquivo selecionado — será enviado ao salvar.</p>}
-      {(erroArquivo || erroUpload) && <p role="alert" className="text-[12px] font-semibold text-[#C81E4A]">❌ {erroArquivo || erroUpload}</p>}
+      {previa && <p className="text-xs font-semibold text-[#1F7A3D]"><Check className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Arquivo selecionado — será enviado ao salvar.</p>}
+      {(erroArquivo || erroUpload) && <p role="alert" className="text-xs font-semibold text-[#C81E4A]"><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroArquivo || erroUpload}</p>}
     </div>
   );
 }
 
 // Modal ÚNICO de produto (cadastro = edição), 5 abas — Geral · Comercial &
 // Estoque · Operação · Fiscal · NF-e/NFC-e. Padrão branco/petróleo do admin.
-function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = null, categoriasAtivas = [], onSalvar, onFechar, lojaId, setores = [], impressoras = [], opcoesApi = null, fiscalNcm = [], fiscalIcms = [], fiscalVinc = null, lojaFiscalRegras = [] }) {
+const UNIDADES_DO_PRODUTO = ["UN - Unidade", "KG - Quilograma", "L - Litro", "PC - Pacote"];
+const ORIGENS_DO_PRODUTO = ["0 - Nacional", "1 - Estrangeira (importação direta)", "2 - Estrangeira (mercado interno)", "3 - Nacional (importação entre 40% e 70%)", "4 - Nacional (processos produtivos básicos)", "5 - Nacional (importação até 40%)", "6 - Estrangeira (importação direta, sem similar nacional)", "7 - Estrangeira (mercado interno, sem similar nacional)", "8 - Nacional (importação acima de 70%)"];
+
+function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = null, categoriasAtivas = [], onSalvar, onFechar, lojaId, setores = [], impressoras = [], opcoesApi = null, fiscalNcm = [], fiscalIcms = [], fiscalVinc = null, lojaFiscalRegras = [], crt = "" }) {
   const ehEdicao = modo === "editar";
   const toDisplay = (v) => {
     if (!v && v !== 0) return "";
@@ -6022,6 +5510,24 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   // Migration 105 — vínculo com a configuração fiscal da loja (Fase 5).
   const [lojaFiscalRegraId, setLojaFiscalRegraId] = useState(produto?.lojaFiscalRegraId ?? null);
   const configFiscalSel = lojaFiscalRegras.find((c) => String(c.id) === String(lojaFiscalRegraId)) || null;
+  // Situação fiscal do que está no formulário agora, antes de salvar.
+  const resumoFiscal = resumoFiscalProduto({ id: produto?.id, name: f.name, ncmId, ...vinc, lojaFiscalRegraId, fiscal: fis }, {
+    lojaFiscalRegras, fiscalNcm, fiscalIcms, fiscalCfop: fiscalVinc?.cfop, fiscalPis: fiscalVinc?.pis, fiscalCofins: fiscalVinc?.cofins, fiscalIpi: fiscalVinc?.ipi, fiscalCest: fiscalVinc?.cest,
+  }, crt);
+  const nomeDoVinculoFiscal = (coluna, id) => {
+    const lista = coluna === "loja_fiscal_regra_id" ? lojaFiscalRegras : fiscalVinc?.[coluna.replace("_id", "")] || [];
+    const x = lista.find((i) => String(i.id) === String(id));
+    return x ? x.regraNome || x.codigo || x.descricao || `#${id}` : `#${id}`;
+  };
+  // Reverter pelo histórico: só devolve ao formulário os campos que mudaram naquele registro.
+  function restaurarFiscal(antes = {}) {
+    if ("fiscal" in antes) setFis({ ...(antes.fiscal || {}) });
+    if ("ncm_id" in antes) setNcmId(antes.ncm_id ?? null);
+    if ("loja_fiscal_regra_id" in antes) setLojaFiscalRegraId(antes.loja_fiscal_regra_id ?? null);
+    for (const [coluna, campo] of [["cfop_id", "cfopId"], ["pis_id", "pisId"], ["cofins_id", "cofinsId"], ["ipi_id", "ipiId"], ["cest_id", "cestId"]]) {
+      if (coluna in antes) setV(campo, antes[coluna]);
+    }
+  }
   const [arquivoImg, setArquivoImg] = useState(null);
   const [uploadando, setUploadando] = useState(false);
   const [erroUpload, setErroUpload] = useState("");
@@ -6152,19 +5658,19 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   );
   // Bloco recolhido: o que é opcional ou avançado fica a um toque, sem encher a tela.
   const mais = (titulo, desc, children) => (
-    <details className="group rounded-2xl border border-[var(--pp-border)] bg-white" data-testid="produto-mais">
+    <details className="group rounded-xl border border-[var(--pp-border)] bg-white" data-testid="produto-mais">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0"><span className="block text-sm font-semibold text-[var(--pp-text)]">{titulo}</span><span className="block text-[12px] leading-snug text-[var(--pp-text-muted)]">{desc}</span></span>
-        <span aria-hidden="true" className="shrink-0 text-lg text-[var(--pp-text-muted)] transition group-open:rotate-180">⌄</span>
+        <span className="min-w-0"><span className="block text-sm font-semibold text-[var(--pp-text)]">{titulo}</span><span className="block text-xs leading-snug text-[var(--pp-text-muted)]">{desc}</span></span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-[var(--pp-text-muted)] transition group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className="space-y-3 border-t border-[var(--pp-border)] p-2 sm:space-y-4 sm:p-4">{children}</div>
     </details>
   );
   const secao = (icon, titulo, desc, children) => (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.04)] sm:p-4">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4">
       <div className="mb-3 flex items-start gap-2.5">
         <span className={ICONE_PETROLEO_7}>{icon}</span>
-        <div className="min-w-0"><h4 className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</h4>{desc && <p className="text-[12px] leading-snug text-[var(--pp-text-muted)]">{desc}</p>}</div>
+        <div className="min-w-0"><h4 className="text-sm font-semibold text-[var(--pp-text)]">{titulo}</h4>{desc && <p className="text-xs leading-snug text-[var(--pp-text-muted)]">{desc}</p>}</div>
       </div>
       {children}
     </section>
@@ -6176,22 +5682,22 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   const regra = (on, onClick, titulo, desc) => (
     <div className="flex items-start gap-2.5">
       {toggle(on, onClick, titulo)}
-      <div className="min-w-0"><p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p><p className="text-[11px] leading-snug text-[var(--pp-text-muted)]">{desc}</p></div>
+      <div className="min-w-0"><p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p><p className="text-xs leading-snug text-[var(--pp-text-muted)]">{desc}</p></div>
     </div>
   );
   const fIn = (k, label, ph, full = false) => (
     <div className={full ? "sm:col-span-2" : ""}><label className={PP_LBL}>{label}</label>
-      <input value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} placeholder={ph} className={PP_INP} /></div>
+      <input aria-label={label} value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} placeholder={ph} className={PP_INP} /></div>
   );
   const fSel = (k, label, opts, full = false) => (
     <div className={full ? "sm:col-span-2" : ""}><label className={PP_LBL}>{label}</label>
-      <select value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} className={PP_INP}>
-        <option value="">Selecione...</option>{opts.map((o) => <option key={o} value={o}>{o}</option>)}
+      <select aria-label={label} value={fis[k] || ""} onChange={(e) => setF2(k, e.target.value)} className={PP_INP}>
+        <option value="">Selecione...</option>{(fis[k] && !opts.includes(fis[k]) ? [fis[k], ...opts] : opts).map((o) => <option key={o} value={o}>{o}</option>)}
       </select></div>
   );
-  const chipCanal = (k, label) => (
+  const chipCanal = (k, label, Icone) => (
     <button type="button" aria-pressed={!!f[k]} onClick={() => set(k, !f[k])} className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${f[k] ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]"}`}>
-      <span>{f[k] ? "✓" : "○"}</span>{label}
+      {f[k] ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Icone className="h-3.5 w-3.5" aria-hidden="true" />}{label}
     </button>
   );
 
@@ -6201,23 +5707,23 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   return (
     // !mt-0: a tela de produtos usa space-y e empurrava a janela fixa 20px para baixo (o rodapé sumia no celular).
     <div style={estiloJanela} className="fixed inset-0 z-[100] !mt-0 flex items-stretch justify-center sm:items-center sm:p-4">
-      <button type="button" aria-label="Fechar" tabIndex={-1} onClick={tentarFechar} className="absolute inset-0 bg-black/50 sm:backdrop-blur-sm" />
+      <button type="button" aria-label="Fechar" tabIndex={-1} onClick={tentarFechar} className="absolute inset-0 bg-[#012E46]/60" />
       {/* No celular ocupa a área visível; do tablet para cima vira janela. pdv-toque: sem zoom ao focar campos. */}
-      <div role="dialog" aria-modal="true" aria-label={ehEdicao ? "Editar produto" : "Cadastrar produto"} className={`pdv-toque relative flex h-full w-full max-w-4xl flex-col overflow-hidden border-[var(--pp-border)] bg-white shadow-2xl sm:rounded-3xl sm:border ${baixa ? "" : "sm:h-[95%]"}`}>
+      <div role="dialog" aria-modal="true" aria-label={ehEdicao ? "Editar produto" : "Cadastrar produto"} className={`pdv-toque relative flex h-full w-full max-w-4xl flex-col overflow-hidden border-[var(--pp-border)] bg-white sm:rounded-3xl sm:border ${baixa ? "" : "sm:h-[95%]"}`}>
         {/* Cabeçalho */}
         <div className={`flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] px-4 sm:px-6 ${baixa ? "py-1" : "py-2.5 sm:py-3"}`} style={{ paddingTop: `max(${baixa ? 4 : 10}px, env(safe-area-inset-top))` }}>
           <div className="flex min-w-0 items-center gap-3">
-            <span className="hidden h-10 w-10 items-center justify-center rounded-2xl bg-[rgba(243,133,37,0.12)] text-lg text-[#F38525] sm:flex">{ehEdicao ? "✏️" : "＋"}</span>
+            <span className="hidden h-10 w-10 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46] sm:flex">{ehEdicao ? <Pencil className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}</span>
             <div className="min-w-0"><h2 className="pp-cabe text-lg font-semibold text-[var(--pp-text)]">{ehEdicao ? "Editar produto" : "Cadastrar produto"}</h2>
               {!baixa && <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{ehEdicao ? produto?.name : "Para vender basta nome, categoria e preço."}</p>}</div>
           </div>
-          <button type="button" aria-label="Fechar janela" onClick={tentarFechar} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-lg text-[var(--pp-text-muted)] transition hover:bg-[rgba(1,46,70,0.04)]">✕</button>
+          <BotaoIcone aria-label="Fechar janela" onClick={tentarFechar}><X className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
         </div>
         {/* Abas — barra fixa (fora da rolagem), alinhada ao conteúdo, com respiro */}
         <div role="tablist" aria-label="Partes do cadastro" className="grid shrink-0 grid-cols-5 border-b border-[var(--pp-border)] bg-white px-1 sm:flex sm:gap-1 sm:px-6">
           {ABAS.map(([id, rot, curto]) => (
             <button key={id} type="button" role="tab" aria-label={rot} aria-selected={aba === id} onClick={() => setAba(id)}
-              className={`relative min-h-11 min-w-0 whitespace-nowrap border-b-2 px-0.5 text-[12px] font-semibold transition sm:px-3.5 sm:text-[13px] ${aba === id ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[var(--pp-text-body)]"}`}><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{rot}</span>{id === "geral" && !valido && <span aria-label="falta preencher" className="absolute right-0.5 top-2 h-2 w-2 rounded-full bg-[#F38525] sm:static sm:ml-1.5 sm:inline-block sm:align-middle" />}</button>
+              className={`relative min-h-11 min-w-0 whitespace-nowrap border-b-2 px-0.5 text-xs font-semibold transition sm:px-3.5 sm:text-[13px] ${aba === id ? "border-[var(--pp-destaque)] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[var(--pp-text-body)]"}`}><span className="sm:hidden">{curto}</span><span className="hidden sm:inline">{rot}</span>{id === "geral" && !valido && <span aria-label="falta preencher" className="absolute right-0.5 top-2 h-2 w-2 rounded-full bg-[#012E46] sm:static sm:ml-1.5 sm:inline-block sm:align-middle" />}</button>
           ))}
         </div>
 
@@ -6229,66 +5735,67 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               className="min-w-0 flex-1"
             >
               <p className="pp-cabe text-base font-semibold text-[var(--pp-text)]">{f.name || "Novo produto"}</p>
-              <p className={CATEGORIA_LINHA}><span className={PONTO_LARANJA_6} />{catNome}{f.time && <span className="ml-1.5">🕐 {f.time}</span>}</p>
-              {f.description && <p className="mt-0.5 pp-cabe text-[12px] text-[var(--pp-text-muted)]">{f.description}</p>}
+              <p className={CATEGORIA_LINHA}><span className={PONTO_PETROLEO_6} />{catNome}{f.time && <span className="ml-1.5"><Clock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{f.time}</span>}</p>
+              {f.description && <p className="mt-0.5 pp-cabe text-xs text-[var(--pp-text-muted)]">{f.description}</p>}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <button type="button" onClick={() => set("active", !f.active)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-semibold transition ${f.active ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#2F9E52]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>{f.active ? "✓ Produto ativo" : "○ Inativo"}</button>
-              <span className={`${SELO_FISCAL_BASE} ${fiscalPreparado ? SELO_FISCAL_PRONTO : CHIP_NEUTRO}`}>📄 {fiscalPreparado ? "Fiscal preparado" : "Fiscal pendente"}</span>
+              <button type="button" onClick={() => set("active", !f.active)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${f.active ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>{f.active ? <><Check className="h-3.5 w-3.5" aria-hidden="true" /> Produto ativo</> : "Inativo"}</button>
+              <span className={`${SELO_FISCAL_BASE} ${fiscalPreparado ? SELO_FISCAL_PRONTO : CHIP_NEUTRO}`}><FileText className="h-3.5 w-3.5" aria-hidden="true" />{fiscalPreparado ? "Fiscal preparado" : "Fiscal pendente"}</span>
             </div></div>
 
           {/* ══ ABA GERAL ══ */}
           {aba === "geral" && (<>
-            {secao("ℹ️", "O essencial", "Os campos com * são os únicos obrigatórios.", <>
+            {secao(<Info className="h-4 w-4" aria-hidden="true" />, "O essencial", "Os campos com * são os únicos obrigatórios.", <>
               <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-                <div><label className={PP_LBL}>Nome do produto *</label><input autoFocus={focarNome} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: X-Salada" className={PP_INP} />
+                <div><label htmlFor="app-nome-do-produto" className={PP_LBL}>Nome do produto *</label><input id="app-nome-do-produto" autoFocus={focarNome} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: X-Salada" className={PP_INP} />
                   <NomeNaNotaFiscal nomeProduto={f.name} />
                 </div>
-                <div><label className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-preco-de-venda" className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input id="app-preco-de-venda" inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
               </div>
               <div className="mt-3"><label className={PP_LBL}>Categoria *</label>
-                {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
+                {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#012E46]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
                   : <SeletorCategoria valorId={f.categoriaId} aoMudar={(c) => setF((cur) => ({ ...cur, categoriaId: c.id, category: c.nome }))} categorias={categoriasAtivas} />}
               </div>
-              <div className="mt-3"><label className={PP_LBL}>Descrição (aparece no cardápio)</label>
-                <textarea value={f.description} onChange={(e) => set("description", e.target.value.slice(0, 500))} rows={2} placeholder="Descreva o produto…" className={`${PP_INP} resize-none`} />
-                <p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{f.description.length}/500</p></div>
+              <div className="mt-3"><label htmlFor="app-descricao-aparece-no-cardapio" className={PP_LBL}>Descrição (aparece no cardápio)</label>
+                <textarea id="app-descricao-aparece-no-cardapio" value={f.description} onChange={(e) => set("description", e.target.value.slice(0, 500))} rows={2} placeholder="Descreva o produto…" className={`${PP_INP} resize-none`} />
+                <p className="mt-1 text-right text-xs text-[var(--pp-text-muted)]">{f.description.length}/500</p></div>
             </>)}
-            {secao("🖼️", "Foto", "Opcional. Sem foto, o cardápio mostra uma imagem padrão.", <>
+            {secao(<ImageIcone className="h-4 w-4" aria-hidden="true" />, "Foto", "Opcional. Sem foto, o cardápio mostra uma imagem padrão.", <>
               <SeletorImagem urlAtual={f.imageUrl} onImageUrl={(u) => set("imageUrl", u)} onFileChange={setArquivoImg} uploading={uploadando} erroUpload={erroUpload} />
-              <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Formatos suportados: PNG, JPG · Tamanho máximo: 2 MB</p>
+              <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Formatos suportados: PNG, JPG · Tamanho máximo: 2 MB</p>
             </>)}
             {mais("Preparo, ingredientes e adicionais", "Opcional: tempo de preparo, o que vai no produto e extras pagos.", <>
-              <div className="sm:max-w-xs"><label className={PP_LBL}>Tempo de preparo</label><select value={f.time || ""} onChange={(e) => set("time", e.target.value)} className={PP_INP}><option value="">Não informar</option>{opcoesTempo.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
-              {secao("🌿", "Ingredientes", "Enter para adicionar cada item. O cliente pode pedir para retirar.", <TagsInput tags={tags} setTags={setTags} placeholder="Ex.: Parmesão" />)}
-              {secao("⭐", "Adicionais", "Extras com preço que o cliente pode adicionar ao produto.", <AdicionaisEditor value={adicionais} onChange={setAdicionais} />)}
+              <div className="sm:max-w-xs"><label htmlFor="app-tempo-de-preparo" className={PP_LBL}>Tempo de preparo</label><select id="app-tempo-de-preparo" value={f.time || ""} onChange={(e) => set("time", e.target.value)} className={PP_INP}><option value="">Não informar</option>{opcoesTempo.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>
+              {secao(<Leaf className="h-4 w-4" aria-hidden="true" />, "Ingredientes", "Enter para adicionar cada item. O cliente pode pedir para retirar.", <TagsInput tags={tags} setTags={setTags} placeholder="Ex.: Parmesão" />)}
+              {secao(<Star className="h-4 w-4" aria-hidden="true" />, "Adicionais", "Extras com preço que o cliente pode adicionar ao produto.", <AdicionaisEditor value={adicionais} onChange={setAdicionais} />)}
             </>)}
           </>)}
 
           {/* ══ ABA COMERCIAL & ESTOQUE ══ */}
           {aba === "comercial" && (<>
-            {secao("⚖️", "Venda por peso (balança)", "Para comida por quilo: o caixa pesa o prato na balança e o sistema cobra o peso × o preço por kg.", <>
+            {secao(<Scale className="h-4 w-4" aria-hidden="true" />, "Venda por peso (balança)", "Para comida por quilo: o caixa pesa o prato na balança e o sistema cobra o peso × o preço por kg.", <>
               {linha("Vendido por peso", f.vendaPorPeso, () => {
                 const liga = !f.vendaPorPeso;
                 set("vendaPorPeso", liga);
                 // A nota sai em KG: preenche a unidade comercial se ainda estiver vazia.
                 if (liga && !fis.unidadeComercial) setF2("unidadeComercial", "KG - Quilograma");
               })}
-              {f.vendaPorPeso && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">O preço de venda passa a ser o <b className="font-semibold text-[var(--pp-text)]">preço por kg</b>. O peso vem sempre da balança, nunca digitado.</p>}
+              {f.vendaPorPeso && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">O preço de venda passa a ser o <b className="font-semibold text-[var(--pp-text)]">preço por kg</b>. O peso vem sempre da balança, nunca digitado.</p>}
             </>)}
-            {secao("🏷️", "Custo e promoção", "Opcional. Com o custo informado, a margem é calculada sozinha.", <>
+            {secao(<Tag className="h-4 w-4" aria-hidden="true" />, "Custo e promoção", "Opcional. Com o custo informado, a margem é calculada sozinha.", <>
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <div><label className={PP_LBL}>Custo</label><input inputMode="numeric" value={f.cost} onChange={(e) => { const { display } = handleMoeda(e); set("cost", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
-                <div><label className={PP_LBL}>Preço promocional</label><input inputMode="numeric" value={f.precoPromo} onChange={(e) => { const { display } = handleMoeda(e); set("precoPromo", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
-                <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)] px-4 py-2 text-center"><p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Margem estimada</p><p className="text-lg font-semibold tabular-nums text-[#2F9E52]">{precoNum > 0 && custoNum > 0 ? `${margem.toFixed(0)}% · ${formatCurrency(lucro)}` : "—"}</p></div>
+                <div><label htmlFor="app-custo" className={PP_LBL}>Custo</label><input id="app-custo" inputMode="numeric" value={f.cost} onChange={(e) => { const { display } = handleMoeda(e); set("cost", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-preco-promocional" className={PP_LBL}>Preço promocional</label><input id="app-preco-promocional" inputMode="numeric" value={f.precoPromo} onChange={(e) => { const { display } = handleMoeda(e); set("precoPromo", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)] px-4 py-2 text-center"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Margem estimada</p><p className="text-lg font-semibold tabular-nums text-[#1F7A3D]">{precoNum > 0 && custoNum > 0 ? `${margem.toFixed(0)}% · ${formatCurrency(lucro)}` : "—"}</p></div>
               </div>
             </>)}
-            {secao("📦", "Controle de estoque", "Gerencie o estoque e receba alertas quando o produto estiver com baixo estoque.", <>
+            {secao(<Package className="h-4 w-4" aria-hidden="true" />, "Controle de estoque", "Gerencie o estoque e receba alertas quando o produto estiver com baixo estoque.", <>
               <div className="mb-3">{linha("Controlar estoque deste produto", f.controlaEstoque, () => set("controlaEstoque", !f.controlaEstoque))}</div>
+              {f.vendaPorPeso && <p role="note" className="mb-3 rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A4B0F]">Produto vendido por peso não controla estoque em quilos: a baixa é só em números inteiros e o saldo fica errado.{f.controlaEstoque ? " Desligue o controle de estoque deste produto." : ""}</p>}
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <div><label className={PP_LBL}>Estoque atual</label><input value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
-                <div><label className={PP_LBL}>Estoque mínimo — alerta</label><input value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
-                <div className={`${CAIXA_ESTOQUE_BASE} ${estoqueSaudavel ? CAIXA_ESTOQUE_OK : CAIXA_ESTOQUE_BAIXO}`}><p className={`text-[12px] font-semibold ${estoqueSaudavel ? "text-[#2F9E52]" : "text-[#F38525]"}`}>🛡 {estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className={TEXTO_MUTED_11}>{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
+                <div><label htmlFor="app-estoque-atual" className={PP_LBL}>Estoque atual</label><input id="app-estoque-atual" value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
+                <div><label htmlFor="app-estoque-minimo-alerta" className={PP_LBL}>Estoque mínimo — alerta</label><input id="app-estoque-minimo-alerta" value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
+                <div className={`${CAIXA_ESTOQUE_BASE} ${estoqueSaudavel ? CAIXA_ESTOQUE_OK : CAIXA_ESTOQUE_BAIXO}`}><p className={`text-xs font-semibold ${estoqueSaudavel ? "text-[#1F7A3D]" : "text-[#012E46]"}`}><ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className={TEXTO_MUTED_11}>{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
               </div>
             </>)}
             {mais("Regras de preço e estoque", "Ajustes avançados; o padrão atende a maioria das lojas.",
@@ -6301,7 +5808,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
 
           {/* ══ ABA OPERAÇÃO ══ */}
           {aba === "operacao" && (<>
-            {secao("🌐", "Onde vender", "Controle onde o produto aparece para os clientes.", <>
+            {secao(<Globe className="h-4 w-4" aria-hidden="true" />, "Onde vender", "Controle onde o produto aparece para os clientes.", <>
               {linha("Disponível para venda", f.disponivel, () => set("disponivel", !f.disponivel))}
               <div className="mt-3">
                 <p className={PP_LBL}>Dias da semana em que vende</p>
@@ -6312,9 +5819,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 />
               </div>
               <p className={`${PP_LBL} mt-3`}>Visível em</p>
-              <div className="flex flex-wrap gap-2">{chipCanal("visivelTablet", "📲 Tablet")}{chipCanal("visivelQr", "🔳 QR Code")}{chipCanal("visivelExterno", "🌐 Cardápio externo")}</div>
+              <div className="flex flex-wrap gap-2">{chipCanal("visivelTablet", "Tablet", Tablet)}{chipCanal("visivelQr", "QR Code", QrCode)}{chipCanal("visivelExterno", "Cardápio externo", Globe)}</div>
             </>)}
-            {secao("⭐", "Destaque do produto", "Destaque o produto para aumentar vendas e visibilidade.", <>
+            {secao(<Star className="h-4 w-4" aria-hidden="true" />, "Destaque do produto", "Destaque o produto para aumentar vendas e visibilidade.", <>
               {linha("Produto em destaque", f.isFeatured, () => set("isFeatured", !f.isFeatured))}
               {f.isFeatured && (<div className="mt-3"><p className={PP_LBL}>Etiqueta do destaque</p><div className="flex flex-wrap gap-2">{["Mais vendido", "Sugestão do chef", "Novo", "Especial da casa", "Promoção", "Destaque"].map((lab) => <FilterChip key={lab} size="sm" selected={f.featuredLabel === lab} label={lab} onClick={() => set("featuredLabel", lab)} />)}</div></div>)}
             </>)}
@@ -6322,9 +5829,9 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div
                 className="grid gap-3 sm:grid-cols-3"
               >
-                <div><label className={PP_LBL}>Setor de preparo</label><select value={f.setorId} onChange={(e) => set("setorId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{setores.filter((s) => s.ativo !== false).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></div>
-                <div><label className={PP_LBL}>Impressora</label><select value={f.impressoraId} onChange={(e) => set("impressoraId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{impressoras.filter((i) => i.ativo !== false).map((i) => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></div>
-                <div><label className={PP_LBL}>Prioridade de produção</label><select value={f.prioridade} onChange={(e) => set("prioridade", e.target.value)} className={PP_INP}>{["Baixa", "Normal", "Alta"].map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
+                <div><label htmlFor="app-setor-de-preparo" className={PP_LBL}>Setor de preparo</label><select id="app-setor-de-preparo" value={f.setorId} onChange={(e) => set("setorId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{setores.filter((s) => s.ativo !== false).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></div>
+                <div><label htmlFor="app-impressora" className={PP_LBL}>Impressora</label><select id="app-impressora" value={f.impressoraId} onChange={(e) => set("impressoraId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{impressoras.filter((i) => i.ativo !== false).map((i) => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></div>
+                <div><label htmlFor="app-prioridade-de-producao" className={PP_LBL}>Prioridade de produção</label><select id="app-prioridade-de-producao" value={f.prioridade} onChange={(e) => set("prioridade", e.target.value)} className={PP_INP}>{["Baixa", "Normal", "Alta"].map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
               </div>
               {linha("Exibir no painel de preparo", f.exibirNoPainel, () => set("exibirNoPainel", !f.exibirNoPainel))}
               <div className="grid gap-5 sm:grid-cols-3 sm:gap-3">
@@ -6351,30 +5858,30 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                     className={`min-h-11 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition ${tipoProduto === t.id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46]"}`}>{t.nome}</button>
                 ))}
               </div>
-              <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Categoria: <b className="font-semibold text-[var(--pp-text)]">{catNome}</b>{!tipoOverride && <span> · tipo automático</span>}</p>
+              <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Categoria: <b className="font-semibold text-[var(--pp-text)]">{catNome}</b>{!tipoOverride && <span> · tipo automático</span>}</p>
             </>)}
 
-            {sugestoes.length > 0 && secao("✨", "Sugestões para este tipo", "Um clique cria o grupo de opções já configurado — você pode editar depois.",
+            {sugestoes.length > 0 && secao(<Sparkles className="h-4 w-4" aria-hidden="true" />, "Sugestões para este tipo", "Um clique cria o grupo de opções já configurado — você pode editar depois.",
               <div
                 className="flex flex-wrap gap-2"
               >
                 {sugestoes.map((p) => (
                   <button key={p.nome} type="button" onClick={() => addGrupo(p)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#F38525] transition hover:bg-[rgba(243,133,37,0.12)]">
-                    <span className="text-base leading-none">＋</span>{p.nome}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.06)] px-3.5 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[rgba(243,133,37,0.12)]">
+                    <Plus className="h-4 w-4" aria-hidden="true" />{p.nome}
                     {p.obrigatorio && <span className={SELO_OBRIGATORIO}>obrigatório</span>}
                   </button>
                 ))}
               </div>)}
 
-            {secao("⭐", "Grupos de opções", ehEdicao ? "Aparecem para o cliente ao pedir. Neste produto já cadastrado, cada alteração aqui é salva na hora." : "Ex.: Ponto da carne, Número de fatias, Tamanho, Borda. Aparecem para o cliente ao pedir.", <>
+            {secao(<Star className="h-4 w-4" aria-hidden="true" />, "Grupos de opções", ehEdicao ? "Aparecem para o cliente ao pedir. Neste produto já cadastrado, cada alteração aqui é salva na hora." : "Ex.: Ponto da carne, Número de fatias, Tamanho, Borda. Aparecem para o cliente ao pedir.", <>
               {grupos.length === 0 && <p className="rounded-xl border border-[var(--pp-border)] bg-white px-4 py-3 text-sm text-[var(--pp-text-muted)]">Nenhum grupo ainda. Use as sugestões acima ou crie um grupo abaixo.</p>}
               <div className="space-y-3">
                 {grupos.map((g) => {
                   const ops = opcoesDe(g);
                   const nd = novaOpcao[chaveGrupo(g)] || { nome: "", precoDelta: "" };
                   return (
-                    <div key={chaveGrupo(g)} className="rounded-2xl border border-[var(--pp-border)] bg-white p-2.5 shadow-[0_1px_2px_rgba(1,46,70,0.04)] sm:p-3.5">
+                    <div key={chaveGrupo(g)} className="rounded-xl border border-[var(--pp-border)] bg-white p-2.5 sm:p-3.5">
                       {/* Celular: duas colunas alinhadas; do tablet para cima, uma linha só. */}
                       <div className="grid grid-cols-2 items-end gap-2 sm:flex">
                         <div className="col-span-2 min-w-0 sm:flex-1"><label className={PP_LBL}>Nome do grupo</label><InputAoSair valor={g.nome} onConfirmar={(v) => editGrupo(g, { nome: v })} aria-label="Nome do grupo" className={PP_INP} /></div>
@@ -6384,63 +5891,76 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                         {/* Excluir o grupo apaga as opções dele: pede um segundo toque. */}
                         <button type="button" aria-label={grupoExcluindo === chaveGrupo(g) ? `Confirmar exclusão do grupo ${g.nome}` : `Excluir o grupo ${g.nome}`} onBlur={() => setGrupoExcluindo(null)}
                           onClick={() => { if (grupoExcluindo === chaveGrupo(g)) { removeGrupo(g); setGrupoExcluindo(null); } else setGrupoExcluindo(chaveGrupo(g)); }}
-                          className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-semibold transition ${grupoExcluindo === chaveGrupo(g) ? "border-[#C81E4A] bg-[#C81E4A] text-white" : "border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]"}`}>{grupoExcluindo === chaveGrupo(g) ? "Excluir grupo?" : "🗑"}</button>
+                          className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-semibold transition ${grupoExcluindo === chaveGrupo(g) ? "border-[#C81E4A] bg-[#C81E4A] text-white" : "border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]"}`}>{grupoExcluindo === chaveGrupo(g) ? "Excluir grupo?" : <Trash2 className="h-4 w-4 mx-auto" aria-hidden="true" />}</button>
                       </div>
                       <div className="mt-2.5 space-y-1.5">
                         {ops.map((o) => (
                           <div key={ehEdicao ? o.id : o._tid} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
                             <span className="min-w-0 flex-1 break-words text-sm text-[var(--pp-text)]">{o.nome}</span>
-                            <span className="text-xs font-semibold text-[#2F9E52]">{o.precoDelta > 0 ? `+ ${formatCurrency(o.precoDelta)}` : (o.precoDelta < 0 ? formatCurrency(o.precoDelta) : "Grátis")}</span>
-                            <button type="button" aria-label={`Remover a opção ${o.nome}`} onClick={() => removeOpcaoG(g, o)} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-[var(--pp-text-muted)] transition hover:text-[#C81E4A]">🗑</button>
+                            <span className="text-xs font-semibold text-[#1F7A3D]">{o.precoDelta > 0 ? `+ ${formatCurrency(o.precoDelta)}` : (o.precoDelta < 0 ? formatCurrency(o.precoDelta) : "Grátis")}</span>
+                            <BotaoIcone perigo aria-label={`Remover a opção ${o.nome}`} onClick={() => removeOpcaoG(g, o)}><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
                           </div>
                         ))}
                       </div>
                       <div className="mt-2 flex flex-wrap gap-2 sm:flex-nowrap">
                         <input value={nd.nome} onChange={(e) => setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { ...nd, nome: e.target.value } }))} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addOpcaoG(g))} aria-label="Nova opção" placeholder="Nova opção (ex.: Ao ponto)" className={`${PP_INP} flex-1 basis-full sm:basis-0`} />
                         <input value={nd.precoDelta} onChange={(e) => setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { ...nd, precoDelta: e.target.value.replace(/[^\d.,-]/g, "") } }))} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addOpcaoG(g))} aria-label="Preço extra da opção" inputMode="decimal" placeholder="+ R$" className={`${PP_INP} min-w-0 flex-1 sm:w-24 sm:flex-none`} />
-                        <button type="button" onClick={() => addOpcaoG(g)} className="flex h-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#012E46] px-4 text-sm font-semibold text-white transition hover:bg-[#012E46]">＋ Incluir</button>
+                        <PrimeButton onClick={() => addOpcaoG(g)} className="shrink-0"><Plus className="h-4 w-4" aria-hidden="true" /> Incluir</PrimeButton>
                       </div>
                     </div>
                   );
                 })}
               </div>
-              <button type="button" onClick={() => addGrupo({ nome: "Novo grupo", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [] })}
-                className={BOTAO_CRIAR_GRUPO}><span className="text-base leading-none">＋</span> Criar grupo em branco</button>
-              <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">Preço 0 aparece como “Grátis”. Diferente de <b className="font-semibold">Adicionais</b> (aba Produto), que são extras pagos avulsos.</p>
+              <PrimeButton variante="ghost" onClick={() => addGrupo({ nome: "Novo grupo", obrigatorio: false, minSelect: 0, maxSelect: 1, opcoes: [] })} className="mt-3"><Plus className="h-4 w-4" aria-hidden="true" /> Criar grupo em branco</PrimeButton>
+              <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Preço 0 aparece como “Grátis”. Diferente de <b className="font-semibold">Adicionais</b> (aba Produto), que são extras pagos avulsos.</p>
             </>)}
           </>)}
 
           {/* ══ ABA FISCAL ══ */}
           {aba === "fiscal" && (<>
-            {secao("🧾", "Imposto deste produto", "Escolha um parâmetro pronto da loja. Os parâmetros ficam em Parâmetros › Tributação.", <>
+            <SituacaoFiscal resumo={resumoFiscal} />
+            {secao(<Package className="h-4 w-4" aria-hidden="true" />, "O que é o produto", "Dados da mercadoria que aparecem na nota.", <>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  {ncmSel
+                    ? <><label className={PP_LBL}>NCM</label><div className={`${PP_INP} text-[var(--pp-text-body)]`}>{ncmSel.codigo}</div><p className="mt-1 text-xs text-[var(--pp-text-muted)]">Vem do cadastro fiscal. Para trocar, abra “Dados para o contador”.</p></>
+                    : <><CampoFiscalValidado tipo="ncm" label="NCM" valor={fis.ncm} onChange={(v) => setF2("ncm", v)} /><p className="mt-1 text-xs text-[var(--pp-text-muted)]">Classificação fiscal, com 8 números. Na nota de compra do fornecedor, procure a coluna NCM. Na dúvida, confirme com o contador.</p></>}
+                </div>
+                {fSel("origem", "Origem da mercadoria", ORIGENS_DO_PRODUTO)}
+                {fSel("unidadeComercial", "Vendido por", UNIDADES_DO_PRODUTO)}
+              </div>
+            </>)}
+            {secao(<Receipt className="h-4 w-4" aria-hidden="true" />, "Imposto deste produto", "Escolha um parâmetro pronto da loja. Os parâmetros ficam em Parâmetros › Tributação.", <>
               {lojaFiscalRegras.length === 0
                 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#8A5200]">A loja ainda não tem parâmetro fiscal. Crie em <b>Parâmetros › Tributação</b> (aba Biblioteca Fiscal Prime) ou deixe para depois: o produto pode ser vendido, mas não sai na nota.</p>
                 : (<>
-                    <div className="min-w-[220px]"><label className={PP_LBL}>Parâmetro fiscal</label>
-                      <select value={lojaFiscalRegraId ?? ""} onChange={(e) => setLojaFiscalRegraId(e.target.value ? Number(e.target.value) : null)} className={PP_INP} data-testid="produto-parametro-fiscal">
+                    <div className="min-w-[220px]"><label htmlFor="app-parametro-fiscal" className={PP_LBL}>Parâmetro fiscal</label>
+                      <select id="app-parametro-fiscal" value={lojaFiscalRegraId ?? ""} onChange={(e) => setLojaFiscalRegraId(e.target.value ? Number(e.target.value) : null)} className={PP_INP} data-testid="produto-parametro-fiscal">
                         <option value="">Escolher depois</option>
                         {lojaFiscalRegras.map((c) => <option key={c.id} value={c.id}>{c.regraNome || `Config #${c.id}`}{c.versaoImportada ? ` (v${c.versaoImportada})` : ""}</option>)}
                       </select>
                     </div>
                     {configFiscalSel && (
-                      <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]">
-                        <p className="flex flex-wrap items-center gap-2 font-semibold text-[#012E46]">🔗 {configFiscalSel.regraNome || "Configuração"}
-                          <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-2 py-0.5 text-[11px] font-semibold">v{configFiscalSel.versaoImportada}</span>
-                          {configFiscalSel.customizada && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-[11px] font-semibold text-[#F38525]">Customizada</span>}
+                      <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-xs text-[var(--pp-text-body)]">
+                        <p className="flex flex-wrap items-center gap-2 font-semibold text-[#012E46]"><Link2 className="h-3.5 w-3.5" aria-hidden="true" /> {configFiscalSel.regraNome || "Configuração"}
+                          <span className="rounded-full bg-[rgba(1,46,70,0.1)] px-2 py-0.5 text-xs font-semibold">v{configFiscalSel.versaoImportada}</span>
+                          {configFiscalSel.customizada && <span className="rounded-full bg-[rgba(243,133,37,0.15)] px-2 py-0.5 text-xs font-semibold text-[#012E46]">Customizada</span>}
                         </p>
                         <p className="mt-1">{[configFiscalSel.cfopCodigo && `CFOP ${configFiscalSel.cfopCodigo}`, (configFiscalSel.cstIcms || configFiscalSel.csosn) && `ICMS ${configFiscalSel.cstIcms || configFiscalSel.csosn} · ${Number(configFiscalSel.icmsAliquota || 0).toFixed(2)}%`, configFiscalSel.ncmCodigo && `NCM ${configFiscalSel.ncmCodigo}`].filter(Boolean).join(" · ") || "Sem parâmetros preenchidos"}</p>
                       </div>
                     )}
                   </>)}
             </>)}
-            {mais("Dados avançados (para o contador)", "NCM, vínculos, código de barras, unidade, origem e textos da nota.", <>
-            {secao("🗂️", "NCM do produto", "Vincule um NCM cadastrado no módulo Fiscal. A regra de ICMS vem do NCM (Produto → NCM → ICMS) — altere a regra uma vez e reflete em todos os produtos do mesmo NCM.", <>
+            <QuadroDaNota resumo={resumoFiscal} />
+            {ehEdicao && produto?.id != null && <HistoricoFiscal produtoId={produto.id} buscar={fetchHistoricoFiscalProduto} nomeDoVinculo={nomeDoVinculoFiscal} onRestaurar={restaurarFiscal} />}
+            {mais("Dados para o contador", "NCM vinculado, CFOP, PIS, COFINS, código de barras, IBS/CBS e textos da nota.", <>
+            {secao(<FolderOpen className="h-4 w-4" aria-hidden="true" />, "NCM do produto", "Vincule um NCM cadastrado no módulo Fiscal. A regra de ICMS vem do NCM (Produto → NCM → ICMS) — altere a regra uma vez e reflete em todos os produtos do mesmo NCM.", <>
               {fiscalNcm.length === 0
-                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#F38525]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Parâmetros › Cadastros fiscais</b>.</p>
+                ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#012E46]">Nenhum NCM cadastrado. Cadastre NCMs e regras de ICMS em <b>Parâmetros › Cadastros fiscais</b>.</p>
                 : (<>
                     <div className="flex flex-wrap items-end gap-2">
-                      <div className="min-w-[220px] flex-1"><label className={PP_LBL}>NCM vinculado</label>
-                        <select value={ncmId ?? ""} onChange={(e) => setNcmId(e.target.value ? Number(e.target.value) : null)} className={PP_INP}>
+                      <div className="min-w-[220px] flex-1"><label htmlFor="app-ncm-vinculado" className={PP_LBL}>NCM vinculado</label>
+                        <select id="app-ncm-vinculado" value={ncmId ?? ""} onChange={(e) => setNcmId(e.target.value ? Number(e.target.value) : null)} className={PP_INP}>
                           <option value="">Sem NCM vinculado</option>
                           {fiscalNcm.filter((n) => n.ativo !== false || String(n.id) === String(ncmId)).map((n) => <option key={n.id} value={n.id}>{n.codigo}{n.descricao ? ` — ${n.descricao}` : ""}</option>)}
                         </select>
@@ -6449,19 +5969,19 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                     {ncmSel && (
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         <div className={CAIXA_INFO_PETROLEO}>
-                          <p className={TITULO_PETROLEO}>🔗 NCM {ncmSel.codigo}</p>
+                          <p className={TITULO_PETROLEO}><Link2 className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />NCM {ncmSel.codigo}</p>
                           <p className="mt-0.5">{[ncmSel.descricao, ncmSel.unidade && `Unid. ${ncmSel.unidade}`, ncmSel.cest && `CEST ${ncmSel.cest}`].filter(Boolean).join(" · ") || "Sem detalhes"}</p>
                         </div>
                         <div className={CAIXA_INFO_LARANJA}>
-                          <p className={TITULO_LARANJA}>⚖ Regra de ICMS</p>
+                          <p className={TITULO_PETROLEO}><Scale className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Regra de ICMS</p>
                           <p className="mt-0.5">{icmsDoNcm ? `${icmsDoNcm.nome} · ${(icmsDoNcm.cst || icmsDoNcm.csosn || "—")} · ${Number(icmsDoNcm.aliquota || 0).toFixed(2)}%` : "Este NCM ainda não tem regra de ICMS vinculada."}</p>
                         </div>
                       </div>
                     )}
-                    <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">O NCM centraliza NCM + CEST + regra de ICMS. Os demais vínculos (CFOP, PIS, COFINS, IPI, CEST) estão logo abaixo.</p>
+                    <p className="mt-2 text-xs text-[var(--pp-text-muted)]">O NCM centraliza NCM + CEST + regra de ICMS. Os demais vínculos (CFOP, PIS, COFINS, IPI, CEST) estão logo abaixo.</p>
                   </>)}
             </>)}
-            {fiscalVinc && secao("🔗", "Vínculos fiscais", "Selecione os cadastros reutilizáveis do módulo Fiscal. Alterar a regra no cadastro reflete em todos os produtos vinculados.", <>
+            {fiscalVinc && secao(<Link2 className="h-4 w-4" aria-hidden="true" />, "Vínculos fiscais", "Selecione os cadastros reutilizáveis do módulo Fiscal. Alterar a regra no cadastro reflete em todos os produtos vinculados.", <>
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
@@ -6475,7 +5995,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   <div key={campo}><label className={PP_LBL}>{rot}</label>
                     {lista.length === 0
                       ? <p className={AVISO_SEM_CADASTRO}>Nenhum {rot} cadastrado — crie no menu <b>Fiscal</b>.</p>
-                      : <select value={vinc[campo] ?? ""} onChange={(e) => setV(campo, e.target.value)} className={PP_INP}>
+                      : <select aria-label={rot} value={vinc[campo] ?? ""} onChange={(e) => setV(campo, e.target.value)} className={PP_INP}>
                           <option value="">Sem {rot} vinculado</option>
                           {lista.filter((x) => x.ativo !== false || String(x.id) === String(vinc[campo])).map((x) => <option key={x.id} value={x.id}>{textoDe(x)}</option>)}
                         </select>}
@@ -6483,26 +6003,21 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 ))}
               </div>
             </>)}
-            {secao("🧾", "Dados fiscais do item (inerentes à mercadoria)", "Só o que pertence ao PRODUTO. A tributação (CFOP, CST, alíquotas) vem da Configuração/Regra Fiscal da loja — não se repete por produto.", <>
+            {secao(<Receipt className="h-4 w-4" aria-hidden="true" />, "Dados fiscais do item (inerentes à mercadoria)", "Só o que pertence ao PRODUTO. A tributação (CFOP, CST, alíquotas) vem da Configuração/Regra Fiscal da loja — não se repete por produto.", <>
               <div className="grid gap-3 sm:grid-cols-4">
                 {fIn("sku", "Código interno / SKU", "Ex.: XSALADA")}
                 {fIn("gtin", "GTIN / EAN (código de barras)", "Ex.: 7891234567890")}
-                {ncmSel
-                  ? <div><label className={PP_LBL}>NCM</label><div className={`${PP_INP} flex items-center text-[var(--pp-text-muted)]`}>{ncmSel.codigo} <span className="ml-1.5 text-[11px]">(do cadastro vinculado acima)</span></div></div>
-                  : fIn("ncm", "NCM", "Ex.: 2106.90.30")}
                 {cestResolvido
-                  ? <div><label className={PP_LBL}>CEST</label><div className={`${PP_INP} flex items-center text-[var(--pp-text-muted)]`}>{cestResolvido} <span className="ml-1.5 text-[11px]">(do cadastro vinculado)</span></div></div>
+                  ? <div><label className={PP_LBL}>CEST</label><div className={`${PP_INP} flex items-center text-[var(--pp-text-muted)]`}>{cestResolvido} <span className="ml-1.5 text-xs">(do cadastro vinculado)</span></div></div>
                   : fIn("cest", "CEST", "Ex.: 17.015.00")}
-                {fSel("unidadeComercial", "Unidade comercial", ["UN - Unidade", "KG - Quilograma", "L - Litro", "PC - Pacote"])}
-                {fSel("unidadeTributavel", "Unidade tributável", ["UN - Unidade", "KG - Quilograma", "L - Litro", "PC - Pacote"])}
-                {fSel("origem", "Origem da mercadoria", ["0 - Nacional", "1 - Estrangeira (importação direta)", "2 - Estrangeira (mercado interno)", "3 - Nacional (importação entre 40% e 70%)", "4 - Nacional (processos produtivos básicos)", "5 - Nacional (importação até 40%)", "6 - Estrangeira (importação direta, sem similar nacional)", "7 - Estrangeira (mercado interno, sem similar nacional)", "8 - Nacional (importação acima de 70%)"], true)}
+                {fSel("unidadeTributavel", "Unidade tributável", UNIDADES_DO_PRODUTO)}
                 {fIn("creditoSnAliquota", "Crédito do Simples (%)", "Ex.: 1,25")}
               </div>
-              <div className="mt-3"><label className={PP_LBL}>Observações fiscais</label><textarea value={fis.observacoesFiscais || ""} onChange={(e) => setF2("observacoesFiscais", e.target.value.slice(0, 500))} rows={2} placeholder="Informações complementares para fiscais e integração com ERP…" className={`${PP_INP} resize-none`} /></div>
-              <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-[12px] text-[var(--pp-text-body)]"><p className="font-semibold text-[#012E46]">ⓘ Tributação centralizada</p><p className="mt-0.5">CRT/regime, CFOP, CST e alíquotas são resolvidos pela <b>Regra Fiscal</b> da loja e pela <b>operação</b> da venda — não pelo produto. Vincule o produto a uma configuração fiscal acima.</p></div>
+              <div className="mt-3"><label htmlFor="app-observacoes-fiscais" className={PP_LBL}>Observações fiscais</label><textarea id="app-observacoes-fiscais" value={fis.observacoesFiscais || ""} onChange={(e) => setF2("observacoesFiscais", e.target.value.slice(0, 500))} rows={2} placeholder="Informações complementares para fiscais e integração com ERP…" className={`${PP_INP} resize-none`} /></div>
+              <div className="mt-3 rounded-xl border border-[rgba(1,46,70,0.2)] bg-[rgba(1,46,70,0.05)] p-3 text-xs text-[var(--pp-text-body)]"><p className="font-semibold text-[#012E46]"><Info className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Tributação centralizada</p><p className="mt-0.5">CRT/regime, CFOP, CST e alíquotas são resolvidos pela <b>Regra Fiscal</b> da loja e pela <b>operação</b> da venda — não pelo produto. Vincule o produto a uma configuração fiscal acima.</p></div>
               {/* Tributação manual permanece disponível como LEGADO/exceção — dados no JSONB do produto, nunca apagados. Prefira a regra fiscal. */}
               <details className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
-                <summary className="min-h-11 cursor-pointer content-center text-[12px] font-semibold text-[var(--pp-text-body)]">Tributação manual do produto (legado — sobrepõe a regra; use só em exceção)</summary>
+                <summary className="min-h-11 cursor-pointer content-center text-xs font-semibold text-[var(--pp-text-body)]">Tributação manual do produto (ICMS, PIS, COFINS e IPI só valem sem parâmetro fiscal escolhido; CST, cClassTrib e atividade de IBS/CBS valem sempre)</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-4">
                   {fSel("cstIcms", "CST / CSOSN ICMS", ["102 - Tributada pelo Simples", "101 - Tributada com permissão de crédito", "500 - ICMS cobrado por ST", "00 - Tributada integralmente"])}
                   {fIn("aliquotaIcms", "Alíquota ICMS (%)", "18,00")}
@@ -6513,29 +6028,30 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                   {fSel("cstIpi", "CST IPI", ["53 - Saída não tributada", "50 - Saída tributada", "99 - Outras saídas"])}
                   {fIn("aliquotaIpi", "Alíquota IPI (%)", "0,00")}
                   {fIn("cBenef", "cBenef", "Ex.: 123456")}
-                  {fSel("cstIbsCbs", "CST IBS/CBS", ["200 - Tributada pelo regime regular", "400 - Isenta", "000 - Tributada integralmente"])}
-                  {fIn("cClassTrib", "cClassTrib", "Ex.: 001")}
+                  {fSel("cstIbsCbs", "CST IBS/CBS", ["000 - Tributação integral", "200 - Alíquota reduzida", "400 - Isenção"])}
+                  {fIn("cClassTrib", "cClassTrib", "6 números, começa com o CST")}
+                  {fSel("cAtivSN", "Atividade no Simples", ATIVIDADES_SN.map(([c, r]) => `${c} - ${r}`))}
                   {fIn("cCredPres", "cCredPres", "Ex.: 001")}
                 </div>
-                <p className="mt-2 text-[11px] text-[var(--pp-text-muted)]">CFOP não é característica fixa da mercadoria — depende da operação. Deixe estes campos vazios para usar a regra fiscal.</p>
+                <p className="mt-2 text-xs text-[var(--pp-text-muted)]">CFOP não é característica fixa da mercadoria — depende da operação. Deixe estes campos vazios para usar a regra fiscal.</p>
               </details>
             </>)}
-            {secao("🖨️", "Informações para impressão e documentos", "Dados que aparecem no DANFE / NFC-e.", <>
+            {secao(<Printer className="h-4 w-4" aria-hidden="true" />, "Informações para impressão e documentos", "Dados que aparecem no DANFE / NFC-e.", <>
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
-                <div><label className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
-                <div><label className={PP_LBL}>Informação complementar</label><input value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-[11px] text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
+                <div><label htmlFor="app-descricao-resumida-no-danfe-nfc" className={PP_LBL}>Descrição resumida no DANFE / NFC-e</label><input id="app-descricao-resumida-no-danfe-nfc" value={fis.descricaoDanfe || ""} onChange={(e) => setF2("descricaoDanfe", e.target.value.slice(0, 60))} placeholder="Ex.: X-Salada" className={PP_INP} /><p className="mt-1 text-right text-xs text-[var(--pp-text-muted)]">{(fis.descricaoDanfe || "").length}/60</p></div>
+                <div><label htmlFor="app-informacao-complementar" className={PP_LBL}>Informação complementar</label><input id="app-informacao-complementar" value={fis.informacaoComplementar || ""} onChange={(e) => setF2("informacaoComplementar", e.target.value.slice(0, 200))} placeholder="Aparecerá no DANFE" className={PP_INP} /><p className="mt-1 text-right text-xs text-[var(--pp-text-muted)]">{(fis.informacaoComplementar || "").length}/200</p></div>
               </div>
             </>)}
-            {secao("💬", "Observações do item no documento", "Mensagens e notas do próprio produto.",
+            {secao(<MessageSquare className="h-4 w-4" aria-hidden="true" />, "Observações do item no documento", "Mensagens e notas do próprio produto.",
               <div
                 className="grid gap-3 sm:grid-cols-2"
               >
-                <div><label className={PP_LBL}>Observações internas</label><textarea value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
+                <div><label htmlFor="app-observacoes-internas" className={PP_LBL}>Observações internas</label><textarea id="app-observacoes-internas" value={fis.observacoesInternas || ""} onChange={(e) => setF2("observacoesInternas", e.target.value.slice(0, 300))} rows={2} placeholder="Apenas para controle interno" className={`${PP_INP} resize-none`} /></div>
               </div>)}
             <div className={CAIXA_INFO_PETROLEO}>
-              <p className="font-semibold text-[#012E46]">ⓘ Regime, ambiente e operação são da LOJA</p>
+              <p className="font-semibold text-[#012E46]"><Info className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Regime, ambiente e operação são da LOJA</p>
               <p className="mt-0.5">Regime tributário, ambiente e série das notas ficam em <b>Parâmetros</b>. Presença, consumidor final, destino e frete são da <b>venda</b>, não do produto.</p>
             </div>
             </>)}
@@ -6545,24 +6061,24 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         {/* Rodapé */}
         <div className={`shrink-0 space-y-1.5 border-t border-[var(--pp-border)] px-3 sm:px-6 ${baixa ? "py-1.5" : "py-2.5 sm:py-3"}`} style={{ paddingBottom: `max(${baixa ? 6 : 10}px, env(safe-area-inset-bottom))` }}>
           {!valido && !baixa && <button type="button" onClick={() => setAba("geral")} className="block min-h-8 text-left text-xs font-semibold text-[#8A5200] underline-offset-2 hover:underline" data-testid="produto-faltam">Falta preencher: {faltam.join(", ")}.</button>}
-          {erroUpload && <p className="text-xs font-semibold text-[#C81E4A]">❌ {erroUpload}</p>}
+          {erroUpload && <p className="text-xs font-semibold text-[#C81E4A]"><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroUpload}</p>}
           <div
             className="flex gap-2"
           >
-            <button type="button" onClick={tentarFechar} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[rgba(1,46,70,0.04)] sm:px-5">Cancelar</button>
-            <PrimeButton onClick={handleSalvar} disabled={!valido || uploadando || salvando} className="min-w-0 flex-1">{uploadando ? "⏳ Enviando imagem…" : salvando ? "Salvando…" : (ehEdicao ? "💾 Salvar alterações" : "＋ Cadastrar produto")}</PrimeButton>
+            <PrimeButton variante="ghost" onClick={tentarFechar}>Cancelar</PrimeButton>
+            <PrimeButton onClick={handleSalvar} disabled={!valido} carregando={uploadando || salvando} className="min-w-0 flex-1">{uploadando ? "Enviando imagem…" : salvando ? "Salvando…" : (ehEdicao ? "Salvar alterações" : "Cadastrar produto")}</PrimeButton>
           </div>
         </div>
         {/* A pergunta fica por cima da janela: não aperta o formulário nem empurra os botões. */}
         {confirmarSaida && (
           <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
-            <div role="alertdialog" aria-modal="true" aria-label="Descartar alterações" className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-4 shadow-2xl" data-testid="produto-descartar">
+            <div role="alertdialog" aria-modal="true" aria-label="Descartar alterações" className="w-full max-w-sm space-y-3 rounded-xl bg-white p-4" data-testid="produto-descartar">
               <p className="text-center text-[15px] font-semibold text-[var(--pp-text)]">Há alterações sem salvar. Sair mesmo assim?</p>
               <div
                 className="flex flex-wrap gap-2"
               >
-                <button type="button" autoFocus onClick={() => setConfirmarSaida(false)} className="min-h-11 flex-1 basis-32 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[#012E46]">Continuar editando</button>
-                <button type="button" onClick={onFechar} className="min-h-11 flex-1 basis-32 rounded-xl bg-[#C81E4A] px-3 text-[13px] font-semibold text-white">Descartar</button>
+                <PrimeButton variante="ghost" autoFocus onClick={() => setConfirmarSaida(false)} className="flex-1 basis-32">Continuar editando</PrimeButton>
+                <PrimeButton variante="danger" onClick={onFechar} className="flex-1 basis-32">Descartar</PrimeButton>
               </div>
             </div>
           </div>

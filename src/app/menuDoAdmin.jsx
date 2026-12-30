@@ -27,6 +27,7 @@ const ICONE_DA_TELA_EXTERNA = {
 const TELAS_FISCAIS = [
   ["painel-fiscal", CheckCircle2, "Painel Fiscal"],
   ["monitor-sefaz", Activity, "Monitor SEFAZ"],
+  ["atualizacoes-fiscais", Landmark, "Atualizações fiscais"],
   ["notas-fiscais", ClipboardList, "Notas Emitidas"],
   ["vendas-sem-nota", Receipt, "Venda Balcão"],
   ["cancelamento-nfce", SearchX, "Cancelar NFC-e"],
@@ -42,8 +43,8 @@ const TELAS_FISCAIS = [
 ];
 
 const TELAS_FINANCEIRAS = [
-  ["financeiro", "Visão Financeira"], ["lancamentos", "Lançamentos"], ["contas-receber", "Contas a Receber"], ["contas-pagar", "Contas a Pagar"],
-  ["convenio-empresas", "Empresas Convênio"], ["convenio", "Convênio"], ["caixa", "Fechamento de Caixa"], ["caixa-historico", "Histórico de Caixas"], ["pagamento", "Formas de Pagamento"], ["fiscal-caixa", "Fiscal de Caixa"],
+  ["financeiro", "Visão Financeira"], ["lancamentos", "Lançamentos"], ["contas-receber", "Contas a Receber"], ["contas-pagar", "Contas a Pagar"], ["fornecedores", "Fornecedores"],
+  ["convenio-empresas", "Empresas Convênio"], ["convenio", "Convênio"], ["auditoria-recebimentos", "Auditoria de recebimentos"], ["caixa", "Fechamento de Caixa"], ["caixa-historico", "Histórico de Caixas"], ["caixa-tesouraria", "Conferência da Tesouraria"], ["pagamento", "Formas de Pagamento"], ["fiscal-caixa", "Fiscal de Caixa"],
 ];
 // Cadastros do controle financeiro do caixa (migration 360): PDV vale nos dois modos; operador e fechamento só com controle LIGADO.
 const TELAS_PDV = [["caixa-pdvs", "Cadastro de PDV"]];
@@ -90,7 +91,7 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, naoLidasFunil, foraDaMetaW
   const empresaDeVendas = prefixoLoja === PREFIXO_EMPRESA_DE_VENDAS;
   const whatsapp = [
     entrada("whatsapp", pequeno(MessageCircle), "Atendimento", { badge: naoLidasWhatsapp }),
-    // Captação ativa e Agente de vendas deram lugar ao funil simplificado; o CRM segue para os restaurantes.
+    // O Funil de vendas é só do Pedido Prime; o CRM é dos restaurantes.
     ...(empresaDeVendas ? [] : [entrada("whatsapp-crm", pequeno(Users), "CRM", { badge: foraDaMetaWhatsapp, badgeTipo: "espera" })]),
     ...(soNaHomologacaoDoSuperAdmin ? [entrada("whatsapp-funil", pequeno(Filter), "Funil de vendas", { badge: naoLidasFunil })] : []),
     entrada("whatsapp-config", pequeno(SlidersHorizontal), "Configurações"),

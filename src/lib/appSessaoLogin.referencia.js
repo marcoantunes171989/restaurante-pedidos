@@ -13,7 +13,6 @@ export function montarReferencia() {
     ativa: "pp_sessao_ativa",
     email: "pp_sessao_email",
     restore: "pp_restore_once",
-    recente: "pp_login_recente",
   };
   const MENU_PRINCIPAL = ["admin", "tablet", "kitchen", "panel", "cashier"];
   const MENSAGEM =

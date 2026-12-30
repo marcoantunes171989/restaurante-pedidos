@@ -1,17 +1,16 @@
+import { AcaoDaLinha, BarraDaLista, CampoBusca, CLASSE_LISTA, MaisFiltros, Numeros, Situacao } from "../../components/Lista.jsx";
 import { useState, useEffect, useCallback } from "react";
-import { Activity, Download, Search, Trash2 } from "lucide-react";
+import { Activity, Download } from "lucide-react";
 import FiltroPeriodo from "../../components/FiltroPeriodo.jsx";
-import { PageHeader, EmptyState } from "../../components/Prime.jsx";
+import { PageHeader, EmptyState, PrimeButton } from "../../components/Prime.jsx";
 import Confirmacao from "../../components/admin/Confirmacao.jsx";
 import { celulaCsv } from "../../lib/celulaCsv.js";
 import { intervaloPeriodo } from "../../lib/relatorios/analiseVendas.js";
 import { supabase as clienteSupabase } from "../../lib/supabase.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
-const BTN_SECUNDARIO = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46] disabled:cursor-not-allowed disabled:opacity-40";
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
-const CAMPO = "min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] font-semibold text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
+const TITULO = "text-base font-semibold text-[#012E46]";
 
 // Intervalo enviado à API de acessos (início e fim do período escolhido).
 function intervaloDaConsulta(periodo, ini, fim) {
@@ -74,9 +73,9 @@ function PorDia({ dias }) {
         <div className="mt-4 flex h-40 items-end gap-1.5">
           {dias.map((r, i) => (
             <div key={r.date} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${r.date}: ${r.value}`}>
-              <span className="hidden text-[10px] font-semibold text-[#012E46] group-hover:block">{r.value}</span>
+              <span className="hidden text-xs font-semibold text-[#012E46] group-hover:block">{r.value}</span>
               <div className="w-full rounded-t" style={{ height: `${Math.max(4, r.value / peak * 100)}%`, background: i === topo ? "var(--pp-destaque)" : "#012E46" }} />
-              <span className="hidden text-[10px] text-[var(--pp-text-muted)] md:block">{r.date.slice(8)}/{r.date.slice(5, 7)}</span>
+              <span className="hidden text-xs text-[var(--pp-text-muted)] md:block">{r.date.slice(8)}/{r.date.slice(5, 7)}</span>
             </div>
           ))}
         </div>
@@ -87,23 +86,20 @@ function PorDia({ dias }) {
 
 function Visita({ v, onExcluir }) {
   return (
-    <li data-testid="visita-linha" className="flex items-start gap-3 px-3 py-3">
+    <li data-testid="visita-linha" className="flex items-start gap-3 px-4 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-[var(--pp-text)]">
           <span className="break-words">{[v.city, v.state, v.country].filter(Boolean).join(" / ") || "Local não informado"}</span>
-          {!v.ended_at && <span className="rounded-full bg-[rgba(94,140,49,0.12)] px-2.5 py-0.5 text-xs font-semibold text-[#3F6420]">Em andamento</span>}
+          {!v.ended_at && <Situacao tom="ok">Em andamento</Situacao>}
         </p>
-        <p className="text-xs text-[var(--pp-text-muted)]">
+        <p className="text-[13px] text-[var(--pp-text-muted)]">
           {formatarDataHora(v.started_at || v.created_at)}{v.ended_at ? ` até ${formatarDataHora(v.ended_at)}` : ""} · {formatarDuracao(v.duration_seconds)}
         </p>
-        <p className="break-words text-xs text-[var(--pp-text-muted)]">
+        <p className="break-words text-[13px] text-[var(--pp-text-muted)]">
           {[v.device_name || v.device_type, navegador(v), resolucao(v), v.ip_address].filter(Boolean).join(" · ") || "—"}
         </p>
       </div>
-      <button type="button" aria-label="Excluir registro" title="Excluir registro" onClick={() => onExcluir(v)}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white text-[#C81E4A] transition hover:border-[#C81E4A]">
-        <Trash2 size={16} aria-hidden="true" />
-      </button>
+      <AcaoDaLinha perigo aria-label="Excluir registro" onClick={() => onExcluir(v)}>Excluir</AcaoDaLinha>
     </li>
   );
 }
@@ -255,14 +251,11 @@ function LandingAnalyticsAdmin() {
   // senão a lista pode ficar numa página que não existe mais no novo recorte.
   const voltarAoInicio = (definir) => (v) => { definir(v); setPage(1); };
   const numeros = data ? [
-    ["Visualizações", formatarNumero(data.total), "no filtro atual"],
+    ["Visualizações", formatarNumero(data.total), ""],
     ["Ativos agora", formatarNumero(data.activeNow), "sinal nos últimos 45s"],
     ["Permanência média", formatarDuracao(data.averageDuration), "por sessão"],
-    ["Visitantes únicos", formatarNumero(data.unique), "navegadores identificados"],
+    ["Visitantes únicos", formatarNumero(data.unique), ""],
     ["Visitantes recorrentes", formatarNumero(data.returningVisitors), "mais de um acesso"],
-    ["Sessões", formatarNumero(data.sessions), "no resultado"],
-    ["Acessos rápidos", formatarNumero(data.shortSessions), "até 10 segundos"],
-    ["Dispositivos", formatarNumero(data.devices?.length), "categorias"],
   ] : [];
 
   return (
@@ -271,37 +264,23 @@ function LandingAnalyticsAdmin() {
         icone={<Activity />}
         titulo="Audiência da landing page"
         descricao="Acessos a www.pedidoprime.com.br. Os números são do site inteiro e não mudam com a empresa selecionada."
-        acao={(
-          <div className="flex flex-wrap items-center gap-2">
-            <FiltroPeriodo valor={periodo} onMudar={voltarAoInicio(setPeriodo)} ini={ini} fim={fim} onIni={voltarAoInicio(setIni)} onFim={voltarAoInicio(setFim)} />
-            <button type="button" className={BTN_SECUNDARIO} onClick={exportarCsv}><Download size={15} aria-hidden="true" />Exportar CSV</button>
-          </div>
-        )}
+        acao={<PrimeButton variante="ghost" onClick={exportarCsv}><Download size={15} aria-hidden="true" />Exportar CSV</PrimeButton>}
       />
+      <FiltroPeriodo valor={periodo} onMudar={voltarAoInicio(setPeriodo)} ini={ini} fim={fim} onIni={voltarAoInicio(setIni)} onFim={voltarAoInicio(setFim)} className="lg:w-fit" />
 
       {error && (
-        <div role="alert" className="rounded-2xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-4 text-sm font-semibold text-[#A0173B]">
+        <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-4 text-sm font-semibold text-[#A0173B]">
           <p>Não foi possível carregar a audiência.</p>
           <p className="mt-1 font-normal">{error}</p>
-          <button type="button" className={`${BTN_SECUNDARIO} mt-3`} onClick={() => load()}>Tentar novamente</button>
+          <PrimeButton variante="ghost" className="mt-3" onClick={() => load()}>Tentar novamente</PrimeButton>
         </div>
       )}
 
-      {loading && <p className={`${CARTAO} text-center text-sm text-[var(--pp-text-muted)]`}>Carregando indicadores…</p>}
+      {loading && <CarregandoTexto rotulo="Carregando indicadores…" />}
 
       {!loading && data && (
         <>
-          <section className={CARTAO} data-testid="audiencia-numeros">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {numeros.map(([rotulo, valor, apoio]) => (
-                <div key={rotulo} className="min-w-0">
-                  <p className={ROTULO}>{rotulo}</p>
-                  <p className="mt-1 text-xl font-semibold tabular-nums text-[#012E46]">{valor}</p>
-                  <p className="text-[11px] text-[var(--pp-text-muted)]">{apoio}</p>
-                </div>
-              ))}
-            </div>
-          </section>
+          <div data-testid="audiencia-numeros"><Numeros rotulo="Números da audiência" itens={numeros.map(([rotulo, valor, apoio]) => ({ rotulo, valor, apoio }))} /></div>
 
           <PorDia dias={data.byDay || []} />
 
@@ -315,46 +294,30 @@ function LandingAnalyticsAdmin() {
       )}
 
       {/* Os filtros ficam fora do "carregando": buscar não pode tirar o foco do campo. */}
-      <section className={CARTAO} aria-label="Acessos recentes">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className={TITULO}>Acessos recentes</h3>
-          <p className="text-xs text-[var(--pp-text-muted)]">Atualiza sozinho a cada 10s</p>
-        </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_180px_180px_160px_auto]">
-          <label className="relative sm:col-span-2 xl:col-span-1">
-            <span className="sr-only">Buscar em todos os dados</span>
-            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-            <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Buscar IP, cidade, aparelho, navegador" className={`${CAMPO} !pl-10`} />
-          </label>
-          <select aria-label="Dispositivo" value={device} onChange={(e) => voltarAoInicio(setDevice)(e.target.value)} className={CAMPO}>
-            <option value="">Todos os dispositivos</option>
-            {(data?.filterOptions?.devices || []).map((v) => <option key={v}>{v}</option>)}
-          </select>
-          <select aria-label="Navegador" value={browser} onChange={(e) => voltarAoInicio(setBrowser)(e.target.value)} className={CAMPO}>
-            <option value="">Todos os navegadores</option>
-            {(data?.filterOptions?.browsers || []).map((v) => <option key={v}>{v}</option>)}
-          </select>
-          <select aria-label="Situação" value={status} onChange={(e) => voltarAoInicio(setStatus)(e.target.value)} className={CAMPO}>
-            <option value="">Todas as situações</option>
-            <option value="active">Em andamento</option>
-            <option value="finished">Finalizados</option>
-          </select>
-          <button type="button" className={BTN_SECUNDARIO} onClick={clearFilters}>Limpar</button>
-        </div>
+      <section className="space-y-3" aria-label="Acessos recentes">
+        <h2 className="text-lg font-semibold text-[#012E46]">Acessos recentes</h2>
+        <BarraDaLista>
+          <CampoBusca rotulo="Buscar em todos os dados" placeholder="IP, cidade, aparelho ou navegador" valor={searchInput} onMudar={setSearchInput} />
+          <MaisFiltros onLimpar={clearFilters} campos={[
+            { rotulo: "Dispositivo", valor: device, padrao: "", onMudar: voltarAoInicio(setDevice), opcoes: [["", "Todos"], ...(data?.filterOptions?.devices || []).map((v) => [v, v])] },
+            { rotulo: "Navegador", valor: browser, padrao: "", onMudar: voltarAoInicio(setBrowser), opcoes: [["", "Todos"], ...(data?.filterOptions?.browsers || []).map((v) => [v, v])] },
+            { rotulo: "Situação", valor: status, padrao: "", onMudar: voltarAoInicio(setStatus), opcoes: [["", "Todas"], ["active", "Em andamento"], ["finished", "Finalizados"]] },
+          ]} />
+        </BarraDaLista>
 
         {data && (
           <div className="mt-3">
             {data.visits.length === 0 && <EmptyState titulo="Nenhum acesso encontrado." dica="Ajuste o período ou os filtros." />}
             {data.visits.length > 0 && (
-              <ul className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
+              <ul className={CLASSE_LISTA}>
                 {data.visits.map((v) => <Visita key={v.id} v={v} onExcluir={setExcluir} />)}
               </ul>
             )}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-[var(--pp-text-muted)]">Página {data.page} de {data.totalPages}</p>
               <div className="flex gap-2">
-                <button type="button" className={BTN_SECUNDARIO} disabled={data.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Anterior</button>
-                <button type="button" className={BTN_SECUNDARIO} disabled={data.page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>Próxima</button>
+                <PrimeButton variante="ghost" disabled={data.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Anterior</PrimeButton>
+                <PrimeButton variante="ghost" disabled={data.page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>Próxima</PrimeButton>
               </div>
             </div>
           </div>

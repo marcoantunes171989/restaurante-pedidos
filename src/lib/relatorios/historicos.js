@@ -31,7 +31,7 @@ export function textoDaNota(nota) {
   return `${modelo} ${nota.numero} · ${STATUS_NOTA[nota.status] || nota.status}${teste}`;
 }
 
-export const textoDasFormas = (formas) => (formas || []).map((f) => `${f.forma} ${formatCurrency(Number(f.valor) || 0)}`).join(" + ") || "—";
+export const textoDasFormas = (formas) => (formas || []).filter((f) => Number(f.valor) !== 0).map((f) => `${f.forma} ${formatCurrency(Number(f.valor) || 0)}`).join(" + ") || "—";
 
 /** Quanto o movimento mudou o estoque, com o sinal. */
 export const variacaoDoMovimento = (m) => (Number(m.depois) || 0) - (Number(m.antes) || 0);
@@ -89,10 +89,22 @@ export function mensagemDoHistorico(erro) {
 // ── Estorno de venda (migration 226) ────────────────────────
 export const MOTIVO_ESTORNO_MINIMO = 15;
 
-export const buscarPreviaDoEstorno = (supabase, vendaId) => consultar(supabase, "app_venda_estorno_previa", { p_venda_id: vendaId });
+// caixaId (migration 394): de qual caixa sai o dinheiro. Banco sem a 394 responde "função ausente": repete sem ele.
+async function comCaixa(supabase, funcao, args, caixaId) {
+  if (caixaId == null) return supabase.rpc(funcao, args);
+  const r = await supabase.rpc(funcao, { ...args, p_caixa_id: caixaId });
+  return semFuncao(r.error) ? supabase.rpc(funcao, args) : r;
+}
 
-export async function estornarVenda(supabase, { vendaId, motivo }) {
-  const { data, error } = await supabase.rpc("app_venda_estornar", { p_venda_id: vendaId, p_motivo: motivo });
+export async function buscarPreviaDoEstorno(supabase, vendaId, caixaId = null) {
+  const { data, error } = await comCaixa(supabase, "app_venda_estorno_previa", { p_venda_id: vendaId }, caixaId);
+  if (semFuncao(error)) return { ausente: true };
+  if (error) throw error;
+  return data;
+}
+
+export async function estornarVenda(supabase, { vendaId, motivo, caixaId = null }) {
+  const { data, error } = await comCaixa(supabase, "app_venda_estornar", { p_venda_id: vendaId, p_motivo: motivo }, caixaId);
   if (error) throw error;
   return data;
 }
@@ -108,6 +120,8 @@ const BLOQUEIOS = {
   pedido_nao_consta_como_pago: () => "Um pedido desta venda não consta mais como pago. Confira o pedido antes de estornar.",
   convenio_titulo_ja_faturado: () => "Esta venda está em um lote de convênio já fechado ou pago. Cancele a NF-e do lote antes de estornar.",
   venda_com_nota_ativa: (detalhe) => `A venda tem nota fiscal ativa${detalhe ? `: ${detalhe}` : ""}. Cancele ou descarte a nota antes, no menu Fiscal.`,
+  escolha_o_caixa_do_estorno: () => "Há mais de um caixa aberto: escolha de qual sai o dinheiro.",
+  caixa_do_estorno_invalido: () => "O caixa escolhido não está mais aberto. Escolha outro.",
   abra_o_caixa_para_estornar: () => "Há dinheiro a devolver: abra o caixa antes de estornar.",
   venda_nao_encontrada: () => "Venda não encontrada ou sem permissão para estornar.",
   justificativa_obrigatoria: () => `Escreva a justificativa do estorno (pelo menos ${MOTIVO_ESTORNO_MINIMO} letras).`,
@@ -121,7 +135,7 @@ export function mensagemDoEstorno(erro) {
 }
 
 /** O que o estorno vai fazer, em frases, a partir da prévia calculada pelo banco. */
-export function efeitosDoEstorno(plano) {
+export function efeitosDoEstorno(plano, nomeDoCaixa = "") {
   if (!plano) return [];
   const efeitos = [{ titulo: "Pedidos", linhas: [`${(plano.pedidos || []).join(", ")} passam a cancelados e saem do faturamento.`] }];
   efeitos.push({
@@ -149,7 +163,7 @@ export function efeitosDoEstorno(plano) {
     titulo: "Dinheiro",
     linhas: [
       aDevolver.length ? `Devolva ao cliente: ${textoDasFormas(aDevolver)}. O sistema não faz o reembolso no cartão nem no PIX.` : "Nada a devolver em dinheiro, cartão ou PIX.",
-      plano.caixaId == null ? "Nenhum caixa aberto: a saída não é lançada no caixa." : "A saída é lançada no caixa aberto.",
+      plano.caixaId == null ? "Nenhum caixa aberto: a saída não é lançada no caixa." : nomeDoCaixa ? `A saída é lançada no ${nomeDoCaixa}.` : "A saída é lançada no caixa aberto.",
     ],
   });
   if (plano.cupom) {

@@ -1,5 +1,7 @@
 // Funil de vendas simplificado: colunas, 1ª mensagem e leitura da lista. Sem rede e sem banco.
 import { nomeAmigavel, variantesTelefone } from "../../supabase/functions/whatsapp-evolution/agenteVendas.js";
+import { estaNaLoja } from "../../supabase/functions/whatsapp-evolution/assunto.js";
+import { mensagemDoSite } from "../../supabase/functions/whatsapp-evolution/linkVendas.js";
 import { encerradoPorSilencio, situacaoRetorno, textoRetorno, RETORNO_MANUAL } from "../../supabase/functions/whatsapp-evolution/retornoFunil.js";
 
 export const COLUNAS = [
@@ -10,10 +12,19 @@ export const COLUNAS = [
   { id: "agendado", titulo: "Apresentação marcada", dica: "O robô envia o lembrete", quem: "robo", estados: ["agendado"] },
   { id: "humano", titulo: "Sua vez", dica: "Assuma a conversa", quem: "voce", estados: ["humano"] },
   { id: "proposta", titulo: "Em negociação", dica: "Proposta e fechamento", quem: "voce", estados: ["realizado", "proposta"] },
+  { id: "convertido", titulo: "Venda fechada", dica: "Virou cliente", quem: "ganho", estados: ["convertido"] },
   { id: "encerrado", titulo: "Sem interesse", dica: "Recusou ou não respondeu", quem: "fim", estados: ["encerrado"] },
 ];
 /** Colunas para onde dá para mover à mão ("agendado" depende da agenda). */
 export const DESTINOS = COLUNAS.filter((c) => c.id !== "agendado");
+export const MOTIVOS_PERDA = ["Preço", "Já usa outro sistema", "Fechou com outro", "Não é o momento", "Só queria informação", "Não respondeu", "Sem interesse"];
+/** Escolher este motivo também bloqueia o número: ninguém mais escreve para ele. */
+export const MOTIVO_BLOQUEIO = "Pediu para não receber contato";
+/** Apresentação ainda aberta deste cliente: { ...agendamento, passou } ou null. */
+export function apresentacaoAberta(lead, agenda, agora = new Date()) {
+  const a = (agenda || []).find((x) => x.lead_id === lead.id && ["marcado", "confirmado"].includes(x.status));
+  return a ? { ...a, passou: new Date(a.inicio) <= agora } : null;
+}
 export const colunaDoEstado = (estado) => COLUNAS.find((c) => c.estados.includes(estado))?.id || null;
 
 export const SEGMENTOS = ["Pizzaria", "Lanchonete", "Hamburgueria", "Restaurante", "Marmitaria", "Bar", "Cafeteria", "Sorveteria ou açaí"];
@@ -89,6 +100,7 @@ export function primeiraMensagem({ nome, estabelecimento, segmento, telefone, de
 }
 /** Texto guardado no cartão, a não ser que seja o modelo automático antigo. */
 export const mensagemPronta = (lead) => {
+  if (!lead.mensagem_inicial && lead.origem === "site") return mensagemDoSite(lead);
   const guardada = lead.mensagem_inicial;
   // Modelos automáticos antigos são refeitos; texto escrito à mão fica como está.
   const antiga = /consultor de automação comercial (aqui )?de Guararapes/.test(guardada || "")
@@ -154,6 +166,7 @@ export function lerLista(texto) {
 const variantes = (tel) => { const t = limparTelefone(tel); return t ? variantesTelefone(t) : []; };
 const ehDoLead = (lead, c) => Boolean((lead.perfil?.jid && c.jid === lead.perfil.jid)
   || variantes(lead.telefone).includes(limparTelefone(c.telefone)));
+export { estaNaLoja };
 export const emDemonstracao = (lead, agora = new Date()) => Boolean(lead.perfil?.demo_ate && new Date(lead.perfil.demo_ate) > agora);
 export const foiIniciado = (lead) => encerradoPorSilencio(lead) || !["para_contatar", "a_contatar", "encerrado"].includes(lead.estado);
 
@@ -162,8 +175,8 @@ export function conversaDoCliente(lead, conversas) {
   const pelaChave = lead.perfil?.jid && conversas.find((c) => c.jid === lead.perfil.jid);
   return pelaChave || conversas.filter((c) => ehDoLead(lead, c)).sort((a, b) => String(b.ultima_msg_em).localeCompare(String(a.ultima_msg_em)))[0] || null;
 }
-/** Conversas que saem do Atendimento: quem já foi iniciado no funil, menos quem está em demonstração. */
+/** Conversas que saem do Atendimento: quem já foi iniciado no funil, menos quem está em demonstração ou falando de um pedido. */
 export function idsDoFunil(leads, conversas, agora = new Date()) {
-  const ativos = leads.filter((l) => foiIniciado(l) && !emDemonstracao(l, agora));
+  const ativos = leads.filter((l) => foiIniciado(l) && !emDemonstracao(l, agora) && !estaNaLoja(l, agora));
   return new Set(conversas.filter((c) => ativos.some((l) => ehDoLead(l, c))).map((c) => c.id));
 }

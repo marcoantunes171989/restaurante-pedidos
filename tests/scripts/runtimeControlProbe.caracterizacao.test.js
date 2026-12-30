@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 
-const REGISTRO = "5fa39b3ddfb71b36e96c3a7ab2ce324e50186614";
+const REGISTRO = "fda1285c1299dc3ea75620dce8747d812e2307d5";
 const CAMINHO = "../../scripts/runtime_control_probe.js";
 
 const NOMES = { white: "#ffffff", black: "#000000", red: "#ff0000", gray: "#808080", orange: "#ffa500" };
@@ -113,7 +113,9 @@ function executar() {
   return r;
 }
 
-const sha = (v) => createHash("sha1").update(JSON.stringify(v)).digest("hex");
+// O contraste varia na 16ª casa decimal entre versões do Node (22 e 24): compara com 10 casas.
+const semRuidoDecimal = (_, v) => (typeof v === "number" ? Number(v.toFixed(10)) : v);
+const sha = (v) => createHash("sha1").update(JSON.stringify(v, semRuidoDecimal)).digest("hex");
 
 describe("runtime_control_probe — caracterização", () => {
   it("a sonda devolve o mesmo resultado do código original no DOM de exemplo", () => {

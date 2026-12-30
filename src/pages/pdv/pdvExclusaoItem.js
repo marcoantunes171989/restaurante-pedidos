@@ -6,6 +6,7 @@ import {
   alterarDaConta,
   dadosDoAutorizador,
 } from "./pdvPainelCaixa";
+import { centavosDoItem } from "../../lib/valorDoItem.js";
 
 /**
  * `pedir` abre a confirmação; `confirmar` roda depois do PIN. Quem tira o item de verdade é
@@ -34,7 +35,7 @@ export function exclusaoDeItem({
     setProcessando(true);
     try {
       if (await alterarQtdItem(orderId, index, 0, { autorizado: true }) === false) return;
-      const valorRemovido = (Number(price) || 0) * (Number(quantity) || 0);
+      const valorRemovido = centavosDoItem(price, quantity) / 100;
       auditar("excluir_produto_conta", "pedido", orderId, {
         mesa: conta.mesa,
         produto: name,

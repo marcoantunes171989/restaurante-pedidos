@@ -1,6 +1,7 @@
 // Utilitários puros de pedido, carrinho, acesso e impressão térmica usados em
 // várias telas do app.
 import { totalPedido } from "../lib/relatorios/analiseVendas.js";
+import { somaDosItens } from "../lib/valorDoItem.js";
 
 // Item novo no carrinho: quantidade 1 e os ingredientes do produto marcados.
 export function createCartItem(produto) {
@@ -20,9 +21,9 @@ export function totalComTaxa(pedido) {
   return totalPedido(pedido);
 }
 
-// Soma dos itens (preço x quantidade), sem taxa de serviço.
+// Soma dos itens (cada um arredondado ao centavo, como no caixa), sem taxa de serviço.
 export function orderTotal(pedido) {
-  return pedido.items.reduce((soma, item) => soma + item.price * item.quantity, 0);
+  return somaDosItens(pedido.items);
 }
 // Pedido externo de RETIRADA ou ENTREGA (o cliente leva o produto embora):
 // só pode ser liberado depois do pagamento confirmado no caixa. "Consumo no
@@ -38,10 +39,15 @@ export function pedidoAguardandoPagamento(pedido) {
   return pedidoExigePagamentoAntesDeEntregar(pedido) && pedido?.paymentStatus !== "paid";
 }
 
-// "Sem: …", "Adicionar: …" e "Obs.: …" do item, separados por " • ".
+// Escolhas do produto (ponto da carne, sabor, tamanho…), só os nomes.
+export const nomesDasOpcoes = (item) => (item?.selectedOptions || []).map((o) => o?.nome).filter(Boolean).join(", ");
+
+// "Opções: …", "Sem: …", "Adicionar: …" e "Obs.: …" do item, separados por " • ".
 export function itemDetails(item) {
   const lista = (rotulo, itens) => (itens?.length ? `${rotulo}: ${itens.join(", ")}` : null);
+  const opcoes = nomesDasOpcoes(item);
   return [
+    opcoes ? `Opções: ${opcoes}` : null,
     lista("Sem", item.removedIngredients),
     lista("Adicionar", item.extraIngredients),
     item.observation ? `Obs.: ${item.observation}` : null,

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
+import { PrimeButton } from "../Prime.jsx";
 
 // QZ Tray (impressão automática sem diálogo, no grupo Impressão automática): comandos prontos pra copiar
 // e colar no PowerShell da máquina do caixa — nada disso roda aqui, é só documentação pro
@@ -86,10 +87,10 @@ function BlocoComandoPowerShell({ comando }) {
   };
   return (
     <div className="relative mt-2 rounded-xl border border-[var(--pp-border)] bg-[#0B1E2A] p-3 pr-20">
-      <pre className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-5 text-[#D7E6EE]">{comando}</pre>
-      <button type="button" onClick={copiar} className="absolute right-2 top-2 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20">
+      <pre className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs leading-5 text-[#D7E6EE]">{comando}</pre>
+      <PrimeButton onClick={copiar} variante="ghost" compacto>
         {copiado ? "Copiado!" : "Copiar"}
-      </button>
+      </PrimeButton>
     </div>
   );
 }

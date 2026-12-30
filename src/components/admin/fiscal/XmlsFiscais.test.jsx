@@ -142,6 +142,7 @@ function montarTela({ notas = NOTAS_PADRAO, total = notas.length, truncado = fal
 // Ajudantes de interação
 // ---------------------------------------------------------------------------
 const porId = (idTeste) => recipiente.querySelector(`[data-testid="${idTeste}"]`)
+const datasDoPeriodo = () => [...recipiente.querySelectorAll('input[type="date"]')]
 const linhasDaTabela = () => [...recipiente.querySelectorAll(`[data-testid="xmls-linha"]`)]
 const caixasDeSelecao = () => [...recipiente.querySelectorAll(`[data-testid="xmls-linha"] input[type="checkbox"]`)]
 
@@ -207,8 +208,11 @@ const marcarPrimeiraNota = () =>
 describe("Tela de XMLs fiscais: busca e exportação", () => {
   it("envia período, modelo e termo ao banco e exibe as notas devolvidas", async () => {
     montarTela()
-    await preencherCampo(porId("xmls-de"), "2026-11-01")
-    await preencherCampo(porId("xmls-ate"), "2026-11-20")
+    await act(async () => {
+      botaoComTexto("Datas").click()
+    })
+    await preencherCampo(datasDoPeriodo()[0], "2026-11-01")
+    await preencherCampo(datasDoPeriodo()[1], "2026-11-20")
     await preencherCampo(porId("xmls-busca"), "xProd=burger")
     await escolherOpcao(porId("xmls-modelo"), "65")
     await pesquisar()
@@ -321,7 +325,12 @@ describe("Tela de XMLs fiscais: busca e exportação", () => {
       botaoComTexto("Hoje").click()
     })
 
-    expect(porId("xmls-de").value).toBe(porId("xmls-ate").value)
+    expect(datasDoPeriodo()).toHaveLength(0) // os campos só aparecem em "Datas", com o intervalo que valia
+    await act(async () => {
+      botaoComTexto("Datas").click()
+    })
+    expect(datasDoPeriodo()[0].value).not.toBe("")
+    expect(datasDoPeriodo()[0].value).toBe(datasDoPeriodo()[1].value)
   })
 })
 

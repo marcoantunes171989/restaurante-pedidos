@@ -1,6 +1,7 @@
 import { createClient as criarClienteSupabase } from '@supabase/supabase-js'
 import { CAMPOS_EMITENTE_109, dbParaEmitente, emitenteParaDb, normalizarDocumentoFiscal } from './emitenteFiscalService'
 import { fidelidadeHabilitada, numeroFidelidade, transacaoDoBanco } from './fidelidade'
+import { comVencimentoDoLote } from './contas.js'
 import { completarPaginas, lerAte } from './leituraPaginada'
 import { criarLeitorPedidos } from './pedidosIncremental'
 import { pedidosRealtimeGuard } from "./pedidosRealtimeGuard"
@@ -381,13 +382,35 @@ async function atualizarProdutosFiscalLote(ids, patch, lojaId = null) {
   })
 }
 
+// Lote e reversão numa transação só (migration 385). Função ausente no banco → null, e quem chama usa o caminho antigo.
+const rpcFiscalAusente = (erro) => erro?.code === 'PGRST202' || erro?.code === '42883'
+async function chamarRpcSeExistir(nome, parametros) {
+  try { return await chamarRpc(nome, parametros) } catch (erro) { if (rpcFiscalAusente(erro)) return null; throw erro }
+}
+export async function aplicarFiscalLoteSeguro({ lojaId, ids, patch, justificativa }) {
+  const r = await chamarRpcSeExistir('app_fiscal_lote_aplicar', { p_loja_id: lojaId, p_produto_ids: ids, p_patch: patch, p_justificativa: justificativa })
+  return r && { ...r, registros: (r.registros || []).map(dbParaLoteLog) }
+}
+export async function reverterFiscalLoteSeguro({ lojaId, logIds, confirmar }) {
+  return chamarRpcSeExistir('app_fiscal_lote_reverter', { p_loja_id: lojaId, p_log_ids: logIds, p_confirmar: confirmar === true })
+}
+
+// Histórico fiscal do produto, com antes e depois (migration 385). Tabela ausente ou sem permissão → lista vazia.
+export async function fetchHistoricoFiscalProduto(produtoId) {
+  if (produtoId == null) return []
+  const { data, error } = await supabase.from('tab_fiscal_historico').select('id, antes, depois, usuario_email, criado_em')
+    .eq('entidade', 'produto').eq('entidade_id', produtoId).order('criado_em', { ascending: false }).limit(20)
+  if (error) return []
+  return (data || []).map((r) => ({ id: r.id, antes: r.antes || {}, depois: r.depois || {}, usuario: r.usuario_email || '', criadoEm: r.criado_em }))
+}
+
 // ── Histórico das atualizações fiscais em lote (migration 084) ──
 function dbParaLoteLog(r) {
   return {
     id: r.id, lojaId: r.loja_id ?? null, loteId: r.lote_id, produtoId: r.produto_id,
     produtoNome: r.produto_nome ?? '', campo: r.campo,
     valorAnterior: r.valor_anterior ?? null, valorPosterior: r.valor_posterior ?? null,
-    usuarioId: r.usuario_id ?? null, usuarioNome: r.usuario_nome ?? '—',
+    usuarioId: r.usuario_id ?? null, usuarioNome: r.usuario_nome ?? '—', justificativa: r.justificativa ?? '',
     criadoEm: r.criado_em, revertido: r.revertido === true, revertidoEm: r.revertido_em ?? null,
   }
 }
@@ -1620,6 +1643,9 @@ export async function definirPdvPadrao(lojaId, id) {
 export function mensagemErroCaixa(e) {
   const t = String(e?.message || e || '') + ' ' + String(e?.details || '');
   const mapa = [
+    ['caixa_ja_fechado', 'Este caixa já foi fechado. Atualize a tela.'],
+    ['caixa_fechado', 'O caixa não está aberto. Atualize a tela.'],
+    ['row-level security policy "caixa_', 'Seu usuário não tem permissão para movimentar o caixa.'],
     ['operador_senha_incorreta', 'Código ou senha do operador incorretos.'],
     ['operador_senha_obrigatoria', 'Informe a senha do operador.'],
     ['operador_senha_invalida', 'A senha deve ter de 4 a 40 caracteres.'],
@@ -1634,6 +1660,8 @@ export function mensagemErroCaixa(e) {
     ['pdv_em_uso', 'Este PDV já tem caixas registrados: inative-o em vez de excluir.'],
     ['caixa_aberto', 'Feche o caixa aberto antes de desligar o controle financeiro.'],
     ['caixa_nao_controlado', 'Esta empresa não controla abertura/fechamento de caixa.'],
+    ['caixa_so_pela_funcao', 'Atualize a página: o caixa só é fechado pela versão atual do sistema.'],
+    ['caixa_abertura_invalida', 'Valor de abertura inválido.'],
     ['caixa_abertura_imutavel', 'PDV e operador da abertura não podem ser alterados.'],
     ['tab_pdvs_numero_unico', 'Já existe um PDV com este número.'],
     ['tab_pdvs_codigo_unico', 'Já existe um PDV com este código.'],
@@ -1648,7 +1676,7 @@ function escutarOperadoresCaixa(onMudanca, lojaId = null) {
   return assinarTabela('ch_operadores_caixa_', 'tab_operadores_caixa', reload)
 }
 function dbParaCaixaMov(r) {
-  return { id: r.id, lojaId: r.loja_id, caixaId: r.caixa_id, tipo: r.tipo, valor: Number(r.valor) || 0, formaPagamentoId: r.forma_pagamento_id ?? null, descricao: r.descricao ?? "", usuarioId: r.usuario_id ?? null, criadoEmISO: r.criado_em }
+  return { id: r.id, lojaId: r.loja_id, caixaId: r.caixa_id, tipo: r.tipo, valor: Number(r.valor) || 0, formaPagamentoId: r.forma_pagamento_id ?? null, descricao: r.descricao ?? "", usuarioId: r.usuario_id ?? null, criadoEmISO: r.criado_em, autorizadoPorNome: r.autorizado_por_nome ?? null }
 }
 export async function fetchCaixaAberto(lojaId) {
   let q = supabase.from('tab_caixas').select('*').eq('status', 'aberto').order('aberto_em', { ascending: false }).limit(1)
@@ -1658,16 +1686,19 @@ export async function fetchCaixaAberto(lojaId) {
   return dbParaCaixa(data[0])
 }
 export async function fetchCaixas(lojaId, limite = 60) {
-  let q = supabase.from('tab_caixas').select('*').order('aberto_em', { ascending: false }).limit(limite)
+  // Abertos primeiro: com vários caixas, um aberto há dias não pode ficar fora do limite.
+  let q = supabase.from('tab_caixas').select('*').order('status', { ascending: true }).order('aberto_em', { ascending: false }).limit(limite)
   if (lojaId != null) q = q.eq('loja_id', lojaId)
   const { data, error } = await q
   if (error || !data) return []
   return data.map(dbParaCaixa)
 }
+/** Todas as movimentações do caixa, em páginas. A falha sobe: lista vazia faria o caixa fechar com o esperado errado. */
 export async function fetchMovimentosCaixa(caixaId) {
-  const { data, error } = await supabase.from('tab_caixa_mov').select('*').eq('caixa_id', caixaId).order('criado_em', { ascending: true })
-  if (error || !data) return []
-  return data.map(dbParaCaixaMov)
+  const consulta = () => supabase.from('tab_caixa_mov').select('*').eq('caixa_id', caixaId).order('criado_em', { ascending: true }).order('id', { ascending: true })
+  const { data, error } = await lerAte(consulta, 100000)
+  if (error) throw error
+  return (data || []).map(dbParaCaixaMov)
 }
 async function abrirCaixa({ lojaId, valorAbertura, abertoPor, operadorAberturaId, observacoes, pdvId, senhaOperador }) {
   const linha = {
@@ -1683,12 +1714,62 @@ async function abrirCaixa({ lojaId, valorAbertura, abertoPor, operadorAberturaId
   }
   return dbParaCaixa(await inserirUm('tab_caixas', linha))
 }
-export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, formaPagamentoId, descricao, usuarioId }) {
+// Recusas de app_caixa_movimentar (migration 380).
+const RECUSA_MOVIMENTO_CAIXA = {
+  FORBIDDEN: 'Sem permissão para movimentar o caixa.',
+  CASH_NOT_FOUND: 'Caixa não encontrado ou sem permissão para movimentá-lo.',
+  CASH_CLOSED: 'Este caixa já foi fechado.',
+  INVALID_TYPE: 'Tipo de movimento inválido.',
+  INVALID_VALUE: 'Informe um valor maior que zero, com até 2 casas.',
+  NOT_ENOUGH_CASH: 'Valor maior do que o dinheiro na gaveta.',
+  INVALID_INPUT: 'Informe o PIN do supervisor (4 a 8 dígitos).',
+  INVALID_PIN: 'PIN incorreto.',
+  NO_SUPERVISOR: 'Nenhum supervisor ou fiscal de caixa com PIN cadastrado. Cadastre em Financeiro › Fiscal de Caixa ou mude o parâmetro para Não.',
+  TOO_MANY_ATTEMPTS: 'Muitas tentativas de PIN. Aguarde alguns minutos.',
+  DUPLICATE_KEY: 'Este lançamento não foi confirmado. Confira as movimentações e tente de novo.',
+}
+const funcaoAusenteNoBanco = (erro) => erro?.code === 'PGRST202' || erro?.code === '42883'
+// Chave do lançamento sem resposta (internet caiu): repetir o mesmo movimento em até 10 minutos usa a mesma
+// chave, e o servidor devolve o que já gravou em vez de lançar de novo (migration 393).
+const chavesSemResposta = new Map()
+const VALIDADE_DA_CHAVE_MS = 10 * 60 * 1000
+function chaveDoMovimento(identidade) {
+  const guardada = chavesSemResposta.get(identidade)
+  if (guardada && Date.now() - guardada.em < VALIDADE_DA_CHAVE_MS) return guardada.chave
+  const chave = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  chavesSemResposta.set(identidade, { chave, em: Date.now() })
+  return chave
+}
+export async function registrarMovimentoCaixa({ caixaId, lojaId, tipo, valor, formaPagamentoId, descricao, usuarioId, pin }) {
+  // Sangria e suprimento são conferidos e gravados pelo servidor (migration 380); quem faz e quem autorizou saem de lá.
+  if (tipo === 'sangria' || tipo === 'suprimento') {
+    const argumentos = { p_caixa_id: caixaId, p_tipo: tipo, p_valor: Number(valor) || 0, p_descricao: descricao || null, p_pin: pin ? String(pin) : null }
+    const identidade = JSON.stringify([caixaId, tipo, argumentos.p_valor, argumentos.p_descricao])
+    let r = await supabase.rpc('app_caixa_movimentar', { ...argumentos, p_chave: chaveDoMovimento(identidade) })
+    if (funcaoAusenteNoBanco(r.error)) r = await supabase.rpc('app_caixa_movimentar', argumentos) // banco com a 380, sem a 393
+    if (!r.error) {
+      chavesSemResposta.delete(identidade)
+      if (!r.data?.ok) throw new Error(RECUSA_MOVIMENTO_CAIXA[r.data?.code] || 'O servidor recusou o movimento.')
+      return dbParaCaixaMov(r.data.movimento)
+    }
+    if (!funcaoAusenteNoBanco(r.error)) throw r.error // banco sem a 380: como antes
+    chavesSemResposta.delete(identidade)
+  }
   const { data, error } = await supabase.from('tab_caixa_mov').insert([{ caixa_id: caixaId, loja_id: lojaId ?? null, tipo, valor: Number(valor) || 0, forma_pagamento_id: formaPagamentoId ?? null, descricao: descricao || null, usuario_id: usuarioId ?? null }]).select().single()
   if (error) throw error
   return dbParaCaixaMov(data)
 }
-export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes, valoresInformados, senhaOperador }) {
+export async function fecharCaixa(caixaId, { valorFechamento, valorEsperado, diferenca, fechadoPor, operadorFechamentoId, observacoes, valoresInformados, senhaOperador, pin }) {
+  // O servidor confere o PIN, calcula o esperado e a diferença e grava quem fechou e quem autorizou (migration 393).
+  const r = await supabase.rpc('app_caixa_fechar', {
+    p_caixa_id: caixaId, p_valor_contado: Math.round((Number(valorFechamento) || 0) * 100) / 100, p_informados: valoresInformados ?? null,
+    p_operador_id: operadorFechamentoId ?? null, p_senha_operador: senhaOperador ? String(senhaOperador) : null, p_pin: pin ? String(pin) : null,
+  })
+  if (!r.error) {
+    if (!r.data?.ok) throw new Error(r.data?.code === 'OPERATOR' ? r.data.erro : r.data?.code === 'INVALID_VALUE' ? 'Valor contado inválido.' : RECUSA_MOVIMENTO_CAIXA[r.data?.code] || 'O servidor recusou o fechamento.')
+    return { ...dbParaCaixa(r.data.caixa), gravadoNoServidor: true }
+  }
+  if (!funcaoAusenteNoBanco(r.error)) throw r.error // banco sem a 393: como antes
   // Código de conferência (migration 278) a partir do próprio id do caixa — nunca uma
   // sequência nova pra manter (cada caixa só fecha uma vez, então "-01" é sempre o mesmo).
   const codigoConferencia = `FC-${String(caixaId).padStart(4, '0')}-01`
@@ -2228,6 +2309,19 @@ export async function identificarEmpresaLogin(documento) {
   } catch (e) {
     return { ok: false, error: e?.message || 'Não foi possível conferir o CNPJ agora.' }
   }
+}
+
+/**
+ * A empresa deixa entrar com QR Code? (Parâmetros, migration 377). Consulta
+ * pública antes do login. Qualquer falha vale "Não", que é o padrão.
+ */
+export async function loginPorQrLiberado(documento) {
+  const doc = String(documento || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase()
+  if (doc.length < 11) return false
+  try {
+    const { data, error } = await supabase.rpc('pub_login_qr_code', { p_documento: doc })
+    return error ? null : data === true // null = não foi possível consultar
+  } catch { return null }
 }
 
 // Confere e-mail e senha no cadastro (tab_usuarios é a fonte da verdade). Os
@@ -3877,6 +3971,10 @@ function dbParaLancamento(r) {
     // depois pela Venda Balcão) — coluna própria (261), nunca documento_fiscal_id
     // (essa é só do lançamento que o sistema gera automaticamente para a nota em si).
     notaIndividualId: r.nota_individual_id ?? null,
+    motivoCancelamento: r.motivo_cancelamento ?? "", // migration 390
+    dataPagamento: r.data_pagamento ?? null, // dia da baixa (migrations 267 e 391)
+    serieId: r.serie_id ?? null, parcela: r.parcela ?? null, parcelas: r.parcelas ?? null, // parcelada ou recorrente (migration 399)
+    fornecedorId: r.fornecedor_id ?? null, // migration 407
   }
 }
 function lancamentoParaDb(l) {
@@ -3885,23 +3983,21 @@ function lancamentoParaDb(l) {
     descricao: l.descricao, tipo: l.tipo || "despesa", categoria: l.categoria || null,
     valor: Number(l.valor) || 0, status: l.status || "pendente",
     forma_pagamento: l.formaPagamento || null, observacao: l.observacao || null,
+    data_pagamento: l.status === "pago" ? l.dataPagamento || null : null,
+    ...(l.motivoAlteracao ? { motivo_alteracao: l.motivoAlteracao.trim() } : {}), // só para mudar conta já paga (migration 390)
+    ...(l.enviaFornecedor ? { fornecedor_id: l.fornecedorId ?? null } : {}), // só quando a pessoa mexeu: banco sem a 407 não tem a coluna
   }
 }
-export async function fetchLancamentos(lojaId = null) {
-  try {
-    let q = supabase.from('tab_lancamentos').select('*').order('data', { ascending: false })
-    if (lojaId != null) q = q.eq('loja_id', lojaId)
-    const { data, error } = await q
-    if (error) return []
-    return (data || []).map(dbParaLancamento)
-  } catch { return [] }
-}
-/** Todos os lançamentos da loja, em páginas. Diferente de fetchLancamentos: a falha sobe, para a tela avisar. */
+/** Todos os lançamentos da loja, em páginas. A falha sobe, para a tela avisar. */
 export async function fetchLancamentosCompletos(lojaId) {
   const consulta = () => supabase.from('tab_lancamentos').select('*').eq('loja_id', lojaId).order('data', { ascending: false }).order('id', { ascending: false })
   const { data, error } = await lerAte(consulta, 100000)
   if (error) throw error
-  return (data || []).map(dbParaLancamento)
+  const lancamentos = (data || []).map(dbParaLancamento)
+  if (!lancamentos.some((l) => l.status === 'pendente' && l.fechamentoConvenioId)) return lancamentos
+  // Sem os lotes (falha de leitura), cada venda fica com o próprio vencimento.
+  const lotes = await supabase.from('tab_fechamento_convenio').select('id, vencimento').eq('loja_id', lojaId).eq('status', 'faturado')
+  return comVencimentoDoLote(lancamentos, new Map((lotes.data || []).map((f) => [f.id, f.vencimento])))
 }
 /** Vendas em convênio ainda sem fechamento: é o que consome o limite da empresa e de cada cliente. */
 export async function fetchTitulosAbertosDoConvenio(empresaId) {
@@ -3921,9 +4017,55 @@ export async function atualizarLancamento(id, l) {
   if (error) throw error
   return dbParaLancamento(data)
 }
-export async function excluirLancamento(id) {
-  const { error } = await supabase.from('tab_lancamentos').delete().eq('id', id)
+/** Baixa: muda só a situação e o dia, para a Auditoria não mostrar troca que ninguém pediu. */
+export async function darBaixaNoLancamento(id, dataPagamento) {
+  const { data, error } = await supabase.from('tab_lancamentos').update({ status: 'pago', data_pagamento: dataPagamento }).eq('id', id).select().single()
   if (error) throw error
+  return dbParaLancamento(data)
+}
+/** Lançamento não é apagado: fica cancelado, com o motivo. Quem cancelou e quando, o banco grava (migration 390). */
+export async function cancelarLancamento(id, motivo) {
+  const { data, error } = await supabase.from('tab_lancamentos').update({ status: 'cancelado', motivo_cancelamento: motivo }).eq('id', id).select().single()
+  if (error) throw error
+  return dbParaLancamento(data)
+}
+
+// ── Contas parceladas e recorrentes (migration 399) ──
+/** Cria as próximas contas das recorrentes. Devolve "ok", "ausente" (banco sem a 399) ou "falhou", que não impede de ler a lista. */
+export async function completarSeries(lojaId) {
+  try {
+    const { error } = await supabase.rpc('app_lancamento_series_completar', { p_loja_id: lojaId })
+    return !error ? 'ok' : funcaoAusente(error) ? 'ausente' : 'falhou'
+  } catch { return 'falhou' }
+}
+/** `chave`: a mesma nas novas tentativas do mesmo formulário, para o banco não criar duas vezes. */
+export async function criarSerie(lojaId, chave, f) {
+  const { data, error } = await supabase.rpc('app_lancamento_serie_criar', { p_loja_id: lojaId, p_chave: chave, p_dados: {
+    modo: f.repeticao, intervalo: f.intervalo, tipo: f.tipo, ...dadosDaSerie(f),
+    ...(f.repeticao === 'parcelada' ? { parcelas: Number(f.parcelas), valorDe: f.valorDe } : {}),
+    ...(f.dataCompra ? { dataCompra: f.dataCompra } : {}),
+  } })
+  if (error) throw error
+  return data
+}
+const dadosDaSerie = (f) => ({ descricao: f.descricao, categoria: f.categoria, valor: f.valor, vencimento: f.vencimento, formaPagamento: f.formaPagamento,
+  ...(f.enviaFornecedor ? { fornecedorId: f.fornecedorId ?? null } : {}) }) // sem a chave, o banco mantém o fornecedor de cada conta
+/** Muda a conta e as próximas pendentes da mesma repetição; devolve quantas mudaram. */
+export async function alterarSerie(lancamentoId, f) {
+  const { data, error } = await supabase.rpc('app_lancamento_serie_alterar', { p_lancamento_id: lancamentoId, p_dados: dadosDaSerie(f) })
+  if (error) throw error
+  return data
+}
+/** Cancela a conta e as próximas pendentes, e encerra a repetição. */
+export async function cancelarSerie(lancamentoId, motivo) {
+  const { data, error } = await supabase.rpc('app_lancamento_serie_cancelar', { p_lancamento_id: lancamentoId, p_motivo: motivo })
+  if (error) throw error
+  return data
+}
+export async function fetchLancamentosDaSerie(serieId) {
+  const { data, error } = await supabase.from('tab_lancamentos').select('*').eq('serie_id', serieId).order('parcela', { ascending: false })
+  if (error) throw error
+  return (data || []).map(dbParaLancamento)
 }
 
 // ─── Mapeadores: app → banco ───

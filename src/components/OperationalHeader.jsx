@@ -76,12 +76,12 @@ export default function OperationalHeader({
       initial={reduzMovimento ? false : { opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={TRANSICAO_DE_ENTRADA}
-      className="relative overflow-hidden rounded-[20px] border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-[0_1px_2px_rgba(43,35,32,0.04),0_4px_16px_rgba(43,35,32,0.05)] md:p-6"
+      className="relative overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 md:p-6"
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[var(--op-nav-accent)]" />
 
       <div
-        className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+        className={`flex gap-4 sm:flex-row sm:items-start sm:justify-between ${comNotificacoes ? "flex-col" : "justify-between"}`}
       >
         <div
           className="flex min-w-0 items-center gap-3"

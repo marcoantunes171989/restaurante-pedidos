@@ -6,14 +6,19 @@
  * anterior vazio, produto sem custo), o resultado é `null` — a tela mostra
  * "—" em vez de inventar um número.
  */
+import { custoDoItem } from "../custoDaVenda.js";
 import { cobraTaxaServico } from "../taxaServico.js";
+import { centavosDoItem, somaDosItens } from "../valorDoItem.js";
 import { ehPedidoExterno } from "../../pages/pdv/pdvHelpers.js";
 
 const DIA_MS = 864e5;
 
 // ── Pedido ────────────────────────────────────────────────────
+const valorDoItem = (it) => centavosDoItem(it.price, it.quantity) / 100;
+
+/** Soma dos itens, com cada um arredondado ao centavo: a mesma conta do caixa e do banco. */
 export function subtotalPedido(o) {
-  return (o?.items || []).reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 0), 0);
+  return somaDosItens(o?.items);
 }
 
 /**
@@ -29,7 +34,11 @@ export function taxaPedido(o) {
   return o?.cobrado ? o.cobrado.taxa : totalPedido(o) - subtotalPedido(o);
 }
 
-/** Acréscimo menos descontos do pedido (negativo = desconto). */
+export function entregaPedido(o) {
+  return Number(o?.cobrado?.entrega) || 0;
+}
+
+/** O que o total tem além de itens e serviço: acréscimo e entrega, menos descontos (negativo = desconto). */
 export function ajustePedido(o) {
   return Math.round((totalPedido(o) - subtotalPedido(o) - taxaPedido(o)) * 100) / 100;
 }
@@ -134,13 +143,18 @@ export function intervaloPeriodo(periodo, ini, fim, agora = new Date()) {
 }
 
 /** Intervalo imediatamente anterior, com o mesmo número de dias. */
-export function intervaloAnterior(periodo, ini, fim, agora = new Date()) {
+export function intervaloAnterior(periodo, ini, fim, agora = new Date(), { inteiro = false } = {}) {
   if (periodo === "tudo") return null;
   if (periodo === "periodo" && !ini) return null;
   const [a, b] = intervaloPeriodo(periodo, ini, fim, agora);
   if (b < a) return null;
   const dias = diasEntre(a, b);
-  return [somarDias(a, -dias), fimDoDia(somarDias(a, -1))];
+  const completo = [somarDias(a, -dias), fimDoDia(somarDias(a, -1))];
+  // Período em andamento: o anterior vai só até o mesmo dia e hora. Dia pela metade contra dia inteiro dava queda que não houve.
+  if (inteiro || agora < a || agora > b) return completo;
+  const corte = new Date(agora);
+  corte.setDate(corte.getDate() - dias);
+  return [completo[0], corte];
 }
 
 export function pedidosNoIntervalo(orders, intervalo) {
@@ -154,9 +168,10 @@ export function pedidosNoIntervalo(orders, intervalo) {
 }
 
 export function rotuloComparacao(periodo) {
-  if (periodo === "hoje") return "ontem (dia inteiro)";
+  if (periodo === "hoje") return "ontem até esta hora";
   if (periodo === "ontem") return "anteontem";
-  if (periodo === "7" || periodo === "15" || periodo === "30") return `${periodo} dias anteriores`;
+  if (periodo === "7" || periodo === "15" || periodo === "30") return `${periodo} dias anteriores, até esta hora`;
+  if (periodo === "mes") return "período anterior, até esta hora";
   return "período anterior";
 }
 
@@ -171,8 +186,8 @@ export function mapaDeProdutos(products) {
 }
 
 /**
- * Margem sobre os itens que têm custo cadastrado. `cobertura` informa quanto
- * do subtotal vendido entrou na conta.
+ * Margem sobre os itens que têm custo, com o valor do dia da venda (o de hoje,
+ * quando a venda não o guardou). `cobertura` informa quanto do subtotal vendido entrou na conta.
  */
 export function margemDosPedidos(pagos, mapa) {
   let receita = 0;
@@ -180,9 +195,9 @@ export function margemDosPedidos(pagos, mapa) {
   let subtotal = 0;
   pagos.forEach((o) => (o.items || []).forEach((it) => {
     const qtd = Number(it.quantity) || 0;
-    const valor = (Number(it.price) || 0) * qtd;
+    const valor = valorDoItem(it);
     subtotal += valor;
-    const c = mapa.get(it.name)?.custo;
+    const c = custoDoItem(it, mapa.get(it.name)?.custo);
     if (c != null) {
       receita += valor;
       custo += c * qtd;
@@ -233,6 +248,8 @@ export function resumoVendas(orders, products = []) {
   const emAberto = abertos.filter((o) => o.paymentStatus !== "requested");
   const subtotal = soma(pagos.map(subtotalPedido));
   const faturamento = soma(pagos.map(totalPedido));
+  const taxa = soma(pagos.map(taxaPedido));
+  const entrega = soma(pagos.map(entregaPedido));
   const itens = soma(pagos.map(itensPedido));
   const grupo = (lista) => ({ qtd: lista.length, valor: soma(lista.map(totalPedido)) });
   return {
@@ -241,7 +258,9 @@ export function resumoVendas(orders, products = []) {
     qtdPagos: pagos.length,
     subtotal,
     faturamento,
-    taxa: faturamento - subtotal,
+    taxa,
+    entrega,
+    ajustes: Math.round((faturamento - subtotal - taxa - entrega) * 100) / 100,
     ticket: pagos.length ? faturamento / pagos.length : null,
     itens,
     itensPorPedido: pagos.length ? itens / pagos.length : null,
@@ -252,6 +271,16 @@ export function resumoVendas(orders, products = []) {
     pctCancelados: todos.length ? (cancelados.length / todos.length) * 100 : null,
     ...margemDosPedidos(pagos, mapaDeProdutos(products)),
   };
+}
+
+/** Do que é feito o faturamento: as linhas somam o total. Entrega e ajustes só aparecem quando existem. */
+export function composicaoDoFaturamento({ subtotal, taxa, entrega, ajustes }) {
+  return [
+    { rotulo: "Produtos", valor: subtotal },
+    { rotulo: "Taxa de serviço", valor: taxa },
+    ...(entrega ? [{ rotulo: "Taxa de entrega", valor: entrega }] : []),
+    ...(ajustes ? [{ rotulo: "Descontos e acréscimos", valor: ajustes }] : []),
+  ];
 }
 
 // ── Séries no tempo ───────────────────────────────────────────
@@ -295,7 +324,8 @@ export function serieTemporal({ orders, periodo, ini, fim, agora = new Date() })
   const inicio = intervalo[0].getTime() > 0 ? intervalo[0] : inicioDoDia(primeiro);
   const termino = intervalo[1] > fimDoDia(agora) ? fimDoDia(agora) : intervalo[1];
   const dias = diasEntre(inicio, termino);
-  const anterior = intervaloAnterior(periodo, ini, fim, agora);
+  // O gráfico mostra o período anterior inteiro, ponto a ponto.
+  const anterior = intervaloAnterior(periodo, ini, fim, agora, { inteiro: true });
   const pagosAnt = pedidosNoIntervalo(orders, anterior).filter(ehPago);
   const temAnterior = pagosAnt.length > 0;
 
@@ -308,6 +338,7 @@ export function serieTemporal({ orders, periodo, ini, fim, agora = new Date() })
       valor: atual.get(h)?.valor || 0,
       qtd: atual.get(h)?.qtd || 0,
       anterior: temAnterior ? ant.get(h)?.valor || 0 : null,
+      anteriorQtd: temAnterior ? ant.get(h)?.qtd || 0 : null,
     }));
     return { granularidade: "hora", temAnterior, pontos };
   }
@@ -324,6 +355,7 @@ export function serieTemporal({ orders, periodo, ini, fim, agora = new Date() })
         valor: atual.get(chave)?.valor || 0,
         qtd: atual.get(chave)?.qtd || 0,
         anterior: temAnterior ? ant.get(chaveDia(somarDias(anterior[0], i)))?.valor || 0 : null,
+        anteriorQtd: temAnterior ? ant.get(chaveDia(somarDias(anterior[0], i)))?.qtd || 0 : null,
       };
     });
     return { granularidade: "dia", temAnterior, pontos };
@@ -406,14 +438,17 @@ export function porMesa(pagos) {
   return agrupar((pagos || []).filter((o) => canalDoPedido(o) === CANAIS[0] && o.table), (o) => String(o.table));
 }
 
-function itensAgrupados(pagos, chaveDe) {
+/** `custo` soma o custo dos itens; fica `null` quando algum deles não tem. */
+function itensAgrupados(pagos, chaveDe, custoDe = () => null) {
   const mapa = new Map();
   (pagos || []).forEach((o) => (o.items || []).forEach((it) => {
     const chave = chaveDe(it);
     const qtd = Number(it.quantity) || 0;
-    const cur = mapa.get(chave) || { rotulo: chave, valor: 0, qtd: 0 };
-    cur.valor += (Number(it.price) || 0) * qtd;
+    const cur = mapa.get(chave) || { rotulo: chave, valor: 0, qtd: 0, custo: 0 };
+    const custo = custoDe(it);
+    cur.valor += valorDoItem(it);
     cur.qtd += qtd;
+    cur.custo = custo == null || cur.custo == null ? null : cur.custo + custo * qtd;
     mapa.set(chave, cur);
   }));
   return mapa;
@@ -422,12 +457,12 @@ function itensAgrupados(pagos, chaveDe) {
 /** Ranking completo por faturamento, com participação e classe da curva ABC. */
 export function rankingProdutos(pagos, products = []) {
   const mapa = mapaDeProdutos(products);
-  const lista = [...itensAgrupados(pagos, (it) => it.name).values()].sort((a, b) => b.valor - a.valor);
+  const lista = [...itensAgrupados(pagos, (it) => it.name, (it) => custoDoItem(it, mapa.get(it.name)?.custo)).values()].sort((a, b) => b.valor - a.valor);
   const total = soma(lista.map((p) => p.valor));
   let anterior = 0;
   return lista.map((p) => {
     const info = mapa.get(p.rotulo);
-    const margem = info?.custo != null ? p.valor - info.custo * p.qtd : null;
+    const margem = p.custo != null ? p.valor - p.custo : null;
     const participacao = total > 0 ? (p.valor / total) * 100 : 0;
     const classe = anterior < 80 ? "A" : anterior < 95 ? "B" : "C";
     anterior += participacao;

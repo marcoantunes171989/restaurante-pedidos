@@ -37,7 +37,7 @@ const digitar = async (campo, valor) => act(async () => {
 describe("EmpresasAdmin — Empresas (admin)", () => {
   it("mostra documento, prefixo, modo de uso e marca a empresa em foco", async () => {
     await montar();
-    expect(linhas()[0]).toContain("ATUAL");
+    expect(linhas()[0]).toContain("Em foco");
     expect(linhas()[0]).toContain("CNPJ 11.222.333/0001-81");
     expect(linhas()[0]).toContain("Interno e externo");
     expect(linhas()[1]).toContain("Sem CNPJ/CPF");
@@ -46,11 +46,11 @@ describe("EmpresasAdmin — Empresas (admin)", () => {
 
   it("filtra por situação e busca por nome, prefixo ou documento", async () => {
     await montar();
-    await clicar(botao("Inativas (1)"));
+    await clicar(botao("Inativas1"));
     expect(linhas()).toHaveLength(1);
-    await clicar(botao("Licença suspensa (1)"));
+    await clicar(botao("Licença suspensa1"));
     expect(linhas()[0]).toContain("Café");
-    await clicar(botao("Todas (3)"));
+    await clicar(botao("Todas3"));
     await digitar($('input[aria-label="Buscar empresa"]'), "11.222");
     expect(linhas()).toHaveLength(1);
     await digitar($('input[aria-label="Buscar empresa"]'), "piz");

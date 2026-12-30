@@ -1,9 +1,10 @@
 // Cálculos do relatório de permanência: tempo que cada atendimento (comanda
 // ou mesa) ficou aberto até o pagamento, médias, giro, horários de pico e
 // o histórico do cliente. Só usa os pedidos já carregados.
-import { agruparVisitas, canalDoPedido, chaveDia, intervaloPeriodo, mediana } from "../../lib/relatorios/analiseVendas.js";
+import { agruparVisitas, canalDoPedido, chaveDia, intervaloAnterior, mediana } from "../../lib/relatorios/analiseVendas.js";
 import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
 import { itemCombinaBusca } from "../../lib/buscaPedido";
+import { chaveDoCliente, nomeDoCliente } from "../../lib/chaveDoCliente.js";
 import { comandaVisivel } from "../../lib/numeroPedido.js";
 import { LARANJA, PETROLEO } from "../../lib/estilosAdmin.js";
 import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
@@ -70,7 +71,7 @@ export function mediaDePreparoDosPedidos(pedidos) {
 // Histórico do cliente da comanda aberta: calculado só quando há comanda aberta.
 export function historicoDoCliente(orders, chave) {
   if (!chave) return null;
-  const doCliente = orders.filter((o) => (o.customer || o.clienteTelefone) === chave && o.paymentStatus === "paid");
+  const doCliente = orders.filter((o) => chaveDoCliente(o) === chave && o.paymentStatus === "paid");
   if (doCliente.length === 0) return null;
   const totalGasto = doCliente.reduce((s, o) => s + totalComTaxa(o), 0);
   const datas = doCliente.map((o) => o.createdAtISO).filter(Boolean).sort();
@@ -81,7 +82,7 @@ export function historicoDoCliente(orders, chave) {
   doCliente.forEach((o) => o.items.forEach((it) => { contagem[it.name] = (contagem[it.name] || 0) + it.quantity; }));
   const produtoFavorito = Object.entries(contagem).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
   return {
-    nome: doCliente[0].customer || "Cliente", totalPedidos: doCliente.length, totalGasto,
+    nome: nomeDoCliente(doCliente) || "Cliente", totalPedidos: doCliente.length, totalGasto,
     ticketMedio: totalGasto / doCliente.length, frequenciaMensal: doCliente.length / mesesAtivo, ultimaVisita, produtoFavorito,
   };
 }
@@ -89,13 +90,13 @@ export function historicoDoCliente(orders, chave) {
 // Compara com o período anterior de mesma duração, sem nova consulta.
 export function comparativoComAnterior({ orders, periodo, ini, fim, mediaGeral, qtdAtual }) {
   if (periodo === "tudo") return null;
-  const [inicio, fimDoPeriodo] = intervaloPeriodo(periodo, ini, fim);
-  if (!inicio || inicio.getTime() <= 0) return null;
-  const duracao = fimDoPeriodo.getTime() - inicio.getTime();
+  const intervalo = intervaloAnterior(periodo, ini, fim);
+  if (!intervalo) return null;
+  const [inicioAnterior, fimAnterior] = intervalo;
   const anteriores = orders.filter((o) => {
     if (!(o.paymentStatus === "paid" && o.createdAtISO && o.updatedAtISO)) return false;
     const d = new Date(o.createdAtISO);
-    return d >= new Date(inicio.getTime() - duracao - 1) && d <= new Date(inicio.getTime() - 1);
+    return d >= inicioAnterior && d <= fimAnterior;
   });
   if (anteriores.length === 0) return null;
   const minutosAnteriores = agruparVisitas(anteriores).map((v) => v.minutos);

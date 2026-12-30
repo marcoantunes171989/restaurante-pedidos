@@ -46,17 +46,17 @@ describe("VersoesAdmin — Controle de Versões (admin)", () => {
     expect($('[data-testid="versoes-resumo"]').textContent).toContain("abc1234");
     expect($('[data-testid="versoes-resumo"]').textContent).toContain("1 de 2");
     expect(linhas()[0]).toContain("Atualizado");
-    expect(linhas()[0]).toContain("App instalado · Burger Station");
+    expect(linhas()[0]).toContain("Burger Station · App instalado, versão abc1234");
     expect(linhas()[1]).toContain("Aparelho sem nome");
     expect(linhas()[1]).toContain("Desatualizado");
   });
 
   it("filtra por situação e pela busca", async () => {
     await montar();
-    await clicar(botao("Desatualizados (1)"));
+    await clicar(botao("Desatualizados1"));
     expect(linhas()).toHaveLength(1);
     expect(linhas()[0]).toContain("Pizzaria");
-    await clicar(botao("Todos (2)"));
+    await clicar(botao("Todos2"));
     await digitar($('input[aria-label="Buscar aparelho"]'), "burger");
     expect(linhas()).toHaveLength(1);
     await digitar($('input[aria-label="Buscar aparelho"]'), "nada disso");

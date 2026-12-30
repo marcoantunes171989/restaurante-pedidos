@@ -30,7 +30,7 @@ const shellAdminSource = readFileSync('src/app/ShellAdmin.jsx', 'utf8')
 // Trechos exatos do App.jsx que as sentinelas procuram.
 const ANCORA_TROCA_DE_SECAO = 'setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }}'
 const ANCORA_ADMIN_VIEW_COM_SUB = 'setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }} relatorioSub={relatorioSub} onRelatorioSubChange={(id) => setRelatorioSub(ehIdRelatorioValido(id) ? id : "geral")}'
-const ANCORA_USO_DO_RELATORIOS_ADMIN = '{ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} onAbaChange={onRelatorioSubChange} vendePorPeso={vendePorPeso} pdvs={pdvsCaixa} />}'
+const ANCORA_USO_DO_RELATORIOS_ADMIN = '{ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} vendePorPeso={vendePorPeso} pdvs={pdvsCaixa} />}'
 // O menu lateral (SidebarNavItems, SidebarSubItem…) saiu do App e vive em src/app/MenuLateralAdmin.jsx.
 const menuSource = readFileSync('src/app/MenuLateralAdmin.jsx', 'utf8')
 // Decisão de rota e efeitos de histórico foram extraídos do App.
@@ -174,21 +174,15 @@ describe('MICROGATE 03 — wiring estrutural em App.jsx (sentinela sobre o texto
 
     // Assinatura: a prop chega como abaProp com callback controlado; nada de
     // useState(prop), que duplicaria o estado (vetado pelo MG03).
-    expect(corpo).toContain('aba: abaProp = "geral", onAbaChange = () => {}')
+    expect(corpo).toContain('aba: abaProp = "geral"')
     expect(corpo).not.toMatch(/useState\(\s*abaProp\s*\)/)
     expect(corpo).not.toMatch(/const \[aba, setAba\] = useState/)
     expect(corpo).toContain('const aba = ehIdRelatorioValido(abaProp) && relatorioVisivelNaLoja(abaProp, { vendePorPeso }) ? abaProp : "geral";')
 
     // Sem setAba local: toda troca de aba é delegada ao App
     expect(corpo).not.toMatch(/setAba\(/)
-    // Microgate 04 tirou a barra de sub-abas (7 botões repetidos); sobraram só
-    // os atalhos internos (Ver estoque, clientes, vendas e permanência).
-    // Os atalhos viraram dados (ATALHOS_DA_VISAO_GERAL) e todos chamam onAbaChange(destino).
-    expect(corpo).toContain('onClick={() => onAbaChange(destino)}')
-    expect(corpo).toContain('irParaVendas={() => onAbaChange("vendas")}')
-    for (const aba of ['canais', 'vendas', 'quilo', 'cupom', 'estoque', 'clientes', 'permanencia', 'satisfacao']) {
-      expect(relatoriosSource).toContain('aba: "' + aba + '"')
-    }
+    // A tela não repete o submenu: a troca de relatório é feita só pelo menu lateral.
+    expect(corpo).not.toContain('onAbaChange')
   })
 
   it('18. login/logout não foram tocados por este microgate (nenhuma referência a relatorioSub neles)', () => {
@@ -297,22 +291,12 @@ describe('MICROGATE 04 — submenu lateral de Relatórios', () => {
     expect(corpo).not.toMatch(/FilterChip key=\{t\.id\}/)
   })
 
-  it('23. atalhos internos (Ver todos/Ver estoque/Ver permanência/Ver clientes) continuam chamando onAbaChange', () => {
-    const idxInicio = relatoriosSource.indexOf('function RelatoriosAdmin({')
-    const idxFim = fimDaFuncao(relatoriosSource, idxInicio)
-    const corpo = relatoriosSource.slice(idxInicio, idxFim)
-    expect(corpo).toContain('onClick={() => onAbaChange(destino)}')
-    for (const aba of ['vendas', 'estoque', 'permanencia', 'clientes']) {
-      expect(relatoriosSource).toContain('{ aba: "' + aba + '"')
-    }
-  })
-
   it('título contextual — cobre geral/vendas/estoque/clientes/satisfacao sem repetir o título fixo antigo', () => {
     const idxInicio = relatoriosSource.indexOf('function RelatoriosAdmin({')
     const idxFim = fimDaFuncao(relatoriosSource, idxInicio)
     const corpo = relatoriosSource.slice(idxInicio, idxFim)
     // O título agora é montado no cabeçalho do módulo (CabecalhoDoRelatorio).
-    expect(relatoriosSource).toContain('aba === "geral" ? "Relatórios" : `Relatórios — ${RELATORIOS_SUBMENU_LABELS[aba]}`')
+    expect(relatoriosSource).toContain('aba === "geral" ? "Relatórios" : RELATORIOS_SUBMENU_LABELS[aba]')
     expect(corpo).not.toContain('>Relatórios de vendas<');
     ['geral', 'vendas', 'estoque', 'clientes', 'satisfacao'].forEach((id) => {
       expect(RELATORIOS_IDS).toContain(id)

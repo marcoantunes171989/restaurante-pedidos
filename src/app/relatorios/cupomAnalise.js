@@ -1,9 +1,11 @@
 // Regras do relatório de cupons: tempos de cada etapa, margem, anomalias,
 // filtros e ordenação. Tudo calculado sobre os pedidos já carregados.
 import { pedidoCombinaBuscaCompleta } from "../../lib/buscaPedido";
+import { custoDoItem } from "../../lib/custoDaVenda.js";
 import { canalDoPedido } from "../../lib/relatorios/analiseVendas.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
-import { orderTotal, totalComTaxa } from "../pedidoUtil";
+import { somaDosItens } from "../../lib/valorDoItem.js";
+import { totalComTaxa } from "../pedidoUtil";
 import { statusMap } from "../statusPedido";
 import { dataDoCupom } from "./cupomImpressao.js";
 import { minutosEntreISO } from "./tempoEContato.js";
@@ -24,9 +26,20 @@ export function mapaDeCustos(products) {
   return Object.fromEntries(products.map((p) => [p.name, Number(p.cost) || 0]));
 }
 
-// Lucro estimado do pedido: preço dos itens menos o custo cadastrado.
+// Venda e custo dos itens com custo conhecido no dia da venda. Item sem custo fica fora do lucro, como no Dashboard.
+export function custoDoPedido(o, custoPorNome) {
+  const conhecidos = o.items.map((it) => ({ it, custo: custoDoItem(it, custoPorNome[it.name]) })).filter((x) => x.custo != null);
+  return {
+    vendido: somaDosItens(conhecidos.map((x) => x.it)),
+    custo: conhecidos.reduce((s, x) => s + x.custo * x.it.quantity, 0),
+    completo: conhecidos.length === o.items.length,
+  };
+}
+
+// Lucro estimado do pedido: o que os itens com custo renderam.
 export function margemDoCupom(o, custoPorNome) {
-  return orderTotal(o) - o.items.reduce((s, it) => s + (custoPorNome[it.name] ?? 0) * it.quantity, 0);
+  const { vendido, custo } = custoDoPedido(o, custoPorNome);
+  return vendido - custo;
 }
 
 // Detecção automática por cupom, só com dados reais do pedido.
@@ -73,17 +86,23 @@ const FILTROS_DE_TEXTO = [
   ["cupomId", (o) => o.id],
 ];
 
+// "1.234,50", "50,00" e "50.5" digitados no filtro → número. Com vírgula, o ponto é de milhar.
+export function numeroDigitado(texto) {
+  const t = String(texto).trim();
+  return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
+}
+
 // Faixas numéricas: [filtro mínimo, filtro máximo, valor do pedido (nulo = sem dado)].
 function dentroDasFaixas(o, f, custoPorNome) {
   const valor = totalComTaxa(o);
   const lucro = margemDoCupom(o, custoPorNome);
   const preparo = tempoDePreparo(o);
-  if (f.valorMin.trim() && valor < Number(f.valorMin)) return false;
-  if (f.valorMax.trim() && valor > Number(f.valorMax)) return false;
-  if (f.lucroMin.trim() && lucro < Number(f.lucroMin)) return false;
-  if (f.lucroMax.trim() && lucro > Number(f.lucroMax)) return false;
-  if (f.tempoPrepMin.trim() && (preparo == null || preparo < Number(f.tempoPrepMin))) return false;
-  if (f.tempoPrepMax.trim() && (preparo == null || preparo > Number(f.tempoPrepMax))) return false;
+  if (f.valorMin.trim() && valor < numeroDigitado(f.valorMin)) return false;
+  if (f.valorMax.trim() && valor > numeroDigitado(f.valorMax)) return false;
+  if (f.lucroMin.trim() && lucro < numeroDigitado(f.lucroMin)) return false;
+  if (f.lucroMax.trim() && lucro > numeroDigitado(f.lucroMax)) return false;
+  if (f.tempoPrepMin.trim() && (preparo == null || preparo < numeroDigitado(f.tempoPrepMin))) return false;
+  if (f.tempoPrepMax.trim() && (preparo == null || preparo > numeroDigitado(f.tempoPrepMax))) return false;
   return true;
 }
 

@@ -4,7 +4,9 @@ import {
   addDiasIso, datasDeFechamento, errosDoCadastro, limiteDoConvenio, passaDoLimite, motivoRecusaConvenio,
   pendenciasDaEmpresa, resumoDaEmpresa, situacaoDoCliente, situacaoDaEmpresa,
   composicaoDasVendas, separarVendasDivididas,
+  vencidoDoConvenio,
 } from "./convenioControle";
+import { comVencimentoDoLote, resumoDasContas } from "./contas.js";
 import { mensagemDeRecusaDoCaixa } from "./parametrosCaixa";
 
 const empresa = { id: 1, razaoSocial: "Rota Sul", ativo: true, condicaoVencimento: "dia_fixo", diaFechamento: 10, limiteCredito: 1000, bloquearAposDiasVencido: 5 };
@@ -18,6 +20,22 @@ describe("datas do fechamento", () => {
     expect(datasDeFechamento(empresa, "2026-12-10")).toEqual({ ultimo: "2026-11-10", proximo: "2026-12-10" });
     expect(datasDeFechamento({ ...empresa, condicaoVencimento: "prazo_dias" }, HOJE)).toBeNull();
     expect(addDiasIso("2026-12-30", 5)).toBe("2027-01-04");
+  });
+});
+
+describe("vencido igual ao de Contas a receber", () => {
+  it("soma o que passou do vencimento, fechado ou não, e o lote manda na data da venda fechada", () => {
+    const vendas = [
+      titulo(58.59, "2026-11-20", { vencimento: "2026-12-10" }), // sem fechamento, vencida
+      titulo(100, "2026-11-20", { vencimento: "2026-12-10", fechamentoConvenioId: 7 }), // o lote 7 vence depois
+      titulo(30, "2026-12-01", { vencimento: "2027-01-10", fechamentoConvenioId: 8 }), // o lote 8 já venceu
+      titulo(9, "2026-12-01", { vencimento: "2026-12-10", status: "pago" }), titulo(5, "2026-12-01", { vencimento: null }),
+    ].map((t) => ({ ...t, tipo: "receita" }));
+    const lista = comVencimentoDoLote(vendas, new Map([[7, "2027-01-10"], [8, "2026-12-22"]]));
+    expect(vencidoDoConvenio(lista, HOJE)).toEqual({ total: 88.59, semFechamento: 58.59 });
+    expect(resumoDasContas(lista, new Date(2026, 11, 23, 12)).vencidas).toEqual({ qtd: 2, valor: 88.59 });
+    expect(resumoDaEmpresa(empresa, lista, [], HOJE)).toMatchObject({ vencidoTotal: 88.59, bloqueada: false }); // o bloqueio segue só pelos lotes
+    expect(comVencimentoDoLote(vendas, new Map())).toEqual(vendas); // sem ler os lotes, nada muda
   });
 });
 

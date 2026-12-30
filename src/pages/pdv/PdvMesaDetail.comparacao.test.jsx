@@ -6,9 +6,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import Nova from './PdvMesaDetail.jsx'
 // Importação usada pela referência do código antigo (no fim do arquivo).
 import { Users } from 'lucide-react'
+import { faltandoNaNova } from '../../lib/testing/compararAntigoNovo.jsx'
 
 describe('PdvMesaDetail: versão nova × antiga', () => {
-  it('o HTML estático é igual nos estados vazios e nas fichas de mesa', () => {
+  // A ficha foi redesenhada: nada do que a antiga mostrava pode sumir.
+  it('nada some nos estados vazios e nas fichas de mesa', () => {
     const mesasDeExemplo = [
       { label: 'Mesa 1' },
       { label: 'Mesa 2', capacidade: 4 },
@@ -21,7 +23,7 @@ describe('PdvMesaDetail: versão nova × antiga', () => {
       for (const className of [undefined, 'w-72']) cenarios.push({ mesaLivre: mesa, className });
     }
     for (const propriedades of cenarios) {
-      expect(renderToStaticMarkup(<Nova {...propriedades} />)).toBe(renderToStaticMarkup(<Antiga {...propriedades} />))
+      expect(faltandoNaNova(renderToStaticMarkup(<Antiga {...propriedades} />), renderToStaticMarkup(<Nova {...propriedades} />))).toEqual([])
     }
   })
 })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock, Copy, Crown, Download, Eye, MessageCircle, Phone, Repeat, SlidersHorizontal, UserPlus, Users, Wallet } from "lucide-react";
+import { Copy, Download, Eye, MessageCircle, Phone, SlidersHorizontal } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, Dado, GradeIndicadores, GraficoColunas, Indicador, Paginador, Ranking, Vazio } from "../../components/graficos/Graficos.jsx";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { baixarCsv } from "../../lib/relatorios/exportacao.js";
@@ -86,8 +86,8 @@ function BotoesDoCliente({ cliente: c, carregandoAcao, aoVerPerfil, aoWhatsApp, 
     <div className="flex shrink-0 items-center gap-1.5">
       <IconAcaoCliente icone={<Eye className="h-4 w-4" />} label="Ver perfil" onClick={() => aoVerPerfil(c)} />
       <IconAcaoCliente icone={<MessageCircle className="h-4 w-4" />} label={temTelefone ? "Enviar WhatsApp" : SEM_TELEFONE} disabled={!temTelefone} onClick={() => aoWhatsApp(c)} />
-      <IconAcaoCliente icone={<Phone className="h-4 w-4" />} label={temTelefone ? "Copiar telefone" : SEM_TELEFONE} disabled={!temTelefone} carregando={carregandoAcao === `telefone:${c.cliente}`} onClick={() => aoCopiarTelefone(c)} />
-      <IconAcaoCliente icone={<Copy className="h-4 w-4" />} label="Copiar cadastro" carregando={carregandoAcao === `cadastro:${c.cliente}`} onClick={() => aoCopiarCadastro(c)} />
+      <IconAcaoCliente icone={<Phone className="h-4 w-4" />} label={temTelefone ? "Copiar telefone" : SEM_TELEFONE} disabled={!temTelefone} carregando={carregandoAcao === `telefone:${c.chave}`} onClick={() => aoCopiarTelefone(c)} />
+      <IconAcaoCliente icone={<Copy className="h-4 w-4" />} label="Copiar cadastro" carregando={carregandoAcao === `cadastro:${c.chave}`} onClick={() => aoCopiarCadastro(c)} />
     </div>
   );
 }
@@ -96,11 +96,11 @@ function CartoesDeClientes({ clientes, botoes, aoVerPerfil }) {
   return (
     <ul className="grid gap-2 md:grid-cols-2 xl:hidden">
       {clientes.map((c) => (
-        <li key={c.cliente} className="min-w-0 rounded-xl border border-[var(--pp-border)] p-3">
+        <li key={c.chave} className="min-w-0 rounded-xl border border-[var(--pp-border)] p-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-[1_1_9rem]">
               <button type="button" onClick={() => aoVerPerfil(c)} className="text-left text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{c.cliente}</button>
-              <p className="text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "Sem telefone"}</p>
+              <p className="text-xs text-[var(--pp-text-muted)]">{c.telefone || "Sem telefone"}</p>
             </div>
             <div className="flex shrink-0 flex-wrap justify-end gap-1"><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></div>
           </div>
@@ -126,29 +126,29 @@ function TabelaDeClientes({ clientes, ordenacao, aoOrdenar, botoes, aoVerPerfil 
     return ordenacao.dir === "desc" ? " ▼" : " ▲";
   };
   return (
-    <table className="hidden w-full border-collapse text-[13px] xl:table">
-      <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
+    <table className="pp-tabela hidden xl:table">
+      <thead>
         <tr>
           {COLUNAS_CLIENTES.map(([campo, rotulo]) => (
-            <th key={campo} aria-sort={sentidoAria(campo)} className="border-b border-[var(--pp-border)] px-2 py-2 text-left">
+            <th key={campo} aria-sort={sentidoAria(campo)}>
               <button type="button" onClick={() => aoOrdenar(campo)} className="font-semibold uppercase hover:text-[#012E46]">{rotulo}{setaDaColuna(campo)}</button>
             </th>
           ))}
-          <th className="border-b border-[var(--pp-border)] px-2 py-2 text-left">Ações</th>
+          <th>Ações</th>
         </tr>
       </thead>
       <tbody className="tabular-nums">
         {clientes.map((c) => (
-          <tr key={c.cliente} onClick={() => aoVerPerfil(c)} className="cursor-pointer border-b border-[#F1F4F6] hover:bg-[rgba(1,46,70,0.04)]">
-            <td className="px-2 py-2"><span className="block font-semibold text-[#012E46]">{c.cliente}</span><span className="block text-[11px] text-[var(--pp-text-muted)]">{c.telefone || "—"}</span></td>
-            <td className="px-2 py-2 text-[var(--pp-text-body)]">{c.pedidosPeriodo}</td>
-            <td className="px-2 py-2 font-semibold text-[#012E46]">{formatCurrency(c.faturamentoPeriodo)}</td>
-            <td className="px-2 py-2 text-[var(--pp-text-muted)]">{formatCurrency(c.ticketPeriodo)}</td>
-            <td className="px-2 py-2 text-[var(--pp-text-body)]">{formatCurrency(c.faturamentoTotal)}</td>
-            <td className="px-2 py-2 text-[var(--pp-text-muted)]">{textoDiasSemComprar(c)}</td>
-            <td className="px-2 py-2"><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /></td>
-            <td className="px-2 py-2"><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></td>
-            <td className="px-2 py-2">{botoes(c)}</td>
+          <tr key={c.chave} onClick={() => aoVerPerfil(c)} className="cursor-pointer">
+            <td><span className="block font-semibold text-[#012E46]">{c.cliente}</span><span className="block text-xs text-[var(--pp-text-muted)]">{c.telefone || "—"}</span></td>
+            <td className="text-[var(--pp-text-body)]">{c.pedidosPeriodo}</td>
+            <td className="font-semibold text-[#012E46]">{formatCurrency(c.faturamentoPeriodo)}</td>
+            <td className="text-[var(--pp-text-muted)]">{formatCurrency(c.ticketPeriodo)}</td>
+            <td className="text-[var(--pp-text-body)]">{formatCurrency(c.faturamentoTotal)}</td>
+            <td className="text-[var(--pp-text-muted)]">{textoDiasSemComprar(c)}</td>
+            <td><BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} /></td>
+            <td><BadgeCliente mapa={CLIENTE_TIER} chave={c.classificacao} /></td>
+            <td>{botoes(c)}</td>
           </tr>
         ))}
       </tbody>
@@ -166,9 +166,9 @@ function ListaDeAcoesSugeridas({ acoes, aoAbrir }) {
           <p className="text-xs text-[var(--pp-text-muted)]">{grupo.acao}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {grupo.lista.slice(0, 4).map((c) => (
-              <button key={c.cliente} type="button" onClick={() => aoAbrir(c)} className="max-w-full pp-cabe rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">{c.cliente}</button>
+              <button key={c.chave} type="button" onClick={() => aoAbrir(c)} className="max-w-full pp-cabe rounded-full border border-[var(--pp-border)] px-2.5 py-1 text-xs font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]">{c.cliente}</button>
             ))}
-            {grupo.lista.length > 4 && <span className="self-center text-[11px] text-[var(--pp-text-muted)]">+{grupo.lista.length - 4}</span>}
+            {grupo.lista.length > 4 && <span className="self-center text-xs text-[var(--pp-text-muted)]">+{grupo.lista.length - 4}</span>}
           </div>
         </li>
       ))}
@@ -182,7 +182,7 @@ function AvisoFlutuante({ aviso }) {
     <div
       role="status"
       aria-live="polite"
-      className="pp-anim-fade fixed bottom-5 left-1/2 z-[200] w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 rounded-xl border bg-white px-4 py-3 text-xs font-semibold shadow-[0_12px_32px_rgba(13,27,42,0.16)]"
+      className="pp-anim-fade fixed bottom-5 left-1/2 z-[200] w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 rounded-xl border bg-white px-4 py-3 text-xs font-semibold"
       style={{ borderColor: erro ? "#C81E4A" : "#2F9E52", color: erro ? "#C81E4A" : "#1F7A3D" }}
     >
       {aviso.texto}
@@ -207,7 +207,7 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
   const analise = analisarClientes({ orders, products, filtrados, periodo, ini, fim, agora: Date.now() });
   const { ranking, resumo, acoes, canais, formas } = analise;
 
-  const clientesFiltrados = filtrarClientes(ranking, { busca, ...filtros }, analise.pedidosPorTelefone);
+  const clientesFiltrados = filtrarClientes(ranking, { busca, ...filtros }, analise.pedidosPorCliente);
   const ordenados = ordenarClientes(clientesFiltrados, ordenacao);
   const totalPaginas = Math.max(1, Math.ceil(ordenados.length / POR_PAGINA_CLIENTES));
   const paginaAtual = Math.min(pagina, totalPaginas);
@@ -241,7 +241,7 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
   }
   function copiarTelefone(c) {
     if (!digitosDoTelefone(c.telefone)) { mostrarAviso("Cliente sem telefone válido cadastrado.", "error"); return; }
-    copiarParaAreaDeTransferencia(`telefone:${c.cliente}`, c.telefone, "Telefone copiado.");
+    copiarParaAreaDeTransferencia(`telefone:${c.chave}`, c.telefone, "Telefone copiado.");
   }
   function copiarCadastro(c) {
     const linhas = [
@@ -249,7 +249,7 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
       `Faturamento: ${formatCurrency(c.faturamentoTotal)}`, `Ticket médio: ${formatCurrency(c.ticketMedioVida)}`,
       `Última compra: ${c.ultima ? c.ultima.toLocaleDateString("pt-BR") : "—"}`, `Status: ${CLIENTE_STATUS[c.status]?.label || c.status}`,
     ];
-    copiarParaAreaDeTransferencia(`cadastro:${c.cliente}`, linhas.join("\n"), "Cadastro copiado.");
+    copiarParaAreaDeTransferencia(`cadastro:${c.chave}`, linhas.join("\n"), "Cadastro copiado.");
   }
   function abrirWhatsApp(c) {
     const digitos = digitosDoTelefone(c.telefone);
@@ -283,7 +283,7 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
   const botoes = (c) => (
     <BotoesDoCliente cliente={c} carregandoAcao={carregandoAcao} aoVerPerfil={setPerfil} aoWhatsApp={abrirWhatsApp} aoCopiarTelefone={copiarTelefone} aoCopiarCadastro={copiarCadastro} />
   );
-  const abrirPorNome = (nome) => setPerfil(ranking.find((c) => c.cliente === nome) || null);
+  const abrirPorChave = (chave) => setPerfil(ranking.find((c) => c.chave === chave) || null);
 
   // Indicadores do topo.
   const contar = (condicao) => ranking.filter(condicao).length;
@@ -318,12 +318,12 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
       {aviso.texto && <AvisoFlutuante aviso={aviso} />}
 
       <GradeIndicadores colunas={6}>
-        <Indicador rotulo="Clientes identificados" valor={ranking.length.toLocaleString("pt-BR")} icone={Users} detalhe="Com nome ou telefone no pedido" />
-        <Indicador rotulo="Clientes novos" valor={semPeriodo ? "—" : contar((c) => c.status === "novo")} icone={UserPlus} detalhe={semPeriodo ? "Escolha um período" : "Primeira compra no período"} />
-        <Indicador rotulo="Fidelização" valor={ranking.length ? `${Math.round((recorrentes.length / ranking.length) * 100)}%` : "—"} icone={Repeat} detalhe={`${recorrentes.length} compraram mais de uma vez`} />
-        <Indicador rotulo="Valor médio por cliente" valor={ranking.length ? formatCurrency(ranking.reduce((s, c) => s + c.faturamentoTotal, 0) / ranking.length) : "—"} icone={Wallet} detalhe="Histórico completo" />
-        <Indicador rotulo="Intervalo entre compras" valor={intervalosEntreCompras.length ? `${Math.round(mediana(intervalosEntreCompras))} dia(s)` : "—"} icone={Clock} detalhe="Mediana de quem voltou" />
-        <Indicador rotulo="Concentração" valor={topo ? `${Math.round(topo.participacao)}%` : "—"} icone={Crown} detalhe={topo ? `das vendas vêm de ${topo.clientes} cliente(s) (top 20%)` : "Sem vendas identificadas"} />
+        <Indicador rotulo="Clientes identificados" valor={ranking.length.toLocaleString("pt-BR")} detalhe="Com nome ou telefone no pedido" />
+        <Indicador rotulo="Clientes novos" valor={semPeriodo ? "—" : contar((c) => c.status === "novo")} detalhe={semPeriodo ? "Escolha um período" : "Primeira compra no período"} />
+        <Indicador rotulo="Fidelização" valor={ranking.length ? `${Math.round((recorrentes.length / ranking.length) * 100)}%` : "—"} detalhe={`${recorrentes.length} compraram mais de uma vez`} />
+        <Indicador rotulo="Valor médio por cliente" valor={ranking.length ? formatCurrency(ranking.reduce((s, c) => s + c.faturamentoTotal, 0) / ranking.length) : "—"} detalhe="Histórico completo" />
+        <Indicador rotulo="Intervalo entre compras" valor={intervalosEntreCompras.length ? `${Math.round(mediana(intervalosEntreCompras))} dia(s)` : "—"} detalhe="Mediana de quem voltou" />
+        <Indicador rotulo="Concentração" valor={topo ? `${Math.round(topo.participacao)}%` : "—"} detalhe={topo ? `das vendas vêm de ${topo.clientes} cliente(s) (top 20%)` : "Sem vendas identificadas"} />
       </GradeIndicadores>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -348,8 +348,8 @@ export function RelatorioClientes({ orders, products, filtrados, periodo, ini, f
         <Cartao titulo="Clientes que mais compraram" descricao="No período · toque para abrir o perfil">
           <Ranking
             vazio="Sem clientes identificados no período."
-            aoClicar={(item) => abrirPorNome(item.chave)}
-            itens={analise.maisValiosos.map((c) => ({ chave: c.cliente, rotulo: c.cliente, valor: c.faturamentoPeriodo, detalhe: `${c.pedidosPeriodo} pedido(s)${c.produtoFavorito ? ` · prefere ${c.produtoFavorito}` : ""}` }))}
+            aoClicar={(item) => abrirPorChave(item.chave)}
+            itens={analise.maisValiosos.map((c) => ({ chave: c.chave, rotulo: c.cliente, valor: c.faturamentoPeriodo, detalhe: `${c.pedidosPeriodo} pedido(s)${c.produtoFavorito ? ` · prefere ${c.produtoFavorito}` : ""}` }))}
           />
         </Cartao>
         <Cartao titulo="Ações sugeridas" descricao="Quem procurar e por quê">

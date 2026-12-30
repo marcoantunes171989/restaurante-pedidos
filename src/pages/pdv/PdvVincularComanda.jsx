@@ -2,12 +2,14 @@
 // cadastrada (no canal Mesa, também sem uma mesa cadastrada). Serve ainda para TROCAR a
 // comanda — nunca para deixar a venda sem ela.
 import { useEffect, useRef, useState } from "react";
-import { Camera, ScanLine, X } from "lucide-react";
+import { Camera, ScanLine } from "lucide-react";
 
 import LeitorComandaCamera from "../../components/LeitorComandaCamera";
 import { extrairCodigoComanda, situacaoComanda } from "../../lib/comandaCadastro";
 import { validarMesaCadastrada } from "./pdvValidacaoVenda";
 import { normalizarComanda } from "./pdvHelpers";
+import { Janela } from "../../components/caixa/ui.jsx";
+import { botao } from "../../components/caixa/estilos.js";
 
 const CAMPO = "min-h-11 w-full rounded-lg border-2 bg-white text-base font-semibold tabular-nums text-[var(--pp-text)] outline-none";
 const borda = (erro) => (erro ? "border-[var(--pp-danger)]" : "border-[var(--pp-border)] focus:border-[#012E46]");
@@ -33,11 +35,7 @@ export default function PdvVincularComanda({
   const comandaRef = useRef(null);
 
   // Começa pelo que falta: a mesa (canal Mesa sem mesa válida) ou a comanda.
-  useEffect(() => {
-    const faltaMesa = precisaMesa && !validarMesaCadastrada(mesas, mesaInicial).ok;
-    (faltaMesa ? mesaRef : comandaRef).current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const faltaMesa = precisaMesa && !validarMesaCadastrada(mesas, mesaInicial).ok;
 
   useEffect(() => {
     const tratar = (evento) => {
@@ -66,36 +64,22 @@ export default function PdvVincularComanda({
   }
 
   return (
-    <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="vincular-comanda-titulo"
-        data-testid="modal-vincular-comanda"
-        onSubmit={(evento) => { evento.preventDefault(); confirmar(); }}
-        noValidate
-        className="w-full max-w-md rounded-t-2xl bg-white p-4 sm:rounded-2xl"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="vincular-comanda-titulo" className="text-base font-semibold text-[var(--pp-text)]">
-              {precisaMesa ? "Informe a mesa e a comanda" : "Informe a comanda"}
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">
-              {produtoNome ? <>Para incluir <b className="text-[var(--pp-text-body)]">{produtoNome}</b>. </> : null}
-              Todo produto precisa pertencer a uma comanda.
-            </p>
+    <>
+      <Janela titulo={precisaMesa ? "Informe a mesa e a comanda" : "Informe a comanda"} testid="modal-vincular-comanda" camada="z-[130]" fecharNoFundo={false} onFechar={onFechar}
+        subtitulo={<>{produtoNome ? <>Para incluir <b className="text-[var(--pp-text-body)]">{produtoNome}</b>. </> : null}Todo produto precisa pertencer a uma comanda.</>}
+        rodape={(
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={onFechar} className={botao("secundario")}>Voltar</button>
+            <button type="submit" form="form-vincular" data-testid="vincular-confirmar" className={botao("primario")}>{produtoNome ? "Incluir produto" : "Confirmar"}</button>
           </div>
-          <button type="button" onClick={onFechar} aria-label="Fechar" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]">
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
+        )}>
+        <form id="form-vincular" onSubmit={(evento) => { evento.preventDefault(); confirmar(); }} noValidate>
         {precisaMesa && (
           <label className="mt-3 block">
             <span className="mb-1 block text-xs font-semibold text-[var(--pp-text-muted)]">Número da mesa</span>
             <input
               ref={mesaRef}
+              autoFocus={faltaMesa}
               value={mesa}
               onChange={(evento) => { setMesa(evento.target.value.replace(/\D/g, "").slice(0, 3)); setErroMesa(""); }}
               onKeyDown={(evento) => {
@@ -122,6 +106,7 @@ export default function PdvVincularComanda({
             <ScanLine size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#012E46]" />
             <input
               ref={comandaRef}
+              autoFocus={!faltaMesa}
               value={comanda}
               onChange={(evento) => { setComanda(evento.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 20)); setErroComanda(""); }}
               // O leitor do cartão termina com Enter: confirma direto.
@@ -142,21 +127,13 @@ export default function PdvVincularComanda({
         </label>
         {erroComanda && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]" role="alert" data-testid="vincular-erro-comanda">{erroComanda}</p>}
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border-2 border-[var(--pp-primary-text)] text-sm font-semibold text-[var(--pp-primary-text)]">
-            Voltar
-          </button>
-          <button type="submit" data-testid="vincular-confirmar" className="min-h-11 rounded-xl bg-[#012E46] text-sm font-semibold text-white">
-            {produtoNome ? "Incluir produto" : "Confirmar"}
-          </button>
-        </div>
-      </form>
-
+        </form>
+      </Janela>
       {cameraAberta && (
         <LeitorComandaCamera prefixoLoja={prefixoLoja} titulo="Ler a comanda do cliente"
           onLido={(codigo) => { setCameraAberta(false); setComanda(codigo); setErroComanda(""); confirmar(codigo); }}
           onFechar={() => { setCameraAberta(false); comandaRef.current?.focus(); }} />
       )}
-    </div>
+    </>
   );
 }

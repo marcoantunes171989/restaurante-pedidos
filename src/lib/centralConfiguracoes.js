@@ -9,7 +9,7 @@ export const ABAS_CONFIGURACOES = Object.freeze([
   { id: "dados-fiscais-empresa", rotulo: "Dados da Empresa", ajuda: "O que sai na nota: CNPJ, inscrição, endereço e regime." },
   { id: "emissao-fiscal", rotulo: "Emissão", ajuda: "Certificado, numeração, pagamentos, entrega e ligar a emissão." },
   { id: "config-fiscal", rotulo: "Tributação", ajuda: "Parâmetros de imposto e quais produtos usam cada um." },
-  { id: "tributos-ibpt", rotulo: "Tributos (IBPT)", ajuda: "Tabela dos tributos aproximados mostrados na nota." },
+  { id: "tributos-ibpt", rotulo: "IBPT", ajuda: "Tabela dos tributos aproximados mostrados na nota." },
   { id: "pagamento", rotulo: "Pagamentos", ajuda: "Formas de pagamento aceitas no caixa." },
   { id: "testes-fiscais", rotulo: "Testar nota", ajuda: "Simule uma nota antes de emitir de verdade." },
   { id: "fiscal", rotulo: "Cadastros fiscais", ajuda: "NCM, CFOP, ICMS e outros (uso do contador)." },
@@ -17,7 +17,7 @@ export const ABAS_CONFIGURACOES = Object.freeze([
 
 // Os atalhos do caixa não são uma tela à parte (mesmo endereço e mesma permissão de "config"):
 // entram na barra como uma segunda aba de Configurações, logo depois de "Geral".
-export const ABA_ATALHOS = Object.freeze({ id: "config:atalhos", rotulo: "Atalhos do caixa", ajuda: "Teclas de atalho usadas no caixa." });
+export const ABA_ATALHOS = Object.freeze({ id: "config:atalhos", rotulo: "Atalhos", ajuda: "Teclas de atalho usadas no caixa." });
 
 /** Acrescenta a aba dos atalhos para quem tem a tela Configurações. */
 export function comAbaAtalhos(abas = []) {

@@ -1,6 +1,7 @@
+import { Situacao, Numeros } from "../../components/Lista.jsx";
 import { useState } from "react";
 import { AlertTriangle, ArrowUpCircle, MessageCircle } from "lucide-react";
-import { PageHeader, CampoPeriodo, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS } from "../../components/Prime";
+import { PageHeader, CampoPeriodo, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PrimeButton } from "../../components/Prime";
 import { IconLicencas } from "../../components/PrimeIcons";
 import { PLANO_WHATS } from "../../lib/contatoComercial.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
@@ -10,20 +11,10 @@ import { dataLocal, diasAte, hojeISO } from "../../lib/periodos.js";
 
 const STATUS_PT = { active: "Ativa", trial: "Período de teste", overdue: "Em atraso", blocked: "Bloqueada", canceled: "Cancelada" };
 
-const BTN_PRIMARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[#012E46] bg-[#012E46] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561]";
-const BTN_SECUNDARIO = "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:border-[#012E46]";
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5";
-const TITULO = "text-base font-semibold tracking-tight text-[#012E46]";
+const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
+const TITULO = "text-lg font-semibold text-[#012E46]";
 const APOIO = "text-[13px] leading-5 text-[var(--pp-text-muted)]";
-const ROTULO = "text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
-
-const TOM_SELO = {
-  ok: "bg-[rgba(94,140,49,0.12)] text-[#3F6420]",
-  trial: "bg-[rgba(243,133,37,0.12)] text-[#F38525]",
-  alerta: "bg-[rgba(243,133,37,0.12)] text-[#F38525]",
-  erro: "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]",
-  neutro: "bg-[#F2F4F5] text-[var(--pp-text-muted)]",
-};
+const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 
 const dataBR = (valor) => (valor ? dataLocal(valor).toLocaleDateString("pt-BR") : "—");
 
@@ -40,9 +31,8 @@ function permanencia(inicio) {
   return anos > 0 ? `${anos} ano(s)${resto ? ` ${resto} mês(es)` : ""}` : `${meses} mês(es)`;
 }
 
-function Selo({ tom, children }) {
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${TOM_SELO[tom] || TOM_SELO.neutro}`}>{children}</span>;
-}
+const TOM_DA_SITUACAO = { ok: "ok", trial: "destaque", alerta: "destaque", erro: "erro" };
+const Selo = ({ tom, children }) => <Situacao tom={TOM_DA_SITUACAO[tom] || "neutro"}>{children}</Situacao>;
 
 function Dado({ rotulo, valor, apoio = "", testid }) {
   return (
@@ -154,7 +144,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
           <span className={CAMPO_LABEL_CLS}>Fim do trial {form.status === "trial" && obrigatorio}</span>
           <input type="date" name="trial" disabled={form.status !== "trial"} value={form.dataTrialFim || ""} onChange={(e) => setForm({ ...form, dataTrialFim: e.target.value })} className={`${CAMPO_INPUT_CLS} ${form.status !== "trial" ? travado : ""}`} />
           {diasTrial != null && (
-            <span className={`mt-1 block text-[11px] font-semibold ${diasTrial < 0 ? "text-[#C81E4A]" : diasTrial <= 7 ? "text-[#F38525]" : "text-[#3F6420]"}`}>
+            <span className={`mt-1 block text-xs font-semibold ${diasTrial < 0 ? "text-[#C81E4A]" : diasTrial <= 7 ? "text-[#012E46]" : "text-[#3F6420]"}`}>
               {diasTrial < 0 ? `Trial vencido há ${Math.abs(diasTrial)} dia(s) — acesso bloqueado` : `Faltam ${diasTrial} dia(s) para o vencimento`}
             </span>
           )}
@@ -181,7 +171,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
         <textarea name="observacoes" rows={2} value={form.observacoes || ""} onChange={(e) => setForm({ ...form, observacoes: e.target.value })} placeholder="Descreva o motivo do bloqueio ou o pagamento pendente (o cliente vê na mensagem)." className={`${CAMPO_INPUT_CLS} resize-none`} />
       </label>
       {form.status === "overdue" && (
-        <p className="mt-2 text-xs font-semibold text-[#F38525]">Ao salvar como "Em atraso", a empresa terá 7 dias com aviso aos usuários; depois o acesso é bloqueado automaticamente.</p>
+        <p className="mt-2 text-xs font-semibold text-[#012E46]">Ao salvar como "Em atraso", a empresa terá 7 dias com aviso aos usuários; depois o acesso é bloqueado automaticamente.</p>
       )}
       {erro && (
         <p role="alert" className="mt-3 flex items-center gap-2 rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-[13px] font-semibold text-[#C81E4A]">
@@ -189,7 +179,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
         </p>
       )}
       <div className="mt-4 flex justify-end">
-        <button type="submit" className={`${BTN_PRIMARIO} w-full sm:w-auto`}>Salvar assinatura</button>
+        <PrimeButton type="submit" className="w-full sm:w-auto">Salvar assinatura</PrimeButton>
       </div>
     </form>
   );
@@ -218,34 +208,32 @@ function ClientesAssinaturas({ assinaturas, planos, lojas }) {
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <CampoPeriodo className="contents" ini={ini} fim={fim} onIniChange={setIni} onFimChange={setFim} rotuloIni="Vencimento de" />
-          {(ini || fim) && <button type="button" onClick={() => { setIni(""); setFim(""); }} className={BTN_SECUNDARIO}>Limpar</button>}
+          {(ini || fim) && <PrimeButton onClick={() => { setIni(""); setFim(""); }} variante="ghost">Limpar</PrimeButton>}
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {[["Clientes", linhas.length], ["Ativos ou em teste", ativos], ["Receita mensal (ativos)", formatCurrency(receita)]].map(([rotulo, valor]) => (
-          <div key={rotulo} className="rounded-xl bg-[#F7F9FA] px-4 py-3"><Dado rotulo={rotulo} valor={valor} /></div>
-        ))}
-      </div>
+      <div className="mt-4"><Numeros rotulo="Resumo dos clientes" itens={[
+        { rotulo: "Clientes", valor: linhas.length }, { rotulo: "Ativos ou em teste", valor: ativos }, { rotulo: "Receita mensal (ativos)", valor: formatCurrency(receita) },
+      ]} /></div>
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--pp-border)]">
-        <table className="w-full min-w-[680px] text-left text-[13px]">
-          <thead className="bg-[#F7F9FA] text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
+        <table className="pp-tabela min-w-[680px]">
+          <thead>
             <tr>
-              <th className="px-3 py-2.5">Empresa</th><th className="px-3 py-2.5">Plano</th><th className="px-3 py-2.5">Status</th>
-              <th className="px-3 py-2.5">Cliente desde</th><th className="px-3 py-2.5 text-right">Valor/mês</th><th className="px-3 py-2.5">Próx. vencimento</th>
+              <th>Empresa</th><th>Plano</th><th>Status</th>
+              <th>Cliente desde</th><th className="text-right">Valor/mês</th><th>Próx. vencimento</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--pp-border)]">
-            {linhas.length === 0 && <tr><td colSpan={6} className="px-3 py-8 text-center text-[var(--pp-text-muted)]">Nenhuma assinatura no período selecionado.</td></tr>}
+          <tbody>
+            {linhas.length === 0 && <tr><td colSpan={6} className="text-center text-[var(--pp-text-muted)]">Nenhuma assinatura no período selecionado.</td></tr>}
             {linhas.map((a) => (
               <tr key={a.id} data-testid="assinatura-linha" className="text-[var(--pp-text-body)]">
-                <td className="px-3 py-2.5 font-semibold text-[var(--pp-text)]">{nomeLoja(a.lojaId)}</td>
-                <td className="px-3 py-2.5">{nomePlano(a.planoId)}</td>
-                <td className="px-3 py-2.5"><Selo tom={tomDe(a.status)}>{STATUS_PT[a.status] || a.status}</Selo></td>
-                <td className="px-3 py-2.5">{dataBR(a.inicio)}<span className="block text-xs text-[var(--pp-text-muted)]">{permanencia(a.inicio)}</span></td>
-                <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-[var(--pp-text)]">{a.precoMensal != null ? formatCurrency(a.precoMensal) : "—"}</td>
-                <td className="px-3 py-2.5">{dataBR(a.dataFim)}</td>
+                <td className="font-semibold text-[var(--pp-text)]">{nomeLoja(a.lojaId)}</td>
+                <td>{nomePlano(a.planoId)}</td>
+                <td><Selo tom={tomDe(a.status)}>{STATUS_PT[a.status] || a.status}</Selo></td>
+                <td>{dataBR(a.inicio)}<span className="block text-xs text-[var(--pp-text-muted)]">{permanencia(a.inicio)}</span></td>
+                <td className="text-right font-semibold tabular-nums text-[var(--pp-text)]">{a.precoMensal != null ? formatCurrency(a.precoMensal) : "—"}</td>
+                <td>{dataBR(a.dataFim)}</td>
               </tr>
             ))}
           </tbody>
@@ -265,12 +253,12 @@ export default function MeuPlanoAdmin({ planoAtual, assinaturaAtual, planos = []
         descricao="Plano contratado, status da assinatura e módulos liberados para a sua empresa."
         acao={(
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN_SECUNDARIO} onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e preciso de suporte com o Pedido Prime.`)}>
+            <PrimeButton variante="ghost" onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e preciso de suporte com o Pedido Prime.`)}>
               <MessageCircle size={15} aria-hidden="true" />Falar com suporte
-            </button>
-            <button type="button" className={BTN_PRIMARIO} onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e quero fazer upgrade do meu plano no Pedido Prime.`)}>
+            </PrimeButton>
+            <PrimeButton  onClick={() => falar(`Olá! Sou da empresa ${lojaInfo?.nome || ""} e quero fazer upgrade do meu plano no Pedido Prime.`)}>
               <ArrowUpCircle size={15} aria-hidden="true" />Solicitar upgrade
-            </button>
+            </PrimeButton>
           </div>
         )}
       />

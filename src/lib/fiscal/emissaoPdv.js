@@ -149,6 +149,22 @@ export function dadosNotaContaOperacional({ pedido, subtotal, total, detalhes = 
   };
 }
 
+const MOTIVO_NCM = { INEXISTENTE: "não existe na tabela oficial", VENCIDO: "não vale mais na tabela oficial", FUTURO: "ainda não está valendo na tabela oficial" };
+/** NCM dos itens conferido na tabela oficial (migration 388), antes de reservar número. Sem resposta em 3 s ou sem a tabela, não impede a venda. */
+export async function problemasDeNcm(supabase, itens = [], esperaMs = 3000) {
+  let relogio;
+  try {
+    const limite = new Promise((resolve) => { relogio = setTimeout(() => resolve(null), esperaMs); });
+    const r = await Promise.race([supabase.rpc("app_fiscal_ncm_conferir", { p_codigos: itens.map((i) => String(i?.fiscal?.ncm || "")) }), limite]);
+    const problemas = Array.isArray(r?.data?.problemas) ? r.data.problemas : [];
+    const textos = problemas.map((p) => {
+      const item = itens.find((i) => String(i?.fiscal?.ncm || "").replace(/\D/g, "") === p.codigo);
+      return `${item?.nome || "Produto"}: o NCM ${p.codigo} ${MOTIVO_NCM[p.motivo] || "não confere com a tabela oficial"}.`;
+    });
+    return textos.length ? `${textos.slice(0, 4).join(" ")} Corrigir em: Parâmetros › Tributação › Produtos.` : "";
+  } catch { return ""; } finally { clearTimeout(relogio); }
+}
+
 // Hora curta (HH:MM:SS) para o log de passos mostrado ao operador.
 const horaCurta = () => new Date().toLocaleTimeString("pt-BR", { hour12: false });
 
@@ -205,6 +221,11 @@ export async function emitirNotaDaVenda({
   if (!pre.ok) {
     passo({ chave: "validacao", estado: "alerta", titulo: "Dados fiscais com problema", detalhe: pre.texto });
     return { estado: "pendente", titulo: "Nota fiscal não emitida: dados fiscais com problema", detalhe: pre.texto };
+  }
+  const ncmRuim = await problemasDeNcm(supabase, venda.itens);
+  if (ncmRuim) {
+    passo({ chave: "validacao", estado: "alerta", titulo: "Dados fiscais com problema", detalhe: ncmRuim });
+    return { estado: "pendente", titulo: "Nota fiscal não emitida: dados fiscais com problema", detalhe: ncmRuim };
   }
   passo({ chave: "validacao", estado: "ok", titulo: "Dados fiscais conferidos" });
 

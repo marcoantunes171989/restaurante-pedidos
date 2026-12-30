@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  classificarRespostaLead, efeitoDaResposta, textoApresentacao, linkCaptacao, APRESENTACAO_PADRAO,
-  textoInteresse, textoSemInteresse, textoDepois, textoDuvida,
+  classificarRespostaLead, textoApresentacao, APRESENTACAO_PADRAO,
 } from "../../supabase/functions/whatsapp-evolution/captacao.js";
 
 describe("classificarRespostaLead", () => {
@@ -19,34 +18,11 @@ describe("classificarRespostaLead", () => {
   });
 });
 
-describe("efeitoDaResposta", () => {
-  const agora = new Date("2026-12-10T12:00:00Z");
-  it("interesse chama a equipe; recusa bloqueia; depois agenda retorno em 3 dias", () => {
-    expect(efeitoDaResposta("interesse", agora)).toMatchObject({ etapa: "interessado", nao_contatar: false });
-    expect(efeitoDaResposta("interesse", agora).equipe).toMatch(/demonstração/);
-    expect(efeitoDaResposta("sem_interesse", agora)).toMatchObject({ etapa: "sem_interesse", nao_contatar: true, equipe: null });
-    expect(efeitoDaResposta("depois", agora)).toMatchObject({ etapa: "aguardando_retorno", proximo_contato_em: "2026-12-13T12:00:00.000Z" });
-    expect(efeitoDaResposta("duvida", agora)).toMatchObject({ etapa: "apresentacao" });
-    expect(efeitoDaResposta("vazio", agora)).toBeNull();
-  });
-});
-
-describe("textos e link", () => {
+describe("texto da apresentação", () => {
   it("apresentação usa o nome, o texto da loja e termina oferecendo PARAR", () => {
     expect(textoApresentacao("Ana")).toContain("Oi, Ana!");
     expect(textoApresentacao("")).toContain("Oi!");
     expect(APRESENTACAO_PADRAO).toMatch(/PARAR/);
     expect(textoApresentacao("Ana", "Olá{nome}! Conheça o Pedido Prime.")).toBe("Olá, Ana! Conheça o Pedido Prime.");
-  });
-  it("respostas automáticas são curtas e educadas", () => {
-    for (const f of [textoInteresse, textoSemInteresse, textoDepois, textoDuvida]) {
-      expect(f("Ana").length).toBeLessThan(400);
-      expect(f("Ana")).toContain("Ana");
-    }
-    expect(textoSemInteresse()).toMatch(/não vamos te incomodar/i);
-  });
-  it("linkCaptacao gera wa.me com a mensagem e ignora número inválido", () => {
-    expect(linkCaptacao("+55 (18) 97777-6666")).toBe("https://wa.me/5518977776666?text=Ol%C3%A1!%20Quero%20conhecer%20o%20Pedido%20Prime.");
-    expect(linkCaptacao("123")).toBe("");
   });
 });

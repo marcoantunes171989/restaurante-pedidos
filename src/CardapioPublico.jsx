@@ -59,6 +59,8 @@ import {
   montarPedidoMesa,
   montarPedidoConfirmado,
 } from "./lib/montarPedidoPublico";
+import { mesmoTelefone } from "./lib/chaveDoCliente";
+import { reprecarCarrinho } from "./lib/reprecarCarrinho";
 import { cadastrarClienteSemBloquear, fecharJanelaReservada, irParaWhatsapp, marcarPesquisaPendente } from "./components/cardapio/envioDoPedido";
 import SatisfactionSurvey from "./components/SatisfactionSurvey";
 import { numeroPedidoDigitos, rotuloNumeroPedido, rotuloComanda, rotuloMesa, comandaVisivel } from "./lib/numeroPedido";
@@ -70,7 +72,7 @@ import {
   qrMesaEnabled,
   externalOrderingEnabled,
 } from "./App";
-import { fallbackImage } from "./lib/fallbackImage.js";
+import { fotoDoProduto, imagemSemFoto } from "./lib/fallbackImage.js";
 import { LogoPP } from "./components/BrandLogo";
 import { normalizarFuncionamento, avaliarDisponibilidadeCanal, MOTIVO } from "./lib/horarioFuncionamentoService";
 import { criarUrlPedidoWhatsApp, numeroWhatsAppValido, normalizarNumeroWhatsApp } from "./lib/whatsappPedido";
@@ -84,6 +86,7 @@ import CardapioProdutoCard from "./pages/cardapio/CardapioProdutoCard.jsx";
 import { CxDialogo, CxAvisoTela, CxCabecalhoInterno } from "./components/cardapio/CxBase.jsx";
 import CardapioMeusPedidos from "./pages/cardapio/CardapioMeusPedidos.jsx";
 import "./styles/cardapio-premium.css";
+import { somaDosItens } from "./lib/valorDoItem.js";
 import {
   CkIconTag,
   CkIconRelogio, CkIconSpinner,
@@ -207,7 +210,7 @@ export default function CardapioPublico() {
   // Empresa, catálogo e pedidos acompanhados (ver o hook).
   const {
     loja, produtos, categorias, promocoes, gruposOpcoes, opcoes, setores,
-    orders, setOrders, pedidosOffline, pedidosSync,
+    orders, setOrders, pedidosOffline, pedidosSync, recarregarPrecos,
   } = useDadosDoCardapioPublico({ prefixo, mesaURL, modoExterno, consultaComanda, comanda, telefone });
 
   // Gaveta aberta: null | 'carrinho' | 'checkout' | 'confirmado' | 'conta'.
@@ -240,6 +243,7 @@ export default function CardapioPublico() {
 
   // -- Escolhas do pedido (config_externo) ---------------------------------
   const [tipoPedido, setTipoPedido] = useState(""); // pedido externo: local | retirada | entrega
+  const [recebimentoJaEscolhido, setRecebimentoJaEscolhido] = useState(false); // tocou na opção no topo
   const [formaPagto, setFormaPagto] = useState(""); // pix | cartao | dinheiro
   // Endereço de entrega (migration 207): só quando a loja pede; fica na
   // memória da página, não no aparelho, salvo se o cliente pedir.
@@ -253,6 +257,7 @@ export default function CardapioPublico() {
   // -- Confirmações obrigatórias antes de remover/limpar/fechar ------------
   const [comboRemover, setComboRemover] = useState(null); // item de combo
   const [itemRemover, setItemRemover] = useState(null); // item avulso (não combo)
+  const [precosMudaram, setPrecosMudaram] = useState(null); // mudanças de preço a confirmar antes do envio
   const [confirmarLimpar, setConfirmarLimpar] = useState(false); // esvaziar o carrinho
   const [confirmarFechamento, setConfirmarFechamento] = useState(false); // pedir/reenviar a conta
 
@@ -443,7 +448,7 @@ export default function CardapioPublico() {
 
   // Promoções vigentes AGORA, reavaliadas pelo relógio (happy hour liga e
   // desliga sozinha).
-  const promocoesVigentes = useMemo(() => promocoes.filter((promocao) => promocaoVigente(promocao, agora)), [promocoes, agora]);
+  const promocoesVigentes = useMemo(() => promocoes.filter((promocao) => promocaoVigente(promocao, agora, funcLoja.timezone)), [promocoes, agora, funcLoja.timezone]);
   const catNomePorId = useMemo(() => {
     const mapa = {};
     categorias.forEach((c) => {
@@ -484,7 +489,7 @@ export default function CardapioPublico() {
         .filter((i) => i._uid !== item._uid) // sai o item escolhido
         .map((i) =>
           i.comboId === item.comboId
-            ? { ...i, price: Number(i.precoOriginal) || i.price, economiaUnit: 0, comboId: undefined, comboNome: undefined } // os demais voltam ao normal
+            ? { ...i, price: Number(i.precoOriginal) || i.price, economiaUnit: 0, comboId: undefined, comboNome: undefined, comboPromoId: undefined } // os demais voltam ao normal
             : i,
         ),
     );
@@ -493,8 +498,8 @@ export default function CardapioPublico() {
   }
   // Formas de pagamento permitidas (aba "Pagamento", config_externo).
   const formasPagamento = [
-    configExterna.pagPix !== false && { id: "pix", label: "PIX", icon: "📱" },
-    configExterna.pagCartao !== false && { id: "cartao", label: "Cartão", icon: "💳" },
+    configExterna.pagPix !== false && { id: "pix", label: "PIX" },
+    configExterna.pagCartao !== false && { id: "cartao", label: "Cartão" },
     configExterna.pagDinheiro !== false && { id: "dinheiro", label: "Dinheiro" },
   ].filter(Boolean);
   // Momento do pagamento, conforme o tipo de pedido e os toggles da empresa.
@@ -779,11 +784,11 @@ export default function CardapioPublico() {
   // Faltando qualquer uma das duas condições, ele segue listado no status do estágio atual.
   const pedidoConcluido = (pedido) => pedido.paymentStatus === "paid" && pedido.status === "delivered";
   const pedidosDoCliente = modoExterno
-    ? orders.filter((pedido) => telDig && pedido.clienteTelefone === telDig && pedido.status !== "cancelled" && !pedidoConcluido(pedido))
+    ? orders.filter((pedido) => mesmoTelefone(pedido.clienteTelefone, telDig) && pedido.status !== "cancelled" && !pedidoConcluido(pedido))
     : orders.filter((pedido) => pedido.table === nomeMesaAtual && pedido.command === comanda && pedido.status !== "cancelled" && !pedidoConcluido(pedido));
   // Pedidos já encerrados (cancelados ou concluídos) do mesmo cliente/comanda — só leitura, na lista "Anteriores".
   const pedidosAnteriores = (modoExterno
-    ? orders.filter((pedido) => telDig && pedido.clienteTelefone === telDig)
+    ? orders.filter((pedido) => mesmoTelefone(pedido.clienteTelefone, telDig))
     : orders.filter((pedido) => pedido.table === nomeMesaAtual && pedido.command === comanda)
   ).filter((pedido) => pedido.status === "cancelled" || pedidoConcluido(pedido));
   // Conversa com a loja pelo WhatsApp, quando ela cadastrou um número válido.
@@ -1085,6 +1090,25 @@ export default function CardapioPublico() {
     else setEndereco(ENDERECO_VAZIO);
   }
 
+  // Preço pode mudar com o item já no carrinho (promoção que acabou, começou ou foi
+  // alterada). O servidor grava o preço de agora, então a tela confere antes: relê o
+  // cadastro e, sem resposta em 4s, confere com o que já tem e a hora atual.
+  async function carrinhoComPrecosDeAgora() {
+    let espera;
+    const limite = new Promise((_, recusar) => { espera = setTimeout(() => recusar(new Error("tempo esgotado")), 4000); });
+    const catalogo = await Promise.race([recarregarPrecos(), limite])
+      .catch(() => ({ produtos, promocoes, opcoes }))
+      .finally(() => clearTimeout(espera));
+    const instante = new Date();
+    setAgora(instante);
+    return reprecarCarrinho(carrinho, {
+      ...catalogo,
+      promocoes: catalogo.promocoes.filter((promocao) => promocaoVigente(promocao, instante, funcLoja.timezone)),
+      catNomePorId,
+      formatarMoeda: formatCurrency,
+    });
+  }
+
   async function enviarPedido() {
     if (carrinho.length === 0) return;
     // Trava síncrona contra duplo clique ou toque: "enviando" (estado) só chega
@@ -1121,6 +1145,13 @@ export default function CardapioPublico() {
       const { novo, janela, tipoEntregaSel } = preparado;
 
       try {
+        const conferido = await carrinhoComPrecosDeAgora();
+        if (conferido.mudancas.length > 0) {
+          fecharJanelaReservada(janela);
+          setCarrinho(conferido.carrinho);
+          setPrecosMudaram(conferido.mudancas);
+          return;
+        }
         const pedidoId = await gravarPedidoPublico({ novo, itensV2, tipoEntregaSel, formaSel, trocoParaNum, obsPedido });
         marcarPesquisaPendente(pedidoId);
         concluirEnvio({ novo, pedidoId, janela, tipoEntregaSel, formaSel, trocoParaNum });
@@ -1167,7 +1198,8 @@ export default function CardapioPublico() {
     pedido.status === "received" &&
     pedido.paymentStatus !== "paid" &&
     /^\s*Externo/i.test(pedido.table || "") &&
-    telDig.length >= 10;
+    telDig.length >= 10 &&
+    pedido.clienteTelefone === telDig; // o banco só cancela com o telefone exato (a consulta aceita com e sem o 9)
   async function confirmarCancelamento() {
     const pedidoAlvo = pedidoCancelar;
     if (!pedidoAlvo || cancelando) return;
@@ -1258,7 +1290,7 @@ export default function CardapioPublico() {
     const pedidosDaComanda = orders
       .filter((pedido) => pedido.command === comanda && pedido.status !== "cancelled")
       .sort((a, b) => new Date(a.createdAtISO || 0) - new Date(b.createdAtISO || 0));
-    const subtotalDoPedido = (pedido) => pedido.items.reduce((a, i) => a + i.price * i.quantity, 0);
+    const subtotalDoPedido = (pedido) => somaDosItens(pedido.items);
     const subtotalDaComanda = pedidosDaComanda.reduce((soma, pedido) => soma + subtotalDoPedido(pedido), 0);
     const { taxa: taxaC, total: totalC } = resumoDosPedidos(pedidosDaComanda, taxaPct);
     // Base dos pontos: o total a pagar; com a conta em aberto, só os pedidos ainda NÃO quitados (os pagos já creditaram).
@@ -1509,7 +1541,7 @@ export default function CardapioPublico() {
   const tabsTipo = mostrarTabs ? (
     <div role="tablist" aria-label="Tipo de pedido" className="cx-tabs">
       {["entrega", "retirada", "local"].map((id) => opcoesRecebimento.find((opcao) => opcao.id === id)).filter(Boolean).map((opcao) => (
-        <button key={opcao.id} type="button" role="tab" aria-selected={tipoPedido === opcao.id} onClick={() => selecionarTipoPedido(opcao.id)}
+        <button key={opcao.id} type="button" role="tab" aria-selected={tipoPedido === opcao.id} onClick={() => { setRecebimentoJaEscolhido(true); selecionarTipoPedido(opcao.id); }}
           className={`cx-tab ${tipoPedido === opcao.id ? "cx-on" : ""}`}>{ROTULO_TIPO[opcao.id] || opcao.label}</button>
       ))}
     </div>
@@ -1695,8 +1727,8 @@ export default function CardapioPublico() {
                       <article key={item.id} className="cx-destaque">
                         <div className="cx-destaque-media">
                           <button type="button" className="cx-destaque-foto" onClick={abrir} aria-label={`Ver ${item.name}`}>
-                            <img src={item.imageUrl || fallbackImage} alt="" loading="lazy" decoding="async"
-                              onError={(evento) => { if (evento.currentTarget.src !== fallbackImage) evento.currentTarget.src = fallbackImage; }} />
+                            <img src={fotoDoProduto(item.imageUrl)} alt="" loading="lazy" decoding="async"
+                              onError={(evento) => { if (evento.currentTarget.src !== imagemSemFoto) evento.currentTarget.src = imagemSemFoto; }} />
                           </button>
                           <span className="cx-selo">{item.featuredLabel || "Destaque"}</span>
                           {!bloqueioHorario && <button type="button" className="cx-add" onClick={abrir} aria-label={`Adicionar ${item.name}`}><CkIconMais width={16} height={16} /></button>}
@@ -1819,6 +1851,21 @@ export default function CardapioPublico() {
           Ao remover <b>{comboRemover.name}</b>, o combo <b>{comboRemover.comboNome}</b> será desfeito. Os demais itens <b>voltam ao preço normal</b>.
         </CxDialogo>
       )}
+      {precosMudaram && (
+        <CxDialogo titulo="O preço do seu pedido mudou" rotuloCancelar="Rever pedido" rotuloConfirmar="Confirmar e enviar" empilhado fecharNoFundo={false}
+          onCancelar={() => { setPrecosMudaram(null); setAba("carrinho"); }}
+          onConfirmar={() => { setPrecosMudaram(null); enviarPedido(); }}>
+          O pedido ainda <b>não foi enviado</b>. Confira os valores de agora:
+          <div style={{ maxHeight: "40dvh", overflowY: "auto" }}>
+            {precosMudaram.map((mudanca, indice) => (
+              <p key={indice} style={{ marginTop: 8 }}>
+                <b>{mudanca.nome}</b>{mudanca.comboDesfeito ? " (combo encerrado)" : ""}: de {formatCurrency(mudanca.de)} para <b>{formatCurrency(mudanca.para)}</b>
+              </p>
+            ))}
+          </div>
+          <b className="cx-dlg-valor">Novo total: {formatCurrency(totalCarrinho + taxaServicoCart + taxaEntregaCart)}</b>
+        </CxDialogo>
+      )}
       {confirmarLimpar && (
         <CxDialogo titulo="Limpar o carrinho?" perigo rotuloCancelar="Manter itens" rotuloConfirmar="Limpar tudo"
           onCancelar={() => setConfirmarLimpar(false)} onConfirmar={esvaziarCarrinho}>
@@ -1871,7 +1918,7 @@ export default function CardapioPublico() {
         <CardapioCheckout
           loja={loja} modoExterno={modoExterno} validarPasso={validarPasso} onErro={(mensagem) => setMsg({ t: "error", m: mensagem })}
           onSair={() => setAba(carrinho.length > 0 && !ehDesktop ? "carrinho" : null)} onEditarItens={() => setAba("carrinho")}
-          aceitaExterno={aceitaExterno} opcoesEntrega={opcoesEntregaTela} tipoPedido={tipoPedido} onTipoPedido={selecionarTipoPedido}
+          aceitaExterno={aceitaExterno} opcoesEntrega={opcoesEntregaTela} tipoPedido={tipoPedido} onTipoPedido={selecionarTipoPedido} recebimentoJaEscolhido={recebimentoJaEscolhido}
           pedeEndereco={pedeEnderecoAgora} endereco={endereco} onEndereco={setEndereco} enderecoResumo={enderecoCurto(endereco)}
           salvarEndereco={salvarEndereco} onSalvarEndereco={(v) => { setSalvarEndereco(v); if (!v) apagarEnderecoSalvo(loja.id); }}
           mesaConfirmada={!!mesaURL} mesa={mesa} onMesa={(v) => setMesa(v.replace(/\D/g, "").slice(0, 2))}

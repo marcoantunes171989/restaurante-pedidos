@@ -57,7 +57,7 @@ describe('catálogo de funções do PDV', () => {
     const funcoes = catalogoComEstado()
     const atalhoDe = (codigo) => funcoes.find((funcao) => funcao.codigo === codigo).atalho
     expect([atalhoDe('02'), atalhoDe('10'), atalhoDe('11'), atalhoDe('12'), atalhoDe('14'), atalhoDe('30'), atalhoDe('50'), atalhoDe('52'), atalhoDe('90')])
-      .toEqual(['F2', 'F8', 'F5', 'F6', 'F7', 'F10', 'F12', 'Alt+M', 'F1'])
+      .toEqual(['F2', 'F8', 'F5', 'F6', 'F7', 'F10', 'F9', 'Alt+M', 'F1'])
     expect(atalhoDe('01')).toBeFalsy() // "incluir produto" não tem tecla fixa (abre pelo "Adicionar item" da tela)
     expect(atalhoDe('16')).toBeFalsy() // "registrar valor parcial" não tem mais tecla fixa (F5 agora é Desconto)
   })
@@ -236,5 +236,14 @@ describe('atalho configurável da paleta (localStorage do aparelho)', () => {
     localStorage.setItem(CHAVE_ATALHO_FUNCOES, 'F1')
     const atalhoAposLeitura = lerAtalhoFuncoes()
     expect(atalhoAposLeitura).toBe(ATALHO_FUNCOES_PADRAO)
+  })
+})
+
+// F12 é "Fechar caixa"; o "Fechar conta" da paleta usa o F9 (mesma ação do teclado).
+describe('atalho anunciado do Fechar conta', () => {
+  it('é F9, e nenhuma função da paleta anuncia F12', () => {
+    const todas = catalogoFuncoes({ a: new Proxy({}, { get: () => () => {} }), e: {} })
+    expect(funcaoPorCodigo(todas, '50').atalho).toBe('F9')
+    expect(todas.filter((f) => f.atalho === 'F12')).toEqual([])
   })
 })

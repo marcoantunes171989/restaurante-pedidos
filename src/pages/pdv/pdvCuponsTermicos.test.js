@@ -62,6 +62,15 @@ describe('cupons térmicos: setor dos itens', () => {
 
     expect(linhas).toEqual(['+ Bacon', '- Sem Cebola', 'Obs: Bem passado'])
   })
+
+  it('a opção escolhida (ponto da carne, tamanho) sai antes dos outros modificadores', () => {
+    const item = {
+      name: 'Burger', quantity: 1, price: 34.9, extraIngredients: ['Bacon'],
+      selectedOptions: [{ grupo: 'Ponto da carne', nome: 'Ao ponto' }, { grupo: 'Tamanho', nome: '' }],
+    }
+    expect(linhasModificadores(item)).toEqual(['> Ao ponto', '+ Bacon'])
+    expect(htmlPedidoProducao({ setor: 'Cozinha', pedidoNumero: '7', itens: [item] })).toContain('Ao ponto')
+  })
 })
 
 describe('cupons térmicos: cupom do cliente, entrega e comprovante completo', () => {
@@ -223,7 +232,7 @@ describe('cupons térmicos: pré-conta por parte (tela Dividir a conta)', () => 
   const imprimirParte = (parte) => htmlPreContaPorParte({ ...DADOS_BASE, parte })
 
   it('partes iguais mostram o número da parte, o total de partes e o valor', () => {
-    const html = imprimirParte({ modo: 'partesIguais', numeroParte: 2, totalPartes: 4, taxaPorPessoa: true, valor: 54.21 })
+    const html = imprimirParte({ modo: 'partesIguais', numeroParte: 2, totalPartes: 4, valor: 54.21 })
 
     expect(html).toContain('PARTE 2 DE 4')
     expect(html).toMatch(/VALOR DESTA PARTE/)

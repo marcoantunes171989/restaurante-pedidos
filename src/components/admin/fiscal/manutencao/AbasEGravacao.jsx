@@ -1,11 +1,13 @@
 import {
   ABAS_DA_MANUTENCAO,
-  CLASSE_ACAO_CLARA,
-  CLASSE_ACAO_ESCURA,
+  
+  
   CLASSE_COR_ERRO,
   CLASSE_ROTULO_MINUSCULO,
   dataHoraBrasil,
 } from "./apoioManutencao";
+import { CarregandoTexto } from "../../../Estados.jsx";
+import { PrimeButton } from "../../../Prime.jsx";
 
 export function AbaDoXml({ xml }) {
   return (
@@ -14,12 +16,12 @@ export function AbaDoXml({ xml }) {
       data-testid="manutencao-xml"
     >
       <p
-        className="text-[11px] text-[var(--pp-text-muted)]"
+        className="text-xs text-[var(--pp-text-muted)]"
       >Prévia do XML da nota com as suas alterações (sem assinatura; a assinatura é feita ao transmitir).</p>
       {xml.erro
-        ? <p className={`mt-1 text-[12px] font-semibold ${CLASSE_COR_ERRO}`}>Com estas alterações o XML não pode ser montado: {xml.erro}</p>
+        ? <p className={`mt-1 text-xs font-semibold ${CLASSE_COR_ERRO}`}>Com estas alterações o XML não pode ser montado: {xml.erro}</p>
         : (
-          <pre className="mt-1 max-h-[380px] overflow-auto whitespace-pre rounded-lg border border-[var(--pp-border)] bg-white p-2 text-[11px] leading-snug text-[var(--pp-text)]">{xml.texto}</pre>
+          <pre className="mt-1 max-h-[380px] overflow-auto whitespace-pre rounded-lg border border-[var(--pp-border)] bg-white p-2 text-xs leading-snug text-[var(--pp-text)]">{xml.texto}</pre>
         )}
     </div>
   );
@@ -32,14 +34,14 @@ export function AbaDoLog({ log, carregando }) {
       className="mt-2"
       data-testid="manutencao-log"
     >
-      {carregando && <p className="text-[12px] text-[var(--pp-text-muted)]">Carregando o log…</p>}
-      {log.erro && <p className="text-[12px] text-[var(--pp-laranja)]">{log.erro}</p>}
-      {vazio && <p className="text-[12px] text-[var(--pp-text-muted)]">Nenhuma manutenção registrada nesta nota.</p>}
+      {carregando && <CarregandoTexto rotulo="Carregando o log…" />}
+      {log.erro && <p className="text-xs text-[#012E46]">{log.erro}</p>}
+      {vazio && <p className="text-xs text-[var(--pp-text-muted)]">Nenhuma manutenção registrada nesta nota.</p>}
       <ol
         className="space-y-2"
       >
         {log.linhas.map((linha) => (
-          <li key={linha.id} className="rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1.5 text-[12px]">
+          <li key={linha.id} className="rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1.5 text-xs">
             <span className="font-semibold text-[var(--pp-text)]">{dataHoraBrasil(linha.quando)}</span>
             <span className="block break-words text-[var(--pp-text-body)]">{linha.texto}</span>
           </li>
@@ -51,7 +53,7 @@ export function AbaDoLog({ log, carregando }) {
 
 export function ResultadoDaGravacao({ resultado }) {
   const cor = resultado.ok ? "text-[#1F7A3D]" : CLASSE_COR_ERRO;
-  return <p role="status" data-testid="manutencao-resultado" className={`mt-2 text-[12px] font-semibold ${cor}`}>{resultado.texto}</p>;
+  return <p role="status" data-testid="manutencao-resultado" className={`mt-2 text-xs font-semibold ${cor}`}>{resultado.texto}</p>;
 }
 
 export function EscolhaDeAba({ aba, onEscolher }) {
@@ -62,7 +64,7 @@ export function EscolhaDeAba({ aba, onEscolher }) {
       aria-label="Seções da manutenção"
     >
       {ABAS_DA_MANUTENCAO.map(([id, rotulo]) => (
-        <button key={id} type="button" aria-pressed={aba === id} onClick={() => onEscolher(id)} className={`px-3 py-1.5 text-[12px] font-semibold max-[360px]:px-2 ${aba === id ? "bg-[#012E46] text-white" : "bg-white text-[var(--pp-text-body)]"}`}>{rotulo}</button>
+        <button key={id} type="button" aria-pressed={aba === id} onClick={() => onEscolher(id)} className={`px-3 py-1.5 text-xs font-semibold max-[360px]:px-2 ${aba === id ? "bg-[#012E46] text-white" : "bg-white text-[var(--pp-text-body)]"}`}>{rotulo}</button>
       ))}
     </div>
   );
@@ -73,7 +75,7 @@ function ResumoDasAlteracoes({ aplicado, temErro }) {
   return (
     <>
       <p
-        className="text-[12px] font-semibold text-[var(--pp-text)]"
+        className="text-xs font-semibold text-[var(--pp-text)]"
         data-testid="manutencao-resumo"
       >
         {total ? `${total} alteração(ões) a gravar` : "Nenhuma alteração ainda."}
@@ -81,7 +83,7 @@ function ResumoDasAlteracoes({ aplicado, temErro }) {
       </p>
       {total > 0 && (
         <ul
-          className="mt-1 list-disc pl-4 text-[11px] text-[var(--pp-text-body)]"
+          className="mt-1 list-disc pl-4 text-xs text-[var(--pp-text-body)]"
         >
           {aplicado.aplicadas.map((a) => (
             <li key={a.caminho}>{a.rotulo}: “{a.de || "vazio"}” → “{a.para || "vazio"}”</li>
@@ -109,9 +111,9 @@ export function RodapeDaManutencao({ aplicado, temErro, motivo, onMotivo, salvan
       <div
         className="mt-2 flex flex-wrap gap-2"
       >
-        <button type="button" className={CLASSE_ACAO_ESCURA} disabled={!pode} onClick={() => onGravar(true)} data-testid="manutencao-gravar-transmitir">{salvando === "transmitir" ? "Gravando e transmitindo…" : "Gravar e transmitir novamente"}</button>
-        <button type="button" className={CLASSE_ACAO_CLARA} disabled={!pode} onClick={() => onGravar(false)} data-testid="manutencao-gravar">{salvando === "gravar" ? "Gravando…" : "Só gravar"}</button>
-        <button type="button" className={CLASSE_ACAO_CLARA} disabled={!!salvando || !temEdicoes} onClick={onDescartar}>Descartar alterações</button>
+        <PrimeButton compacto disabled={!pode} onClick={() => onGravar(true)} data-testid="manutencao-gravar-transmitir">{salvando === "transmitir" ? "Gravando e transmitindo…" : "Gravar e transmitir novamente"}</PrimeButton>
+        <PrimeButton variante="ghost" compacto disabled={!pode} onClick={() => onGravar(false)} data-testid="manutencao-gravar">{salvando === "gravar" ? "Gravando…" : "Só gravar"}</PrimeButton>
+        <PrimeButton variante="ghost" compacto disabled={!!salvando || !temEdicoes} onClick={onDescartar}>Descartar alterações</PrimeButton>
       </div>
       {resultado && <ResultadoDaGravacao resultado={resultado} />}
     </div>

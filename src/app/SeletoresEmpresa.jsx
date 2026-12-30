@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { IconEmpresa, IconBusca } from "../components/PrimeIcons";
 import {
@@ -16,7 +17,7 @@ import {
 // lateral petróleo (tons de branco translúcido); o segundo aparece na tela
 // clara de aviso e usa a paleta petróleo no lugar do <select> nativo.
 
-export const CAMPO_MENU = "flex h-11 w-full items-center gap-2.5 rounded-xl border px-2 text-left transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70";
+export const CAMPO_MENU = "flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-2 py-1.5 text-left transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70";
 export const CAMPO_MENU_ICONE = "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-white/80 transition-colors group-hover:text-white";
 
 export function Globo({ className = "h-4 w-4" }) {
@@ -53,12 +54,12 @@ function BuscaEmpresaMenu({ texto, aoDigitar }) {
     <div className="border-b border-white/[0.08] p-1.5">
       <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-white/[0.04] px-2 py-1 transition focus-within:border-white/30">
         <span className="shrink-0 text-white/60"><IconBusca /></span>
-        <input
+        <input aria-label="Buscar empresa"
           autoFocus
           value={texto}
           onChange={(e) => aoDigitar(e.target.value)}
           placeholder="Buscar empresa..."
-          className="w-full bg-transparent text-[10px] text-white outline-none placeholder:text-white/40"
+          className="w-full bg-transparent text-xs text-white outline-none placeholder:text-white/40"
         />
       </div>
     </div>
@@ -70,7 +71,7 @@ function OpcaoMenuEmpresa({ marcada, aoEscolher, icone, children }) {
     <button onClick={aoEscolher} className={estiloItemMenu(marcada)} role="option" aria-selected={marcada}>
       <span className={estiloAvatarMenu(marcada)}>{icone}</span>
       {children}
-      {marcada && <span className="shrink-0 text-white">✓</span>}
+      {marcada && <Check className="h-3.5 w-3.5 shrink-0 text-white" aria-hidden="true" />}
     </button>
   );
 }
@@ -105,8 +106,8 @@ export function CompanySelector({ lojas = [], valor, onChange }) {
       >
         <span className={CAMPO_MENU_ICONE}>{empresaAtual ? <IconEmpresa /> : <Globo />}</span>
         <div className="min-w-0 flex-1">
-          <p className="pp-cabe text-[14px] font-medium leading-tight text-white">{empresaAtual ? empresaAtual.nome : "Visão geral"}</p>
-          <p className="pp-cabe text-[12px] font-normal leading-tight text-white/55">{empresaAtual ? `Comandas: ${empresaAtual.prefixo}` : "Todas as empresas"}</p>
+          <p className="pp-cabe text-sm font-medium leading-tight text-white">{empresaAtual ? empresaAtual.nome : "Visão geral"}</p>
+          <p className="pp-cabe text-xs font-normal leading-tight text-white/55">{empresaAtual ? `Comandas: ${empresaAtual.prefixo}` : "Todas as empresas"}</p>
         </div>
         <SetaParaBaixo className={`h-3 w-3 shrink-0 text-white/75 transition-transform duration-200 ${aberto ? "rotate-180" : ""}`} />
       </button>
@@ -114,7 +115,7 @@ export function CompanySelector({ lojas = [], valor, onChange }) {
       {aberto && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setAberto(false)} />
-          <div role="listbox" className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-white/[0.10] bg-[#012E46] shadow-xl">
+          <div role="listbox" className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-white/[0.10] bg-[#012E46]">
             {lojas.length > 6 && <BuscaEmpresaMenu texto={busca} aoDigitar={setBusca} />}
             <div className="scrollbar-none max-h-56 space-y-0.5 overflow-y-auto p-1">
               <OpcaoMenuEmpresa marcada={valor == null} aoEscolher={() => escolher(null)} icone={<Globo />}>
@@ -124,7 +125,7 @@ export function CompanySelector({ lojas = [], valor, onChange }) {
                 <OpcaoMenuEmpresa key={l.id} marcada={valor === l.id} aoEscolher={() => escolher(l.id)} icone={<IconEmpresa />}>
                   <span className="min-w-0 flex-1">
                     <span className="block pp-cabe">{l.nome}</span>
-                    <span className="block pp-cabe text-[8.5px] text-white/55">
+                    <span className="block pp-cabe text-xs text-white/55">
                       {l.prefixo}
                       {l.active === false ? " • inativa" : ""}
                     </span>
@@ -186,7 +187,7 @@ export function SelectEmpresaFoco({ lojas = [], valor, onChange }) {
                   <span className="min-w-0 flex-1 pp-cabe">
                     {l.nome} <span className={marcada ? "text-white/70" : "text-[var(--pp-text-muted)]"}>({l.prefixo})</span>
                   </span>
-                  {marcada && <span className="shrink-0" aria-hidden="true">✓</span>}
+                  {marcada && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 </button>
               );
             })}

@@ -23,7 +23,7 @@ export default function OrdersViewToggle({ onChange, view }) {
             role="tab"
             aria-selected={ativo}
             onClick={() => onChange(chave)}
-            className={`${CLASSE_BOTAO_MODO} ${ativo ? "btn-laranja text-[#012E46]" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-surface)]"}`}
+            className={`${CLASSE_BOTAO_MODO} ${ativo ? "btn-petroleo text-white" : "text-[var(--pp-text-body)] hover:bg-[var(--pp-surface)]"}`}
           >
             <Icone aria-hidden="true" size={15} />
             {rotulo}

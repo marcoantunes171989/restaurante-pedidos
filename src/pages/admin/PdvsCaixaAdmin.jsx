@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Monitor } from "lucide-react";
-import { PageHeader, PrimeButton, CampoTexto, PrimeModal } from "../../components/Prime";
+import { AcaoDaLinha, AcoesDaLinha, CLASSE_LINHA, CLASSE_LISTA, Situacao } from "../../components/Lista.jsx";
+import { EmptyState, PageHeader, PrimeButton, CampoTexto, PrimeModal } from "../../components/Prime";
 import { validarPdv, proximoNumeroPdv, NUMERO_PDV_MAX, podeInativarOuExcluirPdv, semControleDeCaixa, pdvPadraoDaLoja } from "../../lib/caixaControle.js";
 
 // ════════════════════════════════════════════════════════════
@@ -8,8 +8,6 @@ import { validarPdv, proximoNumeroPdv, NUMERO_PDV_MAX, podeInativarOuExcluirPdv,
 //  Cada ponto de venda da loja (ex.: Caixa 01, Balcão, Delivery). Com o controle financeiro LIGADO, o caixa
 //  é aberto num PDV; com ele DESLIGADO, o PDV padrão é o usado em toda venda (e é obrigatório ter 1 ativo).
 // ════════════════════════════════════════════════════════════
-const BTN = "rounded-lg border border-[#DDE4E8] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:cursor-not-allowed disabled:opacity-50";
-
 export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId = null }) {
   const [editando, setEditando] = useState(null); // null | {} (novo) | pdv
   const [numero, setNumero] = useState("");
@@ -45,51 +43,52 @@ export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId
 
   return (
     <main className="space-y-3">
-      <PageHeader icone={<Monitor className="h-5 w-5" aria-hidden="true" />} titulo="Cadastro de PDV"
+      <PageHeader titulo="PDVs"
         descricao="Pontos de venda da empresa. Cadastre ao menos um; o padrão é usado nas vendas quando a empresa não controla abertura e fechamento de caixa."
-        acao={<PrimeButton onClick={() => abrirForm(null)}>+ Cadastrar PDV</PrimeButton>} />
+        acao={<PrimeButton onClick={() => abrirForm(null)}>Cadastrar PDV</PrimeButton>} />
 
       {obrigatorio && ativos.length === 0 && (
-        <p role="alert" className="rounded-xl border border-[#F5C26B] bg-[#FFF8EB] px-4 py-3 text-[13px] text-[#7A4B00]">
+        <p role="alert" className="rounded-xl border border-[#F5C26B] bg-[#FFF8EB] px-4 py-3 text-[13px] text-[#8A5200]">
           Esta empresa não controla o financeiro do caixa: é obrigatório ter ao menos 1 PDV ativo para vender.
         </p>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
-        <div className="hidden grid-cols-[80px_120px_1fr_auto] gap-2 bg-[#F9FAFB] px-4 py-2 text-[11px] font-semibold uppercase tracking-widest text-[#667085] sm:grid"><span>Número</span><span>Código</span><span>Nome</span><span className="text-right">Ações</span></div>
-        {pdvs.length === 0 && <p className="px-4 py-4 text-[13px] text-[#667085]">Nenhum PDV cadastrado ainda.</p>}
-        {ordenados.map((p) => (
-          <div key={p.id} className="grid grid-cols-1 items-center gap-x-2 gap-y-1 border-t border-[#F2F4F7] px-4 py-2.5 text-[13px] first:border-t-0 sm:grid-cols-[80px_120px_1fr_auto]" data-testid={`pdv-${p.id}`}>
-            <span className="font-semibold tabular-nums text-[#012E46]"><span className="font-normal text-[#667085] sm:hidden">PDV nº </span>{p.numero ?? "—"}</span>
-            <span className="font-semibold tabular-nums text-[#012E46]">{p.codigo}</span>
-            <span className="pp-cabe text-[#111111]">
-              {p.nome}
-              {padrao?.id === p.id && <span className="ml-2 rounded-full bg-[#012E46]/[0.08] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">Padrão</span>}
-              {!p.ativo && <span className="ml-2 text-[11px] text-[#667085]">(inativo)</span>}
-            </span>
-            <span className="flex flex-wrap justify-end gap-1.5">
-              {p.ativo && padrao?.id !== p.id && <button type="button" className={BTN} onClick={() => api.definirPadrao(p.id)}>Tornar padrão</button>}
-              <button type="button" className={BTN} onClick={() => abrirForm(p)}>Editar</button>
-              <button type="button" className={BTN} onClick={() => alternar(p)}>{p.ativo ? "Inativar" : "Ativar"}</button>
-              <button type="button" className="rounded-lg border border-[#C81E4A]/30 bg-white px-2.5 py-1 text-[12px] font-semibold text-[#C81E4A] transition hover:bg-[#C81E4A]/[0.06]" onClick={() => remover(p)}>Excluir</button>
-            </span>
-          </div>
-        ))}
-      </section>
+      {pdvs.length === 0 ? <EmptyState titulo="Nenhum PDV cadastrado ainda" dica="Cadastre o primeiro ponto de venda da loja." /> : (
+        <ul className={CLASSE_LISTA}>
+          {ordenados.map((p) => (
+            <li key={p.id} className={CLASSE_LINHA} data-testid={`pdv-${p.id}`}>
+              <div className="min-w-0 flex-[1_1_13rem]">
+                <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{p.nome}</p>
+                <p className="text-[13px] text-[var(--pp-text-muted)]">Número {p.numero ?? "—"}, código {p.codigo}</p>
+              </div>
+              <div className="sm:w-32">
+                <Situacao tom={p.ativo ? "ok" : "neutro"}>{p.ativo ? "Ativo" : "Inativo"}</Situacao>
+                {padrao?.id === p.id && <p className="text-[13px] font-semibold text-[#012E46]">PDV padrão</p>}
+              </div>
+              <AcoesDaLinha className="sm:w-96 sm:justify-end">
+                {p.ativo && padrao?.id !== p.id && <AcaoDaLinha onClick={() => api.definirPadrao(p.id)}>Tornar padrão</AcaoDaLinha>}
+                <AcaoDaLinha onClick={() => abrirForm(p)} aria-label={`Editar ${p.nome}`}>Editar</AcaoDaLinha>
+                <AcaoDaLinha onClick={() => alternar(p)} aria-label={`${p.ativo ? "Inativar" : "Ativar"} ${p.nome}`} className="sm:min-w-[5.25rem]">{p.ativo ? "Inativar" : "Ativar"}</AcaoDaLinha>
+                <AcaoDaLinha perigo onClick={() => remover(p)} aria-label={`Excluir ${p.nome}`}>Excluir</AcaoDaLinha>
+              </AcoesDaLinha>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {editando && (
         <PrimeModal titulo={editando.id ? "Editar PDV" : "Novo PDV"} maxWidth="max-w-sm" onFechar={() => setEditando(null)}
           footer={(<>
-            <button type="button" onClick={() => setEditando(null)} className={BTN + " px-4 py-2.5 text-[13px]"}>Cancelar</button>
+            <PrimeButton variante="ghost" onClick={() => setEditando(null)}>Cancelar</PrimeButton>
             <PrimeButton onClick={salvar} disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</PrimeButton>
           </>)}>
           <div className="space-y-3">
             <CampoTexto rotulo="Número do PDV *" value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, "").slice(0, String(NUMERO_PDV_MAX).length))} inputMode="numeric" placeholder="Ex.: 1" autoFocus />
-            {erros.numero && <p className="-mt-2 text-[12px] text-[#C81E4A]">{erros.numero}</p>}
+            {erros.numero && <p className="-mt-2 text-xs text-[#C81E4A]">{erros.numero}</p>}
             <CampoTexto rotulo="Código *" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ex.: 01" />
-            {erros.codigo && <p className="-mt-2 text-[12px] text-[#C81E4A]">{erros.codigo}</p>}
+            {erros.codigo && <p className="-mt-2 text-xs text-[#C81E4A]">{erros.codigo}</p>}
             <CampoTexto rotulo="Nome *" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Caixa principal" />
-            {erros.nome && <p className="-mt-2 text-[12px] text-[#C81E4A]">{erros.nome}</p>}
+            {erros.nome && <p className="-mt-2 text-xs text-[#C81E4A]">{erros.nome}</p>}
           </div>
         </PrimeModal>
       )}

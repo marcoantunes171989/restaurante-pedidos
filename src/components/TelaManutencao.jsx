@@ -1,3 +1,4 @@
+import { Wrench } from "lucide-react";
 import { MANUTENCAO_MENSAGEM_PADRAO, MANUTENCAO_TITULO, textoPrevisaoRetorno } from "../lib/sistemaStatus";
 
 // ════════════════════════════════════════════════════════════
@@ -10,8 +11,8 @@ export default function TelaManutencao({ status, onSair }) {
   const previsao = textoPrevisaoRetorno(status?.previsaoFim);
   return (
     <div data-theme="light" data-manutencao="ativa" className="tema-claro-area flex min-h-screen items-center justify-center bg-[#F7F8FA] px-6 text-[#182230]" style={{ minHeight: "100dvh" }}>
-      <div role="status" aria-live="polite" className="w-full max-w-md rounded-[2rem] border border-[#D0E3EC] bg-white p-7 text-center shadow-[0_8px_24px_rgba(16,24,40,0.06)]">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#E8F1F5] text-3xl" aria-hidden="true">🛠️</div>
+      <div role="status" aria-live="polite" className="w-full max-w-md rounded-xl border border-[#D0E3EC] bg-white p-7 text-center">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-[#E8F1F5] text-[#012E46]" aria-hidden="true"><Wrench size={28} /></div>
         <h1 className="page-title text-xl font-semibold text-[#012E46]">{MANUTENCAO_TITULO}</h1>
         <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#475467]">{status?.mensagem || MANUTENCAO_MENSAGEM_PADRAO}</p>
         {previsao && <p className="mt-3 text-sm font-semibold text-[#012E46]">{previsao}</p>}
@@ -20,7 +21,7 @@ export default function TelaManutencao({ status, onSair }) {
           Verificando automaticamente…
         </div>
         {onSair && (
-          <button onClick={onSair} className="mt-5 w-full rounded-2xl border border-[#E5E7EB] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
+          <button onClick={onSair} className="mt-5 w-full rounded-xl border border-[var(--pp-border)] bg-white py-3 text-sm font-semibold text-[#475467] transition hover:bg-[#F9FAFB]">Sair</button>
         )}
       </div>
     </div>
@@ -33,7 +34,7 @@ export function AvisoManutencaoLogin({ status }) {
   const previsao = textoPrevisaoRetorno(status.previsaoFim);
   return (
     <div role="status" aria-live="polite" data-manutencao="aviso-login" className="mb-4 w-full max-w-[390px] rounded-xl border border-[#D0E3EC] bg-[#E8F1F5] p-3 text-sm text-[#012E46]">
-      <p className="font-semibold">🛠️ {MANUTENCAO_TITULO}</p>
+      <p className="flex items-center gap-1.5 font-semibold"><Wrench size={16} aria-hidden="true" /> {MANUTENCAO_TITULO}</p>
       <p className="mt-1 leading-5 text-[#344054]">{status.mensagem || MANUTENCAO_MENSAGEM_PADRAO}</p>
       {previsao && <p className="mt-1 font-semibold">{previsao}</p>}
     </div>

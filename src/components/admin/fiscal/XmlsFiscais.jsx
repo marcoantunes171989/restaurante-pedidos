@@ -5,6 +5,8 @@ import { enviarXmlPorEmail, compartilharXmlsPorWhatsApp } from "../../../lib/fis
 import FiltroPeriodo from "../../FiltroPeriodo.jsx";
 import XmlDaNota from "./XmlDaNota.jsx";
 import { useMemo, useState } from "react";
+import { CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, PrimeButton } from "../../Prime.jsx";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CLASSE_LINHA, CLASSE_LISTA, SemResultado, Situacao } from "../../Lista.jsx";
 
 /*
  * Tela "XMLs fiscais": pesquisa os XMLs guardados (NFC-e e NF-e) por período, chave de acesso e qualquer
@@ -12,12 +14,6 @@ import { useMemo, useState } from "react";
  * Também envia os XMLs por e-mail ou pelo compartilhamento do aparelho (WhatsApp).
  */
 
-const ESTILO_BASE_BOTAO = "inline-flex min-h-9 items-center justify-center rounded-xl px-3 py-1.5 text-[12px] font-semibold transition";
-const CLASSE_BOTAO_PRINCIPAL = `${ESTILO_BASE_BOTAO} bg-[#012E46] text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45`;
-const CLASSE_BOTAO_LEVE = `${ESTILO_BASE_BOTAO} border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46] disabled:opacity-45`;
-const CLASSE_CAMPO = "min-h-9 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const CLASSE_ROTULO_PEQUENO = "text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
-const CLASSE_CABECALHO = "px-2 py-1.5 font-semibold";
 const CLASSE_TEXTO_ERRO = "text-[#C81E4A]";
 const CLASSE_TEXTO_OK = "text-[#1F7A3D]";
 
@@ -27,103 +23,49 @@ const formatarMoeda = (valor) => Number(valor || 0).toLocaleString("pt-BR", { st
 const formatarDataHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", FORMATO_DATA_HORA) : "—");
 const siglaDoModelo = (modelo) => (modelo === 55 ? "NF-e" : "NFC-e");
 
-/** Campo de texto/data/seleção com o rótulo pequeno em cima. */
-function CampoComRotulo({ rotulo, children }) {
-  return (
-    <label className="block">
-      <span className={CLASSE_ROTULO_PEQUENO}>{rotulo}</span>
-      {children}
-    </label>
-  );
-}
-
-function SeloDaSituacao({ nota }) {
-  return (
-    <>
-      {nota.status === "cancelado"
-        ? <span className={`rounded bg-[#FDECEF] px-1.5 py-0.5 font-semibold ${CLASSE_TEXTO_ERRO}`}>Cancelada</span>
-        : <span className={`rounded bg-[#E8F5EC] px-1.5 py-0.5 font-semibold ${CLASSE_TEXTO_OK}`}>Autorizada</span>}
-      {nota.ambiente === "homologacao" ? <span className="ml-1 text-[11px] text-[var(--pp-text-muted)]">teste</span> : null}
-    </>
-  );
-}
-
-/** Linha da tabela de notas; quando aberta, traz logo abaixo o painel com as tags do XML. */
+/** Uma nota da lista; com as tags abertas, o conteúdo do XML aparece logo abaixo. */
 function LinhaDaNota({ nota, marcada, onMarcar, aberta, onVer, onBaixar, supabase }) {
-  const sigla = siglaDoModelo(nota.modelo);
+  const nome = `${siglaDoModelo(nota.modelo)} ${nota.numero}`;
   return (
-    <>
-      <tr className="border-t border-[var(--pp-border)] align-top" data-testid="xmls-linha" data-nota={nota.id}>
-        <td className="px-2 py-1.5"><input type="checkbox" checked={marcada} onChange={onMarcar} aria-label={`Selecionar ${sigla} ${nota.numero}`} /></td>
-        <td className="whitespace-nowrap px-2 py-1.5">{formatarDataHora(nota.quando)}</td>
-        <td className="whitespace-nowrap px-2 py-1.5 font-semibold text-[var(--pp-text)]">{sigla} {nota.numero}/{nota.serie}</td>
-        <td className="break-all px-2 py-1.5 font-mono text-[11px]">{nota.chave}</td>
-        <td className="whitespace-nowrap px-2 py-1.5">{formatarMoeda(nota.valorTotal)}</td>
-        <td className="px-2 py-1.5"><SeloDaSituacao nota={nota} /></td>
-        <td
-          className="whitespace-nowrap px-2 py-1.5 text-right"
-        >
-          <button type="button" className={CLASSE_BOTAO_LEVE} onClick={onBaixar}>Baixar</button>{" "}
-          <button type="button" className={CLASSE_BOTAO_LEVE} aria-expanded={aberta} onClick={onVer}>{aberta ? "Ocultar tags" : "Ver tags"}</button>
-        </td>
-      </tr>
+    <li data-testid="xmls-linha" data-nota={nota.id}>
+      <div className={CLASSE_LINHA}>
+        <label className="flex min-w-0 flex-[1_1_18rem] cursor-pointer items-center gap-3 max-sm:basis-full">
+          <input type="checkbox" checked={marcada} onChange={onMarcar} aria-label={`Selecionar ${nome}`} className="h-5 w-5 shrink-0 accent-[#012E46]" />
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-[var(--pp-text)]">{nome}<span className="font-normal text-[var(--pp-text-muted)]"> · série {nota.serie} · {formatarDataHora(nota.quando)}{nota.ambiente === "homologacao" ? " · teste" : ""}</span></span>
+            <span className="block break-all text-[13px] tabular-nums text-[var(--pp-text-muted)]">{nota.chave}</span>
+          </span>
+        </label>
+        <div className="sm:w-28">{nota.status === "cancelado" ? <Situacao tom="erro">Cancelada</Situacao> : <Situacao tom="ok">Autorizada</Situacao>}</div>
+        <span className="ml-auto text-sm font-semibold tabular-nums text-[#012E46] sm:w-24 sm:text-right">{formatarMoeda(nota.valorTotal)}</span>
+        <AcoesDaLinha>
+          <AcaoDaLinha onClick={onBaixar} aria-label={`Baixar ${nome}`}>Baixar</AcaoDaLinha>
+          <AcaoDaLinha aria-expanded={aberta} onClick={onVer} aria-label={`${aberta ? "Ocultar tags" : "Ver tags"} de ${nome}`}>{aberta ? "Ocultar tags" : "Ver tags"}</AcaoDaLinha>
+        </AcoesDaLinha>
+      </div>
       {aberta && (
-        <tr>
-          <td colSpan={7} className="px-2 pb-2">
-            <XmlDaNota nota={{ id: nota.id, modelo: nota.modelo, numero: nota.numero }} buscar={(corpo) => postarApiFiscal(supabase, corpo)} onFechar={onVer} />
-          </td>
-        </tr>
+        <div className="px-4 pb-4">
+          <XmlDaNota nota={{ id: nota.id, modelo: nota.modelo, numero: nota.numero }} buscar={(corpo) => postarApiFiscal(supabase, corpo)} onFechar={onVer} />
+        </div>
       )}
-    </>
-  );
-}
-
-function TabelaDeNotas({ visiveis, marcadas, todasMarcadas, onAlternarTodas, onAlternar, verId, onVer, onBaixar, supabase }) {
-  return (
-    <div
-      className="mt-2 overflow-x-auto rounded-lg border border-[var(--pp-border)]"
-    >
-      <table
-        className="w-full text-left text-[12px]"
-        data-testid="xmls-tabela"
-      >
-        <thead>
-          <tr className="bg-[var(--pp-bg)] text-[var(--pp-text-muted)]">
-            <th className="px-2 py-1.5"><input type="checkbox" checked={todasMarcadas} onChange={onAlternarTodas} aria-label="Selecionar todas" data-testid="xmls-todas" /></th>
-            <th className={CLASSE_CABECALHO}>Data</th>
-            <th className={CLASSE_CABECALHO}>Nota</th>
-            <th className={CLASSE_CABECALHO}>Chave de acesso</th>
-            <th className={CLASSE_CABECALHO}>Valor</th>
-            <th className={CLASSE_CABECALHO}>Situação</th>
-            <th className="px-2 py-1.5" />
-          </tr>
-        </thead>
-        <tbody>
-          {visiveis.map((nota) => (
-            <LinhaDaNota key={nota.id} nota={nota} marcada={marcadas.has(nota.id)} onMarcar={() => onAlternar(nota.id)}
-              aberta={verId === nota.id} onVer={() => onVer(nota.id)} onBaixar={() => onBaixar(nota)} supabase={supabase} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    </li>
   );
 }
 
 function FormularioDeEmail({ quantidade, destinatario, onMudar, enviando, onEnviar, onCancelar }) {
   return (
-    <form onSubmit={onEnviar} className="mt-2 flex flex-wrap items-end gap-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2" data-testid="xmls-email-form">
+    <form onSubmit={onEnviar} className="flex flex-wrap items-end gap-2" data-testid="xmls-email-form">
       <label className="block min-w-[220px] flex-1">
-        <span className={CLASSE_ROTULO_PEQUENO}>E-mail do destinatário</span>
-        <input type="email" required value={destinatario} onChange={(e) => onMudar(e.target.value)} className={`${CLASSE_CAMPO} mt-0.5 block w-full`} data-testid="xmls-email-destinatario" placeholder="contador@exemplo.com.br" />
+        <span className="text-[13px] font-semibold text-[var(--pp-text-muted)]">E-mail do destinatário</span>
+        <input type="email" required value={destinatario} onChange={(e) => onMudar(e.target.value)} className={CAMPO_INPUT_CLS} data-testid="xmls-email-destinatario" placeholder="contador@exemplo.com.br" />
       </label>
-      <button type="submit" className={CLASSE_BOTAO_PRINCIPAL} disabled={enviando} data-testid="xmls-email-enviar">{enviando ? "Enviando…" : `Enviar ${quantidade} XML(s)`}</button>
-      <button type="button" className={CLASSE_BOTAO_LEVE} onClick={onCancelar} data-testid="xmls-email-cancelar">Cancelar</button>
+      <PrimeButton type="submit" compacto carregando={enviando} data-testid="xmls-email-enviar">{enviando ? "Enviando…" : `Enviar ${quantidade} XML(s)`}</PrimeButton>
+      <PrimeButton variante="ghost" compacto onClick={onCancelar} data-testid="xmls-email-cancelar">Cancelar</PrimeButton>
     </form>
   );
 }
 
-// Período da busca: começa no mês atual. "Datas" mantém o que está nos campos;
-// os demais atalhos preenchem De e Até.
+// Período da busca: começa no mês atual. "Datas" abre os campos com o intervalo que já valia.
 function usePeriodoDaBusca() {
   const periodoInicial = atalhoDePeriodo("mes");
   const [de, setDe] = useState(periodoInicial.de);
@@ -138,7 +80,7 @@ function usePeriodoDaBusca() {
     setAte(intervalo.ate);
   }
 
-  return { de, setDe, ate, setAte, periodo, setPeriodo, escolherAtalhoDePeriodo };
+  return { de, setDe, ate, setAte, periodo, escolherAtalhoDePeriodo };
 }
 
 // Envio das notas marcadas por e-mail (formulário aberto no próprio painel) e
@@ -255,39 +197,41 @@ function descreverContagemDeNotas({ total, ocultas, truncadas, mostradas, seleci
   return partes.join("");
 }
 
-function BarraDeAcoes({ contagem, canceladas, onCanceladas, quantidadeSelecionada, exportando, totalVisivel, enviandoWhats, onExportarSelecionadas, onExportarTodas, onAlternarEmail, onWhatsApp }) {
+/** Sem nada marcado, a ação é exportar tudo; com notas marcadas, valem as ações da seleção. */
+function BarraDeAcoes({ contagem, todasMarcadas, onAlternarTodas, canceladas, onCanceladas, quantidadeSelecionada, exportando, totalVisivel, enviandoWhats, onExportarSelecionadas, onExportarTodas, onAlternarEmail, onWhatsApp }) {
+  const andamento = exportando ? `Exportando ${exportando.feito}/${exportando.total}…` : null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p
-        className="text-[12px] font-semibold text-[var(--pp-text)]"
-        data-testid="xmls-contagem"
-      >
-        {contagem}
-      </p>
-      <div
-        className="flex min-w-0 max-w-full flex-wrap items-center gap-2"
-      >
-        <label className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 text-[12px] text-[var(--pp-text-body)]">Notas canceladas
-          <select value={canceladas} onChange={(e) => onCanceladas(e.target.value)} data-testid="xmls-canceladas" className={`${CLASSE_CAMPO} min-h-9 min-w-0 max-w-full py-0 text-[12px]`}>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]" data-testid="xmls-contagem">{contagem}</p>
+        <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-[13px] text-[var(--pp-text-muted)]">Notas canceladas
+          <select value={canceladas} onChange={(e) => onCanceladas(e.target.value)} data-testid="xmls-canceladas" className={`${CAMPO_SELECT_CLS} !w-auto min-w-0 max-w-full`}>
             {OPCOES_CANCELADAS.map((opcao) => <option key={opcao.id} value={opcao.id}>{opcao.rotulo}</option>)}
           </select>
         </label>
-        <button type="button" className={CLASSE_BOTAO_PRINCIPAL} disabled={!quantidadeSelecionada || !!exportando} onClick={onExportarSelecionadas} data-testid="xmls-exportar-sel">
-          {exportando ? `Exportando ${exportando.feito}/${exportando.total}…` : `Exportar selecionadas (${quantidadeSelecionada})`}
-        </button>
-        <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!totalVisivel || !!exportando} onClick={onExportarTodas} data-testid="xmls-exportar-todas">Exportar todas as {totalVisivel}</button>
-        <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!quantidadeSelecionada} onClick={onAlternarEmail} data-testid="xmls-email-abrir">Enviar por e-mail ({quantidadeSelecionada})</button>
-        <button type="button" className={CLASSE_BOTAO_LEVE} disabled={!quantidadeSelecionada || enviandoWhats} onClick={onWhatsApp} data-testid="xmls-whatsapp">
-          {enviandoWhats ? "Preparando…" : `Enviar por WhatsApp (${quantidadeSelecionada})`}
-        </button>
       </div>
+      {totalVisivel > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="mr-2 inline-flex min-h-11 cursor-pointer items-center gap-3 pl-4 text-sm font-semibold text-[#012E46]">
+            <input type="checkbox" checked={todasMarcadas} onChange={onAlternarTodas} data-testid="xmls-todas" className="h-5 w-5 accent-[#012E46]" />Selecionar todas
+          </label>
+          {quantidadeSelecionada > 0 && (
+            <>
+              <PrimeButton disabled={!!exportando} onClick={onExportarSelecionadas} data-testid="xmls-exportar-sel">{andamento || `Exportar selecionadas (${quantidadeSelecionada})`}</PrimeButton>
+              <PrimeButton variante="ghost" onClick={onAlternarEmail} data-testid="xmls-email-abrir">Enviar por e-mail ({quantidadeSelecionada})</PrimeButton>
+              <PrimeButton variante="ghost" carregando={enviandoWhats} onClick={onWhatsApp} data-testid="xmls-whatsapp">{enviandoWhats ? "Preparando…" : `Enviar por WhatsApp (${quantidadeSelecionada})`}</PrimeButton>
+            </>
+          )}
+          <PrimeButton variante="ghost" className="sm:ml-auto" disabled={!!exportando} onClick={onExportarTodas} data-testid="xmls-exportar-todas">{(!quantidadeSelecionada && andamento) || `Exportar todas (${totalVisivel})`}</PrimeButton>
+        </div>
+      )}
     </div>
   );
 }
 
 export default function XmlsFiscais({ lojaInfo, supabase }) {
   const lojaId = lojaInfo ? (lojaInfo.id ?? null) : null;
-  const { de, setDe, ate, setAte, periodo, setPeriodo, escolherAtalhoDePeriodo } = usePeriodoDaBusca();
+  const { de, setDe, ate, setAte, periodo, escolherAtalhoDePeriodo } = usePeriodoDaBusca();
   const [modeloFiltro, setModeloFiltro] = useState("");
   const [termoBusca, setTermoBusca] = useState("");
   const [resultadoBusca, setResultadoBusca] = useState({ buscou: false, carregando: false, erro: "", notas: [], total: 0, truncado: false });
@@ -335,47 +279,34 @@ export default function XmlsFiscais({ lojaInfo, supabase }) {
     : "Nenhum XML encontrado para esse período e essa busca.";
 
   return (
-    <section aria-label="XMLs fiscais" data-testid="xmls-fiscais" className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <form onSubmit={pesquisar} className="space-y-2" data-testid="xmls-form">
-        <div
-          className="flex flex-wrap items-end gap-2"
-        >
-          <CampoComRotulo rotulo="De">
-            <input type="date" value={de} onChange={(e) => { setDe(e.target.value); setPeriodo("periodo"); }} className={`${CLASSE_CAMPO} mt-0.5 block`} data-testid="xmls-de" />
-          </CampoComRotulo>
-          <CampoComRotulo rotulo="Até">
-            <input type="date" value={ate} onChange={(e) => { setAte(e.target.value); setPeriodo("periodo"); }} className={`${CLASSE_CAMPO} mt-0.5 block`} data-testid="xmls-ate" />
-          </CampoComRotulo>
-          <CampoComRotulo rotulo="Tipo">
-            <select value={modeloFiltro} onChange={(e) => setModeloFiltro(e.target.value)} className={`${CLASSE_CAMPO} mt-0.5 block`} data-testid="xmls-modelo">
-              <option value="">NFC-e e NF-e</option>
-              <option value="65">Só NFC-e</option>
-              <option value="55">Só NF-e</option>
-            </select>
-          </CampoComRotulo>
-          <FiltroPeriodo semDatas valor={periodo} onMudar={escolherAtalhoDePeriodo} className="w-full lg:w-auto" />
-        </div>
-        <div
-          className="flex flex-wrap gap-2"
-        >
+    <section aria-label="XMLs fiscais" data-testid="xmls-fiscais" className="space-y-4">
+      <form onSubmit={pesquisar} className="space-y-3" data-testid="xmls-form">
+        <BarraDaLista>
           <input type="search" value={termoBusca} onChange={(e) => setTermoBusca(e.target.value)} aria-label="Pesquisar por chave de acesso ou conteúdo do XML" data-testid="xmls-busca"
-            placeholder="Chave de acesso ou qualquer campo do XML (ex.: 3526…, burger, 21069090, xProd=burger, vNF=36.90)" className={`${CLASSE_CAMPO} min-w-[240px] flex-1`} />
-          <button type="submit" className={CLASSE_BOTAO_PRINCIPAL} disabled={resultadoBusca.carregando} data-testid="xmls-pesquisar">{resultadoBusca.carregando ? "Pesquisando…" : "Pesquisar"}</button>
-        </div>
-        <p
-          className="text-[11px] text-[var(--pp-text-muted)]"
-        >Várias palavras = todas precisam aparecer no XML. <b>tag=valor</b> procura só naquela tag (ex.: <code>NCM=21069090</code>, <code>xNome=maria</code>). Não diferencia maiúscula, mas diferencia acento.</p>
+            placeholder="Chave de acesso, produto ou cliente" className={`${CAMPO_INPUT_CLS} min-h-11 !w-auto min-w-0 flex-[1_1_260px]`} />
+          <select value={modeloFiltro} onChange={(e) => setModeloFiltro(e.target.value)} aria-label="Tipo de nota" className={`${CAMPO_SELECT_CLS} min-h-11 !w-auto`} data-testid="xmls-modelo">
+            <option value="">NFC-e e NF-e</option>
+            <option value="65">Só NFC-e</option>
+            <option value="55">Só NF-e</option>
+          </select>
+          <PrimeButton type="submit" carregando={!!resultadoBusca.carregando} data-testid="xmls-pesquisar">{resultadoBusca.carregando ? "Pesquisando…" : "Pesquisar"}</PrimeButton>
+        </BarraDaLista>
+        <FiltroPeriodo valor={periodo} onMudar={escolherAtalhoDePeriodo} ini={de} fim={ate} onIni={setDe} onFim={setAte} className="w-fit max-w-full" />
+        <details className="text-[13px] text-[var(--pp-text-muted)]">
+          <summary className="w-fit cursor-pointer py-1 font-semibold text-[#012E46]">Como buscar em um campo do XML</summary>
+          <p className="mt-1">Escreva <b>campo=valor</b>, por exemplo <code>NCM=21069090</code> ou <code>xNome=maria</code>. Com várias palavras, todas precisam aparecer na nota. Acentos fazem diferença; maiúsculas, não.</p>
+        </details>
       </form>
 
-      {resultadoBusca.erro && <p className={`mt-3 text-[13px] font-semibold ${CLASSE_TEXTO_ERRO}`} data-testid="xmls-erro">{resultadoBusca.erro}</p>}
-      {mensagemAviso && <p role="status" data-testid="xmls-aviso" className={`mt-3 text-[12px] font-semibold ${mensagemAviso.ok ? CLASSE_TEXTO_OK : CLASSE_TEXTO_ERRO}`}>{mensagemAviso.texto}</p>}
+      {resultadoBusca.erro && <p role="alert" className={`text-sm font-semibold ${CLASSE_TEXTO_ERRO}`} data-testid="xmls-erro">{resultadoBusca.erro}</p>}
+      {mensagemAviso && <p role="status" data-testid="xmls-aviso" className={`text-sm font-semibold ${mensagemAviso.ok ? CLASSE_TEXTO_OK : CLASSE_TEXTO_ERRO}`}>{mensagemAviso.texto}</p>}
 
       {resultadoBusca.buscou && !resultadoBusca.erro && (
-        <div
-          className="mt-3"
-        >
+        <>
           <BarraDeAcoes
             contagem={descreverContagemDeNotas({ total: totalMostrado, ocultas, truncadas: resultadoBusca.truncado, mostradas: resultadoBusca.notas.length, selecionadas: quantidadeSelecionada })}
+            todasMarcadas={todasMarcadas}
+            onAlternarTodas={alternarTodas}
             canceladas={canceladas}
             onCanceladas={setCanceladas}
             quantidadeSelecionada={quantidadeSelecionada}
@@ -388,18 +319,22 @@ export default function XmlsFiscais({ lojaInfo, supabase }) {
             onWhatsApp={() => enviarWhatsApp(selecionadas)}
           />
 
-          {formEmail && (
+          {formEmail && quantidadeSelecionada > 0 && (
             <FormularioDeEmail quantidade={quantidadeSelecionada} destinatario={destinatario} onMudar={setDestinatario}
               enviando={enviandoEmail} onEnviar={enviarEmail} onCancelar={fecharFormularioDeEmail} />
           )}
 
           {visiveis.length === 0 ? (
-            <p className="mt-3 rounded-xl border border-dashed border-[var(--pp-border)] p-4 text-center text-[13px] text-[var(--pp-text-muted)]" data-testid="xmls-vazio">{mensagemDeVazio}</p>
+            <div className={CLASSE_LISTA} data-testid="xmls-vazio"><SemResultado>{mensagemDeVazio}</SemResultado></div>
           ) : (
-            <TabelaDeNotas visiveis={visiveis} marcadas={marcadas} todasMarcadas={todasMarcadas} onAlternarTodas={alternarTodas} onAlternar={alternarNota}
-              verId={idEmVisualizacao} onVer={alternarTagsDaNota} onBaixar={baixarUm} supabase={supabase} />
+            <ul className={CLASSE_LISTA} data-testid="xmls-tabela">
+              {visiveis.map((nota) => (
+                <LinhaDaNota key={nota.id} nota={nota} marcada={marcadas.has(nota.id)} onMarcar={() => alternarNota(nota.id)}
+                  aberta={idEmVisualizacao === nota.id} onVer={() => alternarTagsDaNota(nota.id)} onBaixar={() => baixarUm(nota)} supabase={supabase} />
+              ))}
+            </ul>
           )}
-        </div>
+        </>
       )}
     </section>
   );

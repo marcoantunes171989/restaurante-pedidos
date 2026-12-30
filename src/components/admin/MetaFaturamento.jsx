@@ -3,10 +3,10 @@ import { PrimeButton, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS } from "../Prime";
 import { buscarMetas, formularioDoAno, metasAlteradas, salvarMetas } from "../../lib/metaFaturamento";
 import { mensagemDeRecusaDoCaixa } from "../../lib/parametrosCaixa";
 import { GrupoConfig, LinhaConfig } from "./LayoutConfig";
+import { CarregandoTexto } from "../Estados.jsx";
 
 // Parâmetros › Meta de faturamento: um valor por mês, por empresa (migration 367).
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-const BOTAO_ANO = "min-h-11 min-w-11 rounded-xl border border-[var(--pp-border)] bg-white text-base font-semibold text-[#012E46] disabled:opacity-50";
 
 export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, anoInicial = new Date().getFullYear() }) {
   const [estado, setEstado] = useState({ fase: "carregando", metas: [] });
@@ -56,15 +56,16 @@ export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, 
   return (
     <form onSubmit={salvar} data-testid="meta-faturamento">
       <GrupoConfig titulo="Metas">
-        <LinhaConfig titulo="Meta de faturamento" descricao="Valor esperado em cada mês. No Dashboard, o mês é dividido igualmente pelos dias e somado no período escolhido. Mês em branco fica sem meta.">
-          {estado.fase === "carregando" && <p className="text-sm text-[var(--pp-text-muted)]">Carregando metas…</p>}
-          {estado.fase === "erro" && <p role="alert" className="rounded-xl border border-[#C81E4A]/30 bg-[#C81E4A]/10 p-3 text-sm text-[#A0173B]">{estado.texto}</p>}
+        <LinhaConfig titulo="Meta de faturamento" descricao="Valor esperado em cada mês. Mês em branco fica sem meta."
+          detalhe="No Dashboard, o valor do mês é dividido igualmente pelos dias e somado no período escolhido.">
+          {estado.fase === "carregando" && <CarregandoTexto rotulo="Carregando metas…" />}
+          {estado.fase === "erro" && <p role="alert" className="text-[13px] font-semibold text-[#C81E4A]">{estado.texto}</p>}
           {estado.fase === "pronto" && (
             <>
               <div className="flex items-center gap-3">
-                <button type="button" className={BOTAO_ANO} aria-label="Ano anterior" disabled={alterado || salvando || ano <= 2000} onClick={() => trocarAno(ano - 1)}>‹</button>
+                <PrimeButton variante="ghost" aria-label="Ano anterior" disabled={alterado || salvando || ano <= 2000} onClick={() => trocarAno(ano - 1)}>‹</PrimeButton>
                 <span className="text-sm font-semibold text-[var(--pp-text)]" data-testid="meta-ano">{ano}</span>
-                <button type="button" className={BOTAO_ANO} aria-label="Próximo ano" disabled={alterado || salvando || ano >= 2099} onClick={() => trocarAno(ano + 1)}>›</button>
+                <PrimeButton variante="ghost" aria-label="Próximo ano" disabled={alterado || salvando || ano>= 2099} onClick={() => trocarAno(ano + 1)}>›</PrimeButton>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {MESES.map((nome, i) => (
@@ -75,13 +76,13 @@ export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, 
                   </label>
                 ))}
               </div>
-              {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border p-3 text-sm ${aviso.tipo === "erro" ? "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" : "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]"}`}>{aviso.texto}</p>}
+              {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
               {podeEditar ? (
                 <div className="flex flex-wrap items-center justify-end gap-3">
                   {alterado && (
                     <>
                       <span className="mr-auto text-[13px] font-semibold text-[var(--pp-text-body)]">Alterações não salvas</span>
-                      <button type="button" onClick={() => trocarAno(ano)} disabled={salvando} className="min-h-11 rounded-xl border border-[var(--pp-border)] bg-white px-4 text-[13px] font-semibold text-[#012E46]">Descartar</button>
+                      <PrimeButton onClick={() => trocarAno(ano)} disabled={salvando} variante="ghost">Descartar</PrimeButton>
                     </>
                   )}
                   <PrimeButton type="submit" disabled={salvando || !alterado}>{salvando ? "Salvando…" : "Salvar metas"}</PrimeButton>

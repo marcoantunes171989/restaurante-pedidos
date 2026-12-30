@@ -9,7 +9,7 @@ const TECLAS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ","];
 
 export default function CheckoutKeypad({ onDigito, onLimpar, onApagar, onConfirmar, confirmarDesabilitado }) {
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)]">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4">
       <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Digite o código</h2>
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(5.5rem,1fr)] gap-2.5">
         {/* Coluna 1-3 dos números (9 primeiras teclas) + 0 e vírgula na última linha */}
@@ -33,11 +33,11 @@ export default function CheckoutKeypad({ onDigito, onLimpar, onApagar, onConfirm
         {/* Coluna de ações */}
         <div className="grid grid-rows-3 gap-2.5">
           <button type="button" onClick={onLimpar} aria-label="Limpar valor"
-            className="btn-laranja grid place-items-center gap-0.5 rounded-xl text-[11px] font-semibold text-[#012E46] transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]">
+            className="btn-petroleo grid place-items-center gap-0.5 rounded-xl text-[11px] font-semibold text-white transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]">
             <Eraser aria-hidden="true" size={17} /> LIMPAR
           </button>
           <button type="button" onClick={onApagar} aria-label="Apagar último dígito"
-            className="btn-laranja grid place-items-center gap-0.5 rounded-xl text-[11px] font-semibold text-[#012E46] transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]">
+            className="btn-petroleo grid place-items-center gap-0.5 rounded-xl text-[11px] font-semibold text-white transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary-hover)]">
             <Delete aria-hidden="true" size={17} /> APAGAR
           </button>
           <button type="button" onClick={onConfirmar} disabled={confirmarDesabilitado} aria-label="Confirmar valor"

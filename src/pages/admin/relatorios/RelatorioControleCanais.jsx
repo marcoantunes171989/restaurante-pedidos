@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
-import { Ban, Banknote, CircleCheck, Download, Printer, Receipt } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import {
   BarraDeAcoes,
   BotaoAcao,
   Cartao,
-  Composicao,
   GradeIndicadores,
   Indicador,
   Variacao,
@@ -124,41 +123,30 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
       </BarraDeAcoes>
 
       <GradeIndicadores colunas={4}>
-        <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.pedidos)} icone={CircleCheck}
+        <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.pedidos)}
           variacao={delta("pedidos")} comparadoA={comparadoA}
           detalhe={atual.abertos ? `${inteiro(atual.abertos)} em aberto` : null} />
-        <Indicador rotulo="Faturamento" valor={formatCurrency(atual.valor)} icone={Banknote}
+        <Indicador rotulo="Faturamento" valor={formatCurrency(atual.valor)}
           variacao={delta("valor")} comparadoA={comparadoA}
           detalhe={antes ? `Antes: ${formatCurrency(antes.valor)}` : "Sem período anterior para comparar"} />
-        <Indicador rotulo="Ticket médio" valor={moedaOuTraco(atual.ticket)} icone={Receipt}
+        <Indicador rotulo="Ticket médio" valor={moedaOuTraco(atual.ticket)}
           variacao={delta("ticket")} comparadoA={comparadoA} />
-        <Indicador rotulo="Cancelados" valor={inteiro(atual.cancelados)} icone={Ban}
+        <Indicador rotulo="Cancelados" valor={inteiro(atual.cancelados)}
           variacao={delta("cancelados")} comparadoA={comparadoA} inverter
           detalhe={atual.pctCancelados == null ? null : `${formatarPct(atual.pctCancelados)} dos pedidos · ${formatCurrency(atual.valorCancelado)}`} />
       </GradeIndicadores>
 
       {semDados ? <Cartao><Vazio titulo="Nenhum pedido no período." /></Cartao> : (
-        <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <Cartao titulo="Participação no faturamento" descricao={maior ? `${maior.rotulo} lidera com ${formatarPct(maior.pctValor)} do valor` : "Vendas pagas do período"}>
-            <Composicao vazio="Nenhuma venda paga no período."
-              partes={canais.linhas.map((l) => ({
-                rotulo: l.rotulo,
-                valor: l.valor,
-                cor: COR_CANAL[l.id],
-                detalhe: `${inteiro(l.pedidos)} pedido(s) · ${formatarPct(l.pctPedidos)} dos pedidos`,
-              }))} />
-          </Cartao>
-
-          <Cartao titulo="Canais no período" descricao={temAnterior ? `Comparado com ${comparadoA}` : "Sem período anterior para comparar"}>
+          <Cartao titulo="Canais no período" descricao={maior ? `${maior.rotulo} lidera com ${formatarPct(maior.pctValor)} do valor` : "Vendas pagas do período"}>
             {/* Celular: um cartão por canal */}
-            <ul className="space-y-2 md:hidden" aria-label="Canais">
+            <ul className="[&>*+*]:border-t [&>*+*]:border-[var(--pp-border)] md:hidden" aria-label="Canais">
               {canais.linhas.map((l) => (
-                <li key={l.id} className={`rounded-xl border p-3 ${maior?.id === l.id ? "border-[var(--pp-destaque)] bg-[var(--pp-destaque-soft)]" : "border-[#E5E7EB]"}`}>
+                <li key={l.id} className="py-3 first:pt-0">
                   <div className="flex items-start justify-between gap-2">
                     <p className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-[#1F2933]"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COR_CANAL[l.id] }} />{l.rotulo}</p>
                     <p className="shrink-0 text-[13px] font-semibold tabular-nums text-[#012E46]">{formatCurrency(l.valor)}</p>
                   </div>
-                  <dl className="mt-2 grid grid-cols-3 gap-2 text-[11px] text-[#667085]">
+                  <dl className="mt-2 grid grid-cols-3 gap-2 text-xs text-[var(--pp-text-muted)]">
                     <div><dt>Pedidos</dt><dd className="font-semibold text-[#344054]">{inteiro(l.pedidos)} · {formatarPct(l.pctPedidos)}</dd></div>
                     <div><dt>% valor</dt><dd className="font-semibold text-[#344054]">{formatarPct(l.pctValor)}</dd></div>
                     <div><dt>Ticket</dt><dd className="font-semibold text-[#344054]">{moedaOuTraco(l.ticket)}</dd></div>
@@ -166,7 +154,7 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
                   {(l.varValor != null || l.cancelados > 0) && (
                     <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
                       <Variacao valor={l.varValor} comparadoA="anterior" />
-                      {l.cancelados > 0 && <span className="text-[11px] text-[#667085]">{inteiro(l.cancelados)} cancelado(s)</span>}
+                      {l.cancelados > 0 && <span className="text-xs text-[var(--pp-text-muted)]">{inteiro(l.cancelados)} cancelado(s)</span>}
                     </div>
                   )}
                 </li>
@@ -174,58 +162,56 @@ export default function RelatorioControleCanais({ orders = [], filtrados = [], p
             </ul>
             {/* Tablet e computador: tabela */}
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[640px] text-left text-[13px]">
-                <thead className="text-[10.5px] uppercase tracking-wider text-[#667085]">
-                  <tr className="border-b border-[#E5E7EB]">
-                    <th className="py-2 pr-2 font-semibold">Canal</th>
-                    <th className="px-2 py-2 text-right font-semibold">Pedidos</th>
-                    <th className="px-2 py-2 text-right font-semibold">% pedidos</th>
-                    <th className="px-2 py-2 text-right font-semibold">Valor</th>
-                    <th className="px-2 py-2 text-right font-semibold">% valor</th>
-                    <th className="px-2 py-2 text-right font-semibold">Ticket</th>
-                    <th className="px-2 py-2 font-semibold">vs. anterior</th>
-                    <th className="py-2 pl-2 text-right font-semibold">Cancel.</th>
+              <table className="pp-tabela min-w-[640px]">
+                <thead>
+                  <tr>
+                    <th>Canal</th>
+                    <th className="text-right">Pedidos</th>
+                    <th className="text-right">% pedidos</th>
+                    <th className="text-right">Valor</th>
+                    <th className="text-right">% valor</th>
+                    <th className="text-right">Ticket</th>
+                    <th>Variação</th>
+                    <th className="text-right">Cancelados</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F4F6] tabular-nums">
+                <tbody className="tabular-nums">
                   {canais.linhas.map((l) => (
-                    <tr key={l.id} className={maior?.id === l.id ? "bg-[var(--pp-destaque-soft)]" : ""}>
-                      <td className="py-2.5 pr-2">
-                        <span className="flex items-center gap-2 font-semibold text-[#1F2933]"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COR_CANAL[l.id] }} />{l.rotulo}</span>
-                        <span className="block pl-[18px] text-[11px] text-[#667085]">{l.descricao}</span>
+                    <tr key={l.id}>
+                      <td>
+                        <span title={l.descricao} className="flex items-center gap-2 whitespace-nowrap font-semibold text-[#1F2933]"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: COR_CANAL[l.id] }} />{l.rotulo}</span>
                       </td>
-                      <td className="px-2 py-2.5 text-right">{inteiro(l.pedidos)}</td>
-                      <td className="px-2 py-2.5 text-right">{formatarPct(l.pctPedidos)}</td>
-                      <td className="px-2 py-2.5 text-right font-semibold text-[#012E46]">{formatCurrency(l.valor)}</td>
-                      <td className="px-2 py-2.5 text-right">
+                      <td className="text-right">{inteiro(l.pedidos)}</td>
+                      <td className="text-right">{formatarPct(l.pctPedidos)}</td>
+                      <td className="text-right font-semibold text-[#012E46]">{formatCurrency(l.valor)}</td>
+                      <td className="text-right">
                         <span className="inline-flex items-center gap-2">
                           <span className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-[#F1F4F6] lg:block" aria-hidden="true"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, l.pctValor)}%`, background: COR_CANAL[l.id] }} /></span>
                           {formatarPct(l.pctValor)}
                         </span>
                       </td>
-                      <td className="px-2 py-2.5 text-right">{moedaOuTraco(l.ticket)}</td>
-                      <td className="px-2 py-2.5">{l.varValor == null ? <span className="text-[11px] text-[#98A2B3]">{l.anteriorPedidos === 0 && l.pedidos > 0 ? "novo" : "—"}</span> : <Variacao valor={l.varValor} />}</td>
-                      <td className="py-2.5 pl-2 text-right">{inteiro(l.cancelados)}</td>
+                      <td className="text-right">{moedaOuTraco(l.ticket)}</td>
+                      <td>{l.varValor == null ? <span className="text-xs text-[var(--pp-text-muted)]">{l.anteriorPedidos === 0 && l.pedidos > 0 ? "novo" : "—"}</span> : <Variacao valor={l.varValor} />}</td>
+                      <td className="text-right">{inteiro(l.cancelados)}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-[#012E46] font-semibold text-[#012E46]">
-                    <td className="py-2.5 pr-2">Total</td>
-                    <td className="px-2 py-2.5 text-right">{inteiro(canais.totalPedidos)}</td>
-                    <td className="px-2 py-2.5 text-right">100%</td>
-                    <td className="px-2 py-2.5 text-right">{formatCurrency(canais.totalValor)}</td>
-                    <td className="px-2 py-2.5 text-right">100%</td>
-                    <td className="px-2 py-2.5 text-right">{moedaOuTraco(atual.ticket)}</td>
-                    <td className="px-2 py-2.5"><Variacao valor={delta("valor")} /></td>
-                    <td className="py-2.5 pl-2 text-right">{inteiro(atual.cancelados)}</td>
+                    <td>Total</td>
+                    <td className="text-right">{inteiro(canais.totalPedidos)}</td>
+                    <td className="text-right">100%</td>
+                    <td className="text-right">{formatCurrency(canais.totalValor)}</td>
+                    <td className="text-right">100%</td>
+                    <td className="text-right">{moedaOuTraco(atual.ticket)}</td>
+                    <td><Variacao valor={delta("valor")} /></td>
+                    <td className="text-right">{inteiro(atual.cancelados)}</td>
                   </tr>
                 </tfoot>
               </table>
             </div>
-            <p className="mt-3 text-[11px] text-[#667085]">Pedidos e valor contam as vendas pagas. A linha em destaque é o canal que mais faturou.</p>
+            <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Pedidos e valor contam as vendas pagas.</p>
           </Cartao>
-        </div>
       )}
     </div>
   );

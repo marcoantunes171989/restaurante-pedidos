@@ -21,6 +21,8 @@
 //    resultados reais das ferramentas chamadas são descartadas.
 // ════════════════════════════════════════════════════════════
 
+import { parcelasNoCaixa } from "../src/lib/caixaResumo.js";
+
 const MODEL = "claude-opus-5-5"; // modelo Claude mais capaz da família Opus
 // PR #44 (tool-use) separava rápido/profundo; homologacao padronizou no Opus.
 const MODEL_FAST = MODEL;
@@ -225,19 +227,46 @@ async function restSelect(path, query, signal) {
   return r.json();
 }
 
+// A API do banco entrega no máximo 1.000 linhas por pedido: soma de período lê todas as páginas.
+const LINHAS_POR_PAGINA = 1000;
+const MAXIMO_DE_LINHAS = 50000;
+async function restSelectTudo(path, query, signal) {
+  const todas = [];
+  while (todas.length < MAXIMO_DE_LINHAS) {
+    const pagina = await restSelect(path, `${query}&order=id.asc&limit=${LINHAS_POR_PAGINA}&offset=${todas.length}`, signal);
+    todas.push(...pagina);
+    if (pagina.length < LINHAS_POR_PAGINA) return todas;
+  }
+  throw new Error("Período com vendas demais para somar de uma vez. Escolha um período menor.");
+}
+
+// Pagamentos da loja que continuam valendo. O estorno (migration 226) não altera tab_pagamentos: fica em tab_venda_estorno.
+async function pagamentosValidos(campos, filtro, inicio, ctx) {
+  const [pagamentos, estornos] = await Promise.all([
+    restSelectTudo("tab_pagamentos", `select=id,${campos}&loja_id=eq.${ctx.lojaId}&${filtro}`, ctx.sinal),
+    restSelectTudo("tab_venda_estorno", `select=id,pagamento_id&loja_id=eq.${ctx.lojaId}&criado_em=gte.${inicio}`, ctx.sinal),
+  ]);
+  const estornados = new Set(estornos.map((e) => String(e.pagamento_id)));
+  return pagamentos.filter((p) => !estornados.has(String(p.id)));
+}
+
 // ── Execução das ferramentas (sempre filtradas por ctx.lojaId) ──
 
 const FERRAMENTAS = {
   async vendas_resumo(args, ctx) {
     const { inicio, fim, label } = resolverIntervalo(args.periodo);
-    const rows = await restSelect("tab_pagamentos", `select=total,detalhes&loja_id=eq.${ctx.lojaId}&criado_em=gte.${inicio}&criado_em=lte.${fim}`, ctx.sinal);
+    const rows = await pagamentosValidos("total,troco,detalhes", `criado_em=gte.${inicio}&criado_em=lte.${fim}`, inicio, ctx);
+    const formas = rows.some((r) => Number(r.troco) > 0)
+      ? (await restSelect("tab_formas_pagamento", `select=nome,permite_troco&or=(loja_id.eq.${ctx.lojaId},loja_id.is.null)`, ctx.sinal)).map((f) => ({ nome: f.nome, permiteTroco: f.permite_troco === true }))
+      : [];
     const total = rows.reduce((s, r) => s + Number(r.total || 0), 0);
     const pedidos = rows.length;
     const porForma = {};
     for (const r of rows) {
-      for (const d of (Array.isArray(r.detalhes) ? r.detalhes : [])) {
-        const forma = String(d.forma || "Outro");
-        porForma[forma] = round2((porForma[forma] || 0) + Number(d.valor || 0));
+      // `detalhes` guarda o valor entregue: sem tirar o troco, R$ 100 dados numa conta de 50 contariam como 100.
+      const parcelas = (Array.isArray(r.detalhes) ? r.detalhes : []).map((d) => ({ forma: String(d.forma || "Outro"), valor: d.valor }));
+      for (const { forma, valor } of Number(r.troco) > 0 ? parcelasNoCaixa(parcelas, r.total, formas) : parcelas) {
+        porForma[forma] = round2((porForma[forma] || 0) + Number(valor || 0));
       }
     }
     return { periodo: label, total: round2(total), pedidos, ticket_medio: round2(pedidos ? total / pedidos : 0), por_forma_pagamento: porForma };
@@ -245,13 +274,14 @@ const FERRAMENTAS = {
 
   async vendas_por_hora(args, ctx) {
     const { inicio, fim, label } = resolverIntervalo(args.periodo);
-    const rows = await restSelect("tab_pagamentos", `select=total,criado_em&loja_id=eq.${ctx.lojaId}&criado_em=gte.${inicio}&criado_em=lte.${fim}`, ctx.sinal);
+    const rows = await pagamentosValidos("total,criado_em", `criado_em=gte.${inicio}&criado_em=lte.${fim}`, inicio, ctx);
     const porHora = Array(24).fill(0);
     const nomesDias = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
     const porDiaSemana = Array(7).fill(0);
     for (const r of rows) {
-      const d = new Date(r.criado_em);
-      const horaSP = (d.getUTCHours() + 24 - 3) % 24;
+      // Hora e dia da semana de São Paulo: a venda de sábado às 21h30 já é domingo em UTC.
+      const d = new Date(new Date(r.criado_em).getTime() - 3 * 3600000);
+      const horaSP = d.getUTCHours();
       porHora[horaSP] = round2(porHora[horaSP] + Number(r.total || 0));
       porDiaSemana[d.getUTCDay()] = round2(porDiaSemana[d.getUTCDay()] + Number(r.total || 0));
     }
@@ -267,7 +297,7 @@ const FERRAMENTAS = {
   async produtos_ranking(args, ctx) {
     const { inicio, fim, label } = resolverIntervalo(args.periodo);
     const limite = Math.min(Math.max(Number(args.limite) || 5, 1), 20);
-    const rows = await restSelect("tab_pedidos", `select=itens&loja_id=eq.${ctx.lojaId}&criado_em=gte.${inicio}&criado_em=lte.${fim}&status=neq.cancelado`, ctx.sinal);
+    const rows = await restSelectTudo("tab_pedidos", `select=itens&loja_id=eq.${ctx.lojaId}&criado_em=gte.${inicio}&criado_em=lte.${fim}&status=neq.cancelado`, ctx.sinal);
     const porProduto = new Map();
     for (const r of rows) {
       for (const item of (Array.isArray(r.itens) ? r.itens : [])) {
@@ -308,13 +338,15 @@ const FERRAMENTAS = {
     const caixas = await restSelect("tab_caixas", query, ctx.sinal);
     if (!caixas.length) return { aberto: false, mensagem: "Nenhum caixa aberto." };
     const caixa = caixas[0];
-    const movs = await restSelect("tab_caixa_mov", `select=tipo,valor&loja_id=eq.${ctx.lojaId}&caixa_id=eq.${caixa.id}`, ctx.sinal);
+    const movs = await restSelectTudo("tab_caixa_mov", `select=tipo,valor&loja_id=eq.${ctx.lojaId}&caixa_id=eq.${caixa.id}`, ctx.sinal);
     const sangrias = movs.filter((m) => m.tipo === "sangria").reduce((s, m) => s + Number(m.valor || 0), 0);
     const suprimentos = movs.filter((m) => m.tipo === "suprimento").reduce((s, m) => s + Number(m.valor || 0), 0);
-    const pagamentos = await restSelect("tab_pagamentos", `select=total&loja_id=eq.${ctx.lojaId}&criado_em=gte.${caixa.aberto_em}`, ctx.sinal);
-    const vendas = pagamentos.reduce((s, p) => s + Number(p.total || 0), 0);
-    const saldo = Number(caixa.valor_abertura || 0) + vendas + suprimentos - sangrias;
-    return { aberto: true, aberto_em: caixa.aberto_em, valor_abertura: round2(caixa.valor_abertura), vendas: round2(vendas), sangrias: round2(sangrias), suprimentos: round2(suprimentos), saldo_estimado: round2(saldo) };
+    // Vendas e estornos saem dos movimentos do próprio caixa, como na tela de Fechamento: parcial recebida
+    // em outro caixa não entra, e estorno conta onde foi feito.
+    const estornos = movs.filter((m) => m.tipo === "estorno").reduce((s, m) => s + Number(m.valor || 0), 0);
+    const vendas = movs.filter((m) => m.tipo === "venda").reduce((s, m) => s + Number(m.valor || 0), 0);
+    const saldo = Number(caixa.valor_abertura || 0) + vendas + suprimentos - sangrias - estornos;
+    return { aberto: true, aberto_em: caixa.aberto_em, valor_abertura: round2(caixa.valor_abertura), vendas: round2(vendas), estornos: round2(estornos), sangrias: round2(sangrias), suprimentos: round2(suprimentos), saldo_estimado: round2(saldo) };
   },
 
   async estoque_alertas(_args, ctx) {

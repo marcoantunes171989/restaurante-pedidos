@@ -14,6 +14,7 @@ import TabletTableAccess from "../components/tablet/TabletTableAccess";
 import { obterDeviceIdEstavel } from "../lib/accessControl/deviceInfo.js";
 import { infoAparelhoAtual } from "../lib/deviceLifecycle";
 import { formatCurrency } from "../lib/formatCurrency.js";
+import { temFoto } from "../lib/fallbackImage.js";
 import { pontosPor } from "../lib/fidelidade";
 import { rotuloNumeroPedido } from "../lib/numeroPedido";
 import { registrarDispositivo } from "../lib/supabase";
@@ -21,7 +22,6 @@ import { isValidCommand } from "./comanda";
 import { ProdutoModal } from "./ProdutoModal";
 import { entrarTelaCheia, sairTelaCheia } from "./telaCheia";
 import {
-  TAGS_DESTAQUE,
   agruparPorComanda,
   etapaMaisAvancada,
   iconeCategoria,
@@ -34,9 +34,14 @@ import {
   produtosEmDestaque,
   situacaoDaConta,
   validadeDaOferta,
+  noCarrinhoDoProduto,
 } from "./tabletLogica";
 
 // A mesa do tablet não é mais gravada no aparelho (ver efeito de limpeza abaixo).
+const FOLGA_DO_TITULO_PX = 60;
+const TEMPO_DA_ROLAGEM_MS = 900;
+// Produto que não está à venda hoje não ocupa o lugar de destaque.
+const aVendaHoje = (item) => item.disponivelHoje !== false;
 const GRADE_DE_PRODUTOS =
   "grid grid-cols-1 gap-4 lg:gap-4 lg:[grid-template-columns:repeat(auto-fill,minmax(360px,1fr))]";
 
@@ -52,8 +57,8 @@ function iconeDaOferta(promo) {
 function FaixaDeOfertas({ promocoes, resumoDesconto, aoClicar }) {
   return (
     <div className="mb-5">
-      <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]">
-        <Tag aria-hidden="true" size={13} /> Ofertas de hoje
+      <p className="mb-2 flex items-center gap-1.5 text-base font-semibold text-[var(--client-text-primary)]">
+        <Tag aria-hidden="true" size={18} className="text-[var(--client-offer)]" /> Ofertas de hoje
       </p>
       <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
         {promocoes.map((promo) => {
@@ -64,16 +69,16 @@ function FaixaDeOfertas({ promocoes, resumoDesconto, aoClicar }) {
               key={promo.id}
               type="button"
               onClick={() => aoClicar(promo)}
-              className="group flex min-w-[210px] max-w-[min(20rem,85vw)] shrink-0 items-center gap-3 rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3.5 py-3 text-left transition active:scale-[0.97] hover:brightness-95"
+              className="group flex min-w-[210px] max-w-[min(20rem,85vw)] shrink-0 items-center gap-3 rounded-xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] px-3.5 py-3 text-left transition active:scale-[0.97] hover:brightness-95"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-white">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-[var(--client-info)]">
                 <Icone aria-hidden="true" size={18} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="pp-cabe text-sm font-semibold text-[var(--client-text-primary)]">{promo.nome}</p>
                 <p className="pp-cabe text-xs font-semibold text-[var(--client-offer-hover)]">{resumoDesconto(promo)}</p>
                 {validade && (
-                  <p className="pp-cabe text-[10px] font-semibold text-[var(--client-text-muted)]">{validade}</p>
+                  <p className="pp-cabe text-xs font-semibold text-[var(--client-text-muted)]">{validade}</p>
                 )}
               </div>
               <ChevronRight
@@ -95,15 +100,15 @@ const SecaoDeCombos = ({ combos, referencia, aoAdicionar }) => (
     {combos.map((combo) => (
       <div
         key={combo.promo.id}
-        className="flex flex-col rounded-2xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] p-4"
+        className="flex flex-col rounded-xl border border-[var(--client-offer-border)] bg-[var(--client-offer-soft)] p-4"
       >
         <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--client-offer)] text-[var(--client-info)]">
             <Gift aria-hidden="true" size={17} />
           </span>
           <div className="min-w-0">
             <p className="pp-cabe text-sm font-semibold text-[var(--client-text-primary)]">{combo.promo.nome}</p>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--client-offer-hover)]">Combo</p>
+            <p className="text-xs font-semibold text-[var(--client-offer-hover)]">Combo</p>
           </div>
         </div>
         <p className="mt-2 text-xs text-[var(--client-text-secondary)]">
@@ -112,7 +117,7 @@ const SecaoDeCombos = ({ combos, referencia, aoAdicionar }) => (
         <div className="mt-2 flex items-end justify-between">
           <div className="leading-none">
             {combo.precoCombo < combo.somaOriginal && (
-              <p className="text-[11px] font-semibold text-[var(--client-text-muted)] line-through">
+              <p className="text-xs font-semibold text-[var(--client-text-muted)] line-through">
                 {formatCurrency(combo.somaOriginal)}
               </p>
             )}
@@ -122,7 +127,7 @@ const SecaoDeCombos = ({ combos, referencia, aoAdicionar }) => (
         <button
           type="button"
           onClick={() => aoAdicionar(combo)}
-          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl bg-[var(--client-offer-hover)] text-sm font-semibold text-white transition active:scale-95 hover:brightness-95"
+          className="mt-3 flex h-11 w-full items-center justify-center rounded-xl btn-petroleo text-sm font-semibold text-white transition active:scale-95"
         >
           Adicionar combo
         </button>
@@ -133,10 +138,10 @@ const SecaoDeCombos = ({ combos, referencia, aoAdicionar }) => (
 
 function VitrineVazia() {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 opacity-70">
+    <div className="flex h-full flex-col items-center justify-center gap-3">
       <SearchX aria-hidden="true" size={44} className="text-[var(--client-text-muted)]" />
       <p className="text-base font-semibold text-[var(--client-text-primary)]">Nenhum produto encontrado</p>
-      <p className="text-sm text-[var(--client-text-muted)]">Tente outra categoria</p>
+      <p className="text-sm text-[var(--client-text-muted)]">Chame um atendente para ajudar com o seu pedido</p>
     </div>
   );
 }
@@ -144,13 +149,12 @@ function VitrineVazia() {
 function CabecalhoDaSecao({ titulo, quantidade }) {
   return (
     <div className="mb-4 flex items-center gap-3">
-      <h2 className="shrink-0 text-base font-semibold uppercase tracking-[0.12em] text-[var(--client-text-primary)]">
+      <h2 className="min-w-0 text-xl font-semibold text-[var(--client-text-primary)]">
         {titulo}
       </h2>
       <span className="shrink-0 text-xs font-semibold text-[var(--client-text-muted)]">
         {quantidade} {quantidade === 1 ? "item" : "itens"}
       </span>
-      <div className="h-px flex-1 bg-[var(--client-border)]" />
     </div>
   );
 }
@@ -160,14 +164,14 @@ function CabecalhoDaSecao({ titulo, quantidade }) {
 // Em telas <1024px é 1 produto por linha; de lg em diante vira grade
 // auto-fill, porque o card horizontal precisa de bastante largura.
 function VitrineDeProdutos({ itens, categoriasVisiveis, renderizarCard }) {
-  const destaques = produtosEmDestaque(itens);
+  const destaques = produtosEmDestaque(itens.filter(aVendaHoje));
   return (
     <div className="space-y-8">
       {destaques.length > 0 && (
         <section id="cat-Todos" data-cat-section="Todos" className="scroll-mt-4">
           <CabecalhoDaSecao titulo="Destaques da casa" quantidade={destaques.length} />
           <div className={GRADE_DE_PRODUTOS}>
-            {destaques.map((item, i) => renderizarCard(item, TAGS_DESTAQUE[i % TAGS_DESTAQUE.length]))}
+            {destaques.map((item) => renderizarCard(item))}
           </div>
         </section>
       )}
@@ -249,30 +253,39 @@ export default function TabletCliente({
   // Categoria em destaque no menu lateral (scroll-spy): não filtra os produtos,
   // só indica qual grupo está visível enquanto o cliente rola.
   const [categoriaAtiva, setCategoriaAtiva] = useState("Todos");
+  const areaRef = useRef(null);
+  const travaDoToqueRef = useRef(0); // até quando ignorar a rolagem causada pelo próprio toque
   useEffect(() => {
-    const secoes = Array.from(document.querySelectorAll("[data-cat-section]"));
-    if (!secoes.length) return;
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        const visiveis = entradas
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visiveis[0]) setCategoriaAtiva(visiveis[0].target.getAttribute("data-cat-section"));
-      },
-      { rootMargin: "-88px 0px -70% 0px", threshold: 0 },
-    );
-    secoes.forEach((secao) => observador.observe(secao));
-    return () => observador.disconnect();
+    const area = areaRef.current;
+    if (!area) return undefined;
+    const acompanhar = () => {
+      if (Date.now() < travaDoToqueRef.current) return;
+      const secoes = Array.from(area.querySelectorAll("[data-cat-section]"));
+      if (!secoes.length) return;
+      const topo = area.getBoundingClientRect().top;
+      const passaram = secoes.filter((secao) => secao.getBoundingClientRect().top - topo <= FOLGA_DO_TITULO_PX);
+      // No fim da lista a última categoria nunca chega ao topo: vale ela.
+      const noFim = area.scrollTop > 0 && area.scrollHeight - area.scrollTop - area.clientHeight <= 4;
+      const atual = noFim ? secoes[secoes.length - 1] : passaram[passaram.length - 1] || secoes[0];
+      setCategoriaAtiva(atual.getAttribute("data-cat-section"));
+    };
+    const quadro = requestAnimationFrame(acompanhar);
+    area.addEventListener("scroll", acompanhar, { passive: true });
+    return () => {
+      cancelAnimationFrame(quadro);
+      area.removeEventListener("scroll", acompanhar);
+    };
   }, [filteredItems, categories]);
 
   function irParaCategoria(categoria) {
+    travaDoToqueRef.current = Date.now() + TEMPO_DA_ROLAGEM_MS;
     setCategoriaAtiva(categoria);
     document.getElementById(`cat-${categoria}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // Só aparecem no menu lateral as categorias com produto visível; "Todos"
   // (Destaques) só se houver produto realmente marcado como destaque.
-  const temDestaquesReais = filteredItems.some((i) => (i.isFeatured && i.showOnHome !== false) || i.badge);
+  const temDestaquesReais = filteredItems.filter(aVendaHoje).some((i) => (i.isFeatured && i.showOnHome !== false) || i.badge);
   const categoriasVisiveis = categories.filter((c) =>
     c === "Todos" ? temDestaquesReais : filteredItems.some((i) => i.category === c),
   );
@@ -280,7 +293,7 @@ export default function TabletCliente({
   const produtosDestaqueAcesso = useMemo(
     () =>
       filteredItems
-        .filter((i) => i.isFeatured && i.showOnHome !== false && i.imageUrl)
+        .filter((i) => i.isFeatured && i.showOnHome !== false && temFoto(i.imageUrl) && aVendaHoje(i))
         .sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0))
         .slice(0, 6),
     [filteredItems],
@@ -420,17 +433,17 @@ export default function TabletCliente({
     }
     setSelectedCategory("Todos");
   };
-  const renderizarCard = (item, tagAuto = null) => (
+  const renderizarCard = (item) => (
     <TabletProductCard
       key={item.id}
       item={item}
       promo={melhorPromocaoDoProduto(item, promocoes, nomePorIdCategoria)}
-      etiqueta={(item.isFeatured && item.featuredLabel) || item.badge || tagAuto}
-      noCarrinho={cart.find((c) => c.id === item.id)}
+      etiqueta={(item.isFeatured && (item.featuredLabel || "Destaque")) || item.badge}
+      noCarrinho={noCarrinhoDoProduto(cart, item.id)}
       indisponivel={item.disponivelHoje === false}
       personalizavel={produtoPersonalizavel(item, gruposOpcoes)}
       onAbrir={abrirProduto}
-      onRemover={(it) => removeFromCart(it.id)}
+      onRemover={removeFromCart}
     />
   );
 
@@ -528,7 +541,7 @@ export default function TabletCliente({
             iconeCategoria={iconeCategoria}
           />
 
-          <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
+          <div ref={areaRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-5">
             {promocoes.length > 0 && (
               <FaixaDeOfertas promocoes={promocoes} resumoDesconto={resumoDesconto} aoClicar={aoClicarOferta} />
             )}
@@ -548,7 +561,7 @@ export default function TabletCliente({
         </main>
 
         {/* Carrinho fixo (desktop e tablet na horizontal) */}
-        <aside className="hidden w-[340px] shrink-0 flex-col border-l border-[var(--client-border)] lg:flex xl:w-[380px]">
+        <aside className="hidden w-[340px] shrink-0 flex-col border-l border-[var(--client-border)] lg:flex xl:w-[360px]">
           <TabletCartPanel {...propsDoCarrinho} onAbrirAcompanhamento={() => setVerConta(true)} />
         </aside>
       </div>
@@ -563,12 +576,12 @@ export default function TabletCliente({
       {/* Gaveta do carrinho (tablet na vertical e celular) */}
       {carrinhoAberto && (
         <div
-          className="fixed inset-0 z-[90] flex items-end justify-center bg-[rgba(33,24,20,0.45)] backdrop-blur-sm sm:items-center sm:p-4 lg:hidden"
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-[rgba(1,46,70,0.45)] sm:items-center sm:p-4 lg:hidden"
           onClick={() => setCarrinhoAberto(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] shadow-[var(--client-shadow-floating)] sm:max-w-lg sm:rounded-[28px]"
+            className="flex h-[92dvh] max-h-[92dvh] w-full sm:h-auto flex-col overflow-hidden rounded-t-xl sm:max-w-lg sm:rounded-xl"
           >
             <TabletCartPanel
               {...propsDoCarrinho}
@@ -624,6 +637,8 @@ export default function TabletCliente({
       {confirmarConta && (
         <ConfirmModal
           perigo={false}
+          tema="claro"
+          textoCancelar="Voltar"
           titulo={contaSolicitada ? "Reenviar conta ao caixa?" : "Enviar conta ao caixa?"}
           mensagem={
             contaSolicitada
@@ -643,6 +658,8 @@ export default function TabletCliente({
       {cancelandoPedido && (
         <ConfirmModal
           perigo={true}
+          tema="claro"
+          textoCancelar="Voltar"
           titulo="Cancelar este pedido?"
           mensagem={`Deseja cancelar o ${rotuloNumeroPedido(cancelandoPedido)}? Isso só é possível enquanto o pedido está na fila ou em preparo.`}
           confirmar="Sim, cancelar pedido"

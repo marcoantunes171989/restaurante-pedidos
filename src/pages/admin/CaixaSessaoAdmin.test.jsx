@@ -61,11 +61,49 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const api = await montar({ caixaAberto: ABERTO });
     await clicar(botao("+ Suprimento"));
     expect(document.body.textContent).toContain("Registrar suprimento");
+    expect(document.querySelector('[data-testid="sangria-fornecedor"]')).toBeNull();
     await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "25");
     await digitar(document.querySelector('input[placeholder="Ex.: reforço de troco"]'), "troco");
     await clicar(botao("Registrar"));
     expect(api.movimentar).toHaveBeenCalledWith("suprimento", 25, "troco");
     expect(document.body.textContent).not.toContain("Registrar suprimento");
+  });
+
+  it.each([
+    [true, ["sangria", 40, "", "4321"]],
+    [false, ["sangria", 40, ""]],
+  ])("sangria com PIN obrigatório = %s: pede o PIN só quando a empresa exige", async (exigir, esperado) => {
+    const supabase = { rpc: vi.fn(async () => ({ data: { exigir, temSupervisor: true }, error: null })) };
+    const api = await montar({ caixaAberto: ABERTO, supabase });
+    await clicar(botao("− Sangria"));
+    const pin = () => document.querySelector('input[type="password"]');
+    expect(Boolean(pin())).toBe(exigir);
+    expect(document.querySelector('[data-testid="sangria-fornecedor"]').textContent).toBe("Pagou um fornecedor? A sangria não lança a despesa. Em Contas a Pagar, dê baixa na conta ou crie uma já como Pago.");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "40");
+    if (exigir) await digitar(pin(), "4321");
+    await clicar(botao("Registrar"));
+    expect(api.movimentar.mock.calls[0]).toEqual(esperado);
+  });
+
+  it.each([
+    [true, ["suprimento", 40, "", "4321"]],
+    [false, ["suprimento", 40, ""]],
+  ])("suprimento com PIN obrigatório = %s: pede o PIN só quando a empresa exige (403)", async (exigir, esperado) => {
+    const supabase = { rpc: vi.fn(async () => ({ data: { exigir, temSupervisor: true }, error: null })) };
+    const api = await montar({ caixaAberto: ABERTO, supabase });
+    await clicar(botao("+ Suprimento"));
+    const pin = () => document.querySelector('input[type="password"]');
+    expect(Boolean(pin())).toBe(exigir);
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "40");
+    if (exigir) await digitar(pin(), "4321");
+    await clicar(botao("Registrar"));
+    expect(api.movimentar.mock.calls[0]).toEqual(esperado);
+  });
+
+  it("sangria: se não der para ler o parâmetro do PIN, mostra o campo", async () => {
+    await montar({ caixaAberto: ABERTO, supabase: { rpc: vi.fn(async () => ({ data: null, error: new Error("rede") })) } });
+    await clicar(botao("− Sangria"));
+    expect(document.querySelector('input[type="password"]')).toBeTruthy();
   });
 
   it("fechar caixa: mostra a diferença contado × esperado e confirma com o valor contado", async () => {
@@ -79,8 +117,101 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     expect(api.fechar).toHaveBeenCalledWith(90, 100, -10, 1);
   });
 
+  it.each([[true, [90, 100, -10, 1, null, null, "4321"]], [false, [90, 100, -10, 1]]])("fechar caixa com PIN obrigatório = %s: pede o PIN só quando a empresa exige (393)", async (exigir, esperado) => {
+    const supabase = { rpc: vi.fn(async () => ({ data: { exigir, temSupervisor: true }, error: null })) };
+    const api = await montar({ caixaAberto: ABERTO, supabase });
+    await clicar(botao("Fechar caixa"));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    const pin = () => document.querySelector('input[type="password"]');
+    expect(Boolean(pin())).toBe(exigir);
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "90");
+    if (exigir) await digitar(pin(), "4321");
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).toHaveBeenCalledWith(...esperado);
+  });
+
+  it("fechar caixa: não confirma sem o valor contado, mas aceita zero digitado", async () => {
+    const api = await montar({ caixaAberto: ABERTO });
+    await clicar(botao("Fechar caixa"));
+    expect(botao("Confirmar fechamento").disabled).toBe(true);
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "0");
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).toHaveBeenCalledWith(0, 100, -100, 1);
+  });
+
+  it("fechar caixa: venda que entrou com a tela aberta atualiza o esperado e pede nova confirmação", async () => {
+    const venda = { id: 1, tipo: "venda", valor: 50, descricao: "Venda (Dinheiro)", formaPagamento: "Dinheiro" };
+    const avisar = vi.fn();
+    const api = { movimentar: vi.fn(), fechar: vi.fn(async () => true), fetchMovimentos: vi.fn().mockResolvedValueOnce([]).mockResolvedValue([venda]) };
+    await montar({ caixaAberto: ABERTO, api, avisar });
+    await clicar(botao("Fechar caixa"));
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "150");
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).not.toHaveBeenCalled();
+    expect(avisar).toHaveBeenCalledWith(expect.stringContaining("movimento novo"));
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).toHaveBeenCalledWith(150, 150, 0, 1);
+  });
+
+  it("fechar caixa: sem resposta do banco não fecha nem perde as vendas da tela", async () => {
+    const venda = { id: 1, tipo: "venda", valor: 500, descricao: "Venda Dinheiro" };
+    const avisar = vi.fn();
+    const api = { fechar: vi.fn(async () => true), fetchMovimentos: vi.fn().mockResolvedValueOnce([venda]).mockRejectedValue(new Error("rede")) };
+    await montar({ caixaAberto: ABERTO, api, avisar });
+    await clicar(botao("Fechar caixa"));
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "600");
+    await clicar(botao("Confirmar fechamento"));
+    await clicar(botao("Confirmar fechamento"));
+    expect(api.fechar).not.toHaveBeenCalled();
+    expect(avisar).toHaveBeenCalledWith(expect.stringContaining("Não foi possível conferir"));
+    expect(document.body.textContent).toMatch(/Diferença:\s*R\$\s*0,00/);
+  });
+
+  it("sangria: dois cliques seguidos registram uma vez só", async () => {
+    let concluir;
+    const api = { fetchMovimentos: vi.fn(async () => []), movimentar: vi.fn(() => new Promise((r) => { concluir = r; })) };
+    await montar({ caixaAberto: ABERTO, api });
+    await clicar(botao("− Sangria"));
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "30");
+    const registrar = botao("Registrar");
+    await clicar(registrar);
+    await clicar(registrar);
+    expect(api.movimentar).toHaveBeenCalledTimes(1);
+    await act(async () => concluir(true));
+  });
+
   it("botão Operadores de caixa só existe quando a loja tem a API de operadores", async () => {
     await montar({ operadoresApi: { criar: vi.fn(), editar: vi.fn(), remover: vi.fn() } });
     expect(botao("Operadores de caixa")).toBeTruthy();
+  });
+});
+
+describe("CaixaSessaoAdmin — comprovantes em janela", () => {
+  const caixa = { id: 56, valorAbertura: 200, abertoEmISO: "2026-12-23T17:20:00Z" };
+  const movs = [
+    { id: 1, tipo: "suprimento", valor: 50, descricao: "Troco extra", criadoEmISO: "2026-12-23T18:00:00Z" },
+    { id: 2, tipo: "sangria", valor: 30, descricao: "Cofre", autorizadoPorNome: "Gestor", criadoEmISO: "2026-12-23T19:00:00Z" },
+  ];
+  async function abrir(rotulo) {
+    await montar({ caixaAberto: caixa, api: { fetchMovimentos: async () => movs }, lojaInfo: { nome: "Loja A" } });
+    await clicar(document.querySelector(`[aria-label*="${rotulo}"]`));
+    return document.querySelector("[data-testid=comprovante-caixa]").getAttribute("srcdoc");
+  }
+
+  it("sangria: reimpressão com quem autorizou e o dinheiro antes e depois", async () => {
+    const html = await abrir("comprovante de sangria");
+    expect(html).toContain(new Date(movs[1].criadoEmISO).toLocaleString("pt-BR"));
+    expect(html).not.toContain(movs[1].criadoEmISO);
+    for (const t of ["COMPROVANTE DE SANGRIA", "REIMPRESSÃO", "Gestor", "Cofre", "250,00", "220,00"]) expect(html).toContain(t);
+  });
+
+  it("suprimento: reimpressão do mesmo comprovante do PDV", async () => {
+    const html = await abrir("comprovante de suprimento");
+    for (const t of ["COMPROVANTE DE SUPRIMENTO", "REIMPRESSÃO", "Troco extra", "200,00", "250,00"]) expect(html).toContain(t);
+  });
+
+  it("abertura: fundo de troco da sessão", async () => {
+    const html = await abrir("comprovante de abertura");
+    for (const t of ["ABERTURA DE CAIXA", "LOJA A", "200,00"]) expect(html).toContain(t);
   });
 });

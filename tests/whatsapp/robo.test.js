@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   lerWebhook, normalizarTelefone, telefoneDoPedido, detectarIntencao, roboPausado, pausaAte,
   textoAvisoStatus, textoBoasVindas, linkCardapio, historicoAtual, acrescentarHistorico,
@@ -45,7 +46,19 @@ describe("lerWebhook", () => {
   });
   it("lê atualização de conexão", () => {
     expect(lerWebhook({ event: "connection.update", instance: "pp-loja-1", data: { state: "open", wuid: "5511999990000@s.whatsapp.net" } }))
-      .toEqual({ tipo: "conexao", instancia: "pp-loja-1", estado: "open", numero: "5511999990000" });
+      .toEqual({ tipo: "conexao", instancia: "pp-loja-1", estado: "open", numero: "5511999990000", motivo: 0 });
+    expect(lerWebhook({ event: "connection.update", instance: "pp-loja-1", data: { state: "close", statusReason: 515 } }).motivo).toBe(515);
+  });
+});
+
+// processarEvento não recebe o corpo do webhook: citar `body` ali derrubava todo aviso de conexão (erro 500).
+describe("webhook: processarEvento", () => {
+  it("não usa a variável body, que só existe em webhookEvolution", () => {
+    const fonte = readFileSync("supabase/functions/whatsapp-evolution/index.ts", "utf8");
+    const inicio = fonte.indexOf("async function processarEvento(");
+    const trecho = fonte.slice(inicio, fonte.indexOf("const conversa = await conversaDe(", inicio));
+    expect(inicio).toBeGreaterThan(0);
+    expect(trecho).not.toMatch(/\bbody\b/);
   });
 });
 
@@ -291,5 +304,20 @@ describe("saiu para entrega com o link do mapa (migration 309)", () => {
     const t = textoAvisoStatus({ status: "saiu_entrega", pedido, loja, link: "" });
     expect(t).not.toContain("Acompanhe no mapa");
     expect(t).toContain("*4926*");
+  });
+});
+
+describe("totalItens: cópia de src/lib/valorDoItem.js", () => {
+  it("soma cada item arredondado ao centavo, igual ao caixa", async () => {
+    const { totalItens } = await import("../../supabase/functions/whatsapp-evolution/robo.js");
+    const { somaDosItens } = await import("../../src/lib/valorDoItem.js");
+    expect(totalItens([{ price: 79.9, quantity: 0.642 }, { price: 79.9, quantity: 0.642 }])).toBe(102.6);
+    for (const price of [79.9, 10.1, 9.9, 19.99, "8.5", null]) {
+      for (let g = 5; g <= 2000; g += 5) {
+        const itens = [{ price, quantity: g / 1000 }, { price, quantity: 3 }];
+        expect(totalItens(itens)).toBe(somaDosItens(itens));
+      }
+    }
+    expect(totalItens(null)).toBe(0);
   });
 });

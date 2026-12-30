@@ -29,7 +29,7 @@ Assinatura eletrônica, comissões, telefonia, e-mail e propostas.
 ## Liberação para PROD (preparada em 14/12, não publicada)
 Feito no commit desta seção: scripts 310–315, 320 e 331–333 marcados para PROD, blocos de desfazer conferidos,
 trava de manutenção opcional (a PROD não tem a 144) e CRM visível também em `pedidoprime.com.br`.
-Captação ativa (319, 321, 330) continua só em HML.
+A tela Captação ativa foi removida (411); a base de CNPJ é usada só pelo Funil de vendas.
 
 Roteiro, sempre com ação do usuário:
 1. Enviar este commit para `homologacao`. A partir daí ele entra no próximo **Atualizar Produção**.

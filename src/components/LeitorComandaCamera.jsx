@@ -108,7 +108,7 @@ export default function LeitorComandaCamera({ prefixoLoja = "", titulo = "Ler co
   return (
     <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4" onClick={onFechar}>
       <div role="dialog" aria-modal="true" aria-label={titulo} data-testid="leitor-comanda-camera" onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[96dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[96dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white sm:rounded-3xl"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-3">
           <div className="flex items-center gap-2">
@@ -126,7 +126,7 @@ export default function LeitorComandaCamera({ prefixoLoja = "", titulo = "Ler co
               <video ref={videoRef} className="h-full w-full object-cover" muted playsInline autoPlay data-testid="leitor-video" />
               {/* Moldura de mira: centraliza o QR ou o código de barras */}
               <div className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
-                <div className="relative h-[55%] w-[78%] rounded-2xl border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]">
+                <div className="relative h-[55%] w-[78%] rounded-2xl border-2 border-white/80">
                   <span className="absolute inset-x-3 top-1/2 h-0.5 -translate-y-1/2 animate-pulse bg-[#F38525]" />
                 </div>
               </div>

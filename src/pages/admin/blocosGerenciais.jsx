@@ -4,6 +4,7 @@ import { Cartao, Composicao, GraficoTendencia, Indicador, LinkCartao, Ranking, V
 import { CORES } from "../../components/graficos/cores.js";
 import { formatCurrency as moeda } from "../pdv/pdvHelpers.js";
 import { decimal, inteiro } from "./indicadoresGerenciais.js";
+import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const PRIORIDADE = {
   alta: { rotulo: "Alta", fundo: "rgba(200,30,74,0.08)", cor: "#C81E4A" },
@@ -12,13 +13,13 @@ const PRIORIDADE = {
 };
 
 export function Titulo({ children }) {
-  return <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{children}</h2>;
+  return <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">{children}</h2>;
 }
 
 function MiniEstatistica({ rotulo, valor }) {
   return (
     <div className="rounded-xl bg-[rgba(1,46,70,0.035)] px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">{rotulo}</dt>
       <dd className="text-base font-semibold text-[#012E46]">{valor}</dd>
     </div>
   );
@@ -35,7 +36,7 @@ function ListaDePrioridades({ acoes, irParaRelatorio }) {
           <li key={acao.id} className="rounded-xl border border-[var(--pp-border)] p-3">
             <div className="flex items-start justify-between gap-2">
               <p className="text-[13px] font-semibold leading-snug text-[#012E46]">{acao.titulo}</p>
-              <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase" style={{ background: nivel.fundo, color: nivel.cor }}>{nivel.rotulo}</span>
+              <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold uppercase" style={{ background: nivel.fundo, color: nivel.cor }}>{nivel.rotulo}</span>
             </div>
             <p className="mt-0.5 text-xs leading-snug text-[var(--pp-text-muted)]">{acao.texto}</p>
             {acao.destino && <LinkCartao onClick={() => irParaRelatorio(acao.destino)}>Ver relatório</LinkCartao>}
@@ -88,14 +89,14 @@ export function IndicadoresDeOperacao({ indicadores }) {
 }
 
 export function IndicadoresDeResultado({ indicadores }) {
-  const { atual, extras, lucroLiquido } = indicadores;
+  const { atual, extras, sobrou } = indicadores;
   return (
     <>
       <Indicador rotulo="Faturamento" valor={moeda(atual.faturamento)} icone={Banknote} />
       <Indicador rotulo="Pedidos pagos" valor={inteiro(atual.qtdPagos)} icone={CircleCheck} />
       <Indicador rotulo="Ticket médio" valor={atual.ticket == null ? "—" : moeda(atual.ticket)} icone={Receipt} />
       <Indicador rotulo="Itens por pedido" valor={decimal(atual.itensPorPedido)} icone={ShoppingBag} />
-      <Indicador rotulo="Lucro líquido" valor={extras.carregando || lucroLiquido == null ? "—" : moeda(lucroLiquido)} icone={HandCoins} />
+      <Indicador rotulo="Sobrou (estimado)" valor={extras.carregando || sobrou == null ? "—" : moeda(sobrou)} icone={HandCoins} />
     </>
   );
 }
@@ -149,7 +150,7 @@ export function PaineisGerenciais({ indicadores, clientes, irParaProdutos, irPar
           {!temExtras ? (
             <Vazio titulo="Indisponível nesta tela." dica="" compactoAltura />
           ) : extras.carregando ? (
-            <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+            <CarregandoTexto />
           ) : (
             <dl className="grid grid-cols-2 gap-2">
               <MiniEstatistica rotulo="A receber" valor={moeda(financeiro.aReceber)} />
@@ -165,7 +166,7 @@ export function PaineisGerenciais({ indicadores, clientes, irParaProdutos, irPar
             <MiniEstatistica rotulo="Unidades" valor={inteiro(estoque.unidades)} />
           </dl>
           {estoque.valorParado > 0 && (
-            <p className="mt-2 text-xs text-[var(--pp-laranja)]">{moeda(estoque.valorParado)} em estoque parado (sem venda no período).</p>
+            <p className="mt-2 text-xs text-[#012E46]">{moeda(estoque.valorParado)} em estoque parado (sem venda no período).</p>
           )}
         </Cartao>
 
@@ -173,7 +174,7 @@ export function PaineisGerenciais({ indicadores, clientes, irParaProdutos, irPar
           {!temExtras ? (
             <Vazio titulo="Indisponível nesta tela." dica="" compactoAltura />
           ) : extras.carregando ? (
-            <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p>
+            <CarregandoTexto />
           ) : (
             <Composicao vazio="Nenhum documento fiscal no período."
               partes={[
@@ -185,7 +186,7 @@ export function PaineisGerenciais({ indicadores, clientes, irParaProdutos, irPar
         </Cartao>
       </div>
 
-      <p className="flex items-center justify-center gap-1.5 pb-2 text-center text-[11px] text-[var(--pp-text-muted)]">
+      <p className="flex items-center justify-center gap-1.5 pb-2 text-center text-xs text-[var(--pp-text-muted)]">
         <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Faturamento conta somente pedidos pagos.
       </p>
     </>

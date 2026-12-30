@@ -44,7 +44,7 @@ function IdentidadeDaLoja({ lojaInfo, nomeLoja: nomeExibido }) {
         className="min-w-0"
       >
         <p className="pp-cabe text-sm font-semibold leading-tight text-[var(--client-text-primary)]">{nomeExibido}</p>
-        <p className="mt-1 pp-cabe text-[9px] font-semibold uppercase tracking-[0.22em] text-[var(--client-text-muted)]">Pedido Prime</p>
+        <p className="mt-1 pp-cabe text-xs text-[var(--client-text-muted)]">Cardápio da mesa</p>
       </div>
     </div>
   );
@@ -55,11 +55,11 @@ function IdentidadeDaLoja({ lojaInfo, nomeLoja: nomeExibido }) {
 function MesaEmDestaque({ mesaAtual, tableNumber, dadosCompletos }) {
   return (
     <div
-      className="shrink-0 rounded-2xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3.5 py-1.5 text-center leading-none sm:px-4"
+      className="shrink-0 rounded-xl border border-[var(--client-primary-border)] bg-[var(--client-primary-soft)] px-3.5 py-1.5 text-center leading-none sm:px-4"
     >
-      <p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-[var(--client-primary-active)]">Mesa</p>
+      <p className="text-xs font-semibold text-[var(--client-primary-active)]">Mesa</p>
       <p className="text-xl font-semibold tabular-nums text-[var(--client-text-primary)]">{dadosCompletos ? String(tableNumber).padStart(2, "0") : "--"}</p>
-      {mesaAtual?.capacidade ? <p className="mt-0.5 whitespace-nowrap text-[9px] font-semibold text-[var(--client-primary-active)]">{mesaAtual.capacidade} lugares</p> : null}
+      {mesaAtual?.capacidade ? <p className="mt-0.5 whitespace-nowrap text-xs font-semibold text-[var(--client-primary-active)]">{mesaAtual.capacidade} lugares</p> : null}
     </div>
   );
 }
@@ -74,16 +74,16 @@ function BotaoPedidos({ temConta, statusConta, tomConta, onAbrirConta }) {
       disabled={!temConta}
       title={statusConta ? `Acompanhar pedidos · ${statusConta}` : "Acompanhar pedidos e conta"}
       aria-label={statusConta ? `Acompanhar pedidos, ${statusConta}` : "Acompanhar pedidos e conta"}
-      className={`relative flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 lg:w-auto lg:px-3 ${tom ? tom.btn : "border-[var(--client-border)] text-[var(--client-text-secondary)] hover:bg-[var(--client-background-soft)]"}`}
+      className={`relative flex h-12 w-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 lg:w-auto lg:px-3 ${tom ? tom.btn : "border-[var(--client-border)] text-[var(--client-text-secondary)] hover:bg-[var(--client-background-soft)]"}`}
     >
       <Receipt aria-hidden="true" size={17} />
-      <span className="hidden items-center gap-1.5 text-xs font-semibold lg:inline-flex">
+      <span className="hidden items-center gap-2 text-sm font-semibold lg:inline-flex">
         {tom && (
           <span aria-hidden="true" className="flex gap-0.5">
             {ETAPAS_DO_STEPPER.map((i) => <span key={i} className={`h-1 w-2 rounded-full bg-current ${i <= etapa ? "" : "opacity-25"}`} />)}
           </span>
         )}
-        {statusConta || "Pedidos"}
+        {statusConta || "Meus pedidos"}
       </span>
       {tom && <span aria-hidden="true" className={`absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-[var(--client-surface)] lg:hidden ${tom.dot}`} />}
     </button>
@@ -97,11 +97,11 @@ function BotaoCarrinho({ totalCartItems, onAbrirCarrinhoMobile }) {
       type="button"
       onClick={onAbrirCarrinhoMobile}
       aria-label={`Ver carrinho, ${totalCartItems} ${unidade}`}
-      className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] transition hover:bg-[var(--client-primary)] lg:hidden"
+      className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl btn-petroleo text-white transition lg:hidden"
     >
       <ShoppingCart aria-hidden="true" size={18} />
       {(totalCartItems > 0) && (
-        <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--client-error)] px-1 text-[10px] font-semibold text-white">{totalCartItems}</span>
+        <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--client-error)] px-1 text-xs font-semibold !text-white">{totalCartItems}</span>
       )}
     </button>
   );

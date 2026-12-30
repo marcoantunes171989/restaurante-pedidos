@@ -8,11 +8,13 @@ import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
 import { comandaVisivel, rotuloNumeroPedidoDia } from "../../lib/numeroPedido.js";
 import { ajustePedido, canalDoPedido, taxaPedido } from "../../lib/relatorios/analiseVendas.js";
 import { orderTotal, totalComTaxa } from "../pedidoUtil";
+import { custoDoPedido } from "./cupomAnalise.js";
 import { statusMap } from "../statusPedido";
 import { BadgeAnomalia, BadgeEstoque } from "./emblemas.jsx";
 import { ESTOQUE_STATUS } from "./coresDosEmblemas.js";
 import { minutosEntreISO } from "./tempoEContato.js";
 import { GradeDeFatos } from "./fatos.jsx";
+import { PrimeButton } from "../../components/Prime.jsx";
 
 const VERDE_ETAPA = "#2F9E52";
 const PETROLEO_ETAPA = "#012E46";
@@ -61,14 +63,14 @@ export function TimelineVenda({ pedido }) {
                 <span className="h-3 w-3 shrink-0 rounded-full ring-4" style={{ background: cor, "--tw-ring-color": `${cor}26` }} />
                 <div className="h-0.5 flex-1" style={{ background: trilhoDepois }} />
               </div>
-              <p className="mt-1.5 px-1 text-[10px] font-semibold leading-tight" style={{ color: feita ? "var(--pp-text)" : "var(--pp-text-muted)" }}>{e.rotulo}</p>
-              <p className="text-[9px] text-[var(--pp-text-muted)]">{e.quando ? horaCurta(e.quando) : "—"}</p>
-              {delta != null && <p className="text-[9px] font-semibold text-[#012E46]">+{formatarDuracaoMin(delta)}</p>}
+              <p className="mt-1.5 px-1 text-xs font-semibold leading-tight" style={{ color: feita ? "var(--pp-text)" : "var(--pp-text-muted)" }}>{e.rotulo}</p>
+              <p className="text-xs text-[var(--pp-text-muted)]">{e.quando ? horaCurta(e.quando) : "—"}</p>
+              {delta != null && <p className="text-xs font-semibold text-[#012E46]">+{formatarDuracaoMin(delta)}</p>}
             </div>
           );
         })}
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-[11px]">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-xs">
         <span className="text-[var(--pp-text-muted)]">Status atual: <b className="text-[var(--pp-text)]">{statusMap[pedido.status]?.label || pedido.status}</b></span>
         <span className="text-[var(--pp-text-muted)]">Tempo total: <b className="text-[var(--pp-text)]">{tempoTotal != null ? formatarDuracaoMin(tempoTotal) : "—"}</b></span>
       </div>
@@ -76,7 +78,7 @@ export function TimelineVenda({ pedido }) {
   );
 }
 
-const TITULO_DE_BLOCO = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
+const TITULO_DE_BLOCO = "mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 const LINHA_DE_VALOR = "flex justify-between gap-3 px-3 py-2";
 
 function LinhaDeValor({ rotulo, children }) {
@@ -84,7 +86,7 @@ function LinhaDeValor({ rotulo, children }) {
 }
 
 function ItemDoCupom({ it }) {
-  const detalhe = "text-[11px] text-[var(--pp-text-muted)]";
+  const detalhe = "text-xs text-[var(--pp-text-muted)]";
   return (
     <li className="px-3 py-2.5">
       <div className="flex items-start justify-between gap-3">
@@ -105,9 +107,10 @@ export function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias
   const total = totalComTaxa(pedido);
   const taxa = taxaPedido(pedido);
   const ajuste = ajustePedido(pedido);
-  const temCusto = pedido.items.some((it) => custoPorNome[it.name] > 0);
-  const lucroBruto = subtotal - pedido.items.reduce((s, it) => s + (custoPorNome[it.name] ?? 0) * it.quantity, 0);
-  const margemPct = subtotal > 0 ? (lucroBruto / subtotal) * 100 : 0;
+  const { vendido, custo, completo } = custoDoPedido(pedido, custoPorNome);
+  const temCusto = custo > 0;
+  const lucroBruto = vendido - custo;
+  const margemPct = vendido > 0 ? (lucroBruto / vendido) * 100 : 0;
   const registros = [
     pedido.status === "cancelled" && ["Cancelado", pedido.cancelReason || "Motivo não informado"],
     acao?.reimpresso && ["Reimpresso por", `${acao.reimpresso.por} · ${dataHoraLonga(acao.reimpresso.quando)}`],
@@ -131,7 +134,7 @@ export function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias
 
       <TimelineVenda pedido={pedido} />
 
-      <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--pp-border)] p-3 sm:grid-cols-3">
         <Dado rotulo="Cliente">{pedido.customer || "Não identificado"}</Dado>
         <Dado rotulo="Mesa">{pedido.table || "Balcão"}</Dado>
         <Dado rotulo="Comanda">{comandaVisivel(pedido.command) || "—"}</Dado>
@@ -141,20 +144,20 @@ export function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias
 
       <section>
         <p className={TITULO_DE_BLOCO}>Itens</p>
-        <ul className="divide-y divide-[#F1F4F6] rounded-2xl border border-[var(--pp-border)]">
+        <ul className="divide-y divide-[#F1F4F6] rounded-xl border border-[var(--pp-border)]">
           {pedido.items.map((it, i) => <ItemDoCupom key={i} it={it} />)}
         </ul>
       </section>
 
       <section>
         <p className={TITULO_DE_BLOCO}>Valores</p>
-        <dl className="divide-y divide-[#F1F4F6] rounded-2xl border border-[var(--pp-border)] text-sm">
+        <dl className="divide-y divide-[#F1F4F6] rounded-xl border border-[var(--pp-border)] text-sm">
           <LinhaDeValor rotulo="Subtotal">{formatCurrency(subtotal)}</LinhaDeValor>
           {taxa > 0 && <LinhaDeValor rotulo="Taxa de serviço">{formatCurrency(taxa)}</LinhaDeValor>}
           {ajuste !== 0 && <LinhaDeValor rotulo={ajuste < 0 ? "Desconto" : "Acréscimo"}>{formatCurrency(ajuste)}</LinhaDeValor>}
           <div className="flex justify-between gap-3 bg-[rgba(1,46,70,0.035)] px-3 py-2.5 font-semibold text-[#012E46]"><dt>Total</dt><dd className="text-base tabular-nums">{formatCurrency(total)}</dd></div>
           {temCusto && (
-            <div className={LINHA_DE_VALOR}><dt className="text-[var(--pp-text-muted)]">Lucro estimado</dt><dd className="shrink-0 font-semibold tabular-nums" style={{ color: lucroBruto >= 0 ? "#1F7A3D" : VERMELHO_ETAPA }}>{formatCurrency(lucroBruto)} · {margemPct.toFixed(0)}%</dd></div>
+            <div className={LINHA_DE_VALOR}><dt className="text-[var(--pp-text-muted)]">{completo ? "Lucro estimado" : "Lucro estimado (só itens com custo)"}</dt><dd className="shrink-0 font-semibold tabular-nums" style={{ color: lucroBruto >= 0 ? "#1F7A3D" : VERMELHO_ETAPA }}>{formatCurrency(lucroBruto)} · {margemPct.toFixed(0)}%</dd></div>
           )}
         </dl>
       </section>
@@ -162,7 +165,7 @@ export function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias
       {registros.length > 0 && (
         <section>
           <p className={TITULO_DE_BLOCO}>Registros</p>
-          <dl className="grid gap-3 rounded-2xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
+          <dl className="grid gap-3 rounded-xl border border-[var(--pp-border)] p-3 sm:grid-cols-2">
             {registros.map(([r, v]) => <Dado key={r} rotulo={r}>{v}</Dado>)}
           </dl>
         </section>
@@ -187,7 +190,7 @@ export function ModalDetalheProdutoEstoque({ produto, onFechar, onAbrirCadastro 
     <PainelDetalhe aberto={!!produto} tamanho="md" ariaLabel={`Detalhe do produto ${l.nome}`} titulo={l.nome}
       badges={<BadgeEstoque status={l.status} />} subtitulo={l.categoria || "Sem categoria"}
       onFechar={onFechar}
-      rodape={<div className="flex justify-end"><button onClick={onAbrirCadastro} className="h-11 w-full rounded-xl bg-[#012E46] px-6 text-sm font-semibold text-white transition hover:bg-[#0B4561] sm:w-auto">Abrir cadastro do produto</button></div>}>
+      rodape={<div className="flex justify-end"><PrimeButton onClick={onAbrirCadastro} className="w-full sm:w-auto">Abrir cadastro do produto</PrimeButton></div>}>
       <GradeDeFatos fatos={fatos} grade="grid grid-cols-2 gap-3 sm:grid-cols-4" fundo="bg-[rgba(1,46,70,0.04)]" valorComDica={false} />
     </PainelDetalhe>
   );

@@ -36,17 +36,15 @@ describe("PagamentoAdmin — Formas de Pagamento (admin)", () => {
   it("lista as formas com o resumo de ativas e inativas", async () => {
     await montar();
     expect(document.querySelectorAll('[data-testid="forma-linha"]')).toHaveLength(3);
-    const texto = document.body.textContent;
-    expect(texto).toContain("3 formas");
-    expect(texto).toContain("2 ativas");
-    expect(texto).toContain("1 inativa");
-    expect(texto).toContain("permite troco");
+    const filtro = document.querySelector('[role="group"][aria-label="Situação"]');
+    expect([...filtro.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Todas3", "Ativas2", "Inativas1"]);
+    expect(document.body.textContent).toContain("permite troco");
   });
 
-  it("a chave Ativa/Inativa reflete o estado e chama toggle", async () => {
+  it("a linha mostra a situação e o botão chama toggle", async () => {
     const acoes = await montar();
-    expect(porRotulo("Ativar Dinheiro").getAttribute("aria-checked")).toBe("false");
-    expect(porRotulo("Desativar PIX da casa").getAttribute("aria-checked")).toBe("true");
+    expect(porRotulo("Ativar Dinheiro").closest("li").textContent).toContain("Inativa");
+    expect(porRotulo("Desativar PIX da casa").closest("li").textContent).toContain("Ativa");
     await clicar(porRotulo("Desativar PIX da casa"));
     expect(acoes.toggleFormaPagamento).toHaveBeenCalledWith(3);
   });
@@ -110,5 +108,45 @@ describe("PagamentoAdmin — Formas de Pagamento (admin)", () => {
     await montar({ formasPagamento: [] });
     expect(document.body.textContent).toContain("Nenhuma forma cadastrada.");
     expect(document.querySelector('input[aria-label="Buscar forma de pagamento"]')).toBeNull();
+  });
+
+  describe("taxa e prazo (migration 398)", () => {
+    const banco = (rpc) => ({ supabase: { rpc }, lojaId: 1 });
+    const ausente = { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
+    const responder = (salvar = { data: null, error: null }) => vi.fn(async (nome) => (nome === "app_formas_recebimento"
+      ? { data: [{ forma: "Cartão de Crédito", taxa: 3.5, prazo: 30, desde: "2026-12-01" }], error: null } : salvar));
+
+    it("mostra a taxa na linha; dinheiro não tem o botão", async () => {
+      await montar(banco(responder()));
+      expect(document.body.textContent).toContain("Taxa de 3,5% · cai em 30 dias");
+      expect([porRotulo("Taxa e prazo de Dinheiro"), !!porRotulo("Taxa e prazo de PIX da casa")]).toEqual([null, true]);
+    });
+    it("banco sem a migration: a tela fica como era", async () => {
+      await montar(banco(vi.fn(async () => ausente)));
+      expect(porRotulo("Taxa e prazo de Cartão de Crédito")).toBeNull();
+    });
+    it("salva, avisa quem usa os valores e trava taxa inválida", async () => {
+      const rpc = responder(), aoMudarTaxa = vi.fn();
+      await montar({ ...banco(rpc), aoMudarTaxa });
+      await clicar(porRotulo("Taxa e prazo de Cartão de Crédito"));
+      const salvar = document.querySelector('[data-testid="recebimento-salvar"]');
+      const taxa = document.querySelector('input[placeholder="Ex.: 3,19"]');
+      expect([taxa.value, document.body.textContent.includes("30 dias depois")]).toEqual(["3,5", true]);
+      await digitar(taxa, "abc");
+      expect(salvar.disabled).toBe(true);
+      await digitar(taxa, "2,99");
+      await clicar(salvar);
+      expect(rpc).toHaveBeenCalledWith("app_forma_recebimento_salvar", expect.objectContaining({ p_loja_id: 1, p_forma_id: 2, p_taxa: 2.99, p_prazo: 30 }));
+      expect(aoMudarTaxa).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('[data-testid="recebimento-salvar"]')).toBeNull();
+    });
+    it("recusa do banco aparece na janela, que continua aberta", async () => {
+      const aoMudarTaxa = vi.fn();
+      await montar({ ...banco(responder({ data: null, error: { message: "forbidden" } })), aoMudarTaxa });
+      await clicar(porRotulo("Taxa e prazo de Cartão de Crédito"));
+      await clicar(document.querySelector('[data-testid="recebimento-salvar"]'));
+      expect(document.querySelector('[role="alert"]').textContent).toContain("não tem permissão");
+      expect(aoMudarTaxa).not.toHaveBeenCalled();
+    });
   });
 });

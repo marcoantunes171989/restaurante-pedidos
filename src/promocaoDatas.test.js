@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { promocaoVigente } from "./App.jsx";
 
-// Datas da promoção ("AAAA-MM-DD") valem pelo calendário local, o mesmo dos horários e dias da semana.
+// Datas da promoção ("AAAA-MM-DD") valem pelo calendário da loja, o mesmo dos horários e dias da semana.
 beforeAll(() => { vi.stubEnv("TZ", "America/Sao_Paulo"); });
 afterAll(() => { vi.unstubAllEnvs(); });
 

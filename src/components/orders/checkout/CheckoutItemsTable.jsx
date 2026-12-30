@@ -44,7 +44,7 @@ function LinhaItem({ it }) {
 
 export default function CheckoutItemsTable({ itens = [] }) {
   return (
-    <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)] md:p-5">
+    <section className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 md:p-5">
       <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Itens consumidos</h2>
       {/* Cabeçalho de colunas (só onde há espaço) */}
       <div className="hidden items-center gap-3 border-b sm:flex lg:max-xl:hidden border-[var(--pp-border)] pb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">

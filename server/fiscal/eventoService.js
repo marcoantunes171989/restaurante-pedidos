@@ -24,6 +24,7 @@ const MENSAGENS = {
   PRAZO_EXPIRADO: "O prazo legal para cancelar esta NFC-e já passou.",
   UF_NAO_SUPORTADA: "O estado da loja ainda não está configurado no emissor.",
   PIN_INVALIDO: "PIN do supervisor incorreto.",
+  PIN_BLOQUEADO: "Muitas tentativas de PIN. Aguarde 15 minutos e tente de novo.",
 };
 const falha = (code, extra = {}) => ({ ok: false, code, erro: MENSAGENS[code] || "Não foi possível concluir.", ...extra });
 
@@ -44,6 +45,7 @@ async function conferirQuemSolicita(doc, acao, body, deps) {
 
   const conferencia = await deps.conferirSupervisorCaixa(doc.loja_id, pin).catch(() => null);
   if (!conferencia?.ok) {
+    if (conferencia?.code === "TOO_MANY_ATTEMPTS") return { erro: falha("PIN_BLOQUEADO") };
     const pinRecusado = conferencia?.code === "INVALID_PIN" || conferencia?.code === "INVALID_INPUT";
     return { erro: falha(pinRecusado ? "PIN_INVALIDO" : "FORBIDDEN") };
   }

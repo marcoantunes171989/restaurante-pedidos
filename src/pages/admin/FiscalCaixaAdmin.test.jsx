@@ -48,14 +48,12 @@ describe("FiscalCaixaAdmin — Fiscal de Caixa (admin)", () => {
     expect(api.listarAutorizadoresCaixa).toHaveBeenCalledWith(9);
     expect(document.querySelectorAll('[data-testid="autorizador-linha"]')).toHaveLength(2);
     const texto = document.body.textContent;
-    expect(texto).toContain("2 cadastrados");
-    expect(texto).toContain("1 ativo");
+    expect([...document.querySelectorAll('[data-testid="autorizador-linha"]')].map((l) => /(Ativo|Inativo)/.exec(l.textContent)[0])).toEqual(["Ativo", "Inativo"]);
     expect(texto).toContain("Supervisor");
     expect(texto).toContain("PIN definido");
     expect(texto).toContain("•••• 4821");
     expect(texto).toContain("Sem PIN");
     expect(texto).toContain("Sem cartão");
-    expect(texto).toContain("inativo");
   });
 
   it("só oferece Testar para quem tem PIN ou cartão", async () => {

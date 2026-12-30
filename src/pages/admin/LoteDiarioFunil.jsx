@@ -38,7 +38,7 @@ export default function LoteDiarioFunil({ lojaId, api, config, ocupado, onSalvar
   const total = cidades.reduce((s, c) => s + estoque[c], 0);
   const ligado = config.captacao_diaria;
   return (
-    <section aria-label="Contatos do dia pela base de CNPJ" className="flex flex-col gap-3 rounded-2xl border border-[var(--pp-border)] bg-white p-4">
+    <section aria-label="Contatos do dia pela base de CNPJ" className="flex flex-col gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-[1_1_14rem]">
           <h3 className="font-semibold text-[var(--pp-text)]">Contatos do dia pela base de CNPJ</h3>
@@ -47,7 +47,7 @@ export default function LoteDiarioFunil({ lojaId, api, config, ocupado, onSalvar
         <PrimeButton variante={ligado ? "ghost" : "blue"} disabled={ocupado || Boolean(erro)} aria-label={`${ligado ? "Desligar" : "Ligar"} contatos do dia`}
           onClick={() => onSalvar({ ...config, captacao_diaria: !ligado }, ligado ? "Contatos do dia desligados." : "Contatos do dia ligados.")}>{ligado ? "Desligar" : "Ligar"}</PrimeButton>
       </div>
-      {erro && <p role="alert" className="text-xs font-semibold text-[#8A4B12]">{erro}</p>}
+      {erro && <p role="alert" className="text-xs font-semibold text-[#8A5200]">{erro}</p>}
       {resumo && (
         <dl className="grid grid-cols-1 gap-2 text-[13px] sm:grid-cols-3">
           <div><dt className="text-xs text-[var(--pp-text-muted)]">Situação</dt><dd className="font-semibold text-[var(--pp-text)]">{ligado ? "Ligado" : "Desligado"}{resumo.ultimo_dia ? ` · último lote ${dataBr(resumo.ultimo_dia)}, ${resumo.ultimo_total}` : ""}</dd></div>
@@ -56,7 +56,7 @@ export default function LoteDiarioFunil({ lojaId, api, config, ocupado, onSalvar
         </dl>
       )}
       {cidades.length > 0 && <p className="text-xs text-[var(--pp-text-body)]">Ordem de entrada: {cidades.map((c) => `${c} (${estoque[c]})`).join(", ")}</p>}
-      {resumo && total === 0 && <p className="text-xs font-semibold text-[#8A4B12]">A base das suas cidades está vazia. Importe o arquivo.</p>}
+      {resumo && total === 0 && <p className="text-xs font-semibold text-[#8A5200]">A base das suas cidades está vazia. Importe o arquivo.</p>}
       <label className="text-[13px] font-semibold text-[var(--pp-text-body)]">{importando ? "Importando…" : "Importar base (.json)"}
         <input type="file" accept="application/json,.json" aria-label="Importar base de CNPJ" disabled={importando || Boolean(erro)} onChange={importar} className="mt-1 block w-full max-w-full text-[13px] font-normal" /></label>
       <AvisoCrm aviso={aviso} />

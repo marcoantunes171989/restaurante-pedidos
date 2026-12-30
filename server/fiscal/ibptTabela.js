@@ -2,6 +2,7 @@
 // gerado por ferramentas/importar-ibpt.mjs a partir do CSV oficial do IBPT.
 // Sem arquivo → null (a nota sai sem o valor aproximado dos tributos, com aviso).
 import { readFileSync } from "node:fs";
+import { situacaoTabelaIbpt } from "../../src/lib/fiscal/ibpt.js";
 
 const cache = new Map();
 
@@ -37,5 +38,28 @@ export function criarLeitorTabelaIbpt(doBanco, { ttlMs = 5 * 60 * 1000, agora = 
     if (!v) v = tabelaIbpt(u);
     cache.set(u, { t: agora(), v });
     return v;
+  };
+}
+
+const soDigitos = (v) => String(v ?? "").replace(/\D/g, "");
+
+/**
+ * Ordem: alíquotas da própria loja (token, migration 405), tabela automática do estado (413) e tabela importada à mão (190).
+ * Só usa as duas primeiras quando cobrem TODOS os itens da venda. Nunca mistura: a nota cita uma fonte e uma versão só.
+ * @param {{ daLoja:(lojaId)=>Promise<object|null>, automatica?:(lojaId,ncms)=>Promise<object|null>, daUf:(uf)=>Promise<object|null> }} leitores
+ */
+export function criarLeitorIbptDaLoja({ daLoja, automatica, daUf }) {
+  return async (uf, { lojaId = null, ncms = [] } = {}) => {
+    let loja = null;
+    try { loja = lojaId == null ? null : await daLoja(lojaId); } catch { /* migration 405 pendente ou banco lento: segue com a do estado */ }
+    const cobre = (t) => !!t?.ncm && ncms.every((n) => t.ncm[soDigitos(n)]);
+    if (cobre(loja)) return loja;
+    let auto = null;
+    try { auto = lojaId == null || !automatica ? null : await automatica(lojaId, ncms.map(soDigitos)); } catch { /* migration 413 pendente */ }
+    if (cobre(auto)) return auto;
+    const estado = await daUf(uf);
+    // Estado vencido e a outra incompleta: devolve a incompleta, e o aviso diz qual NCM falta.
+    const parcial = loja?.ncm ? loja : auto?.ncm ? auto : null;
+    return parcial && (!estado || situacaoTabelaIbpt(estado.meta).estado === "vencida") ? parcial : estado;
   };
 }

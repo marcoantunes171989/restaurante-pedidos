@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
-import { Download, Package, Printer, Search, Share2, Star, Tag } from "lucide-react";
+import { Download, Printer, Search, Share2 } from "lucide-react";
 import {
   BarraDeAcoes,
   BotaoAcao,
@@ -15,6 +15,7 @@ import {
 } from "../../../components/graficos/Graficos.jsx";
 import { CORES } from "../../../components/graficos/cores.js";
 import {
+  composicaoDoFaturamento,
   intervaloAnterior,
   pedidosNoIntervalo,
   ehPago,
@@ -28,7 +29,7 @@ import {
 import { baixarCsv, escHtml } from "../../../lib/relatorios/exportacao.js";
 import { formatCurrency } from "../../pdv/pdvHelpers.js";
 
-const COR_CLASSE = { A: CORES.petroleo, B: CORES.rampa[1], C: CORES.rampa[0] };
+const COR_CLASSE = { A: CORES.petroleo, B: CORES.rampa[2], C: CORES.rampa[0] };
 const TEXTO_CLASSE = {
   A: "Classe A — sustentam o resultado",
   B: "Classe B — intermediários",
@@ -47,7 +48,7 @@ const pct = (v) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`
 
 function Selo({ classe }) {
   return (
-    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold"
+    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-xs font-semibold"
       style={{ background: COR_CLASSE[classe], color: classe === "C" ? CORES.petroleo : "#FFFFFF" }}
       title={TEXTO_CLASSE[classe]}>{classe}</span>
   );
@@ -113,7 +114,7 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
       </style></head><body>
       <h1>Relatório de Vendas — ${empresa}</h1>
       <p>Período: <b>${escHtml(rotuloPeriodo)}</b> · Emitido em ${new Date().toLocaleString("pt-BR")}</p>
-      <p>Faturamento: <b>${formatCurrency(atual.faturamento)}</b> (produtos ${formatCurrency(atual.subtotal)} + taxa ${formatCurrency(atual.taxa)}) · Pedidos pagos: <b>${atual.qtdPagos}</b> · Itens: <b>${atual.itens}</b></p>
+      <p>Faturamento: <b>${formatCurrency(atual.faturamento)}</b> (${composicaoDoFaturamento(atual).map((l) => `${l.rotulo}: ${formatCurrency(l.valor)}`).join(" · ")}) · Pedidos pagos: <b>${atual.qtdPagos}</b> · Itens: <b>${atual.itens}</b></p>
       <h2>Produtos</h2>
       ${tabela(["Produto", "Classe", "Qtd", "Faturamento", "%"], ranking.map((p) => [p.nome, p.classe, p.qtd, formatCurrency(p.valor), pct(p.participacao)]))}
       <h2>Categorias</h2>
@@ -147,11 +148,11 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
       </BarraDeAcoes>
 
       <GradeIndicadores colunas={3}>
-        <Indicador rotulo="Produtos com venda" valor={inteiro(ranking.length)} icone={Package}
+        <Indicador rotulo="Produtos com venda" valor={inteiro(ranking.length)}
           detalhe={ativos.length ? `${ativosComVenda} de ${ativos.length} ativos no cardápio` : null} />
-        <Indicador rotulo="Preço médio por item" valor={atual.itens ? formatCurrency(atual.subtotal / atual.itens) : "—"} icone={Tag}
+        <Indicador rotulo="Preço médio por item" valor={atual.itens ? formatCurrency(atual.subtotal / atual.itens) : "—"}
           detalhe="Valor dos produtos ÷ unidades" />
-        <Indicador rotulo="Produtos classe A" valor={ranking.length ? inteiro(classeA.produtos) : "—"} icone={Star}
+        <Indicador rotulo="Produtos classe A" valor={ranking.length ? inteiro(classeA.produtos) : "—"}
           detalhe={ranking.length && atual.subtotal ? `Somam ${Math.round((classeA.valor / atual.subtotal) * 100)}% das vendas` : null} />
       </GradeIndicadores>
 
@@ -209,7 +210,7 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
                     <Selo classe={p.classe} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-snug text-[#012E46] [overflow-wrap:anywhere]">{p.nome}</p>
-                      <p className="text-[11px] text-[var(--pp-text-muted)]">{p.categoria}</p>
+                      <p className="text-xs text-[var(--pp-text-muted)]">{p.categoria}</p>
                     </div>
                     <p className="shrink-0 text-sm font-semibold text-[#012E46]">{formatCurrency(p.valor)}</p>
                   </div>
@@ -223,36 +224,36 @@ export default function RelatorioVendas({ orders, filtrados, products, periodo, 
                 </li>
               ))}
             </ul>
-            <table className="hidden w-full border-collapse text-sm xl:table">
-              <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
-                <tr className="border-b border-[var(--pp-border)]">
-                  <th className="py-2 pr-3 text-left">Produto</th>
-                  <th className="py-2 pr-3 text-right">Qtd</th>
-                  <th className="py-2 pr-3 text-right">Faturamento</th>
-                  <th className="py-2 pr-3 text-right">Parte</th>
-                  <th className="py-2 pr-3 text-right">Preço médio</th>
-                  <th className="py-2 pr-3 text-right">Margem</th>
-                  <th className="py-2 text-right"><span className="sr-only">Ações</span></th>
+            <table className="pp-tabela hidden xl:table">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th className="text-right">Qtd</th>
+                  <th className="text-right">Faturamento</th>
+                  <th className="text-right">Parte</th>
+                  <th className="text-right">Preço médio</th>
+                  <th className="text-right">Margem</th>
+                  <th className="text-right"><span className="sr-only">Ações</span></th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {visiveis.map((p) => (
-                  <tr key={p.nome} className="border-b border-[#F1F4F6] hover:bg-[rgba(1,46,70,0.04)]">
-                    <td className="py-2.5 pr-3">
+                  <tr key={p.nome}>
+                    <td>
                       <span className="flex items-center gap-2">
                         <Selo classe={p.classe} />
                         <span className="min-w-0">
                           <span className="block font-semibold text-[#012E46]">{p.nome}</span>
-                          <span className="block text-[11px] text-[var(--pp-text-muted)]">{p.categoria}</span>
+                          <span className="block text-xs text-[var(--pp-text-muted)]">{p.categoria}</span>
                         </span>
                       </span>
                     </td>
-                    <td className="py-2.5 pr-3 text-right text-[var(--pp-text-body)]">{inteiro(p.qtd)}</td>
-                    <td className="py-2.5 pr-3 text-right font-semibold text-[#012E46]">{formatCurrency(p.valor)}</td>
-                    <td className="py-2.5 pr-3 text-right text-[var(--pp-text-muted)]">{pct(p.participacao)}</td>
-                    <td className="py-2.5 pr-3 text-right text-[var(--pp-text-muted)]">{formatCurrency(p.precoMedio)}</td>
-                    <td className="py-2.5 pr-3 text-right text-[var(--pp-text-body)]">{p.margem == null ? "—" : `${formatCurrency(p.margem)} (${Math.round(p.margemPct)}%)`}</td>
-                    <td className="py-2.5 text-right"><BotaoAcao onClick={() => onVerCupons(p.nome)}>Ver cupons</BotaoAcao></td>
+                    <td className="text-right text-[var(--pp-text-body)]">{inteiro(p.qtd)}</td>
+                    <td className="text-right font-semibold text-[#012E46]">{formatCurrency(p.valor)}</td>
+                    <td className="text-right text-[var(--pp-text-muted)]">{pct(p.participacao)}</td>
+                    <td className="text-right text-[var(--pp-text-muted)]">{formatCurrency(p.precoMedio)}</td>
+                    <td className="text-right text-[var(--pp-text-body)]">{p.margem == null ? "—" : `${formatCurrency(p.margem)} (${Math.round(p.margemPct)}%)`}</td>
+                    <td className="text-right"><BotaoAcao onClick={() => onVerCupons(p.nome)}>Ver cupons</BotaoAcao></td>
                   </tr>
                 ))}
               </tbody>

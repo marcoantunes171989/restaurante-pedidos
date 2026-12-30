@@ -4,7 +4,7 @@
 export function campoCsv(valor) {
   if (typeof valor === "number") return String(valor).replace(".", ",");
   let texto = String(valor ?? "").replace(/[\r\n]+/g, " ");
-  if (/^[=+@\t]|^-(?!\d)/.test(texto)) texto = `'${texto}`;
+  if (/^[=+@\t]|^-(?!\d[\d.,]*$)/.test(texto)) texto = `'${texto}`;
   return /[";]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
 }
 

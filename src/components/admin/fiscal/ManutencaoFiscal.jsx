@@ -6,7 +6,7 @@ import { xmlIndentado } from "../../../lib/fiscal/xmlNota.js";
 import { AbaDeCampos } from "./manutencao/CamposDaNota";
 import { AbaDoLog, AbaDoXml, EscolhaDeAba, RodapeDaManutencao, ResultadoDaGravacao } from "./manutencao/AbasEGravacao";
 import {
-  CLASSE_ACAO_CLARA,
+  
   CLASSE_COR_ERRO,
   dataHoraBrasil,
   estadoAoFalharAbertura,
@@ -16,6 +16,7 @@ import {
   TEXTO_FALHA_DE_REDE,
   TITULO_DO_EVENTO_NO_LOG,
 } from "./manutencao/apoioManutencao";
+import { PrimeButton } from "../../Prime.jsx";
 
 /*
  * Manutenção Fiscal: mostra os dados da nota em células editáveis, a prévia do XML formatado,
@@ -89,9 +90,9 @@ function CabecalhoDaManutencao({ titulo, ajuda, aoFechar }) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
         <p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}</p>
-        <p className="text-[11px] text-[var(--pp-text-muted)]">{ajuda}</p>
+        <p className="text-xs text-[var(--pp-text-muted)]">{ajuda}</p>
       </div>
-      <button type="button" className={CLASSE_ACAO_CLARA} onClick={aoFechar}>Fechar</button>
+      <PrimeButton variante="ghost" compacto onClick={aoFechar}>Fechar</PrimeButton>
     </div>
   );
 }
@@ -187,8 +188,8 @@ export default function ManutencaoFiscal({ buscar, mensagemEmissao, nota, onConc
     <div className="mt-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" data-testid="manutencao-fiscal">
       <CabecalhoDaManutencao titulo={`Manutenção fiscal da ${siglaDoModelo} nº ${nota.numero}`} ajuda={ajuda} aoFechar={onFechar} />
 
-      {situacaoManutencao.carregando && <p className="mt-2 text-[12px] text-[var(--pp-text-muted)]">Abrindo os dados da nota…</p>}
-      {situacaoManutencao.erro && <p className={`mt-2 text-[12px] font-semibold ${CLASSE_COR_ERRO}`} data-testid="manutencao-erro">{situacaoManutencao.erro}</p>}
+      {situacaoManutencao.carregando && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Abrindo os dados da nota…</p>}
+      {situacaoManutencao.erro && <p className={`mt-2 text-xs font-semibold ${CLASSE_COR_ERRO}`} data-testid="manutencao-erro">{situacaoManutencao.erro}</p>}
 
       {concluida && retornoGravacao && <ResultadoDaGravacao resultado={retornoGravacao} />}
 
@@ -196,7 +197,7 @@ export default function ManutencaoFiscal({ buscar, mensagemEmissao, nota, onConc
         <>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <EscolhaDeAba aba={abaAtiva} onEscolher={trocarAba} />
-            {documento?.xMotivo && <span className="text-[11px] text-[var(--pp-text-muted)]">Último retorno: {documento.cStat ? `${documento.cStat} — ` : ""}{documento.xMotivo}</span>}
+            {documento?.xMotivo && <span className="text-xs text-[var(--pp-text-muted)]">Último retorno: {documento.cStat ? `${documento.cStat} — ` : ""}{documento.xMotivo}</span>}
           </div>
 
           {abaAtiva === "campos" && <AbaDeCampos {...estadoDosCampos} />}

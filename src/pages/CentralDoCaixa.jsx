@@ -1,4 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
+import { ContextoCaixaDoComputador } from "../lib/caixaDoComputador.js";
+import { X } from "lucide-react";
+import { botao } from "../components/caixa/estilos.js";
 import { semFormaIfood } from "../lib/ifood";
 import { formatCurrency } from "../App";
 import OperationalBottomNav from "../components/OperationalBottomNav";
@@ -92,10 +95,10 @@ function ModalConfirmacaoPagamento({
   const registrando = pagando === o.id;
   return (
     <div
-      className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[130] flex items-center justify-center bg-[#012E46]/60 p-4"
       style={{ paddingTop: "max(16px, env(safe-area-inset-top))", paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby="cx-conf-titulo" className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-[var(--pp-border)] bg-white p-6 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="cx-conf-titulo" className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-white p-6">
         <h2 id="cx-conf-titulo" className="text-lg font-semibold text-[var(--pp-text)]">Confirmar pagamento</h2>
         <p className="mt-1 text-sm text-[var(--pp-text-body)]">
           {rotuloMesa(String(o.table || "Conta"))}{o.customer ? ` · ${o.customer}` : ""}
@@ -124,7 +127,7 @@ function ModalConfirmacaoPagamento({
             type="button"
             onClick={aoVoltar}
             disabled={registrando}
-            className="min-h-11 rounded-2xl border border-[var(--pp-border)] bg-white text-sm font-semibold text-[var(--pp-text)] hover:bg-[var(--pp-bg)] disabled:opacity-50"
+            className={botao("secundario")}
           >
             Voltar
           </button>
@@ -132,7 +135,7 @@ function ModalConfirmacaoPagamento({
             type="button"
             onClick={aoConfirmar}
             disabled={registrando}
-            className="min-h-11 rounded-2xl bg-[var(--pp-info)] text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+            className={botao("primario")}
           >
             {registrando ? "Registrando…" : "Confirmar pagamento"}
           </button>
@@ -145,22 +148,34 @@ function ModalConfirmacaoPagamento({
 // Aviso fixo com a situação da nota fiscal da última conta fechada aqui.
 function CartaoDoAvisoDaNota({ aviso, aoFechar, aoImprimir }) {
   return (
-    <div className="fixed inset-x-0 bottom-24 z-[115] mx-auto w-[min(92vw,420px)] rounded-2xl bg-white p-2 shadow-[0_8px_30px_rgba(1,46,70,0.25)]">
+    <div className="fixed inset-x-0 bottom-24 z-[115] mx-auto w-[min(92vw,420px)] rounded-xl border border-[var(--pp-border)] bg-white p-2">
       <div className="flex items-center justify-between px-1">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--pp-text-muted)]">Nota fiscal · {aviso.rotulo}</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pp-text-muted)]">Nota fiscal · {aviso.rotulo}</span>
         {aviso.nota.estado !== "emitindo" && (
           <button
             type="button"
             onClick={aoFechar}
             aria-label="Fechar aviso da nota fiscal"
-            className="grid h-8 w-8 place-items-center rounded-full text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]"
+            className="grid h-11 w-11 place-items-center rounded-xl text-[var(--pp-text-muted)] hover:bg-[var(--pp-bg)]"
           >
-            ✕
+            <X size={16} aria-hidden="true" />
           </button>
         )}
       </div>
       <AvisoNotaFiscal nota={aviso.nota} onImprimir={aoImprimir} className="mt-1" />
     </div>
+  );
+}
+
+/** Vários caixas abertos: qual recebe neste aparelho, com a troca. Com um só, nada aparece. */
+function CaixaEmUso() {
+  const { caixaId, abertos, trocar } = useContext(ContextoCaixaDoComputador);
+  if (abertos.length < 2 || !trocar) return null;
+  return (
+    <button type="button" onClick={trocar} data-testid="caixa-em-uso" className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[#D0D5DD] bg-white px-4 text-left text-[13px] text-[var(--pp-text-muted)]">
+      <span className="min-w-0">Recebendo em <b className="font-semibold text-[#012E46]">{abertos.find((c) => c.id === caixaId)?.nome || "nenhum caixa"}</b></span>
+      <span className="shrink-0 font-semibold text-[#012E46] underline">Trocar</span>
+    </button>
   );
 }
 
@@ -482,6 +497,7 @@ export default function CentralDoCaixa({
       )}
       <div className="mx-auto max-w-[1600px] px-3 pb-6 pt-4 sm:px-4 sm:pt-6 md:px-6 md:pt-10 lg:px-10">
         <OrdersHeader titulo="Venda PDV" usuarioNome={usuarioNome} lojaInfo={lojaInfo} onFechar={onFechar} nivelAcesso={nivelAcesso} />
+        <CaixaEmUso />
 
         <div
           className="mt-6"

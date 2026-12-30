@@ -13,18 +13,18 @@ Ela **não substitui** as skills de detalhe — ela as **orquestra**. A fonte de
 cores é sempre a skill `identidade-visual`.
 
 ## Padrão-alvo (resumo — detalhe em `identidade-visual`)
-- 🟧 **Laranja `#F38525`** = AÇÃO/seleção ativa (CTAs, botão primário, aba/item ativo, chip selecionado). Token `--pp-primary`.
-- 🔵 **Azul petróleo `#012E46`** = navegação/institucional (header, menu, barras, rodapé).
-- 🟩 **Verde `#5E8C31`** = sucesso/confirmação e OFERTA/economia. Token de oferta `--client-offer`.
-- ⬜ Fundo off-white `#FFFFFF`; cards branco; ▫️ bordas cinza `#E6E6E6`; ⬛ texto grafite `#2D3436`.
+- 🔵 **Azul petróleo `#012E46`** = AÇÃO principal (texto branco), seleção e institucional. Botão `.btn-petroleo`.
+- 🟧 **Laranja `#F38525`** = destaque, atenção e OFERTA: fundo, borda ou ícone, nunca texto sobre claro. Tokens `--pp-destaque` e `--client-offer`.
+- 🟩 **Verde** = só sucesso/confirmação. Botão `.btn-verde`.
+- ⬜ Fundo off-white `#FFFFFF`; cards branco; ▫️ bordas `#D1D5DB`; ⬛ texto `#111111`.
 - **Contraste:** todo preenchimento SÓLIDO colorido usa **texto/ícone BRANCO** (skill `botao-colorido-texto-branco`).
-- **Botões:** laranja usa `.btn-laranja`; verde de sucesso usa `.btn-verde` (degradê + texto branco).
+- **Botões:** ação usa `.btn-petroleo`; verde de sucesso usa `.btn-verde` (liso + texto branco).
 
 ## Inventário de telas (percorra TODAS)
 Trabalhe por grupos, uma tela por vez. Sugestão de ordem:
 
 1. **Entrada / hub:** `src/login/` (LoginPage e painéis), tela de **seleção de módulos** (hub em `App.jsx`), `blocked`/aviso de pagamento.
-2. **Painel administrativo (menu):** Dashboard, Mesas, Comandas, Produtos, e demais seções do `AdminView` (em `App.jsx`). Filtros usam `FilterChip` (fonte única) — confira que o selecionado é laranja padrão.
+2. **Painel administrativo (menu):** Dashboard, Mesas, Comandas, Produtos, e demais seções do `AdminView` (em `App.jsx`). Filtros usam `FilterChip` (fonte única) — confira que o selecionado é petróleo.
 3. **Módulo cliente / tablet:** `CardapioPublico.jsx` e `src/components/tablet/*` (cardápio, carrinho, checkout, acompanhamento).
 4. **Operacional (celular):** `src/pages/CentralDe*/Da*/Do*.jsx` + `src/components/Operational*` e `src/components/orders/*` (Pedidos, Cozinha, Bar, Caixa/PDV e checkout).
 5. **Marketing:** `src/landing/*` — **surface à parte, tema escuro premium proposital**. Só ajuste sob pedido explícito (ver Exceções).
@@ -37,11 +37,11 @@ Para **cada** tela:
    - Laranjas/dourados fora do padrão: `#C9501F`, `#E8622C`, `#F38525`, `#012E46`, `#F38525`, `#f38525`, `#f38525`, classes `gold-*`, `amber-*` usadas como **ação** (não como status).
    - Azuis genéricos como institucional: `blue-500/600/700`, `#0d1b2a` usados onde deveria ser petróleo `#012E46`.
 2. **Classifique cada ocorrência** antes de trocar (isto é o passo que evita estragos):
-   - É **ação/seleção**? → laranja `#F38525`, texto branco.
+   - É **ação/seleção**? → petróleo `#012E46`, texto branco.
    - É **navegação/institucional**? → petróleo `#012E46`, texto branco.
-   - É **sucesso/oferta**? → verde `#5E8C31`.
+   - É **sucesso**? → verde. É **oferta**? → laranja (`--client-offer`).
    - É **status/semântico** (aviso, preparando, erro) ou **exceção intencional**? → **NÃO troque** (ver Exceções).
-3. **Aplique** preferindo tokens (`var(--pp-primary)`, `var(--pp-*)`) e utilities (`.btn-laranja`, `.btn-verde`); só use hex literal quando precisar de opacidade (`bg-[#F38525]/10`).
+3. **Aplique** preferindo tokens (`var(--pp-primary)`, `var(--pp-*)`) e utilities (`.btn-petroleo`, `.btn-verde`); só use hex literal quando precisar de opacidade (`bg-[#F38525]/10`).
 4. **Garanta contraste:** preenchimento sólido colorido → texto/ícone branco.
 5. **Confira responsividade** (celular → tablet → desktop) — nada pode quebrar. Use `compatibilidade-dispositivos`.
 6. **Preview** quando a mudança for visível (`preview-navegavel`): renderize e confira antes de seguir.
@@ -49,7 +49,7 @@ Para **cada** tela:
 ## Exceções — NÃO padronizar (senão você destrói decisões deliberadas)
 - **Módulo Cozinha:** tint **dourado** (`#F38525`/`#F4D27A`/`#FFF7E0`) é a **identidade de cor operacional** da Cozinha, para distingui-la do laranja de Pedidos. Mantém-se.
 - **Âmbar de aviso / status "Preparando":** `#F38525`/`--pp-warning` é **semântico** (alerta/em produção), não é ação. Mantém-se.
-- **Verde/vermelho semânticos:** sucesso/erro seguem o padrão de status — alinhe ao verde oficial `#5E8C31`, mas não vire "ação".
+- **Verde/vermelho semânticos:** sucesso/erro seguem o padrão de status — mas não vire "ação".
 - **Landing de marketing (`src/landing/*`):** tema escuro com acentos dourados "premium" **proposital**. Só mexa sob pedido explícito do usuário.
 - **Acento "Prime" premium:** o dourado assinatura da marca (quando usado como identidade, não como status/ação) é preservado — confirme com `identidade-visual`.
 

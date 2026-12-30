@@ -40,14 +40,14 @@ const ORDERS = [
   { id: "P2", lojaId: 9, table: "Externo", command: "D-1", status: "delivered", paymentStatus: "open", createdAtISO: AGORA, updatedAtISO: AGORA, customer: "Marco", items: [{ productId: 2, name: "Pizza", price: 40, quantity: 1 }] },
 ];
 
-async function montar({ notify, fetchMovimentosCaixa, editarItensPedido, impressoras, formasPagamento, fecharCaixa, orders, transferirMesaPedidos, auditar } = {}) {
+async function montar({ notify, fetchMovimentosCaixa, editarItensPedido, impressoras, formasPagamento, fecharCaixa, orders, transferirMesaPedidos, auditar , registrarMovimentoCaixa } = {}) {
   const { default: CashierPdv } = await import("./CashierPdv.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   root = createRoot(el);
   await act(async () => root.render(<CashierPdv orders={orders || ORDERS} transferirMesaPedidos={transferirMesaPedidos} auditar={auditar} formasPagamento={formasPagamento || []} lojaInfo={{ id: 9, nome: "Burger Station" }}
     currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1, valorAbertura: 500 }}
     fetchMovimentosCaixa={fetchMovimentosCaixa || (async () => [])} editarItensPedido={editarItensPedido}
-    impressoras={impressoras} notify={notify} fecharCaixa={fecharCaixa} />));
+    impressoras={impressoras} registrarMovimentoCaixa={registrarMovimentoCaixa} notify={notify} fecharCaixa={fecharCaixa} />));
   await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 }
 const q = (id) => el.querySelector(`[data-testid="${id}"]`);
@@ -187,6 +187,22 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     expect(q("modal-sangria")).toBeTruthy();
     // valorAbertura 500 + venda em dinheiro 100 = 600 (R$ com espaço não separável no formatCurrency)
     expect(el.textContent).toMatch(/R\$\s*600,00/);
+  });
+
+  it("sangria autorizada leva o PIN junto para o servidor conferir", async () => {
+    const registrarMovimentoCaixa = vi.fn(async () => false);
+    pinSupervisorMock.mockResolvedValue({ ok: true, usuario: { id: 9, nome: "Paulo Lima" } });
+    await montar({ registrarMovimentoCaixa });
+    await tecla("F11");
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    await digitar2(q("sangria-valor"), "10000");
+    await act(async () => { q("sangria-confirmar").click(); });
+    await digitar2(el.querySelector('input[type="password"]'), "123456");
+    await act(async () => {
+      [...el.querySelectorAll("button")].find((b) => b.textContent === "Autorizar").click();
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(registrarMovimentoCaixa).toHaveBeenCalledWith("sangria", 100, "Recolhimento para o cofre", "123456");
   });
 
   // Achado testando o Del em homologação: nunca existiu seleção de item por teclado —
@@ -354,7 +370,7 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
   // Fechamento completo (pedido do usuário, 05/12/2026): informar a única finalizadora,
   // encerrar, confirmar o PIN e abrir a prévia da fita — nunca imprimir direto sem conferir.
   it("fechamento completo até encerrar abre a prévia da fita, com o código de conferência do caixa fechado", async () => {
-    const fecharCaixa = vi.fn().mockResolvedValue({ id: 7, codigoConferencia: "FC-0007-01" });
+    const fecharCaixa = vi.fn().mockResolvedValue({ id: 7, codigoConferencia: "FC-0007-01", gravadoNoServidor: true, fechadoEmISO: "2031-03-04T15:12:16Z" });
     pinSupervisorMock.mockResolvedValue({ ok: true, usuario: { id: 9, nome: "Paulo Lima" } });
     const { default: CashierPdv } = await import("./CashierPdv.jsx");
     el = document.createElement("div"); document.body.appendChild(el);
@@ -366,7 +382,7 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
 
     await tecla("F12");
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    await digitar2(q("fechamento-valor"), "10000");
+    await digitar2(q("fechamento-valor"), "100");
     await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-encerrar").disabled).toBe(false);
 
@@ -380,9 +396,15 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
 
     // O supervisor (id 9, tab_usuarios) NÃO vai no operador de fechamento: o campo é chave estrangeira de
     // tab_operadores_caixa e o banco recusava (409) quando o id não era de um operador. Sem operador cadastrado = null.
-    expect(fecharCaixa).toHaveBeenCalledWith(100, 100, 0, null, { Dinheiro: 100 });
+    // O PIN vai por último: o servidor confere de novo ao fechar (migration 393).
+    expect(fecharCaixa).toHaveBeenCalledWith(100, 100, 0, null, { Dinheiro: 100 }, null, "123456");
     expect(q("modal-fita-fechamento")).toBeTruthy();
     expect(q("fita-fechamento-iframe").getAttribute("srcdoc")).toContain("FC-0007-01");
+    // Fechamento e impressão saem com a hora gravada pelo servidor, não com a do computador.
+    const hora = new Date("2031-03-04T15:12:16Z").toLocaleString("pt-BR");
+    const fita = q("fita-fechamento-iframe").getAttribute("srcdoc");
+    expect(fita).toContain(hora);
+    expect(fita).toContain(`Impresso em ${hora}`);
   });
 
   // Achado testando um fechamento completo em homologação: movimentosCaixa só recarregava na

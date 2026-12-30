@@ -1,3 +1,4 @@
+import { Store } from "lucide-react";
 import { canAccessModule } from "../lib/plans";
 import { SidebarTrilho } from "../components/admin/MenuLateral";
 import { CARTAO_ADMIN_FOLGADO, ICONE_VAZIO_EMPRESA } from "../lib/estilosAdmin.js";
@@ -22,9 +23,9 @@ export function AvisoSelecioneEmpresa({ isSuperAdmin, lojas, lojaContexto, setLo
     <main className="mx-auto max-w-lg">
       <section className={CARTAO_ADMIN_FOLGADO}>
         <div className="text-center">
-          <span className={ICONE_VAZIO_EMPRESA}>🏪</span>
+          <span className={ICONE_VAZIO_EMPRESA}><Store size={26} aria-hidden="true" /></span>
           <h3 className="text-lg font-semibold text-[var(--pp-text)]">Selecione uma empresa</h3>
-          <p className="mt-2 text-sm text-[var(--pp-text-muted)]">{isSuperAdmin ? <>Como administrador geral, escolha a <b className="font-semibold text-[#F38525]">Empresa em foco</b> para visualizar somente os dados reais desta empresa, sem misturar informações de outras lojas.</> : <>Seu usuário precisa estar vinculado a uma empresa válida para visualizar os indicadores. Solicite o ajuste ao administrador geral.</>}</p>
+          <p className="mt-2 text-sm text-[var(--pp-text-muted)]">{isSuperAdmin ? <>Como administrador geral, escolha a <b className="font-semibold text-[#012E46]">Empresa em foco</b> para visualizar somente os dados reais desta empresa, sem misturar informações de outras lojas.</> : <>Seu usuário precisa estar vinculado a uma empresa válida para visualizar os indicadores. Solicite o ajuste ao administrador geral.</>}</p>
           {isSuperAdmin && <SelectEmpresaFoco lojas={lojas} valor={lojaContexto} onChange={escolher} />}
         </div>
       </section>
@@ -42,7 +43,7 @@ function BuscaRapidaDoMenu({ aoAbrir }) {
       >
         <span className={CAMPO_MENU_ICONE}><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg></span>
         <span className="min-w-0 flex-1 pp-cabe text-[14px] font-medium text-white/80">Buscar telas</span>
-        <span className="hidden shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[12px] font-medium text-white/55 lg:inline">Ctrl K</span>
+        <span className="pp-so-teclado hidden shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[12px] font-medium text-white/55 lg:inline">Ctrl K</span>
       </button>
     </div>
   );
@@ -51,7 +52,7 @@ function BuscaRapidaDoMenu({ aoAbrir }) {
 function EmpresaEmFocoDoMenu({ lojas, lojaContexto, setLojaContexto }) {
   return (
     <div className={SEPARADOR_MENU}>
-      <label className="mb-1 block text-[12px] font-semibold uppercase tracking-widest text-white/55">Empresa em foco</label>
+      <span className="sr-only">Empresa em foco</span>
       <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
     </div>
   );
@@ -97,7 +98,7 @@ export function GavetaMobileDoAdmin({ aberta, aoFechar, gatilhoRef, navegacao, r
 // Cabeçalho do celular/tablet: botão que abre a gaveta + ações do usuário.
 export function CabecalhoMobileAdmin({ gatilhoRef, menuAberto, aoAbrirMenu, currentUser, isSuperAdmin, lojaInfo, onSair }) {
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DDE4E8] bg-white px-3 py-2 sm:px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)" }}>
+    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] bg-white px-3 py-2 sm:px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)" }}>
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <button
           ref={gatilhoRef}
@@ -105,7 +106,7 @@ export function CabecalhoMobileAdmin({ gatilhoRef, menuAberto, aoAbrirMenu, curr
           aria-label="Abrir menu de navegação"
           aria-expanded={menuAberto}
           aria-controls="drawer-admin-mobile"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4E8] bg-[#F7F9FA] text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)] lg:hidden"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)] lg:hidden"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg>
         </button>

@@ -11,9 +11,10 @@ import PdvPesarPrato from "./PdvPesarPrato";
 import { itemDeProduto, orderTotal } from "./pdvHelpers";
 import { definirPesoSimulado, salvarConfigBalanca } from "../../lib/balanca/conexaoBalanca";
 import { marcarBalancaVazia, marcarPratoLancado } from "../../lib/balanca/pesagemAutomatica";
+import { reiniciarSimulador } from "../../lib/balanca/simuladorBalanca";
 
 // Cada teste começa com a balança vazia e sem prato lançado antes.
-beforeEach(() => { definirPesoSimulado(0); marcarBalancaVazia(); });
+beforeEach(() => { reiniciarSimulador(); marcarBalancaVazia(); });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -29,6 +30,16 @@ afterEach(() => { act(() => raiz?.unmount()); el?.remove(); localStorage.clear()
 const AGORA = new Date("2026-12-07T12:00:00").getTime();
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const porTeste = (id) => el.querySelector(`[data-testid="${id}"]`);
+
+// Bancada do simulador: prato raso (350 g) + comida até dar o peso pedido em gramas.
+function servirNoSimulador(totalG) {
+  const campo = porTeste("sim-gramas");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, String(totalG - 350));
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  act(() => porTeste("sim-adicionar").click());
+}
 
 function Caixa({ onTotal, produtos = PRODUTOS }) {
   const [pedido, setPedido] = useState({ id: 501, command: "CHU-0042", items: [itemDeProduto(PRODUTOS[1], 2)] });
@@ -63,13 +74,9 @@ describe("Pesar prato no caixa", () => {
     expect(pedido.items).toHaveLength(1);
 
     // cliente põe o prato (0,942 kg, balança 3 leituras e depois para)
-    const campo = porTeste("peso-simulado");
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "0,942");
-      campo.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    servirNoSimulador(942);
     act(() => porTeste("sim-colocar").click());
-    // ~5 leituras de (120 ms + 300 ms) até as duas paradas e iguais
+    // oscila, assenta e de (120 ms + 300 ms) até as duas paradas e iguais
     for (let i = 0; i < 40 && porTeste("modal-pesar-prato"); i += 1) await act(async () => { await esperar(100); });
 
     expect(porTeste("modal-pesar-prato")).toBeNull(); // lançou e fechou sozinho, sem Enter
@@ -120,12 +127,8 @@ describe("Pesar prato no caixa", () => {
     await act(async () => { await esperar(300); }); // a janela já pesa sozinha ao abrir
     expect(porTeste("modal-pesar-prato")).toBeTruthy();
     // peso que está na balança simulada: 0,942 kg (prato 0,300 + comida 0,642)
-    const campo = porTeste("peso-simulado");
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "0,942");
-      campo.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => { [...el.querySelectorAll("button")].find((b) => b.textContent === "Pesar de novo").click(); await esperar(300); });
+    servirNoSimulador(942);
+    await act(async () => { porTeste("sim-colocar").click(); await esperar(2200); }); // manual: oscila, assenta e a janela pesa de novo
 
     expect(porTeste("peso-liquido").textContent).toBe("0,642 kg");
     expect(porTeste("valor-prato").textContent).toMatch(/51,30/);
@@ -162,11 +165,7 @@ describe("Pesar prato no caixa", () => {
     expect(porTeste("modal-pesar-prato").dataset.fase).toBe("produto");
     await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" })); await esperar(600); });
     expect(el.textContent).toContain("Sobremesa por kg");
-    const campo = porTeste("peso-simulado");
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "0,500");
-      campo.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    servirNoSimulador(500);
     act(() => porTeste("sim-colocar").click());
     for (let i = 0; i < 40 && porTeste("modal-pesar-prato"); i += 1) await act(async () => { await esperar(100); });
     expect(pedido.items[1]).toMatchObject({ name: "Sobremesa por kg", quantity: 0.2, price: 59.9 });

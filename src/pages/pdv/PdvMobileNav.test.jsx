@@ -59,7 +59,7 @@ describe("PdvMobileNav — aba ativa", () => {
     abas.forEach((botao, i) => {
       const ehAtiva = ABAS[i].id === idEsperado;
       expect(botao.getAttribute("aria-current"), ABAS[i].id).toBe(ehAtiva ? "page" : null);
-      expect(botao.className.includes("btn-laranja text-[#012E46]"), ABAS[i].id).toBe(ehAtiva);
+      expect(botao.className.includes("btn-petroleo"), ABAS[i].id).toBe(ehAtiva);
       expect(botao.className.includes("bg-[var(--pp-bg)] text-[var(--pp-text-body)]"), ABAS[i].id).toBe(!ehAtiva);
     });
   });
@@ -82,8 +82,8 @@ describe("PdvMobileNav — total na aba Pagar", () => {
   });
 
   it.each([
-    ["ativa", "pagamento", "text-[#012E46]", "text-[var(--pp-primary-text)]"],
-    ["inativa", "conta", "text-[var(--pp-primary-text)]", "text-[#012E46]"],
+    ["ativa", "pagamento", "text-white", "text-[var(--pp-primary-text)]"],
+    ["inativa", "conta", "text-[var(--pp-primary-text)]", "text-white"],
   ])("na aba Pagar %s o total usa a cor correta", (_estado, ativo, presente, ausente) => {
     const { porRotulo } = renderizar({ ativo, temConta: true, totalLabel: "R$ 10,00" });
     const total = porRotulo("Pagar").querySelector("span:last-child");

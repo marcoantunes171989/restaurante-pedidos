@@ -61,6 +61,15 @@ export function datasDeFechamento(empresa, hoje) {
   };
 }
 
+/**
+ * Vencido no convênio pela mesma regra de Contas a receber: tudo que passou do vencimento sem pagamento, já fechado
+ * em lote ou não. `semFechamento` é a parte que ainda falta fechar. O bloqueio de venda continua olhando só os lotes.
+ */
+export function vencidoDoConvenio(titulos, hoje) {
+  const vencidos = titulos.filter((t) => t.empresaConvenioId != null && t.status === "pendente" && !t.documentoFiscalId && t.vencimento && t.vencimento < hoje);
+  return { total: somar(vencidos, "valor"), semFechamento: somar(vencidos.filter(tituloEmAberto), "valor") };
+}
+
 /** Valores de controle de uma empresa conveniada na data `hoje` (AAAA-MM-DD). */
 export function resumoDaEmpresa(empresa, titulos, fechamentos, hoje) {
   const abertos = titulos.filter((t) => t.empresaConvenioId === empresa.id && tituloEmAberto(t));
@@ -80,6 +89,7 @@ export function resumoDaEmpresa(empresa, titulos, fechamentos, hoje) {
     percentualUsado: limite ? Math.round((usadoCiclo / limite) * 100) : null,
     aReceber: somar(faturados, "valorTotal"),
     vencido: somar(faturados.filter((f) => f.vencimento && f.vencimento < hoje), "valorTotal"),
+    vencidoTotal: vencidoDoConvenio(titulos.filter((t) => t.empresaConvenioId === empresa.id), hoje).total,
     aFaturarAtrasado: somar(atrasados, "valor"),
     proximoFechamento: datas?.proximo ?? null,
     bloqueada,
@@ -109,7 +119,7 @@ export function composicaoDasVendas(titulos, pagamentos) {
 
 export const SITUACOES_EMPRESA = {
   ativa: { rotulo: "Ativa", classe: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]" },
-  perto_limite: { rotulo: "Perto do limite", classe: "border-[#F38525]/40 bg-[#F38525]/10 text-[var(--pp-laranja)]" },
+  perto_limite: { rotulo: "Perto do limite", classe: "border-[#F38525]/40 bg-[#F38525]/10 text-[#012E46]" },
   sem_limite: { rotulo: "Limite esgotado", classe: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
   bloqueada: { rotulo: "Bloqueada · título vencido", classe: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
   inativa: { rotulo: "Inativa", classe: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" },

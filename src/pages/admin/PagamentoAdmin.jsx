@@ -1,8 +1,9 @@
 import CampoSimNao from "../../components/admin/CampoSimNao";
-import { useState } from "react";
-import { Banknote, CreditCard, Handshake, Pencil, QrCode, Search, Trash2, Wallet } from "lucide-react";
-import { PageHeader, PrimeButton, PrimeModal, CampoTexto, CampoSelect } from "../../components/Prime";
-import { IconPagamento } from "../../components/PrimeIcons";
+import { useCallback, useEffect, useState } from "react";
+import { PageHeader, PrimeButton, PrimeModal, CampoTexto, CampoSelect, EmptyState } from "../../components/Prime";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, Situacao } from "../../components/Lista.jsx";
+import { buscarRecebimentos, formaTemRecebimento, recebimentoDaForma, resumoDoRecebimento } from "../../lib/recebimentoDaForma.js";
+import RecebimentoDaFormaModal from "./financeiro/RecebimentoDaFormaModal.jsx";
 
 // ════════════════════════════════════════════════════════════
 //  Admin — Formas de Pagamento
@@ -22,31 +23,6 @@ const TIPOS_PAGAMENTO = [
   { id: "ifood",          label: "iFood (integração)" },
 ];
 
-const ICONE_TIPO = {
-  dinheiro: Banknote,
-  cartao_credito: CreditCard,
-  cartao_debito: CreditCard,
-  pix: QrCode,
-  convenio: Handshake,
-  outro: Wallet,
-  ifood: Wallet,
-};
-
-const BTN_PRIMARIO = "rounded-xl border border-[#012E46] bg-[#012E46] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:border-[#0B4561] hover:bg-[#0B4561] active:scale-95 disabled:cursor-not-allowed disabled:border-[#CBD5DA] disabled:bg-[#E8EDF0] disabled:text-[#8798A1]";
-const BTN_SECUNDARIO = "rounded-xl border border-[var(--pp-border)] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA]";
-
-function Chave({ ligada, onClick, rotulo }) {
-  return (
-    <button type="button" role="switch" aria-checked={ligada} aria-label={rotulo} onClick={onClick}
-      className="flex shrink-0 items-center gap-2 rounded-full px-1 py-1 text-xs font-semibold text-[#667085] transition hover:text-[#012E46]">
-      <span className={`relative h-5 w-9 rounded-full transition ${ligada ? "bg-[#2F9E52]" : "bg-[#CBD5DA]"}`}>
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${ligada ? "left-[18px]" : "left-0.5"}`} />
-      </span>
-      <span className="hidden w-12 text-left sm:inline">{ligada ? "Ativa" : "Inativa"}</span>
-    </button>
-  );
-}
-
 // Cadastro e edição no mesmo modal (`forma` = null → cadastro).
 function FormaModal({ forma, onSalvar, onFechar }) {
   const [f, setF] = useState({ nome: forma?.nome || "", tipo: forma?.tipo || "outro", permiteTroco: !!forma?.permiteTroco });
@@ -62,10 +38,10 @@ function FormaModal({ forma, onSalvar, onFechar }) {
       maxWidth="max-w-md"
       footer={(
         <>
-          <button type="button" onClick={onFechar} className={BTN_SECUNDARIO}>Cancelar</button>
-          <button type="button" data-testid="forma-salvar" disabled={!valido || !alterado} onClick={() => onSalvar(f)} className={BTN_PRIMARIO}>
+          <PrimeButton onClick={onFechar} variante="ghost">Cancelar</PrimeButton>
+          <PrimeButton data-testid="forma-salvar" disabled={!valido || !alterado} onClick={() => onSalvar(f)} >
             {editando ? "Salvar alterações" : "Cadastrar forma"}
-          </button>
+          </PrimeButton>
         </>
       )}
     >
@@ -83,16 +59,27 @@ function FormaModal({ forma, onSalvar, onFechar }) {
   );
 }
 
-export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento }) {
+export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento, supabase = null, lojaId = null, aoMudarTaxa = () => {} }) {
   const [formaParaExcluir, setFormaParaExcluir] = useState(null);
   const [abrindoCadastro, setAbrindoCadastro] = useState(false);
   const [editando, setEditando] = useState(null);
-  const [busca, setBusca]       = useState("");
+  const [busca, setBusca] = useState("");
+  const [situacao, setSituacao] = useState("todas");
+  const [recebimentos, setRecebimentos] = useState(null); // null = sem permissão ou banco sem a migration 398: o botão não aparece
+  const [mudandoTaxa, setMudandoTaxa] = useState(null);
+  const nomes = formasPagamento.map((f) => f.nome).join("|"); // renomear leva a taxa para o nome novo
+  const lerRecebimentos = useCallback(() => buscarRecebimentos(supabase, lojaId).catch(() => null), [supabase, lojaId]);
+  useEffect(() => {
+    let vivo = true;
+    lerRecebimentos().then((r) => { if (vivo) setRecebimentos(r); });
+    return () => { vivo = false; };
+  }, [lerRecebimentos, nomes]);
   const labelTipo = (id) => TIPOS_PAGAMENTO.find((t) => t.id === id)?.label || id;
 
   const termo = busca.trim().toLowerCase();
-  const filtradas = termo ? formasPagamento.filter((f) => `${f.nome} ${labelTipo(f.tipo)}`.toLowerCase().includes(termo)) : formasPagamento;
-  const ativas = formasPagamento.filter((f) => f.active !== false).length;
+  const encontradas = termo ? formasPagamento.filter((f) => `${f.nome} ${labelTipo(f.tipo)}`.toLowerCase().includes(termo)) : formasPagamento;
+  const daSituacao = (id) => encontradas.filter((f) => id === "todas" || (f.active !== false) === (id === "ativas"));
+  const filtradas = daSituacao(situacao);
 
   async function salvarNova(forma) {
     const ok = await addFormaPagamento({ ...forma, permiteTroco: forma.tipo === "dinheiro" ? true : forma.permiteTroco });
@@ -105,63 +92,45 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
 
   return (
     <main className="space-y-3">
-      <PageHeader
-        icone={<IconPagamento />}
-        titulo="Formas de Pagamento"
-        descricao="Defina como o caixa recebe os pagamentos: dinheiro, cartões, PIX e outras formas."
-        indicadores={[
-          { valor: formasPagamento.length, rotulo: formasPagamento.length === 1 ? "forma" : "formas" },
-          { valor: ativas, rotulo: ativas === 1 ? "ativa" : "ativas", tom: "ok" },
-          { valor: formasPagamento.length - ativas, rotulo: formasPagamento.length - ativas === 1 ? "inativa" : "inativas" },
-        ]}
-        acao={<PrimeButton onClick={() => setAbrindoCadastro(true)}><span className="text-lg leading-none">+</span> Cadastrar forma</PrimeButton>}
-      />
+      <PageHeader titulo="Formas de pagamento" descricao="Como o caixa recebe: dinheiro, cartões, PIX e outras formas. Inativar tira a forma do caixa sem perder o cadastro."
+        acao={<PrimeButton onClick={() => setAbrindoCadastro(true)}>Cadastrar forma</PrimeButton>} />
 
-      <section className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-        {formasPagamento.length > 0 && (
-          <div className="relative mb-3">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pp-text-muted)]" aria-hidden="true" />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar forma de pagamento..." aria-label="Buscar forma de pagamento"
-              className="w-full rounded-xl border border-[var(--pp-border)] bg-white py-2.5 pl-10 pr-4 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
-          </div>
-        )}
-        <ul className="space-y-2">
-          {formasPagamento.length === 0 && (
-            <li className="py-10 text-center">
-              <p className="text-sm text-[var(--pp-text-muted)]">Nenhuma forma cadastrada.</p>
-              <button type="button" onClick={() => setAbrindoCadastro(true)} className={`${BTN_SECUNDARIO} mt-3 !px-4 !py-2 !text-xs`}>+ Cadastrar forma</button>
-            </li>
+      {formasPagamento.length === 0 ? <EmptyState titulo="Nenhuma forma cadastrada." dica="Cadastre a primeira para o caixa poder receber." /> : (
+        <>
+          <BarraDaLista>
+            <FiltroContado valor={situacao} onMudar={setSituacao} opcoes={[["todas", "Todas"], ["ativas", "Ativas"], ["inativas", "Inativas"]].map(([id, nome]) => [id, nome, daSituacao(id).length])} />
+            <CampoBusca rotulo="Buscar forma de pagamento" placeholder="Nome ou tipo" valor={busca} onMudar={setBusca} />
+          </BarraDaLista>
+          {filtradas.length === 0 ? <EmptyState titulo="Nenhuma forma encontrada." dica="Mude a busca ou a situação." /> : (
+            <ul className={CLASSE_LISTA}>
+              {filtradas.map((f) => {
+                const ativa = f.active !== false;
+                const taxa = formaTemRecebimento(f) ? resumoDoRecebimento(recebimentoDaForma(recebimentos, f.nome)) : "";
+                return (
+                  <li key={f.id} data-testid="forma-linha" className={CLASSE_LINHA}>
+                    <div className="min-w-0 flex-[1_1_13rem]">
+                      <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{f.nome}</p>
+                      <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{labelTipo(f.tipo)}{f.permiteTroco ? " · permite troco" : ""}</p>
+                    </div>
+                    {taxa && <p className="text-[13px] text-[var(--pp-text)] sm:w-56">{taxa}</p>}
+                    <div className="sm:w-24"><Situacao tom={ativa ? "ok" : "neutro"}>{ativa ? "Ativa" : "Inativa"}</Situacao></div>
+                    <AcoesDaLinha className="sm:w-80 sm:justify-end">
+                      {recebimentos && formaTemRecebimento(f) && <AcaoDaLinha onClick={() => setMudandoTaxa(f)} aria-label={`Taxa e prazo de ${f.nome}`}>Taxa</AcaoDaLinha>}
+                      <AcaoDaLinha onClick={() => setEditando(f)} aria-label={`Editar ${f.nome}`}>Editar</AcaoDaLinha>
+                      <AcaoDaLinha onClick={() => toggleFormaPagamento(f.id)} aria-label={`${ativa ? "Desativar" : "Ativar"} ${f.nome}`} className="sm:min-w-[5.25rem]">{ativa ? "Inativar" : "Ativar"}</AcaoDaLinha>
+                      <AcaoDaLinha perigo onClick={() => setFormaParaExcluir(f)} aria-label={`Excluir ${f.nome}`}>Excluir</AcaoDaLinha>
+                    </AcoesDaLinha>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-          {formasPagamento.length > 0 && filtradas.length === 0 && <li className="py-6 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma forma encontrada.</li>}
-          {filtradas.map((f) => {
-            const ativa = f.active !== false;
-            const Icone = ICONE_TIPO[f.tipo] || Wallet;
-            return (
-              <li key={f.id} data-testid="forma-linha"
-                className={`flex flex-wrap items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-white p-2.5 transition hover:border-[#012E46]/30 ${ativa ? "" : "bg-[#F7F9FA]"}`}>
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${ativa ? "bg-[#012E46]/[0.07] text-[#012E46]" : "bg-[#E8EDF0] text-[#8798A1]"}`}>
-                  <Icone className="h-[18px] w-[18px]" aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-[1_1_8rem]">
-                  <p className={`pp-cabe text-sm font-semibold ${ativa ? "text-[var(--pp-text)]" : "text-[#667085]"}`}>{f.nome}</p>
-                  <p className="pp-cabe text-xs text-[var(--pp-text-muted)]">{labelTipo(f.tipo)}{f.permiteTroco ? " · permite troco" : ""}</p>
-                </div>
-                <Chave ligada={ativa} rotulo={`${ativa ? "Desativar" : "Ativar"} ${f.nome}`} onClick={() => toggleFormaPagamento(f.id)} />
-                <button type="button" onClick={() => setEditando(f)} aria-label={`Editar ${f.nome}`} title="Editar"
-                  className="shrink-0 rounded-xl border border-[var(--pp-border)] p-2 text-[#012E46] transition hover:bg-[#F7F9FA]">
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button type="button" onClick={() => setFormaParaExcluir(f)} aria-label={`Excluir ${f.nome}`} title="Excluir"
-                  className="shrink-0 rounded-xl border border-[rgba(200,30,74,0.25)] p-2 text-[#C81E4A] transition hover:bg-[rgba(200,30,74,0.08)]">
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+        </>
+      )}
 
       {abrindoCadastro && <FormaModal forma={null} onSalvar={salvarNova} onFechar={() => setAbrindoCadastro(false)} />}
+      {mudandoTaxa && <RecebimentoDaFormaModal forma={mudandoTaxa} atual={recebimentoDaForma(recebimentos, mudandoTaxa.nome)} supabase={supabase} lojaId={lojaId} onFechar={() => setMudandoTaxa(null)}
+        onSalvo={() => { setMudandoTaxa(null); lerRecebimentos().then((r) => { if (r) setRecebimentos(r); }); aoMudarTaxa(); }} />}
       {editando && <FormaModal forma={editando} onSalvar={salvarEdicao} onFechar={() => setEditando(null)} />}
       {formaParaExcluir && (
         <PrimeModal
@@ -171,9 +140,9 @@ export default function PagamentoAdmin({ formasPagamento = [], addFormaPagamento
           maxWidth="max-w-sm"
           footer={(
             <>
-              <button type="button" onClick={() => setFormaParaExcluir(null)} className={BTN_SECUNDARIO}>Cancelar</button>
-              <button type="button" data-testid="forma-excluir-confirmar" onClick={() => { removerFormaPagamento(formaParaExcluir.id); setFormaParaExcluir(null); }}
-                className="rounded-xl bg-[#C81E4A] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#A8173D] active:scale-95">Sim, excluir</button>
+              <PrimeButton onClick={() => setFormaParaExcluir(null)} variante="ghost">Cancelar</PrimeButton>
+              <PrimeButton data-testid="forma-excluir-confirmar" onClick={() => { removerFormaPagamento(formaParaExcluir.id); setFormaParaExcluir(null); }}
+                variante="danger">Sim, excluir</PrimeButton>
             </>
           )}
         >

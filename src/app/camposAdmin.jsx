@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { Check, X } from "lucide-react";
+import { PrimeButton } from "../components/Prime.jsx";
 import { PP_INP } from "../lib/classesCampoAdmin.js";
 import {
-  BOTAO_ADICIONAR_BRANCO,
   OPCAO_CATEGORIA_LIVRE,
   OPCAO_CATEGORIA_MARCADA,
   TAG_PETROLEO,
@@ -15,7 +16,7 @@ import {
 const CLASSE_REAUTH_FUNDO = "fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4";
 const CLASSE_REAUTH_ACOES = "mt-4 flex justify-end gap-2";
 const CLASSE_REAUTH_INPUT =
-  "mt-3 w-full rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[14px] outline-none focus:border-[#012E46]";
+  "mt-3 w-full rounded-xl border border-[var(--pp-border)] px-3 py-2 text-sm outline-none focus:border-[#012E46]";
 
 const TextoReauth = () => (
   <>
@@ -35,25 +36,14 @@ const TextoReauth = () => (
 
 const AcoesReauth = ({ senhaVazia, onCancelar }) => (
   <div className={CLASSE_REAUTH_ACOES}>
-    <button
-      type="button"
-      onClick={onCancelar}
-      className="rounded-xl border border-[var(--pp-border)] px-3 py-2 text-[13px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]"
-    >
-      Cancelar
-    </button>
-    <button
-      type="submit"
-      disabled={senhaVazia}
-      className="rounded-xl bg-[#F38525] px-3 py-2 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F38525] disabled:opacity-40"
-    >
-      Confirmar
-    </button>
+    <PrimeButton variante="ghost" onClick={onCancelar}>Cancelar</PrimeButton>
+    <PrimeButton type="submit" disabled={senhaVazia}>Confirmar</PrimeButton>
   </div>
 );
 
 const CampoSenhaReauth = ({ valor, aoDigitar }) => (
   <input
+    aria-label="Sua senha"
     type="password"
     autoFocus
     value={valor}
@@ -72,14 +62,14 @@ export function ReautenticarAdminModal({ onConfirmar, onCancelar }) {
   }
 
   const formulario = (
-    <form onSubmit={enviar} className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+    <form onSubmit={enviar} className="w-full max-w-sm rounded-xl bg-white p-5">
       <TextoReauth />
       <CampoSenhaReauth valor={senha} aoDigitar={setSenha} />
       <AcoesReauth senhaVazia={!senha} onCancelar={onCancelar} />
     </form>
   );
 
-  return <div className={CLASSE_REAUTH_FUNDO} role="dialog" aria-modal="true">{formulario}</div>;
+  return <div className={CLASSE_REAUTH_FUNDO} role="dialog" aria-modal="true" aria-label="Confirme sua senha">{formulario}</div>;
 }
 
 const CLASSE_REMOVER_TAG =
@@ -108,13 +98,14 @@ export function TagsInput({ tags, setTags, placeholder = "Adicionar + Enter" }) 
     <div>
       <div className="flex gap-2">
         <input
+          aria-label="Adicionar item"
           value={digitado}
           onChange={(e) => setDigitado(e.target.value)}
           onKeyDown={aoTeclar}
           placeholder={placeholder}
           className={`${PP_INP} flex-1`}
         />
-        <button type="button" onClick={incluirDigitadas} className={BOTAO_ADICIONAR_BRANCO}>Adicionar</button>
+        <PrimeButton variante="ghost" onClick={incluirDigitadas} className="shrink-0">Adicionar</PrimeButton>
       </div>
       {tags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
@@ -127,7 +118,7 @@ export function TagsInput({ tags, setTags, placeholder = "Adicionar + Enter" }) 
                 onClick={() => setTags(tags.filter((outra) => outra !== tag))}
                 className={CLASSE_REMOVER_TAG}
               >
-                ✕
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
           ))}
@@ -150,10 +141,11 @@ export function SeletorCategoria({ valorId, aoMudar, categorias }) {
           <button
             key={categoria.id}
             type="button"
+            aria-pressed={marcada}
             onClick={() => aoMudar(categoria)}
             className={`group inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold tracking-tight transition active:scale-95 ${estado}`}
           >
-            {marcada && <span className="text-[13px] leading-none">✓</span>}
+            {marcada && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
             {categoria.nome}
           </button>
         );

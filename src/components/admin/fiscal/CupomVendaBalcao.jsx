@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { Receipt } from "lucide-react";
 import ModalCentral from "../../ModalCentral.jsx";
 import { documentoCupomSemValorFiscal, AVISO_CUPOM_NAO_FISCAL } from "../../../lib/fiscal/danfeNfceHtml";
+import { PrimeButton } from "../../Prime.jsx";
 
-// "Cupom fiscal" da tela Venda Balcão: consulta dos produtos e valores ANTES de efetivar a nota. Usa o mesmo layout do cupom da NFC-e
+// "Ver venda" da tela Venda Balcão: consulta dos produtos e valores ANTES de efetivar a nota. Usa o mesmo layout do cupom da NFC-e
 // (80 mm), sem as informações fiscais (chave, QR Code, número, protocolo e tributos).
 export const AVISO_PREVIA = AVISO_CUPOM_NAO_FISCAL;
 const centavos = (v) => Math.round((Number(v) || 0) * 100);
@@ -55,11 +56,11 @@ export default function CupomVendaBalcao({ venda, lojaInfo, emitente = null, onF
     j.document.close();
   };
   return (
-    <ModalCentral ariaLabel="Cupom fiscal" tamanho="md" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Receipt className="h-[18px] w-[18px]" /></span>}
-      titulo="Cupom fiscal" subtitulo={`Prévia — ${AVISO_PREVIA.toLowerCase()}`} onFechar={onFechar}
+    <ModalCentral ariaLabel="Conferência da venda" tamanho="md" icone={<span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]" aria-hidden="true"><Receipt className="h-[18px] w-[18px]" /></span>}
+      titulo="Conferência da venda" subtitulo={`Prévia — ${AVISO_PREVIA.toLowerCase()}`} onFechar={onFechar}
       rodape={(
         <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-          <button type="button" onClick={onFechar} className="h-11 rounded-xl border border-[#D0D5DD] bg-white px-5 text-[13px] font-semibold text-[#012E46] transition hover:bg-[#F7F9FA] disabled:opacity-40">Fechar</button>
+          <PrimeButton onClick={onFechar} variante="ghost">Fechar</PrimeButton>
           <button type="button" onClick={imprimir} className="btn-imprimir h-11 rounded-xl px-5 text-[13px] font-semibold">Imprimir prévia</button>
         </div>
       )}>
@@ -68,7 +69,7 @@ export default function CupomVendaBalcao({ venda, lojaInfo, emitente = null, onF
         <iframe title="Cupom da venda" data-testid="cupom-papel" srcDoc={documentoCupomSemValorFiscal(dados)} onLoad={ajustarAltura}
           className="mx-auto block w-[calc(80mm+3px)] max-w-full border-0 bg-white shadow" style={{ height: altura }} />
       </div>
-      {erro && <p role="alert" className="text-[12px] font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p role="alert" className="text-xs font-semibold text-[#C81E4A]">{erro}</p>}
     </ModalCentral>
   );
 }

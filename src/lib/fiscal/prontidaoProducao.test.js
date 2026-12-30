@@ -98,3 +98,19 @@ describe("NF-e habilitada pede série e teste próprios", () => {
     expect(r).toMatchObject({ pronto: true, bloqueios: 0, avisos: 0 });
   });
 });
+
+describe("IBS/CBS do Simples (CRT 1)", () => {
+  // Códigos e alíquotas de TESTE (formato), não regra fiscal.
+  const SN = { ativo: true, inicio: "2027-03-01", cst: "000", cClassTrib: "000001", cAtivSN: "01", pIBSSN: "0.1", pCBSSN: "0.9", mesAliquota: "2026-11" };
+  const simples = (sn, extra = {}) => base({ emitente: { ...EMITENTE, crt: "1" }, config: { ...CONFIG, ibsCbsSn: sn }, ...extra });
+  it("completo e do mês: sem aviso; de outro mês: avisa sem bloquear", () => {
+    expect(ids(prontidaoProducao(simples(SN)))).toEqual([]);
+    const r = prontidaoProducao(simples({ ...SN, mesAliquota: "2026-10" }));
+    expect(ids(r)).toEqual(["ibscbs-mes"]);
+    expect(r.bloqueios).toBe(0);
+  });
+  it("aponta o produto cujo CST e cClassTrib não combinam", () => {
+    const r = prontidaoProducao(simples(SN, { produtos: [PRODUTO, { ...PRODUTO, id: 11, name: "Suco", fiscal: { cstIbsCbs: "200 - Alíquota reduzida" } }] }));
+    expect(r.itens.find((i) => i.id === "ibscbs-produtos").dica).toMatch(/^1 produto.*Suco/);
+  });
+});

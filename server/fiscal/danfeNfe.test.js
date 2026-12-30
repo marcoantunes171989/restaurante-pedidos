@@ -5,7 +5,7 @@ import { processarEmissao } from "./emissaoService.js";
 import { montarVendaFiscal } from "../../src/lib/fiscal/vendaFiscal.js";
 import { dadosNFeDaVenda } from "../../src/lib/fiscal/nfeDaVenda.js";
 import { montarXmlNFe } from "../../src/lib/fiscal/nfeXml.js";
-import { htmlDanfeNfe, EXPRESSAO_EPEC } from "../../src/lib/fiscal/danfeNfeHtml.js";
+import { htmlDanfeNfe, itensPorFolha, EXPRESSAO_EPEC } from "../../src/lib/fiscal/danfeNfeHtml.js";
 import { dvCode128c, modulosCode128c, svgCode128c } from "../../src/lib/fiscal/code128c.js";
 
 // Dados do emitente usados em toda a nota do arquivo.
@@ -87,6 +87,23 @@ describe("htmlDanfeNfe (A4 retrato)", () => {
     expect(h).toContain(r.chave.match(/.{4}/g).join(" "));
     expect(h).not.toContain(EXPRESSAO_EPEC);
   });
+  it("código de barras cabe no quadro da chave (79 mm): mais largo sai cortado e o leitor não lê", () => {
+    const h = htmlDanfeNfe(dadosDanfeNfe({ xml: PROC, fonte: "autorizada" }));
+    const largura = Number(h.match(/aria-label="Código de barras da chave de acesso" width="([\d.]+)mm"/)[1]);
+    expect(largura).toBeLessThanOrEqual(79);
+    expect(largura).toBeGreaterThanOrEqual(60); // mínimo do manual
+  });
+  it("divide os itens pela altura: nome comprido ocupa mais, e nenhuma folha passa do A4", () => {
+    const item = (xProd) => ({ cProd: "1", xProd, NCM: "21069090" });
+    const curtos = Array.from({ length: 22 }, () => item("X-SALADA"));
+    const longos = Array.from({ length: 30 }, () => item("PRODUTO COM NOME BEM COMPRIDO QUE OCUPA DUAS LINHAS NO PAPEL"));
+    expect(itensPorFolha({ itens: curtos }).map((l) => l.length)).toEqual([22]);
+    const lotes = itensPorFolha({ itens: longos });
+    expect(lotes[0].length).toBeLessThan(22);
+    expect(lotes.flat()).toHaveLength(30);
+    expect(itensPorFolha({ itens: [] })).toEqual([[]]);
+    expect(itensPorFolha({ itens: longos, infCpl: "TEXTO ".repeat(300) })[0].length).toBeLessThan(lotes[0].length);
+  });
   it("EPEC: duas vias, protocolo do EPEC e expressão obrigatória", () => {
     const h = htmlDanfeNfe(dadosDanfeNfe({ xml: EPEC_XML, fonte: "contingencia", documento: { epec_protocolo: "891260000000001", epec_dh_registro: "2026-11-16T18:01:00Z" } }));
     expect(h.match(/class="via"/g)).toHaveLength(2);
@@ -120,7 +137,7 @@ describe("ação danfe da NF-e", () => {
 });
 
 describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)", () => {
-  const IBS_CBS_SN = { ativo: true, cst: "200", cClassTrib: "000001", cAtivSN: "01", pIBSSN: "0,1", pCBSSN: "0,9" };
+  const IBS_CBS_SN = { ativo: true, cst: "200", cClassTrib: "200047", cAtivSN: "01", pIBSSN: "0,1", pCBSSN: "0,9" };
   const rSn = dadosNFeDaVenda({ venda, emitente: EMIT, documento: "12345678000195", modelo: 55, serie: 1, numero: 43, ambiente: "homologacao",
     dhEmi: "2026-11-16T18:30:00.000Z", cNF: "48213580", destinatario: DEST, ibsCbsSn: IBS_CBS_SN });
   const nfeSn = montarXmlNFe(rSn.dados).xml;
@@ -131,13 +148,24 @@ describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)"
     expect(d.ibsCbsIs).toBeNull();
     expect(d.itens[0].ibscbs).toBeNull();
     expect(htmlDanfeNfe(d)).not.toContain("Total do IBS/CBS/IS");
+    expect(htmlDanfeNfe(d)).toContain("Código do Regime Tributário (CRT)"); // v1.10: em toda nota
+  });
+
+  it("v1.10: total da nota igual ao vNFTot e preço comercial pelo valor final, quando o XML traz", () => {
+    expect(PROC_SN).toContain("<vItem>135.00</vItem>");
+    expect(PROC_SN).toContain("<vNFTot>135.00</vNFTot>");
+    const outro = PROC_SN.replace("<vNFTot>135.00", "<vNFTot>140.00").replace("</vProd><cEANTrib>", "</vProd><vUnComFinal>46.00</vUnComFinal><vProdFinal>138.00</vProdFinal><cEANTrib>")
+      .replace("<total>", "<total><vProdFinalTot>138.00</vProdFinalTot>");
+    const d = dadosDanfeNfe({ xml: outro, fonte: "autorizada" });
+    expect(d.totais).toMatchObject({ vNF: 140, vProd: 138 });
+    expect(d.itens[0]).toMatchObject({ vUnCom: 46, vProd: 138 });
   });
 
   it("Simples Nacional (NT 2026.005): dadosDanfeNfe traz CRT, item e totais do IBS/CBS", () => {
     expect(rSn.ok, rSn.erro).toBe(true);
     const d = dadosDanfeNfe({ xml: PROC_SN, fonte: "autorizada" });
     expect(d.emitente.crt).toBe("1");
-    expect(d.itens[0].ibscbs).toMatchObject({ cClassTrib: "000001", sn: { pIBSSN: 0.1, pCBSSN: 0.9 } });
+    expect(d.itens[0].ibscbs).toMatchObject({ cClassTrib: "200047", sn: { pIBSSN: 0.1, pCBSSN: 0.9 } });
     expect(d.ibsCbsIs.sn.vIBSSN).toBeGreaterThan(0);
     expect(d.ibsCbsIs.sn.vCBSSN).toBeGreaterThan(0);
   });
@@ -150,7 +178,7 @@ describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)"
     expect(h).toContain("Total do IBS/CBS/IS");
     expect(h).toContain("Valor do IBS (Simples)");
     expect(h).toContain("Valor da CBS (Simples)");
-    expect(h).toContain("cClassTrib 000001");
+    expect(h).toContain("cClassTrib 200047");
   });
 });
 

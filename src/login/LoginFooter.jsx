@@ -1,27 +1,26 @@
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { linkWhatsappConsultor } from "../config/contato";
 import { FORM as TEXTOS } from "./content";
 
-const CLASSE_SELO = "flex items-center justify-center gap-1.5 text-[12px] text-[#6B7A8B]";
-const CLASSE_VOLTAR =
-  "inline-flex items-center gap-1.5 rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
+const LINK_SUPORTE = linkWhatsappConsultor("Olá! Preciso de ajuda para acessar minha conta no Pedido Prime.");
 
-// ────────────────────────────────────────────────────────────
-//  Rodapé do login: selo de segurança/LGPD (texto curto no celular) e volta
-//  ao site público. Sem Termos/Privacidade enquanto as páginas não existem;
-//  o suporte fica no topo da tela ("Precisa de ajuda?").
-// ────────────────────────────────────────────────────────────
-function LoginFooter({ onVoltar: aoVoltar }) {
+const CLASSE_LINK =
+  "inline-flex min-h-[40px] items-center gap-1.5 rounded px-1 font-semibold text-[#012E46] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
+
+/** Rodapé do login: ajuda pelo WhatsApp e volta ao site público. */
+function LoginFooter({ onVoltar }) {
   return (
-    <div className="flex flex-col items-center gap-2.5 text-center">
-      <p className={CLASSE_SELO}>
-        <ShieldCheck className="h-4 w-4 shrink-0 text-[#8A97A6]" aria-hidden="true" />
-        <span className="hidden sm:inline">{TEXTOS.seguranca}</span>
-        <span className="sm:hidden">{TEXTOS.segurancaCurta}</span>
+    <footer className="mt-8 flex flex-col items-center text-center text-[13px] text-[#5B6B7C]">
+      <p className="flex items-center gap-1">
+        {TEXTOS.ajuda}
+        <a href={LINK_SUPORTE} target="_blank" rel="noopener noreferrer" className={CLASSE_LINK}>
+          {TEXTOS.falarSuporte}
+        </a>
       </p>
-      <button type="button" onClick={aoVoltar} className={CLASSE_VOLTAR}>
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Voltar ao site
+      <button type="button" onClick={onVoltar} className={CLASSE_LINK}>
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> {TEXTOS.voltarSite}
       </button>
-    </div>
+    </footer>
   );
 }
 

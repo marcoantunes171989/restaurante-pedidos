@@ -1,6 +1,6 @@
 // Pedidos do iFood da loja: busca, ações (aceitar, recusar, pronto, despachar) e nota.
 // Usado pela tela iFood, pelo Caixa e pela Central de Pedidos — uma só regra para os três.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PrimeModal } from "../Prime.jsx";
 import PainelNota from "../admin/fiscal/PainelNota.jsx";
 import useEmissaoDaVenda from "../admin/fiscal/useEmissaoDaVenda.js";
@@ -11,7 +11,8 @@ import { registrarVendaCaixa } from "../../lib/fiscal/vendaCaixa";
 import { pedidosComNota } from "../../lib/fiscal/vendasSemNota.js";
 import { normalizarEntregaNfce } from "../../lib/fiscal/entregaNfce";
 import { tocarSomAlerta } from "../../lib/notificacoes";
-import { agruparPorColuna, chamarIfood, dadosDaNotaDoIfood, mensagemDaBaixa, pedidoDoApp } from "../../lib/ifood";
+import { ContextoCaixaDoComputador } from "../../lib/caixaDoComputador.js";
+import { agruparPorColuna, baixarPedidoDoIfood, chamarIfood, dadosDaNotaDoIfood, mensagemDaBaixa, pedidoDoApp } from "../../lib/ifood";
 import { botao, botaoLeve, campo } from "./estilosIfood";
 
 const ATUALIZAR_MS = 15000;
@@ -22,6 +23,7 @@ export default function useIfoodPedidos({
   supabase, lojaId, orders = [], produtos = [], formasPagamento = [], ctxFiscal = {}, impressoras = [], onMarcarPronto,
   economico = false,
 }) {
+  const { caixaId } = useContext(ContextoCaixaDoComputador);
   const [dados, setDados] = useState({ carregando: true, pedidos: [], config: null, erro: "" });
   const [fiscal, setFiscal] = useState({ emitente: null, config: null });
   const [comNota, setComNota] = useState(() => new Set());
@@ -111,7 +113,7 @@ export default function useIfoodPedidos({
     // Janela de impressão tem que abrir no clique, antes de qualquer espera (senão o navegador bloqueia).
     const janelas = automatica ? emissao.impressorasNfce.map(() => abrirJanelaDeImpressao()) : [];
     setOcupado(true); setMsg(""); emissao.setResultado(null);
-    const { data: baixa, error } = await supabase.rpc("app_ifood_baixar", { p_ifood_pedido_id: p.id });
+    const { data: baixa, error } = await baixarPedidoDoIfood(supabase, p.id, caixaId);
     if (error || !baixa?.ok) {
       janelas.forEach((j) => j?.close?.());
       setMsg(mensagemDaBaixa(error)); setOcupado(false); return;
@@ -140,7 +142,7 @@ export default function useIfoodPedidos({
     emissao.setResultado(null);
     setOcupado(true);
     // A baixa é repetível: numa venda já fechada só devolve os valores.
-    const { data: baixa, error } = await supabase.rpc("app_ifood_baixar", { p_ifood_pedido_id: p.id });
+    const { data: baixa, error } = await baixarPedidoDoIfood(supabase, p.id, caixaId);
     setOcupado(false);
     if (error || !baixa?.ok) { setMsg(mensagemDaBaixa(error)); return; }
     setNota({ pedido: p, venda: vendaDoPedido(p, baixa) });

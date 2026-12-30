@@ -19,7 +19,6 @@
 @tailwind components;
 @tailwind utilities;
 
-
 /* =====================================================================
    2. LANDING PÚBLICA
    ===================================================================== */
@@ -47,11 +46,6 @@
 }
 
 /* Bege/creme fora da paleta (ex.: #F7F5F2) vira o cinza suave oficial. */
-.pp-landing .bg-\[\#F3EDE4\],
-.pp-landing .bg-\[\#F5F4F0\],
-.pp-landing .bg-\[\#F7F5F2\] {
-  background-color: #eeeeee !important;
-}
 
 .pp-landing .pp-landing-display,
 .pp-landing-display {
@@ -119,7 +113,6 @@
   visibility: visible;
 }
 
-
 /* =====================================================================
    3. ANIMAÇÕES UTILITÁRIAS
    ===================================================================== */
@@ -138,16 +131,6 @@
 .pp-reveal.pp-in {
   opacity: 1;
   transform: none;
-}
-
-/* Esconde a barra de rolagem mantendo a rolagem. */
-.pp-noscrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.pp-noscrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
 @keyframes pp-pulse-ring {
@@ -241,20 +224,14 @@
   }
 
   .pp-pulse-ring,
-  .pp-float,
-  .pp-hero-mockup,
-  .pp-hero-chip,
-  .pp-anim-fade,
-  .pp-anim-up,
-  .pp-anim-left,
-  .pp-line-flow,
-  .pp-glow-pulse,
-  .pp-travel,
-  .pp-load-ring {
+.pp-hero-mockup,
+.pp-anim-fade,
+.pp-anim-up,
+.pp-anim-left,
+.pp-load-ring {
     animation: none;
   }
 }
-
 
 /* =====================================================================
    4. GRÁFICOS
@@ -302,7 +279,6 @@
   }
 }
 
-
 /* =====================================================================
    5. ROLAGEM
    ===================================================================== */
@@ -344,10 +320,7 @@ body.pp-scroll-locked {
    a rolagem normal não muda. */
 .overflow-auto,
 .overflow-y-auto,
-.overflow-x-auto,
-.overflow-scroll,
-.overflow-y-scroll,
-.overflow-x-scroll {
+.overflow-x-auto {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -357,7 +330,6 @@ body.pp-scroll-locked {
     scroll-behavior: auto;
   }
 }
-
 
 /* =====================================================================
    6. TOKENS DE DESIGN
@@ -373,7 +345,7 @@ body.pp-scroll-locked {
      par fixo impede que preenchimento e texto se desencontrem quando
      --pp-primary muda. */
   --filter-chip-bg: #FFFFFF;
-  --filter-chip-border: #E5E7EB;
+  --filter-chip-border: var(--pp-border);
   --filter-chip-disabled-bg: #F1F5F9;
   --filter-chip-disabled-text: #94A3B8;
   --filter-chip-hover-bg: rgba(1, 46, 70, 0.06);
@@ -387,12 +359,8 @@ body.pp-scroll-locked {
      Petróleo #012E46 · Laranja #F38525 · Fundo #FFFFFF. */
   --pp-fundo: #FFFFFF;
   --pp-laranja: #F38525;
-  --pp-on-laranja: var(--pp-petroleo);
   --pp-on-petroleo: #FFFFFF;
   --pp-petroleo: #012E46;
-
-  --shadow-card: 0 8px 24px rgba(16, 24, 40, 0.06);
-  --shadow-card-hover: 0 12px 32px rgba(16, 24, 40, 0.08);
 
   /* ---- 6.4 Tokens --pp-* (paleta 2026 v2) ---------------------------
      Fonte de verdade de cor em toda a plataforma (landing, login, telas
@@ -435,15 +403,18 @@ body.pp-scroll-locked {
   --pp-nav: var(--pp-petroleo);       /* superfície do menu */
   --pp-nav-accent: var(--pp-laranja); /* item ativo/selecionado */
 
-  /* Estrutura: neutros de base quente, que valorizam as fotos de comida. */
+  /* Estrutura (Design System, seção 2): fundo branco e borda única. Vale em
+     todo o sistema; painel e caixa não redefinem estes valores. */
   --pp-bg: var(--pp-fundo);
-  --pp-border: #EAE0D6;
-  --pp-graphite: #2B2320;
+  --pp-border: #D1D5DB;
+  --pp-graphite: #111111;
   --pp-surface: #FFFFFF;
 
-  /* Texto */
-  --pp-text: #2B2320;
-  --pp-text-body: #5B4F47;
+  /* Texto. O cinza de apoio oficial é #6B7280 (4,8:1 no branco); aqui ele é
+     um tom mais escuro porque também aparece sobre fundos tingidos, onde o
+     oficial fica abaixo de 4,5:1 (docs/dev/tipografia.md, Contraste). */
+  --pp-text: #111111;
+  --pp-text-body: var(--pp-text);
   --pp-text-muted: #5B6577;
 
   /* Status do fluxo de pedidos: usar SÓ para status de pedido (recebido,
@@ -475,42 +446,38 @@ body.pp-scroll-locked {
 
   --login-error: #B4234D;
 
-  --login-primary: var(--pp-petroleo);
-  --login-primary-hover: var(--pp-petroleo);
-
   /* ---- 6.6 Cliente (--client-*) --------------------------------------
      Cardápio digital, produto, carrinho, checkout, pagamento e
      acompanhamento (celular e tablet); fonte única, ver
      src/CardapioPublico.jsx e ProdutoModal em src/App.jsx. Papéis (não
-     intercambiáveis): laranja = ação; verde-oferta = promoção real;
-     azul = andamento; verde-sucesso = confirmação; crimson = erro. Os dois
-     verdes são distintos: oferta (#5E8C31) x concluído/pago (#17824B). */
+     intercambiáveis): petróleo = ação e andamento; laranja = destaque e
+     promoção real; verde = confirmação; crimson = erro. */
   --client-background: var(--pp-fundo);
   --client-background-soft: var(--pp-fundo);
 
-  --client-border: #E5DBD3;
-  --client-border-strong: #D5C6BB;
-  --client-surface: #FFFDFC;
-  --client-surface-secondary: #F3ECE6;
-  --client-text-muted: #71655E;
+  --client-border: #D1D5DB;
+  --client-border-strong: #9CA3AF;
+  --client-surface: #FFFFFF;
+  --client-surface-secondary: #F3F4F6;
+  --client-text-muted: #6B7280;
 
-  --client-text-primary: #211814;
-  --client-text-secondary: #6F625B;
+  --client-text-primary: #111111;
+  --client-text-secondary: #4B5563;
 
-  /* Ação do cliente = laranja oficial. Hoje os três tons coincidem. */
-  --client-primary: var(--pp-laranja);
-  --client-primary-active: var(--pp-laranja);
-  --client-primary-border: #F5C48A;
-  --client-primary-hover: var(--pp-laranja);
-  --client-primary-soft: #FCEFE1;
+  /* Ação do cliente = azul-petróleo com texto branco, como no resto do
+     sistema; o laranja fica no destaque (--pp-destaque) e nas ofertas. */
+  --client-primary: var(--pp-petroleo);
+  --client-primary-active: var(--pp-petroleo);
+  --client-primary-border: #9BB4C0;
+  --client-primary-hover: var(--pp-petroleo);
+  --client-primary-soft: #E8EDF0;
 
-  /* Oferta, economia e combo: verde oficial (#5E8C31), que contrasta com o
-     laranja de ação e comunica economia. Fundos sólidos e textos sobre
-     claro usam o tom -hover (AA); o base serve a acentos sobre o soft. */
-  --client-offer: #5E8C31;
-  --client-offer-border: #C3D9A2;
-  --client-offer-hover: #46691F;
-  --client-offer-soft: #EDF3E1;
+  /* Oferta, economia e combo: laranja de destaque. O tom -hover é o que serve
+     de texto e de fundo com letra branca (5,8:1), igual ao cardápio externo. */
+  --client-offer: var(--pp-laranja);
+  --client-offer-border: #F5C48A;
+  --client-offer-hover: #A84A05;
+  --client-offer-soft: #FCEFE1;
 
   /* Informação, recebido e andamento: petróleo oficial (~9:1 com texto
      branco), distinto do verde de sucesso. */
@@ -533,11 +500,11 @@ body.pp-scroll-locked {
   --client-error-border: #E8AEC1;
   --client-error-soft: #FBE7EE;
 
-  --client-focus-primary: rgba(243, 133, 37, 0.22);
-  --client-shadow-floating: 0 18px 48px rgba(57, 40, 31, 0.14);
-  --client-shadow-md: 0 12px 32px rgba(57, 40, 31, 0.10);
+  --client-focus-primary: rgba(1, 46, 70, 0.22);
+  --client-shadow-floating: 0 18px 48px rgba(1, 46, 70, 0.14);
+  --client-shadow-md: 0 12px 32px rgba(1, 46, 70, 0.10);
 
-  --client-shadow-sm: 0 4px 14px rgba(57, 40, 31, 0.06);
+  --client-shadow-sm: 0 4px 14px rgba(1, 46, 70, 0.06);
   --client-warning: var(--pp-laranja);
   --client-warning-border: #F1C77D;
   --client-warning-soft: #FFF1D9;
@@ -621,7 +588,6 @@ body.pp-scroll-locked {
 }
 */
 
-
 /* =====================================================================
    7. BOTÕES OFICIAIS
    ===================================================================== */
@@ -687,35 +653,38 @@ body.pp-scroll-locked {
   text-shadow: none;
 }
 
-/* Verde "gourmet": mesma receita do laranja, na cor de sucesso/confirmação,
-   para ações positivas (confirmar, marcar pronto, retirada, entregue).
-   Degradê do topo claro ao fundo rico; hover mais claro; pressionado mais
-   escuro e chapado; texto branco com leve sombra. Substitui
-   `bg-[var(--pp-success)]` (mantendo `text-white`). */
+/* Verde de sucesso/confirmação para ações positivas (confirmar, marcar pronto,
+   retirada, entregue): fundo liso, sem degradê, com texto branco legível
+   (5,4:1). Hover e pressionado só escurecem. */
 .btn-verde {
-  background-image: linear-gradient(180deg, #3FB463 0%, #2A8548 100%);
-  text-shadow: 0 1px 1.5px rgb(0 45 18 / .35);
-}
-
-.btn-verde:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-image: linear-gradient(180deg, #52C075 0%, #319556 100%);
-}
-
-.btn-verde:active:not(:disabled):not([aria-disabled="true"]) {
-  background-image: none;
-  background-color: #1F6E3A;
-}
-
-.btn-verde:disabled,
-.btn-verde[disabled] {
+  background-color: #1F7A3D !important;
   background-image: none;
   text-shadow: none;
 }
 
-/* Variante calma: faixa em degradê clicável (revela detalhe) que não deve
-   "acender" no hover; o retorno visual fica no :active do .btn-verde. */
+.btn-verde:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: #1A6934 !important;
+}
+
+.btn-verde:active:not(:disabled):not([aria-disabled="true"]) {
+  background-color: #155629 !important;
+}
+
+/* Desligado: cinza com texto legível. O verde apagado escondia o rótulo, que
+   é justamente o que diz o que falta fazer ("Selecione a forma…"). */
+.btn-verde:disabled,
+.btn-verde[disabled] {
+  background-color: #EEF1F4 !important;
+  background-image: none;
+  -webkit-text-fill-color: #4A5560;
+  color: #4A5560 !important;
+  text-shadow: none;
+}
+
+/* Variante calma: faixa clicável (revela detalhe) que não muda no hover; o
+   retorno visual fica no :active do .btn-verde. */
 .btn-verde.btn-verde--calmo:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-image: linear-gradient(180deg, #3FB463 0%, #2A8548 100%);
+  background-color: #1F7A3D !important;
 }
 
 /* Azul petróleo: fundo sólido do chrome operacional (--op-nav-accent). O
@@ -746,7 +715,6 @@ body.pp-scroll-locked {
   opacity: .55;
 }
 
-
 /* =====================================================================
    8. TEMA DO PDV E TELAS DE TOQUE
    ===================================================================== */
@@ -755,68 +723,15 @@ body.pp-scroll-locked {
    app. Decisões:
    1) fundo limpo: sai o bege quente, entra branco com neutros frios, e a
       comida e os valores são a única cor forte da tela;
-   2) a cor de ação é o petróleo #012E46 com texto e ícone brancos, como no
-      painel admin (skill admin-acao-petroleo), aplicado ao caixa em
-      2026-12-01. O laranja da marca fica nos detalhes (bordas, fundos
-      suaves como o botão "Funções", selos "Auto: X"); só o preenchimento
-      sólido (.btn-laranja e botões de ação) vira petróleo.
+   2) a cor de ação é o petróleo #012E46 com texto e ícone brancos
+      (.btn-petroleo e botao("primario")), como no painel. Nada troca cor por
+      seletor: laranja escrito no código sai laranja na tela.
    Texto sobre fundo claro continua em --pp-primary-text (AA). */
 .pdv-tema {
-  --pp-bg: #FFFFFF;
-  --pp-border: #E3E8EF;
   --pp-primary: #012E46;
   --pp-primary-hover: #012E46;
   --pp-primary-soft: rgba(1, 46, 70, 0.08);
   --pp-primary-text: var(--pp-petroleo);
-  --pp-surface: #FFFFFF;
-  --pp-text: #1F2933;
-  --pp-text-body: #52606D;
-  --pp-text-muted: #5B6577;
-}
-
-/* Fundo sólido de ação (.btn-laranja ou bg-[#F38525] inline) vira petróleo
-   com texto branco. Bordas, fundos suaves e texto laranja não são tocados. */
-.pdv-tema [class~="bg-[#F38525]"],
-.pdv-tema .btn-laranja {
-  background-color: #012e46 !important;
-  background-image: none !important;
-  color: #ffffff !important;
-  text-shadow: none;
-}
-
-.pdv-tema [class~="bg-[#F38525]"] > * {
-  color: #ffffff !important;
-}
-
-.pdv-tema [class~="bg-[#F38525]"]:hover:not(:disabled):not([aria-disabled="true"]),
-.pdv-tema .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-color: #012e46 !important;
-  background-image: none !important;
-  opacity: .92;
-}
-
-.pdv-tema [class~="bg-[#F38525]"]:active:not(:disabled):not([aria-disabled="true"]),
-.pdv-tema .btn-laranja:active:not(:disabled):not([aria-disabled="true"]) {
-  background-color: #012e46 !important;
-  background-image: none !important;
-  filter: brightness(.95);
-}
-
-/* Sombra sutil nos cartões de modal do caixa. Repete o efeito que
-   `.tema-claro-area` dava, já que essa classe saiu da raiz do CashierPdv. */
-.pdv-tema .rounded-3xl,
-.pdv-tema .rounded-\[2rem\] {
-  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
-}
-
-/* Exceção: o selo numerado do passo ativo (PdvPassos.jsx) é um selo redondo,
-   não um botão. Mantém o laranja oficial como miolo, com número branco,
-   para não sumir sobre o petróleo do passo selecionado. */
-.pdv-tema .pp-badge-laranja-branco,
-.pdv-tema .pp-badge-laranja-branco > * {
-  background-image: none !important;
-  background-color: #F38525 !important;
-  color: #FFFFFF !important;
 }
 
 /* Teto de peso 600 (skill tipografia-clean / escala-de-fontes). A regra
@@ -825,8 +740,7 @@ body.pp-scroll-locked {
    atributos ficam no mesmo nó (raiz do CashierPdv), então ela nunca casava
    e as 270+ ocorrências de font-black/font-bold ficavam em 900/700. O teto
    é repetido aqui, escopado direto a .pdv-tema. */
-.pdv-tema .font-bold,
-.pdv-tema .font-black {
+.pdv-tema .font-bold {
   font-weight: 600;
 }
 
@@ -848,6 +762,11 @@ body.pp-scroll-locked {
   }
 }
 
+/* Campo do valor recebido: número grande também no toque (o piso de 16px acima é só contra o zoom). */
+.pdv-toque input.pp-campo-valor.pp-campo-valor:not([type="checkbox"]) {
+  font-size: 1.875rem !important;
+  line-height: 1.2;
+}
 
 /* =====================================================================
    9. FILTROS E UTILITÁRIOS DE PREENCHIMENTO
@@ -920,7 +839,6 @@ button[class~="bg-[#012E46]"]:not(:disabled) > * {
   color: inherit !important;
 }
 
-
 /* =====================================================================
    10. TEMA CLARO, LOGIN E PAINEL ADMIN
    ===================================================================== */
@@ -989,55 +907,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   font-size: 13px !important;
 }
 
-/* Login em telas baixas: o respiro diminui por degraus de altura para caber
-   sem rolar; se ainda não couber, só a coluna do formulário rola. */
-@media (min-width: 768px) and (max-height: 1000px) {
-  .pp-login-shell .pp-login-card {
-    padding: 1rem 2.5rem;
-  }
-
-  .pp-login-shell .pp-login-card .pp-login-etapa > div.mb-7 {
-    margin-bottom: 1.25rem;
-  }
-
-  .pp-login-shell .pp-login-card .pp-login-etapa > div.mb-6 {
-    margin-bottom: 1.25rem;
-  }
-}
-
-@media (min-width: 768px) and (max-height: 860px) {
-  .pp-login-shell .pp-login-card {
-    padding: 0.25rem 2.25rem;
-  }
-
-  .pp-login-shell .pp-login-card h1 + p {
-    display: none;
-  }
-}
-
-@media (min-width: 768px) and (max-height: 760px) {
-  .pp-login-shell .pp-login-card .pp-login-etapa > div.mb-7 {
-    display: none;
-  }
-
-  .pp-login-shell .pp-login-main > div {
-    padding-top: 3rem;
-  }
-
-  .pp-login-shell .pp-login-main > div > div.shrink-0 {
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
-}
-
-/* Celular deitado ou tela muito baixa: sem cabeçalho, formulário direto. */
-@media (max-height: 500px) {
-  .pp-login-shell .pp-login-header-celular,
-  .pp-login-shell .pp-login-header-tablet {
-    display: none;
-  }
-}
-
 /* Superfícies brancas no admin (skill superficies-brancas-admin): caixinhas,
    tiles, chips e itens internos que usam o off-white da paleta (--pp-bg)
    passam a branco, para não destoar do fundo; a separação fica na borda e na
@@ -1051,13 +920,10 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 /* Branco translúcido (bg-white/[0.02] a bg-white/10), padrão de cartão
    herdado do tema escuro: no tema claro geral vira off-white (#F5F4F0) e,
    dentro do admin, branco puro. */
-[data-theme="light"].pp-admin-module .tema-claro-area .bg-white\/\[0\.02\]:not(.animate-pulse),
-[data-theme="light"].pp-admin-module .tema-claro-area .bg-white\/\[0\.03\]:not(.animate-pulse),
 [data-theme="light"].pp-admin-module .tema-claro-area .bg-white\/\[0\.04\]:not(.animate-pulse),
 [data-theme="light"].pp-admin-module .tema-claro-area .bg-white\/\[0\.05\]:not(.animate-pulse),
 [data-theme="light"].pp-admin-module .tema-claro-area .bg-white\/\[0\.06\]:not(.animate-pulse),
 [data-theme="light"].pp-admin-module .tema-claro-area .bg-white\/\[0\.08\]:not(.animate-pulse),
-[data-theme="light"].pp-admin-module .tema-claro-area .bg-white\/5:not(.animate-pulse),
 [data-theme="light"].pp-admin-module .tema-claro-area .bg-white\/10:not(.animate-pulse) {
   background-color: #FFFFFF !important;
 }
@@ -1090,78 +956,18 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   --pp-primary-text: var(--pp-petroleo);
 }
 
-/* Fundo sólido laranja (botões de ação) vira petróleo sólido. O `~=` casa a
-   classe inteira e não alcança as variantes com opacidade (bg-[#F38525]/10),
-   tratadas adiante. Muitos chips usam `bg-[#F38525] text-[#012E46]` (certo
-   fora do admin); aqui o fundo vira petróleo, então o texto também vira
-   branco, senão o rótulo some. */
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] {
-  -webkit-text-fill-color: #FFFFFF !important;
-  background-color: var(--pp-petroleo) !important;
-  background-image: none !important;
-  color: var(--pp-on-petroleo) !important;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > * {
-  -webkit-text-fill-color: #FFFFFF !important;
-  color: var(--pp-on-petroleo) !important;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="hover:bg-[#F38525]"]:hover {
-  background-color: var(--pp-petroleo) !important;
-  background-image: none !important;
-}
-
-/* Fundo suave laranja (tiles de ícone, chips, cartões de atenção) vira
-   petróleo suave; cobre as formas com opacidade (…]/NN) e rgba(243,133,37,·). */
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="bg-[rgba(243, 133, 37"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="bg-[#F38525]/"] {
-  background-color: rgb(1 46 70 / .10) !important;
-}
-
 /* Texto e ícone laranja viram petróleo. O remapeamento de text-[#012E46]
    não vale para fundos sólidos que viram ou já são petróleo (bg laranja
    remapeado, bg petróleo, primary). */
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="text-[#F38525]/"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#F38525]"] {
+
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#012E46]"]:not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]):not([class~="bg-[var(--pp-primary-hover)]"]):not([class~="bg-[var(--pp-petroleo)]"]) {
   color: var(--pp-petroleo) !important;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#012E46]"]:not([class~="bg-[#F38525]"]):not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]):not([class~="bg-[var(--pp-primary-hover)]"]):not([class~="bg-[var(--pp-petroleo)]"]) {
-  color: var(--pp-petroleo) !important;
-}
-
-/* Bordas laranja viram petróleo (contorno de botões, tiles e chips). */
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="border-[rgba(243, 133, 37"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="border-[#F38525]/"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="border-[#F38525]"] {
-  border-color: rgb(1 46 70 / .30) !important;
-}
-
-/* .btn-laranja dentro do admin (degradê fixo) vira petróleo sólido. */
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja {
-  background-color: var(--pp-petroleo) !important;
-  background-image: none !important;
-  color: var(--pp-on-petroleo) !important;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-color: var(--pp-petroleo) !important;
-  background-image: none !important;
-  opacity: .92;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:active:not(:disabled):not([aria-disabled="true"]) {
-  background-color: var(--pp-petroleo) !important;
-  background-image: none !important;
-  filter: brightness(.95);
 }
 
 /* Laranjas de texto adicionais (rótulos, chips e status, como "Aguard.
    pagamento" e "Aberta") viram petróleo em repouso; os selos semânticos
    verde, vermelho e âmbar seguem. Exclui os fundos sólidos remapeados. */
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#012E46]"]:not([class~="bg-[#F38525]"]):not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]):not([class~="bg-[var(--pp-primary-hover)]"]):not([class~="bg-[var(--pp-petroleo)]"]),
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#F38525]"] {
+[data-theme="light"].pp-admin-module .tema-claro-area [class~="text-[#012E46]"]:not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]):not([class~="bg-[var(--pp-primary-hover)]"]):not([class~="bg-[var(--pp-petroleo)]"]) {
   color: var(--pp-petroleo) !important;
 }
 
@@ -1170,51 +976,26 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    sólido, bg laranja remapeado, FilterChip selecionado): o branco é
    reafirmado. */
 [data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area .pp-fill-petroleo,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja {
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo {
   -webkit-text-fill-color: #FFFFFF !important;
   color: var(--pp-on-petroleo) !important;
 }
 
 [data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#012E46]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area .pp-fill-petroleo > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja > * {
+[data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo > * {
   -webkit-text-fill-color: #FFFFFF !important;
   color: var(--pp-on-petroleo) !important;
 }
 
-/* Hover laranja no admin vira petróleo: o hover nunca acende laranja
-   (fundo, borda ou texto). Fundo branco leva texto petróleo; fundo petróleo
-   leva texto branco, pelas regras de preenchimento acima. */
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:bg-[#FCEFE1"]:hover,
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:bg-[rgba(243, 133, 37"]:hover,
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:bg-[#F38525]/"]:hover {
-  background-color: rgb(1 46 70 / .08) !important;
-  background-image: none !important;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:border-[rgba(243, 133, 37"]:hover,
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:border-[#F38525"]:hover {
-  border-color: rgb(1 46 70 / .35) !important;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:text-[#F38525]"]:hover {
-  color: var(--pp-petroleo) !important;
-}
-
 /* Hover com texto petróleo não pode escurecer o rótulo de fundo sólido
    remapeado. */
-[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:text-[#012E46]"]:hover:not([class~="bg-[#F38525]"]):not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]) {
+[data-theme="light"].pp-admin-module .tema-claro-area [class*="hover:text-[#012E46]"]:hover:not([class~="bg-[#012E46]"]):not([class~="bg-[var(--pp-primary)]"]) {
   color: var(--pp-petroleo) !important;
 }
 
@@ -1242,7 +1023,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   color: var(--pp-petroleo) !important;
 }
 
-
 /* =====================================================================
    11. REMAPEAMENTOS DO TEMA CLARO (áreas .tema-claro-area)
    Reescrevem utilitários pensados para o tema escuro (slate, white/x,
@@ -1256,43 +1036,20 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 [data-theme="light"] .tema-claro-area.bg-black,
 [data-theme="light"] .tema-claro-area .bg-black,
 [data-theme="light"] .tema-claro-area .bg-slate-950,
-[data-theme="light"] .tema-claro-area .bg-slate-900,
-[data-theme="light"] .tema-claro-area .bg-blue-950,
-[data-theme="light"] .tema-claro-area .bg-\[\#0A1424\],
-[data-theme="light"] .tema-claro-area .bg-\[\#0B0F1A\],
-[data-theme="light"] .tema-claro-area .bg-\[\#060912\],
-[data-theme="light"] .tema-claro-area.bg-\[\#0d0d0d\],
-[data-theme="light"] .tema-claro-area .bg-\[\#0d0d0d\],
-[data-theme="light"] .tema-claro-area .bg-\[\#1a1a1a\] {
+[data-theme="light"] .tema-claro-area .bg-slate-900 {
   background-color: var(--pp-surface) !important;
 }
 
 /* Campos e selects com fundo escuro translúcido viram branco. */
-[data-theme="light"] .tema-claro-area .bg-blue-950\/20,
-[data-theme="light"] .tema-claro-area .bg-blue-950\/40,
-[data-theme="light"] .tema-claro-area .bg-blue-950\/60,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/50,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/60,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/70,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/80,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/90,
-[data-theme="light"] .tema-claro-area .bg-slate-900\/95,
-[data-theme="light"] .tema-claro-area .bg-slate-950\/30,
-[data-theme="light"] .tema-claro-area .bg-slate-950\/40,
-[data-theme="light"] .tema-claro-area .bg-slate-950\/50,
-[data-theme="light"] .tema-claro-area .bg-slate-950\/60,
 [data-theme="light"] .tema-claro-area .bg-slate-950\/70 {
   background-color: var(--pp-surface) !important;
 }
 
 /* Superfícies elevadas translúcidas (white/x) viram cinza claro sutil. */
-[data-theme="light"] .tema-claro-area .bg-white\/\[0\.02\],
-[data-theme="light"] .tema-claro-area .bg-white\/\[0\.03\],
 [data-theme="light"] .tema-claro-area .bg-white\/\[0\.04\],
 [data-theme="light"] .tema-claro-area .bg-white\/\[0\.05\],
 [data-theme="light"] .tema-claro-area .bg-white\/\[0\.06\],
 [data-theme="light"] .tema-claro-area .bg-white\/\[0\.08\],
-[data-theme="light"] .tema-claro-area .bg-white\/5,
 [data-theme="light"] .tema-claro-area .bg-white\/10 {
   background-color: #F5F4F0 !important;
 }
@@ -1307,20 +1064,8 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   color: #fff !important;
 }
 
-/* Exceção: o botão "Entrar na plataforma" (LoginForm.jsx) mantém texto
-   branco de propósito sobre o fundo --login-primary-hover. A classe de
-   fundo permanece no DOM em todos os estados (hover e active só somam
-   outra classe), então esta combinação cobre padrão, hover, active, foco e
-   carregando. */
-[data-theme="light"] .tema-claro-area .bg-\[var\(--login-primary-hover\)\].text-white {
-  color: #FFFFFF !important;
-}
-
 /* Tons quase brancos (feitos para fundo escuro) ficam legíveis no claro. */
-[data-theme="light"] .tema-claro-area .text-slate-100,
-[data-theme="light"] .tema-claro-area .text-slate-200,
-[data-theme="light"] .tema-claro-area .text-blue-50,
-[data-theme="light"] .tema-claro-area .text-blue-100 {
+[data-theme="light"] .tema-claro-area .text-slate-200 {
   color: var(--pp-graphite) !important;
 }
 
@@ -1345,11 +1090,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   color: var(--pp-graphite) !important;
 }
 
-[data-theme="light"] .tema-claro-area .text-blue-200,
-[data-theme="light"] .tema-claro-area .text-blue-300 {
-  color: var(--pp-primary-text) !important;
-}
-
 /* Bordas neutras ficam claras. */
 [data-theme="light"] .tema-claro-area .border-white\/5,
 [data-theme="light"] .tema-claro-area .border-white\/10,
@@ -1358,22 +1098,14 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   border-color: var(--pp-border) !important;
 }
 
-/* Sombra leve em cartões e painéis principais (superfícies brancas). */
-[data-theme="light"] .tema-claro-area .rounded-3xl,
-[data-theme="light"] .tema-claro-area .rounded-\[2rem\] {
-  box-shadow: 0 8px 24px rgb(16 24 40 / .06);
-}
-
 /* ---- Fundos sólidos de ação e estado nos tokens --pp-* -------------------
    Marca/premium: --pp-brand (hover --pp-brand-hover). */
-[data-theme="light"] .tema-claro-area .bg-gold-400,
-[data-theme="light"] .tema-claro-area .bg-gold-500 {
+[data-theme="light"] .tema-claro-area .bg-gold-400 {
   background-color: var(--pp-brand) !important;
 }
 
 [data-theme="light"] .tema-claro-area .hover\:bg-gold-300:hover,
-[data-theme="light"] .tema-claro-area .hover\:bg-gold-400:hover,
-[data-theme="light"] .tema-claro-area .hover\:bg-gold-500:hover {
+[data-theme="light"] .tema-claro-area .hover\:bg-gold-400:hover {
   background-color: var(--pp-brand-hover) !important;
 }
 
@@ -1383,28 +1115,17 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
   background-color: var(--pp-danger) !important;
 }
 
-[data-theme="light"] .tema-claro-area .hover\:bg-red-400:hover,
-[data-theme="light"] .tema-claro-area .hover\:bg-red-500:hover {
+[data-theme="light"] .tema-claro-area .hover\:bg-red-400:hover {
   background-color: #EF4444 !important;
 }
 
 /* Sucesso, confirmar e ativar: --pp-success. */
-[data-theme="light"] .tema-claro-area .bg-emerald-500,
-[data-theme="light"] .tema-claro-area .bg-emerald-600,
-[data-theme="light"] .tema-claro-area .bg-green-500,
-[data-theme="light"] .tema-claro-area .bg-green-600 {
+[data-theme="light"] .tema-claro-area .bg-emerald-500 {
   background-color: var(--pp-success) !important;
 }
 
-[data-theme="light"] .tema-claro-area .hover\:bg-emerald-400:hover,
-[data-theme="light"] .tema-claro-area .hover\:bg-emerald-500:hover,
-[data-theme="light"] .tema-claro-area .hover\:bg-green-400:hover {
-  background-color: #22C55E !important;
-}
-
 /* Alerta, atenção e pendência: --pp-warning. */
-[data-theme="light"] .tema-claro-area .bg-amber-500,
-[data-theme="light"] .tema-claro-area .bg-orange-500 {
+[data-theme="light"] .tema-claro-area .bg-amber-500 {
   background-color: var(--pp-warning) !important;
 }
 
@@ -1416,33 +1137,23 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 
 /* ---- Selos de status: fundos suaves oficiais ---------------------------- */
 [data-theme="light"] .tema-claro-area .bg-emerald-500\/10,
-[data-theme="light"] .tema-claro-area .bg-emerald-500\/15,
-[data-theme="light"] .tema-claro-area .bg-emerald-500\/20,
-[data-theme="light"] .tema-claro-area .bg-green-500\/10,
-[data-theme="light"] .tema-claro-area .bg-green-500\/15 {
+[data-theme="light"] .tema-claro-area .bg-emerald-500\/15 {
   background-color: var(--pp-success-soft) !important;
 }
 
 [data-theme="light"] .tema-claro-area .bg-amber-500\/10,
-[data-theme="light"] .tema-claro-area .bg-amber-500\/15,
-[data-theme="light"] .tema-claro-area .bg-amber-500\/20,
-[data-theme="light"] .tema-claro-area .bg-orange-500\/10,
-[data-theme="light"] .tema-claro-area .bg-orange-500\/15 {
+[data-theme="light"] .tema-claro-area .bg-amber-500\/15 {
   background-color: var(--pp-warning-soft) !important;
 }
 
-[data-theme="light"] .tema-claro-area .bg-red-500\/10,
-[data-theme="light"] .tema-claro-area .bg-red-500\/15,
-[data-theme="light"] .tema-claro-area .bg-red-500\/20 {
+[data-theme="light"] .tema-claro-area .bg-red-500\/10 {
   background-color: var(--pp-danger-soft) !important;
 }
 
 /* Texto das cores de status vira tom legível sobre fundo claro. */
 [data-theme="light"] .tema-claro-area .text-emerald-200,
 [data-theme="light"] .tema-claro-area .text-emerald-300,
-[data-theme="light"] .tema-claro-area .text-emerald-400,
-[data-theme="light"] .tema-claro-area .text-green-300,
-[data-theme="light"] .tema-claro-area .text-green-400 {
+[data-theme="light"] .tema-claro-area .text-emerald-400 {
   color: var(--pp-success-text) !important;
 }
 
@@ -1453,9 +1164,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 }
 
 [data-theme="light"] .tema-claro-area .text-amber-100,
-[data-theme="light"] .tema-claro-area .text-amber-200,
-[data-theme="light"] .tema-claro-area .text-amber-300,
-[data-theme="light"] .tema-claro-area .text-orange-300 {
+[data-theme="light"] .tema-claro-area .text-amber-300 {
   color: var(--pp-warning-text) !important;
 }
 
@@ -1465,12 +1174,7 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    (5.06:1); fundos e ícones dourados continuam vivos (regras acima). */
 [data-theme="light"] .tema-claro-area .text-gold-200,
 [data-theme="light"] .tema-claro-area .text-gold-300,
-[data-theme="light"] .tema-claro-area .text-gold-400,
-[data-theme="light"] .tema-claro-area .text-gold-500,
-[data-theme="light"] .tema-claro-area .text-gold-300\/80,
-[data-theme="light"] .tema-claro-area .text-gold-400\/80,
-[data-theme="light"] .tema-claro-area .text-gold-400\/70,
-[data-theme="light"] .tema-claro-area .text-gold-400\/60 {
+[data-theme="light"] .tema-claro-area .text-gold-400 {
   color: var(--pp-brand-text) !important;
 }
 
@@ -1482,7 +1186,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 /* Botões sólidos coloridos mantêm o texto branco. */
 [data-theme="light"] .tema-claro-area .bg-blue-500.text-white,
 [data-theme="light"] .tema-claro-area .bg-emerald-500.text-white,
-[data-theme="light"] .tema-claro-area .bg-green-500.text-white,
 [data-theme="light"] .tema-claro-area .bg-red-500.text-white {
   color: #FFFFFF !important;
 }
@@ -1502,28 +1205,8 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    de tema claro (admin, cardápio, login, splash, boas-vindas) o teto é
    semibold (600): a ênfase vem de tamanho e cor. A especificidade (0,3,0)
    vence o utilitário Tailwind (0,1,0) sem !important. */
-[data-theme="light"] .tema-claro-area .font-black,
 [data-theme="light"] .tema-claro-area .font-bold {
   font-weight: 600;
-}
-
-/* Botões de ação com degradê (btn-laranja, btn-laranja-claro, btn-verde,
-   btn-petroleo) não têm classe bg-[#...], e o remapeamento genérico de
-   .text-white para grafite escurecia seu texto ("Entrar na plataforma",
-   "Salvar", "Cadastrar"). A cor do texto (e do spinner de "Entrando...")
-   é definida aqui; mesma especificidade do remapeamento, vem depois e
-   vence. */
-[data-theme="light"] .tema-claro-area .btn-laranja,
-[data-theme="light"] .tema-claro-area .btn-laranja-claro {
-  color: var(--pp-petroleo) !important;
-}
-
-/* text-white dentro de .btn-laranja (selo, spinner, ícone) herdava o
-   remapeamento para grafite ou ficava branco sobre laranja: força petróleo.
-   No admin o fundo vira petróleo e o texto, branco. */
-[data-theme="light"] .tema-claro-area .btn-laranja-claro .text-white,
-[data-theme="light"] .tema-claro-area .btn-laranja .text-white {
-  color: var(--pp-petroleo) !important;
 }
 
 /* Fundo laranja sólido (#F38525) leva texto petróleo (paleta oficial). */
@@ -1536,9 +1219,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    sobre petróleo. O laranja é só o miolo do selo, não texto corrido; o
    número em branco dá contraste e destaque sem violar a regra acima, que
    vale para texto e rótulos. */
-[data-theme="light"] .tema-claro-area .pp-badge-laranja-branco.text-white {
-  color: #FFFFFF !important;
-}
 
 [data-theme="light"] .tema-claro-area .btn-verde,
 [data-theme="light"] .tema-claro-area .btn-petroleo {
@@ -1547,16 +1227,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 
 [data-theme="light"] .tema-claro-area .btn-verde .text-white,
 [data-theme="light"] .tema-claro-area .btn-petroleo .text-white {
-  color: var(--pp-on-petroleo) !important;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja {
-  color: var(--pp-on-petroleo) !important;
-}
-
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro .text-white,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja .text-white {
   color: var(--pp-on-petroleo) !important;
 }
 
@@ -1570,8 +1240,6 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
 /* Cardápio do cliente: fundo laranja (--client-primary*) leva texto
    petróleo, nunca branco; fundos escuros de status (info, success, error,
    offer) levam texto branco. */
-[data-theme="light"] .tema-claro-area .btn-laranja.bg-\[var\(--client-primary\)\],
-[data-theme="light"] .tema-claro-area .btn-laranja.bg-\[var\(--client-primary-hover\)\],
 [data-theme="light"] .tema-claro-area [class*="bg-[var(--client-primary"].text-\[\#012E46\],
 [data-theme="light"] .tema-claro-area [class*="bg-[var(--client-primary"].text-white {
   color: var(--pp-petroleo) !important;
@@ -1605,22 +1273,9 @@ html.pp-login-travada .pp-login-shell input#login-empresa-documento {
    tarefas), onde o painel institucional (aside) ainda precisa de um corte
    para nunca passar de 100dvh e gerar barra de rolagem. */
 
-
 /* =====================================================================
-   12. COMPONENTES PREMIUM, TIPOGRAFIA E BASE RESPONSIVA
+   12. TIPOGRAFIA E BASE RESPONSIVA
    ===================================================================== */
-
-.button-primary {
-  background-color: var(--pp-laranja);
-  border-radius: 12px;
-  color: var(--pp-on-petroleo);
-  font-weight: 700;
-  transition: background-color .15s ease;
-}
-
-.button-primary:hover {
-  background-color: var(--pp-laranja);
-}
 
 /* O fundo escuro evita uma faixa clara quando o overlay não cobre 100% no
    celular. Inter em textos, menus, tabelas e formulários. */
@@ -1632,23 +1287,14 @@ body {
 
 /* Tipografia única: Inter em todas as telas (títulos, marca, KPIs,
    cabeçalhos e display). Poppins, Manrope e Space Grotesk foram
-   aposentadas; qualquer referência restante cai em Inter pelo fallback.
-   .pp-brand-manrope e .pp-admin-module seguem como alvos por
-   compatibilidade, também apontando para Inter. */
+   aposentadas; qualquer referência restante cai em Inter pelo fallback. */
 .pp-admin-module .font-display,
 .pp-admin-module .page-title,
-.pp-admin-module .brand-title,
 .pp-admin-module h3,
 .pp-admin-module h2,
 .pp-admin-module h1,
-.pp-brand-manrope .page-title,
-.pp-brand-manrope .font-display,
-.pp-brand-manrope h3,
-.pp-brand-manrope h2,
-.pp-brand-manrope h1,
 .font-display,
 .page-title,
-.brand-title,
 h3,
 h2,
 h1 {
@@ -1704,8 +1350,8 @@ h1 {
 }
 
 .pp-admin-module .pp-admin-content :where(thead) {
-  background-color: #f7fafc;
-  color: #52606d;
+  background-color: #F9FAFB;
+  color: var(--pp-text-muted);
 }
 
 .pp-admin-module .pp-admin-content :where(tbody tr) {
@@ -1716,6 +1362,34 @@ h1 {
   background-color: rgb(1 46 70 / .025);
 }
 
+/* Tabela padrão: <table className="pp-tabela"> dentro de um overflow-x-auto.
+   Espaço, bordas e cabeçalho vêm daqui; na célula ficam só alinhamento e cor.
+   Com :where e em camada, para text-right, align-top e afins valerem sobre ela. */
+@layer components {
+  .pp-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .pp-tabela :where(th, td) {
+    padding: 10px 8px;
+  }
+
+  .pp-tabela :where(thead) {
+    background-color: #F9FAFB;
+  }
+
+  .pp-tabela :where(th) {
+    text-align: inherit;
+    color: var(--pp-text-muted);
+  }
+
+  .pp-tabela :where(thead tr, tbody tr:not(:last-child)) {
+    border-bottom: 1px solid var(--pp-border);
+  }
+}
+
 .pp-admin-module .pp-admin-content :where(button, [role="button"]):focus-visible {
   outline: 2px solid #012e46;
   outline-offset: 2px;
@@ -1723,14 +1397,6 @@ h1 {
 
 .pp-admin-module .pp-admin-content .pp-page-header {
   width: 100%;
-}
-
-@media (max-width: 639px) {
-  .pp-admin-module .pp-admin-content .pp-page-header-action > a,
-  .pp-admin-module .pp-admin-content .pp-page-header-action > button,
-  .pp-admin-module .pp-admin-content .pp-page-header-action {
-    width: 100%;
-  }
 }
 
 /* Tamanhos e pesos de fonte: src/styles/tipografia.css. O contêiner abaixo
@@ -1817,7 +1483,6 @@ select::-ms-expand {
     font-size: 16px !important;
   }
 }
-
 
 /* =====================================================================
    13. NOTIFICAÇÕES E CONFIGURAÇÕES (sino e engrenagem)
@@ -1942,7 +1607,6 @@ select::-ms-expand {
   }
 }
 
-
 /* =====================================================================
    14. BARRAS DE ROLAGEM E AUTOFILL
    ===================================================================== */
@@ -1987,7 +1651,6 @@ select::-ms-expand {
   display: none;
 }
 
-
 /* =====================================================================
    15. BARRA DE ROLAGEM DA PÁGINA E AUTOFILL
 
@@ -2026,7 +1689,6 @@ input:-webkit-autofill {
   transition: background-color 9999s ease-in-out 0s;
 }
 
-
 /* =====================================================================
    16. ÚLTIMA PALAVRA — texto branco em fill petróleo
 
@@ -2040,41 +1702,22 @@ input:-webkit-autofill {
    texto petróleo do tema claro: regra nova de tema claro vem ANTES dele.
    ===================================================================== */
 /* Sem escopo: vale em qualquer tela */
-[data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > *,
 [data-theme="light"].pp-admin-module .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area a[class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [role="tab"][class~="bg-[#F38525]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [role="button"][class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"][class~="text-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary-hover)]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"][class~="text-[#012E46]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-primary)]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--pp-petroleo)]"],
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"] > *,
 [data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[var(--filter-chip-selected)]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"][class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] [class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] .text-white,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"] > *,
-[data-theme="light"].pp-admin-module .tema-claro-area [class~="bg-[#F38525]"],
 [data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled) > *,
 [data-theme="light"].pp-admin-module .tema-claro-area .filter-chip[aria-selected="true"]:not(:disabled),
 [data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled) > *,
 [data-theme="light"].pp-admin-module .tema-claro-area .filter-chip.pp-chip--on-petroleo:not(:disabled),
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled) > *,
 [data-theme="light"].pp-admin-module .tema-claro-area .btn-petroleo:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja.text-white,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled) > *,
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro:not(:disabled),
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja-claro [class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja [class~="text-[#012E46]"],
-[data-theme="light"].pp-admin-module .tema-claro-area .btn-laranja .text-white,
 [data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled) > *,
 [data-theme="light"] .tema-claro-area button[class~="bg-[#012E46]"]:not(:disabled),
 [data-theme="light"] .tema-claro-area [role="tab"][class~="bg-[#012E46]"],
@@ -2186,16 +1829,9 @@ a[class~="bg-[#012E46]"],
   }
 }
 
-/* Padrão visual do painel (o mesmo do Dashboard e dos Relatórios): cores de
-   texto e borda, títulos em petróleo e um só raio para os cartões, em todas
-   as telas administrativas. */
-[data-theme="light"].pp-admin-module,
-[data-theme="light"].pp-admin-module .tema-claro-area {
-  --pp-text: #1F2933;
-  --pp-text-body: #475467;
-  --pp-text-muted: #5B6577;
-  --pp-border: #E5E7EB;
-}
+/* Padrão visual do painel (o mesmo do Dashboard e dos Relatórios): títulos em
+   petróleo e um só raio para os cartões, em todas as telas administrativas.
+   Cores de texto e borda vêm do :root (seção 6.4). */
 
 [data-theme="light"].pp-admin-module .tema-claro-area .page-title {
   color: #012E46 !important;
@@ -2208,10 +1844,9 @@ a[class~="bg-[#012E46]"],
 
 .pp-admin-module .pp-admin-content .rounded-\[2rem\],
 .pp-admin-module .pp-admin-content .rounded-\[1\.75rem\],
-.pp-admin-module .pp-admin-content .rounded-\[1\.5rem\],
 .pp-admin-module .pp-admin-content .rounded-\[20px\],
 .pp-admin-module .pp-admin-content .rounded-3xl {
-  border-radius: 1rem;
+  border-radius: .75rem;
 }
 
 /* Fluidez: toques sem atraso e rolagem contida nas listas. */
@@ -2277,25 +1912,25 @@ a[class~="bg-[#012E46]"],
 .pp-admin-module .pp-admin-content select:not(.pp-controle-livre) {
   min-height: var(--pp-ctrl-altura);
   border-radius: var(--pp-ctrl-raio);
-  font-size: 0.875rem;
+  font-size: var(--pp-fs-campo);
 }
 
 .pp-admin-module .pp-admin-content textarea:not(.pp-controle-livre) {
   border-radius: var(--pp-ctrl-raio);
-  font-size: 0.875rem;
+  font-size: var(--pp-fs-campo);
   line-height: 1.5;
 }
 
 .pp-admin-module .pp-admin-content button[class*="px-"]:where([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-lg"]):not(.filter-chip):not(.pp-controle-livre):not([role="option"]):not([role="switch"]):not([class~="h-7"], [class~="h-8"], [class~="h-9"], [class~="h-10"], [class~="min-h-7"], [class~="min-h-8"], [class~="min-h-9"]) {
   min-height: var(--pp-ctrl-altura);
   border-radius: var(--pp-ctrl-raio);
-  font-size: 0.875rem;
+  font-size: var(--pp-fs-botao);
   line-height: 1.25rem;
 }
 
 .pp-admin-module .pp-admin-content button[class*="px-"]:where([class*="rounded-xl"], [class*="rounded-2xl"], [class*="rounded-lg"]):where([class~="py-0.5"], [class~="py-1"], [class~="py-1.5"]):not(.filter-chip):not(.pp-controle-livre):not([role="option"]):not([role="switch"]):not([class~="h-7"], [class~="h-8"], [class~="h-9"], [class~="h-10"], [class~="min-h-7"], [class~="min-h-8"], [class~="min-h-9"]) {
   min-height: var(--pp-ctrl-altura-compacta);
-  font-size: 0.75rem;
+  font-size: var(--pp-fs-secundario);
 }
 
 /* No celular e no tablet (até 768px), campo com 16px: o navegador não dá

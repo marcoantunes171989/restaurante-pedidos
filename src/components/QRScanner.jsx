@@ -5,6 +5,7 @@ import {
   barraDeMensagem,
   bordaDoModal,
   comandaValida,
+  completarComanda,
   ESPERA_APOS_LER_COMANDA_MS,
   ESPERA_APOS_LER_LOGIN_MS,
   FONTE_DO_MODAL,
@@ -25,7 +26,7 @@ import {
 
 // Motivo da recusa da comanda digitada à mão, ou "" quando ela pode seguir.
 function recusaDaComandaDigitada(texto, prefixoLoja, lojaNome) {
-  if (!comandaValida(texto)) return "Formato inválido. Use o padrão LOJA-000001 (ex.: " + prefixoLoja + "-000001).";
+  if (!comandaValida(texto)) return "Não reconhecemos esse código. Digite só o número da comanda, por exemplo 1.";
   if (prefixoDaComanda(texto) !== String(prefixoLoja).toUpperCase()) return mensagemDeComandaDeOutraLoja(texto, prefixoLoja, lojaNome);
   return "";
 }
@@ -83,7 +84,7 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
 
   // Confirma a comanda digitada à mão (sem câmera).
   const confirmarManual = useCallback(() => {
-    const texto = String(manual || "").trim().toUpperCase();
+    const texto = completarComanda(manual, prefixoLoja);
     const recusa = recusaDaComandaDigitada(texto, prefixoLoja, lojaNome);
     if (recusa) {
       setErroManual(recusa);
@@ -210,8 +211,8 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
   const lendo = status === "lendo";
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md p-4" style={{ fontFamily: FONTE_DO_MODAL }}>
-      <div className={`w-full max-w-sm rounded-[2rem] border shadow-2xl overflow-hidden transition-colors ${bordaDoModal(status)}`}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(1,46,70,0.45)] p-4" style={{ fontFamily: FONTE_DO_MODAL }}>
+      <div className={`w-full max-w-sm overflow-hidden rounded-xl border transition-colors ${bordaDoModal(status)}`}>
         <Cabecalho ehLogin={ehLogin} aoFechar={leitor.fechar} />
 
         {/* O vídeo fica sempre no DOM para o ref funcionar. */}
@@ -245,14 +246,13 @@ export function QRScannerModal({ onSucesso, onCancelar, prefixoLoja = "CMD", loj
         {status !== "erro" && (
           <div className={`px-5 py-3 text-center text-sm font-semibold transition-all
             ${barraDeMensagem(status)}`}>
-            {lendo ? "🔍 " + mensagem : mensagem.split("\n")[0]}
+            {lendo ? mensagem : mensagem.split("\n")[0]}
           </div>
         )}
 
         {/* Digitação manual só no modo comanda: o login usa um payload codificado. */}
         {!ehLogin && (
           <DigitacaoManual
-            prefixoLoja={prefixoLoja}
             valor={leitor.manual}
             erro={leitor.erroManual}
             aoDigitar={leitor.setManual}

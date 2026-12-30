@@ -12,13 +12,13 @@ export function LinhaDePreparo({ linha }) {
     const alteracoes = Array.isArray(payload.alteracoes) ? payload.alteracoes : [];
     return (
       <li
-        className="rounded-lg border border-[#F8D9A8] bg-[#FEF3E2] px-2 py-1.5 text-[12px]"
+        className="rounded-lg border border-[#F8D9A8] bg-[#FEF3E2] px-2 py-1.5 text-xs"
         data-testid="evento-manutencao"
       >
         <span className="font-semibold text-[#8A5200]">Manutenção fiscal</span> · {dataHoraCurta(evento.criado_em)} · por <b>{autor}</b>
         <span className="block text-[var(--pp-text-body)]">Motivo: {payload.motivo || "—"}</span>
         {alteracoes.length > 0 && (
-          <ul className="mt-0.5 list-disc pl-4 text-[11px] text-[var(--pp-text-body)]">
+          <ul className="mt-0.5 list-disc pl-4 text-xs text-[var(--pp-text-body)]">
             {alteracoes.map((a, i) => <li key={i}>{a.campo}: “{a.de || "vazio"}” → “{a.para || "vazio"}”</li>)}
           </ul>
         )}
@@ -26,10 +26,10 @@ export function LinhaDePreparo({ linha }) {
     );
   }
   if (evento?.tipo === "DH_EMISSAO_RENOVADA") return (
-    <li className="text-[12px] text-[var(--pp-text-body)]">{dataHoraCurta(evento.criado_em)} · Data/hora de emissão renovada para o reenvio ({dataHoraCurta(payload.dhEmi)}).</li>
+    <li className="text-xs text-[var(--pp-text-body)]">{dataHoraCurta(evento.criado_em)} · Data/hora de emissão renovada para o reenvio ({dataHoraCurta(payload.dhEmi)}).</li>
   );
   return (
-    <li className="text-[12px] text-[var(--pp-text-body)]">
+    <li className="text-xs text-[var(--pp-text-body)]">
       {dataHoraCurta(evento?.criado_em)} · <span className="font-semibold">{linha.titulo}</span>{linha.texto ? ` — ${linha.texto}` : ""}
     </li>
   );
@@ -48,11 +48,11 @@ export function CausaEProximoPasso({ analise }) {
     >
       <div className={caixa}>
         <p className={CLASSE_TITULO_MINUSCULO}>Causa provável</p>
-        <p className="text-[12px] text-[var(--pp-text-body)]">{analise.causa}</p>
+        <p className="text-xs text-[var(--pp-text-body)]">{analise.causa}</p>
       </div>
       <div className={caixa}>
         <p className={CLASSE_TITULO_MINUSCULO}>O que fazer · {RESPONSAVEL_PELA_ACAO[analise.quem] || "Cliente"}</p>
-        <p className="text-[12px] font-semibold text-[var(--pp-text)]">{analise.acao}</p>
+        <p className="text-xs font-semibold text-[var(--pp-text)]">{analise.acao}</p>
       </div>
     </div>
   );
@@ -65,7 +65,7 @@ export function CamposTecnicosDaTentativa({ eventos }) {
       data-testid="detalhes-tecnicos"
     >
       <summary
-        className="cursor-pointer text-[12px] font-semibold text-[#012E46]"
+        className="cursor-pointer text-xs font-semibold text-[#012E46]"
       >Detalhes técnicos</summary>
       <div
         className="mt-1 space-y-2"
@@ -75,14 +75,14 @@ export function CamposTecnicosDaTentativa({ eventos }) {
             key={e.id}
             className="rounded-lg border border-[var(--pp-border)] px-2 py-1"
           >
-            <p className="text-[11px] font-semibold text-[var(--pp-text)]">{dataHoraCurta(e.criado_em)} · {e.tipo}</p>
+            <p className="text-xs font-semibold text-[var(--pp-text)]">{dataHoraCurta(e.criado_em)} · {e.tipo}</p>
             <dl
               className="grid gap-x-3 sm:grid-cols-[auto_1fr]"
             >
               {camposTecnicos(e).filter(([nome]) => nome !== "Evento").map(([nome, valor]) => (
                 <div key={nome} className="contents">
-                  <dt className="text-[11px] text-[var(--pp-text-muted)]">{nome}</dt>
-                  <dd className="break-all text-[11px] text-[var(--pp-text)]">{valor}</dd>
+                  <dt className="text-xs text-[var(--pp-text-muted)]">{nome}</dt>
+                  <dd className="break-all text-xs text-[var(--pp-text)]">{valor}</dd>
                 </div>
               ))}
             </dl>
@@ -105,14 +105,14 @@ export function CartaoDaTentativa({ t, linhasPorId, maisRecente, mostrarPreparo 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[13px] font-semibold text-[var(--pp-text)]">
           {t.consulta ? "Consulta à SEFAZ" : `Tentativa ${t.numero}`}
-          {maisRecente ? <span className="ml-1 text-[11px] font-semibold text-[var(--pp-text-muted)]">(mais recente)</span> : null}
+          {maisRecente ? <span className="ml-1 text-xs font-semibold text-[var(--pp-text-muted)]">(mais recente)</span> : null}
         </p>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${corDoSelo}`}>{resultado.titulo}</span>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${corDoSelo}`}>{resultado.titulo}</span>
       </div>
-      <p className="text-[12px] text-[var(--pp-text-muted)]">
+      <p className="text-xs text-[var(--pp-text-muted)]">
         {dataHoraCurta(t.inicio)}{duracao ? ` · resposta em ${duracao}` : ""}{resultado.protocolo ? ` · protocolo ${resultado.protocolo}` : ""}
       </p>
-      {resultado.xMotivo && <p className="mt-1 break-words text-[12px] font-semibold text-[var(--pp-text)]">“{resultado.xMotivo}”</p>}
+      {resultado.xMotivo && <p className="mt-1 break-words text-xs font-semibold text-[var(--pp-text)]">“{resultado.xMotivo}”</p>}
 
       {resultado.tipo !== "autorizada" && <CausaEProximoPasso analise={t.analise} />}
 

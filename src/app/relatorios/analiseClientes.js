@@ -11,6 +11,7 @@ import {
   variacaoPct,
 } from "../../lib/relatorios/analiseVendas.js";
 import { itemCombinaBusca } from "../../lib/buscaPedido";
+import { chaveDoCliente, nomeDoCliente } from "../../lib/chaveDoCliente.js";
 import { totalComTaxa } from "../pedidoUtil";
 import { minutosEntreISO } from "./tempoEContato.js";
 
@@ -39,9 +40,6 @@ function pontosDeRecencia(diasSemComprar) {
   return Math.round(25 * (1 - (diasSemComprar - 7) / 53));
 }
 const POR_PAGINA_CLIENTES = 10;
-
-// Chave de identificação: nome do cliente ou, na falta dele, o telefone.
-const chaveDoCliente = (pedido) => pedido.customer || pedido.clienteTelefone;
 
 const soDigitos = (valor) => String(valor || "").replace(/\D/g, "");
 
@@ -155,7 +153,7 @@ function classesPorValor(clientes) {
     if (posicao <= 0.1) classe = "vip";
     else if (posicao <= 0.3) classe = "ouro";
     else if (posicao <= 0.6) classe = "prata";
-    return [cliente.cliente, classe];
+    return [cliente.chave, classe];
   }));
   return { classes, maiorHistorico: porValor[0]?.faturamentoTotal || 0 };
 }
@@ -188,13 +186,14 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
     return c.totalPedidosVida > 1 ? "recorrente" : "ativo";
   }
 
-  const base = Object.entries(noPeriodo).map(([cliente, p]) => ({
-    cliente,
+  const base = Object.entries(noPeriodo).map(([chave, p]) => ({
+    chave,
+    cliente: nomeDoCliente(historico[chave].pedidos),
     pedidosPeriodo: p.pedidos,
     faturamentoPeriodo: p.faturamento,
     ticketPeriodo: p.pagos ? p.faturamento / p.pagos : 0,
     ultimaCompraPeriodo: p.ultimo,
-    ...perfilDoCliente(historico[cliente], mapaProd, agora),
+    ...perfilDoCliente(historico[chave], mapaProd, agora),
   }));
 
   const { classes, maiorHistorico } = classesPorValor(base);
@@ -211,7 +210,7 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
   }
 
   const ranking = base.map((c) => {
-    const anterior = antes[c.cliente] || null;
+    const anterior = antes[c.chave] || null;
     const status = situacaoDe(c);
     const score = pontuar(c);
     return {
@@ -219,7 +218,7 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
       status,
       score,
       scoreClassificacao: classificarPorScore(score, status),
-      classificacao: classes[c.cliente],
+      classificacao: classes[c.chave],
       frequente: c.pedidosPeriodo >= 3,
       ticketAnterior: anterior?.pagos ? anterior.faturamento / anterior.pagos : null,
       variacaoFaturamento: anterior ? variacaoPct(c.faturamentoPeriodo, anterior.faturamento) : null,
@@ -243,11 +242,11 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
 
   const valoresUnicos = (lista) => Array.from(new Set(lista)).sort((a, b) => a.localeCompare(b, "pt-BR"));
 
-  // Pedidos de cada cliente (pelo telefone) para a busca achar por Pedido Nº, pix, externo…
-  const pedidosPorTelefone = {};
+  // Pedidos de cada cliente para a busca achar por Pedido Nº, pix, externo…
+  const pedidosPorCliente = {};
   for (const pedido of orders) {
-    const digitos = soDigitos(pedido.clienteTelefone);
-    if (digitos) (pedidosPorTelefone[digitos] = pedidosPorTelefone[digitos] || []).push(pedido);
+    const chave = chaveDoCliente(pedido);
+    if (chave) (pedidosPorCliente[chave] = pedidosPorCliente[chave] || []).push(pedido);
   }
 
   return {
@@ -263,20 +262,20 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
     acoes,
     canais: valoresUnicos(ranking.map((c) => c.canalPredominante)),
     formas: valoresUnicos(ranking.map((c) => c.formaPagamentoFavorita).filter(Boolean)),
-    pedidosPorTelefone,
+    pedidosPorCliente,
   };
 }
 
 const paraNumero = (valor) => Number(String(valor).replace(",", "."));
 
 // `criterios`: busca de texto e os filtros avançados (todos como digitados na tela).
-export function filtrarClientes(ranking, criterios, pedidosPorTelefone) {
+export function filtrarClientes(ranking, criterios, pedidosPorCliente) {
   const { busca, status, classe, canal, forma, gastoMin, gastoMax, ticketMin, ticketMax, pedidosMin, diasMin } = criterios;
   const termo = busca.trim().toLowerCase();
   return ranking.filter((c) => {
     if (termo) {
       const camposDeTexto = [c.cliente, c.telefone, soDigitos(c.telefone), c.canalPredominante, c.formaPagamentoFavorita, c.status, c.classificacao];
-      const pedidosDoCliente = c.pedidos || pedidosPorTelefone[soDigitos(c.telefone)] || [];
+      const pedidosDoCliente = pedidosPorCliente[c.chave] || [];
       if (!itemCombinaBusca(busca, camposDeTexto, pedidosDoCliente)) return false;
     }
     if (status !== "todos" && c.status !== status) return false;

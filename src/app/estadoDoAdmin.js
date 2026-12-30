@@ -15,7 +15,9 @@ export function useMenuDoAdmin(secao) {
 
 // Destaques que uma tela de destino recebe ao abrir e que somem quando o
 // usuário sai dela: a aba da Configuração Fiscal, a aba "Atalhos do caixa"
-// (que divide a tela com "Geral") e o foco do assistente "Ativar nota fiscal".
+// (que divide a tela com "Geral"), o foco do assistente "Ativar nota fiscal" e o
+// fornecedor escolhido no Resumo, que abre Contas a Pagar filtrada:
+// { lojaId, fornecedor, situacao, periodo }, com o período para quando voltar.
 export function useDestaquesDaSecao(secaoAtual) {
   const [fiscalAba, setFiscalAba] = useState(null);
   useEffect(() => { if (secaoAtual !== "config-fiscal") setFiscalAba(null); }, [secaoAtual]);
@@ -25,7 +27,11 @@ export function useDestaquesDaSecao(secaoAtual) {
   useEffect(() => {
     if (!SECOES_COM_FOCO_FISCAL.includes(secaoAtual)) setFiscalFoco(null);
   }, [secaoAtual]);
-  return { fiscalAba, setFiscalAba, abaAtalhos, setAbaAtalhos, fiscalFoco, setFiscalFoco };
+  const [contasDe, setContasDe] = useState(null);
+  // De volta a Fornecedores, só o filtro some: a tela reabre no Resumo, no mesmo período. Qualquer outro caminho limpa tudo.
+  if (contasDe?.fornecedor && secaoAtual === "fornecedores") setContasDe({ ...contasDe, fornecedor: "" });
+  else if (contasDe && secaoAtual !== "fornecedores" && !(contasDe.fornecedor && secaoAtual === "contas-pagar")) setContasDe(null);
+  return { fiscalAba, setFiscalAba, abaAtalhos, setAbaAtalhos, fiscalFoco, setFiscalFoco, contasDe, setContasDe };
 }
 
 // Ctrl/Cmd + K alterna a paleta de comandos.

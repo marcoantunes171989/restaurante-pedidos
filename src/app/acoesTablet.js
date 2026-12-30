@@ -4,15 +4,20 @@
 //
 // ctx = { currentUser, canAccess(user, id), notify(tipo, texto), clearMessage(), dbReady, lojaAtual, lojaInfo,
 //         cart, setCart, tableNumber, currentTable, commandCode, setCommandCode, customerName, setCustomerName,
-//         comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet, setActiveTab,
+//         comandas, comandasCarregadas, currentTableOrders, setOrders, setComboRemoverTablet,
 //         enfileirarImpressaoPedido(pedido, origem), registrarChamadoFn(tipo),
 //         servicos: { createCartItem, itemPersistidoDoCarrinho, isValidCommand, inserirPedido, solicitarContaMesa,
 //                     mensagemDeItemRecusado, ORIGEM_FILA_TABLET } }
+
+import { itensIguais } from "../pages/pdv/pdvEscolhasItem.js";
 
 const MSG_SEM_PERMISSAO_PEDIDO = "Usuário sem permissão para realizar pedido no tablet.";
 
 // Item "solto" do carrinho: o mesmo produto fora de combo.
 const ehItemAvulso = (item, produtoId) => item.id === produtoId && !item.comboId;
+// Mesma linha do carrinho: mesmo produto com as mesmas escolhas. "Sem cebola" e "com bacon" são linhas
+// diferentes, cada uma com o seu preço e a sua observação.
+const mesmaLinha = (linha, item) => ehItemAvulso(linha, item.id) && itensIguais(linha, item);
 
 // Código da comanda tem o formato PREFIXO-NUMERO: o prefixo precisa ser o da loja
 // (quando ela tem um). Devolve a mensagem de erro ou null.
@@ -26,30 +31,35 @@ function erroDoPrefixoDaComanda(codigo, lojaInfo) {
 export function criarAcoesTablet(ctx) {
   const { servicos } = ctx;
 
-  function addToCart(produto) {
+  // Soma na linha igual; se não houver, `criar` monta a linha nova.
+  function somarNoCarrinho(item, quantidade, criar) {
     ctx.clearMessage();
     ctx.setCart((atual) => {
-      if (atual.some((i) => ehItemAvulso(i, produto.id))) {
-        return atual.map((i) => (ehItemAvulso(i, produto.id) ? { ...i, quantity: i.quantity + 1 } : i));
-      }
-      return [...atual, servicos.createCartItem(produto)];
+      const alvo = atual.findIndex((i) => mesmaLinha(i, item));
+      if (alvo < 0) return [...atual, criar()];
+      return atual.map((i, indice) => (indice === alvo ? { ...i, quantity: i.quantity + quantidade } : i));
     });
+  }
+
+  function addToCart(produto) {
+    somarNoCarrinho(produto, 1, () => servicos.createCartItem(produto));
   }
 
   // Adiciona ao carrinho o item já personalizado no modal de detalhes.
   function addConfiguredToCart(configurado) {
-    ctx.clearMessage();
-    ctx.setCart((atual) => {
-      if (!atual.some((i) => ehItemAvulso(i, configurado.id))) return [...atual, configurado];
-      // Já está no carrinho (fora de combo): soma a quantidade e fica com a personalização mais recente.
-      return atual.map((i) => (ehItemAvulso(i, configurado.id) ? { ...configurado, quantity: i.quantity + configurado.quantity } : i));
-    });
+    const _uid = Date.now() + Math.random();
+    somarNoCarrinho(configurado, configurado.quantity, () => ({ ...configurado, _uid }));
   }
 
-  function removeFromCart(produtoId) {
-    ctx.setCart((atual) => atual
-      .map((i) => (ehItemAvulso(i, produtoId) ? { ...i, quantity: i.quantity - 1 } : i))
-      .filter((i) => i.quantity > 0));
+  // Do carrinho vem a linha; do cartão do cardápio vem o produto, e sai da última linha dele.
+  function removeFromCart(item) {
+    ctx.setCart((atual) => {
+      const igual = atual.findIndex((i) => mesmaLinha(i, item));
+      const alvo = igual >= 0 ? igual : atual.map((i) => ehItemAvulso(i, item.id)).lastIndexOf(true);
+      return atual
+        .map((i, indice) => (indice === alvo ? { ...i, quantity: i.quantity - 1 } : i))
+        .filter((i) => i.quantity > 0);
+    });
   }
 
   // Combos no tablet: adiciona todos os produtos do combo de uma vez, com o preço
@@ -150,7 +160,7 @@ export function criarAcoesTablet(ctx) {
     ctx.setCustomerName("");
     ctx.setCart([]);
     ctx.setCommandCode("");
-    ctx.notify("success", `✅ Pedido enviado! Comanda ${codigo} vinculada à ${ctx.currentTable}.`);
+    ctx.notify("success", `Pedido enviado! Comanda ${codigo} vinculada à ${ctx.currentTable}.`);
     return true;
   }
 
@@ -175,7 +185,7 @@ export function criarAcoesTablet(ctx) {
     const idsDaConta = new Set(pedidosDaMesa.map((o) => o.id));
     ctx.setOrders((lista) => lista.map((o) => (idsDaConta.has(o.id) ? { ...o, paymentStatus: "requested" } : o)));
     ctx.registrarChamadoFn("conta");
-    if (ctx.canAccess(ctx.currentUser, "cashier")) ctx.setActiveTab("cashier");
+    // O tablet fica na mesa, com o cliente: nunca muda para o caixa, mesmo que o usuário tenha acesso a ele.
     ctx.notify("success", "Conta solicitada ao caixa. Aguarde a conferência dos itens da mesa.");
   }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { cobraTaxaServico } from "../../../lib/taxaServico";
-import { X, Utensils, CalendarClock, Star } from "lucide-react";
+import { X, Utensils, CalendarClock, Star, TriangleAlert } from "lucide-react";
 import { formatCurrency } from "../../../App";
 import { empresaConvenioBloqueada } from "../../../lib/supabase";
 import { usePagamentoConta } from "./usePagamentoConta";
@@ -117,7 +117,7 @@ export default function CashierCheckout({
           {/* Coluna central */}
           <div className="order-1 flex min-w-0 flex-col gap-4 lg:order-2">
             {/* Identificação */}
-            <section className="rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-[0_1px_2px_rgba(43,35,32,0.04)] md:p-5">
+            <section className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 md:p-5">
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Identificação</h2>
                 <button type="button" onClick={onFechar} aria-label="Limpar seleção" className="grid h-8 w-8 place-items-center rounded-full text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-bg)] hover:text-[var(--pp-text)]">
@@ -135,7 +135,7 @@ export default function CashierCheckout({
               </div>
               {saldoPontos > 0 && (
                 <div className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${pediuPontos ? "border-[var(--pp-primary)] bg-[var(--pp-primary-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"}`}>
-                  <span className="font-semibold text-[var(--pp-text-body)]">⭐ Saldo de pontos: {saldoPontos.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(reaisEmPontos)} · até {formatCurrency(maxPontosReais)} nesta conta)</span></span>
+                  <span className="font-semibold text-[var(--pp-text-body)]"><Star size={14} className="mr-1 inline align-text-bottom" aria-hidden="true" />Saldo de pontos: {saldoPontos.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(reaisEmPontos)} · até {formatCurrency(maxPontosReais)} nesta conta)</span></span>
                   {pediuPontos && <span className="shrink-0 font-semibold text-[var(--pp-primary-text)]">Cliente pediu pagar com pontos</span>}
                 </div>
               )}
@@ -149,8 +149,8 @@ export default function CashierCheckout({
             <CheckoutItemsTable itens={o.items || []} />
             <CheckoutSummary subtotal={sub} taxa={taxa} entrega={entrega} percentual={pctTaxa} total={total} pago={soma} restante={restante} />
             {avisoConvenio && (
-              <div className="rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-warning-text)]">
-                ⚠️ {avisoConvenio}
+              <div className="flex items-start gap-1.5 rounded-xl border border-[var(--pp-warning)] bg-[var(--pp-warning-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-warning-text)]">
+                <TriangleAlert size={14} aria-hidden="true" className="mt-px shrink-0" /> <span className="min-w-0">{avisoConvenio}</span>
               </div>
             )}
           </div>

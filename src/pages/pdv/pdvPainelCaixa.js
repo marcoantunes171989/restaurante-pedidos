@@ -143,7 +143,7 @@ export function indicadoresDoPainel({ contasAbertas, mesasPainel, pagosHoje }) {
   };
 }
 
-/** Hora (HH:MM) do último movimento de sangria, ou "" quando não há. */
+/** Hora (HH:MM) do último movimento da lista (sangria ou suprimento), ou "" quando não há. */
 export function horaDaUltimaSangria(sangrias) {
   const ultima = sangrias.at(-1);
   const instante = ultima?.criadoEmISO || ultima?.createdAtISO || ultima?.criadoEm || null;
@@ -160,7 +160,7 @@ export function numeroDoCaixa(caixa) {
   return caixa?.id != null ? String(caixa.id).slice(-2).padStart(2, "0") : "";
 }
 
-/** Dinheiro que sobra no caixa depois da sangria, em reais, com 2 casas e nunca negativo. */
+/** Dinheiro que sobra no caixa depois da sangria (suprimento entra com valor negativo), com 2 casas e nunca negativo. */
 export function dinheiroAposSangria(dinheiroAntes, valor) {
   return Math.max(0, Math.round((dinheiroAntes - valor) * 100) / 100);
 }

@@ -82,7 +82,6 @@ describe("appSessaoLogin: constantes", () => {
     ["CHAVE_SESSAO_ATIVA", "ativa", "pp_sessao_ativa"],
     ["CHAVE_SESSAO_EMAIL", "email", "pp_sessao_email"],
     ["CHAVE_RESTORE_ONCE", "restore", "pp_restore_once"],
-    ["CHAVE_LOGIN_RECENTE", "recente", "pp_login_recente"],
   ])("%s mantém o valor %s do sessionStorage", (constante, chaveRef, literal) => {
     expect(real[constante]).toBe(ref.CHAVES[chaveRef]);
     expect(real[constante]).toBe(literal);
@@ -128,7 +127,7 @@ describe("appSessaoLogin: marcas de sessão da aba", () => {
   function prepararAbaLogada() {
     const sessao = {
       pp_sessao_ativa: "1", pp_sessao_email: "a@x", pp_restore_once: "1",
-      pp_pos_login_redirect: "/x", pp_login_recente: "1", outra: "fica",
+      pp_pos_login_redirect: "/x", outra: "fica",
     };
     Object.entries(sessao).forEach(([k, v]) => sessionStorage.setItem(k, v));
     localStorage.setItem("pedidoPrime:lojaContexto", JSON.stringify({ userId: 1, lojaId: 7 }));

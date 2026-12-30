@@ -70,12 +70,6 @@ describe("CrmFunilAdmin", () => {
     expect(chamadas[0][1]).toMatchObject({ titulo: "Padaria do Zé", telefone: "18988880001", id: null });
   });
 
-  it("o modelo do Pedido Prime só aparece para quem pode captar", async () => {
-    await montar();
-    await clicar(botao("+ Novo funil", host));
-    expect(botao("Venda do Pedido Prime")).toBeUndefined();
-  });
-
   it("lista as tarefas do dia e marca como feita", async () => {
     await montar();
     expect(botao("Tarefas para hoje", host).textContent).toContain("2");

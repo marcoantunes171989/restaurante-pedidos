@@ -9,6 +9,7 @@ import RelatorioControleCanais from "../../src/pages/admin/relatorios/RelatorioC
 import CardapioAcompanharLink from "../../src/pages/cardapio/CardapioAcompanharLink.jsx";
 import CardapioRastreioEntregador from "../../src/pages/cardapio/CardapioRastreioEntregador.jsx";
 import "../../src/styles/cardapio-premium.css";
+import "../../src/styles/conforto.css";
 
 const params = new URLSearchParams(location.search);
 const agora = Date.now();

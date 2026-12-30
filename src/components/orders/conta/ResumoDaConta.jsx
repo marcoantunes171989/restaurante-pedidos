@@ -1,3 +1,4 @@
+import { Star } from "lucide-react";
 import { formatCurrency } from "../../../lib/formatCurrency";
 import { textoDoPercentual } from "../../../lib/parametrosCaixa";
 
@@ -66,13 +67,13 @@ export function AvisosDeFidelidade({ fidelidade, pediuPontos }) {
     <>
       {saldo > 0 && (
         <div className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${classeDoSaldo}`}>
-          <span className="font-semibold text-[var(--pp-text-body)]">⭐ Saldo: {saldo.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(emReais)})</span></span>
+          <span className="font-semibold text-[var(--pp-text-body)]"><Star size={14} className="mr-1 inline align-text-bottom" aria-hidden="true" />Saldo: {saldo.toLocaleString("pt-BR")} pts <span className="text-[var(--pp-text-muted)]">(≈ {formatCurrency(emReais)})</span></span>
           {pediuPontos && <span className="shrink-0 font-semibold text-[var(--pp-primary-text)]">Pediu pagar com pontos</span>}
         </div>
       )}
       {aGanhar > 0 && (
         <div className="flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-success-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-success-text)]">
-          ⭐ Cliente ganhará até {aGanhar.toLocaleString("pt-BR")} pontos com esta compra.
+          <Star size={14} className="shrink-0" aria-hidden="true" /> Cliente ganhará até {aGanhar.toLocaleString("pt-BR")} pontos com esta compra.
         </div>
       )}
     </>

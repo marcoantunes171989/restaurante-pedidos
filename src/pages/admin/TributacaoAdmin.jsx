@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Receipt } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import { PageHeader, FilterChip } from "../../components/Prime";
+import { PageHeader } from "../../components/Prime";
+import { AcaoDaLinha, FiltroContado } from "../../components/Lista.jsx";
 import AlertasFiscais from "../../components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "../../hooks/useAlertasFiscais";
 import LojaFiscalBiblioteca from "../../components/admin/fiscal/tributacao/BibliotecaRegras.jsx";
@@ -31,24 +31,18 @@ export default function LojaFiscalConfig({ importadas = [], regras = [], versoes
   const abas = [
     { id: "minha", label: "Minha loja", badge: importadas.length || null },
     { id: "produtos", label: "Produtos", badge: produtos.filter((p) => p.lojaFiscalRegraId).length || null },
-    { id: "sugestoes", label: "Sugestões por segmento", badge: templates.filter((t) => t.ativo !== false).length || null },
-    { id: "biblioteca", label: "Biblioteca Fiscal Prime", badge: publicadas.length || null },
+    { id: "sugestoes", label: "Sugestões", badge: templates.filter((t) => t.ativo !== false).length || null },
+    { id: "biblioteca", label: "Biblioteca", badge: publicadas.length || null },
   ];
 
   // E9 parte 2: alertas fiscais da loja no topo da Tributação.
   const alertasFiscaisLoja = useAlertasFiscais({ supabase, lojaId: lojaInfo?.id ?? null, ativo: !!emitenteFiscalApi });
 
   return (
-    <main className="space-y-3">
+    <main className="space-y-5">
       <PageHeader
-        icone={<Receipt />}
         titulo="Tributação"
-        descricao={`Regras fiscais da ${lojaInfo?.nome || "sua loja"}: importe as regras publicadas pela Central Fiscal Prime e vincule aos produtos. O que você ajusta aqui é local — nunca altera a Central nem outra loja.`}
-        indicadores={[
-          { valor: importadas.length, rotulo: "regras na loja" },
-          { valor: importadas.filter((i) => i.customizada).length, rotulo: "customizadas" },
-          { valor: pendentes, rotulo: "atualizações disponíveis", tom: pendentes ? "alerta" : "ok" },
-        ]}
+        descricao={`Regras fiscais da ${lojaInfo?.nome || "sua loja"}: importe as regras publicadas pela Central Fiscal Prime e vincule aos produtos. O que você ajusta aqui vale só para esta loja.`}
       />
 
       <AlertasFiscais alertas={alertasFiscaisLoja} onIr={(destino) => {
@@ -57,17 +51,13 @@ export default function LojaFiscalConfig({ importadas = [], regras = [], versoes
       }} />
 
       {pendentes > 0 && aba !== "minha" && (
-        <button onClick={() => setAba("minha")} className="w-full rounded-2xl border border-[rgba(243, 133, 37,0.35)] bg-[rgba(243, 133, 37,0.08)] px-4 py-3 text-left text-[13px] font-semibold text-[#F38525]">
-          {pendentes} atualização(ões) fiscal(is) disponível(is) — revise em “Minha loja”.
-        </button>
+        <div className="flex flex-wrap items-center gap-x-3">
+          <p className="text-sm font-semibold text-[#8A5200]">{pendentes === 1 ? "1 regra tem versão nova." : `${pendentes} regras têm versão nova.`}</p>
+          <AcaoDaLinha onClick={() => setAba("minha")}>Revisar em Minha loja</AcaoDaLinha>
+        </div>
       )}
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Seções da Tributação">
-        {abas.map((t) => (
-          <FilterChip key={t.id} size="sm" selected={aba === t.id} onClick={() => setAba(t.id)}
-            label={t.badge ? `${t.label} (${t.badge})` : t.label} />
-        ))}
-      </div>
+      <FiltroContado rotulo="Seções da Tributação" valor={aba} onMudar={setAba} opcoes={abas.map((t) => [t.id, t.label, t.badge])} />
 
       {aba === "minha" && <LojaFiscalMinhaLoja importadas={importadas} atualizacaoDe={atualizacaoDe} api={api} />}
       {aba === "produtos" && <LojaFiscalProdutos produtos={produtos} importadas={importadas} ctxFiscal={ctxFiscal} api={api} soPendentesInicial={abaInicial === "produtos:pendentes"} />}

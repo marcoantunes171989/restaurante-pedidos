@@ -37,15 +37,15 @@ describe("PermissoesAdmin — Permissões (admin)", () => {
   it("agrupa por tipo e mostra código e descrição", async () => {
     await montar();
     const grupos = [...document.querySelectorAll('[data-testid="permissao-grupo"] h2')].map((h) => h.textContent);
-    expect(grupos).toEqual(["Operacional · 2", "Administrativo · 1"]);
+    expect(grupos).toEqual(["Operacional", "Administrativo"]);
     expect(linhas()[0]).toContain("cashier · Fechar contas");
   });
 
   it("filtra por situação e pela busca", async () => {
     await montar();
-    await clicar(botao("Inativas (1)"));
+    await clicar(botao("Inativas1"));
     expect(linhas()).toHaveLength(1);
-    await clicar(botao("Todas (3)"));
+    await clicar(botao("Todas3"));
     await digitar($('input[aria-label="Buscar permissão"]'), "users");
     expect(linhas()[0]).toContain("Usuários");
     await digitar($('input[aria-label="Buscar permissão"]'), "zzz");

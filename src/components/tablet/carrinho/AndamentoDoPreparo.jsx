@@ -10,7 +10,7 @@ export function FaixaDoAndamento({ orderStage, statusConta, tomConta, aoAbrir })
       type="button"
       onClick={aoAbrir}
       aria-label={`Acompanhar pedido — ${status}`}
-      className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition active:scale-[0.99] hover:brightness-95 ${classeDoTom}`}
+      className={`flex w-full items-center justify-between gap-2 rounded-xl border min-h-11 px-3 py-2 text-left transition active:scale-[0.99] hover:brightness-95 ${classeDoTom}`}
     >
       <span className="flex min-w-0 items-center gap-2">
         <span aria-hidden="true" className="flex shrink-0 gap-0.5">
@@ -25,14 +25,18 @@ export function FaixaDoAndamento({ orderStage, statusConta, tomConta, aoAbrir })
   );
 }
 
+// "Entregue" é o fim: aparece concluída, e não como etapa em andamento.
+const ULTIMA_FASE = FASES_DO_PREPARO.length - 1;
+const faseFeita = (posicao, faseAtual) => posicao < faseAtual || (posicao === faseAtual && posicao === ULTIMA_FASE);
+
 function classesDaFase(posicao, faseAtual) {
-  if (posicao === faseAtual) {
+  if (posicao === faseAtual && posicao !== ULTIMA_FASE) {
     return {
-      marcador: "btn-laranja bg-[var(--client-primary-hover)] text-[var(--client-info)] ring-4 ring-[var(--client-primary-soft)]",
+      marcador: "bg-[var(--pp-destaque)] text-[var(--client-info)] ring-4 ring-[var(--client-primary-soft)]",
       texto: "text-[var(--client-primary-hover)]",
     };
   }
-  if (posicao < faseAtual) {
+  if (faseFeita(posicao, faseAtual)) {
     return { marcador: "bg-[var(--client-success)] text-white", texto: "text-[var(--client-text-primary)]" };
   }
   return { marcador: "bg-[var(--client-background-soft)] text-[var(--client-text-muted)]", texto: "text-[var(--client-text-muted)]" };
@@ -40,7 +44,7 @@ function classesDaFase(posicao, faseAtual) {
 
 function FaseDoPreparo({ nome, posicao, faseAtual }) {
   const { marcador, texto } = classesDaFase(posicao, faseAtual);
-  const feita = posicao < faseAtual;
+  const feita = faseFeita(posicao, faseAtual);
   return (
     <li className="flex items-stretch gap-3">
       <div className="flex flex-col items-center">
@@ -53,7 +57,7 @@ function FaseDoPreparo({ nome, posicao, faseAtual }) {
       </div>
       <span className={`pb-5 pt-1.5 text-sm font-semibold ${texto}`}>
         {nome}
-        {posicao === faseAtual && <span className="ml-1.5 rounded-full bg-[var(--client-primary-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--client-primary-hover)]">agora</span>}
+        {posicao === faseAtual && !feita && <span className="ml-1.5 rounded-full bg-[var(--client-primary-soft)] px-1.5 py-0.5 text-xs font-semibold text-[var(--client-primary-hover)]">agora</span>}
       </span>
     </li>
   );
@@ -65,7 +69,7 @@ export function LinhaDoTempoDoPreparo({ orderStage, aoAbrir }) {
   return (
     <div className="flex h-full flex-col items-center justify-start gap-3 px-2 py-4">
       <div className="text-center">
-        <p className="text-sm font-semibold text-[var(--client-text-primary)]">Acompanhe seu pedido</p>
+        <p className="text-base font-semibold text-[var(--client-text-primary)]">Acompanhe seu pedido</p>
         <p className="mt-0.5 text-xs text-[var(--client-text-muted)]">O preparo avança em tempo real aqui.</p>
       </div>
       <ol className="w-full max-w-[240px]">
@@ -73,10 +77,10 @@ export function LinhaDoTempoDoPreparo({ orderStage, aoAbrir }) {
           <FaseDoPreparo key={nome} nome={nome} posicao={i} faseAtual={orderStage} />
         ))}
       </ol>
-      <button type="button" onClick={aoAbrir} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--client-primary-hover)] underline-offset-2 hover:underline">
+      <button type="button" onClick={aoAbrir} className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[var(--client-border)] px-4 text-sm font-semibold text-[var(--client-primary-hover)] hover:bg-[var(--client-background-soft)]">
         Ver detalhes do pedido <ChevronRight aria-hidden="true" size={13} />
       </button>
-      <p className="max-w-[240px] text-center text-[11px] text-[var(--client-text-muted)]">Quer pedir mais? Toque num produto do cardápio para adicionar.</p>
+      <p className="max-w-[240px] text-center text-xs text-[var(--client-text-muted)]">Quer pedir mais? Toque num produto do cardápio para adicionar.</p>
     </div>
   );
 }

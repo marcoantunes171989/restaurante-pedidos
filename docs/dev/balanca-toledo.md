@@ -160,3 +160,16 @@ Só pedidos pagos, sem cancelados. Dia pela data do pedido; horário pela hora d
 
 Cálculo puro em `src/lib/relatorios/vendasPorQuilo.js`; tela em
 `src/pages/admin/relatorios/RelatorioVendasPorQuilo.jsx`. Sem migration.
+
+## Simulador, tipos de prato e suprimento no caixa (25/12/2026)
+
+- **Simulador** (`PdvSimuladorBalanca.jsx` + `src/lib/balanca/simuladorBalanca.js`): um só para "Pesar prato" e
+  "Pesagem por comanda", só com a conexão "Balança simulada" e fora de `pedidoprime.com.br`/`www`. Põe/tira o
+  prato (por tipo) e a comida; o emulador oscila 0,9 s (responde `IIIII`) e assenta. O sistema lê pelo mesmo
+  protocolo da balança real. Erros: instável, sobrecarga, negativo.
+- **Tipos de prato** (`src/lib/balanca/recipientes.js`, `PdvRecipientes.jsx`): nome + gramas (1 a 5000), na
+  configuração da balança (localStorage por computador e loja). Escolher um tipo copia o peso para `taraKg`;
+  configuração antiga segue valendo. Na Pesagem por comanda, o tipo não muda com prato já na lista, e a leitura
+  para enquanto a configuração está aberta.
+- **Suprimento (F11):** a janela escolhe Sangria ou Suprimento. Mesmo PIN, comprovante em 2 vias e caixa aberto;
+  só a sangria é limitada ao dinheiro da gaveta.

@@ -45,6 +45,13 @@ describe("acesso por módulo e tela", () => {
     expect(getBlockedModuleMessage("lancamentos", vencida.liberacoes).titulo).toBe("Demonstração encerrada");
   });
 
+  it("Fornecedores acompanha Contas a Pagar, no plano e nos ajustes", () => {
+    expect(canAccessModule("fornecedores", base)).toBe(false);
+    expect(canAccessModule("fornecedores", com(aj("tela", "contas-pagar", "contratado")))).toBe(true);
+    expect(canAccessModule("fornecedores", { liberacoes: [aj("modulo", "financeiro", "removido")] })).toBe(false);
+    expect(getBlockedModuleMessage("fornecedores", [aj("modulo", "financeiro", "removido")])).toMatchObject({ titulo: "Módulo não liberado", descricao: expect.stringContaining("Contas a Pagar") });
+  });
+
   it("essenciais nunca fecham e o administrador geral passa", () => {
     for (const t of MODULOS_SEMPRE_LIVRES) expect(canAccessModule(t, com(aj("tela", t, "removido")))).toBe(true);
     expect(canAccessModule("fiscal", { ...com(aj("modulo", "fiscal", "removido")), isSuperAdmin: true })).toBe(true);
@@ -63,7 +70,7 @@ describe("migration 326 — o banco repete a regra", () => {
   const trecho = (nome) => sql.slice(sql.indexOf(`function public.${nome}(`), sql.indexOf("$$;", sql.indexOf(`function public.${nome}(`)));
 
   it("o catálogo do banco é o mesmo do app", () => {
-    const atual = readFileSync("supabase/migrations/345_ifood_pedidos.sql", "utf8");
+    const atual = readFileSync("supabase/migrations/386_fiscal_central_atualizacoes.sql", "utf8");
     const catalogo = atual.slice(atual.indexOf("function public.app_catalogo_telas("), atual.indexOf("$$;", atual.indexOf("function public.app_catalogo_telas(")));
     const pares = [...catalogo.matchAll(/\('([a-z-]+)', '([a-z]+)'\)/g)].map((m) => `${m[1]}:${m[2]}`);
     expect(pares.sort()).toEqual(MODULOS_CATALOGO.flatMap((m) => m.telas.map((t) => `${t.id}:${m.id}`)).sort());

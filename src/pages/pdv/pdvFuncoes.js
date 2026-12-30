@@ -165,7 +165,7 @@ function funcoesFiscais(a, e) {
 
 function funcoesDeCaixa(a) {
   return [
-    { codigo: "50", grupo: "Caixa", nome: "Fechar conta", descricao: "Confirmar, emitir a NFC-e e imprimir", atalho: "F12", ...dependeDeConta(), acao: a.fecharConta },
+    { codigo: "50", grupo: "Caixa", nome: "Fechar conta", descricao: "Confirmar, emitir a NFC-e e imprimir", atalho: "F9", ...dependeDeConta(), acao: a.fecharConta },
     {
       codigo: "51", grupo: "Caixa", nome: "Resumo do turno",
       descricao: "Faturamento, formas, aberto × pago", acao: a.resumoTurno,
@@ -311,7 +311,7 @@ const estaDigitandoEmCampo = (alvo) => {
 // numérico) e o atalho configurável (uma tecla, ex.: "f"; null ou vazio
 // desativa) só contam fora de campos de texto, para não atrapalhar quem digita
 // busca, observação ou valor. O F12 não abre mais a paleta desde a V3 (seção 6
-// da especificação PDV Premium): é a tecla fixa de Fechar conta, resolvida em
+// da especificação PDV Premium): é a tecla fixa de Fechar caixa, resolvida em
 // CashierPdv por pdvAtalhos.resolverAtalho.
 function teclaAbrePaleta(e, atalhoConfiguravel = null) {
   if (!e) return false;

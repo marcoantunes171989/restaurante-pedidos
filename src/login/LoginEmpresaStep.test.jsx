@@ -26,21 +26,20 @@ const digitar = (valor) => {
 const submeter = async () => { await act(async () => { el.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); }); };
 
 describe("LoginEmpresaStep — identificar a empresa antes do login (pedido do usuário, 06/12/2026)", () => {
-  it("botão Continuar começa desabilitado (documento vazio)", () => {
+  it("Continuar sem CNPJ completo explica o que falta e não consulta", async () => {
     montar();
-    expect(botao().disabled).toBe(true);
+    expect(botao().disabled).toBe(false);
+    await submeter();
+    expect(el.textContent).toContain("Digite o CNPJ completo");
+    expect(identificarEmpresaLogin).not.toHaveBeenCalled();
   });
 
-  it("CNPJ com dígito inválido mantém o botão desabilitado", () => {
+  it("CNPJ com dígito inválido avisa e não consulta", async () => {
     montar();
     digitar("11111111111111");
-    expect(botao().disabled).toBe(true);
-  });
-
-  it("CNPJ válido habilita o botão", () => {
-    montar();
-    digitar("11222333000181");
-    expect(botao().disabled).toBe(false);
+    await submeter();
+    expect(el.textContent).toContain("CNPJ inválido");
+    expect(identificarEmpresaLogin).not.toHaveBeenCalled();
   });
 
   it("sucesso: chama onIdentificada com a empresa (documento canônico)", async () => {
@@ -86,7 +85,7 @@ describe("LoginEmpresaStep — identificar a empresa antes do login (pedido do u
   it("só CNPJ: sem seletor de CPF", () => {
     montar();
     expect(el.querySelector('[role="radio"]')).toBeNull();
-    expect(el.querySelector('label[for="login-empresa-documento"]').textContent).toBe("CNPJ da empresa");
+    expect(el.querySelector('label[for="login-empresa-documento"]').textContent).toBe("CNPJ");
     expect(campo().placeholder).toBe("00.000.000/0000-00");
   });
 

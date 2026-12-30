@@ -1,7 +1,7 @@
 // Tela "Financeiro › Empresas Convênio": cadastro e acompanhamento das empresas
 // que compram a prazo. Vendas, fechamento e nota continuam em "Convênio".
 import { useCallback, useEffect, useState } from "react";
-import { PrimeButton, PrimeModal, CAMPO_INPUT_CLS } from "../../../components/Prime";
+import { EmptyState, PageHeader, PrimeButton, PrimeModal } from "../../../components/Prime";
 import { confirmar } from "../../../lib/confirmar.js";
 import { formatCurrency } from "../../../lib/formatCurrency";
 import { formatarDoc } from "../../../lib/formatarDoc.js";
@@ -12,34 +12,27 @@ import {
 } from "../../../lib/supabase";
 import { SITUACOES_EMPRESA, VAZIO_EMPRESA_CONVENIO, resumoDaEmpresa, situacaoDaEmpresa } from "../../../lib/convenioControle";
 import EmpresaConvenioForm from "./EmpresaConvenioForm";
+import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, Numeros, Situacao } from "../../../components/Lista.jsx";
+import { CarregandoTexto } from "../../../components/Estados.jsx";
 
 const FILTROS = [["todas", "Todas"], ["ativa", "Ativas"], ["perto_limite", "No limite"], ["bloqueada", "Bloqueadas"], ["inativa", "Inativas"]];
-const CARTAO = "rounded-2xl border border-[var(--pp-border)] bg-white p-4";
 
-function Indicador({ rotulo, valor, cor = "text-[#012E46]" }) {
-  return (
-    <div className={`${CARTAO} pp-cartao-valor`}>
-      <p className="text-[11px] text-[var(--pp-text-muted)]">{rotulo}</p>
-      <p className={`pp-valor-cartao text-[24px] font-semibold ${cor}`}>{valor}</p>
-    </div>
-  );
-}
+const TOM_DA_SITUACAO = { ativa: "ok", perto_limite: "destaque", sem_limite: "erro", bloqueada: "erro", inativa: "neutro" };
 
 export function SeloSituacao({ situacao }) {
-  const { rotulo, classe } = SITUACOES_EMPRESA[situacao];
-  return <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${classe}`}>{rotulo}</span>;
+  return <Situacao tom={TOM_DA_SITUACAO[situacao] || "neutro"}>{SITUACOES_EMPRESA[situacao].rotulo}</Situacao>;
 }
 
 export function BarraDeLimite({ resumo }) {
   const pct = Math.min(100, resumo.percentualUsado ?? 0);
-  const cor = pct >= 90 ? "bg-red-600" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
+  const cor = pct >= 90 ? "bg-[#C81E4A]" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
   return (
     <>
-      <p className="text-[var(--pp-text)]">
-        {formatCurrency(resumo.usadoCiclo)} {resumo.limite != null ? `de ${formatCurrency(resumo.limite)}` : "usados · sem limite"}
+      <p className="text-[13px] text-[var(--pp-text)]">
+        {formatCurrency(resumo.usadoCiclo)} {resumo.limite != null ? `de ${formatCurrency(resumo.limite)}` : "sem limite"}
       </p>
       {resumo.limite != null && (
-        <div className="mt-1 h-1.5 w-full max-w-[9rem] overflow-hidden rounded-full bg-[var(--pp-bg)]">
+        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#E5EAED]">
           <div className={`h-full rounded-full ${cor}`} style={{ width: `${pct}%` }} />
         </div>
       )}
@@ -87,10 +80,10 @@ export default function EmpresasConvenioAdmin({ lojaId = null }) {
   });
   const termo = busca.trim().toLowerCase();
   const termoNumerico = termo.replace(/\D/g, "");
-  const visiveis = linhas
-    .filter(({ situacao }) => filtro === "todas" || situacao === filtro || (filtro === "perto_limite" && situacao === "sem_limite") || (filtro === "ativa" && situacao === "perto_limite"))
-    .filter(({ e }) => !termo || `${e.razaoSocial} ${e.nomeFantasia}`.toLowerCase().includes(termo)
+  const doFiltro = (lista, id) => lista.filter(({ situacao }) => id === "todas" || situacao === id || (id === "perto_limite" && situacao === "sem_limite") || (id === "ativa" && situacao === "perto_limite"));
+  const encontradas = linhas.filter(({ e }) => !termo || `${e.razaoSocial} ${e.nomeFantasia}`.toLowerCase().includes(termo)
       || (termoNumerico && `${e.cnpj} ${e.cpf}`.includes(termoNumerico)));
+  const visiveis = doFiltro(encontradas, filtro);
   const total = (campo) => linhas.reduce((s, l) => s + l.resumo[campo], 0);
 
   function gravarNaLista(salva) {
@@ -125,84 +118,43 @@ export default function EmpresasConvenioAdmin({ lojaId = null }) {
   }
 
   return (
-    <main className="tema-claro-area mx-auto max-w-6xl p-4 sm:p-6">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--pp-text-muted)]">Financeiro</p>
-          <h2 className="page-title text-2xl font-semibold text-[var(--pp-text)]">Empresas Convênio</h2>
-          <p className="text-[12px] text-[var(--pp-text-muted)]">Cadastro das empresas que compram a prazo, com limite, fechamento e cobrança.</p>
-        </div>
-        <PrimeButton onClick={() => { setMsg(null); setEmEdicao({ ...VAZIO_EMPRESA_CONVENIO, lojaId }); }} className="!px-3 !py-2 text-[12px]">
-          <span className="text-lg leading-none">+</span> Nova empresa
-        </PrimeButton>
-      </div>
-      {msg && <div role="status" className={`mb-4 rounded-xl px-4 py-2.5 text-sm font-medium ${msg.tipo === "erro" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{msg.texto}</div>}
+    <main className="space-y-5">
+      <PageHeader titulo="Empresas de convênio" descricao="Empresas que compram a prazo, com limite, dia de fechamento e forma de cobrança."
+        acao={<PrimeButton onClick={() => { setMsg(null); setEmEdicao({ ...VAZIO_EMPRESA_CONVENIO, lojaId }); }}>Nova empresa</PrimeButton>} />
+      {msg && <p role={msg.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.tipo === "erro" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.texto}</p>}
 
-      <div className="mb-4 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
-        <Indicador rotulo="Empresas ativas" valor={linhas.filter((l) => l.e.ativo !== false).length} />
-        <Indicador rotulo="Usado, a faturar" valor={formatCurrency(total("usadoCiclo"))} />
-        <Indicador rotulo="Faturado a receber" valor={formatCurrency(total("aReceber"))} />
-        <Indicador rotulo="Vencido" valor={formatCurrency(total("vencido"))} cor={total("vencido") > 0 ? "text-red-700" : "text-emerald-700"} />
-      </div>
+      <Numeros rotulo="Resumo das empresas" itens={[
+        { rotulo: "Usado, a faturar", valor: formatCurrency(total("usadoCiclo")) },
+        { rotulo: "Faturado a receber", valor: formatCurrency(total("aReceber")) },
+        { rotulo: "Vencido", valor: formatCurrency(total("vencido")), cor: total("vencido") > 0 ? "#C81E4A" : null },
+      ]} />
 
-      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">
-        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou CNPJ/CPF" aria-label="Buscar empresa" className={`${CAMPO_INPUT_CLS} lg:max-w-sm`} />
-        <div className="flex flex-wrap gap-1.5">
-          {FILTROS.map(([id, rotulo]) => (
-            <button key={id} type="button" onClick={() => setFiltro(id)} aria-pressed={filtro === id}
-              className={`rounded-full border px-3 py-1.5 text-[12px] font-semibold transition ${filtro === id ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[#012E46]"}`}>
-              {rotulo}
-            </button>
-          ))}
-        </div>
-      </div>
+      <BarraDaLista>
+        <FiltroContado valor={filtro} onMudar={setFiltro} opcoes={FILTROS.map(([id, nome]) => [id, nome, doFiltro(encontradas, id).length])} />
+        <CampoBusca rotulo="Buscar empresa" placeholder="Nome ou CNPJ/CPF" valor={busca} onMudar={setBusca} />
+      </BarraDaLista>
 
-      {carregando ? <p className="text-sm text-[var(--pp-text-muted)]">Carregando…</p> : visiveis.length === 0 ? (
-        <p className={`${CARTAO} text-center text-[13px] text-[var(--pp-text-muted)]`}>
-          {empresas.length === 0 ? "Nenhuma empresa conveniada cadastrada ainda." : "Nenhuma empresa encontrada com esse filtro."}
-        </p>
+      {carregando ? <CarregandoTexto /> : visiveis.length === 0 ? (
+        <EmptyState titulo={empresas.length === 0 ? "Nenhuma empresa cadastrada ainda" : "Nenhuma empresa encontrada"}
+          dica={empresas.length === 0 ? "Cadastre a primeira empresa que vai comprar a prazo." : "Mude a busca ou a situação."} />
       ) : (
-        <>
-          <div className="space-y-2 lg:hidden">
-            {visiveis.map(({ e, resumo, situacao, clientes: qtd }) => (
-              <button key={e.id} type="button" onClick={() => setEmEdicao(e)} className={`block w-full text-left ${CARTAO}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{e.razaoSocial}</p>
-                  <SeloSituacao situacao={situacao} />
-                </div>
-                <p className="mt-0.5 text-[11px] text-[var(--pp-text-muted)]">{documentoDe(e)} · {qtd} cliente{qtd === 1 ? "" : "s"} · {vencimentoDe(e)}</p>
-                <div className="mt-2 text-[12px]"><BarraDeLimite resumo={resumo} /></div>
-              </button>
-            ))}
-          </div>
-          <div className={`hidden overflow-x-auto lg:block ${CARTAO}`}>
-            <table className="w-full text-left text-[13px]">
-              <thead><tr className="text-[11px] uppercase tracking-widest text-[var(--pp-text-muted)]">
-                <th className="px-2 py-2">Empresa</th><th className="px-2 py-2">Clientes</th><th className="px-2 py-2">Fechamento</th>
-                <th className="px-2 py-2">Usado / limite</th><th className="px-2 py-2 text-right">A receber</th><th className="px-2 py-2">Situação</th><th className="px-2 py-2" />
-              </tr></thead>
-              <tbody className="divide-y divide-[var(--pp-border)]">
-                {visiveis.map(({ e, resumo, situacao, clientes: qtd }) => (
-                  <tr key={e.id}>
-                    <td className="px-2 py-2.5">
-                      <p className="font-semibold text-[var(--pp-text)]">{e.razaoSocial}</p>
-                      <p className="text-[11px] text-[var(--pp-text-muted)]">{documentoDe(e)}</p>
-                    </td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text)]">{qtd}</td>
-                    <td className="px-2 py-2.5 text-[var(--pp-text)]">{vencimentoDe(e)}</td>
-                    <td className="px-2 py-2.5"><BarraDeLimite resumo={resumo} /></td>
-                    <td className="px-2 py-2.5 text-right font-semibold text-[#012E46]">{formatCurrency(resumo.aReceber)}</td>
-                    <td className="px-2 py-2.5"><SeloSituacao situacao={situacao} /></td>
-                    <td className="px-2 py-2.5 text-right">
-                      <button type="button" onClick={() => setEmEdicao(e)} aria-label={`Editar ${e.razaoSocial}`}
-                        className="rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-[11px] font-semibold text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]">Editar</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <ul className={CLASSE_LISTA}>
+          {visiveis.map(({ e, resumo, situacao, clientes: qtd }) => (
+            <li key={e.id} className={CLASSE_LINHA}>
+              <div className="min-w-0 flex-[1_1_14rem]">
+                <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{e.razaoSocial}</p>
+                <p className="text-[13px] text-[var(--pp-text-muted)]">{documentoDe(e)}, {qtd} cliente{qtd === 1 ? "" : "s"}, {vencimentoDe(e).replace(/^F/, "f")}</p>
+              </div>
+              <div className="w-full sm:w-48"><BarraDeLimite resumo={resumo} /></div>
+              <div className="sm:w-32"><SeloSituacao situacao={situacao} /></div>
+              <div className="ml-auto text-right sm:w-28">
+                <p className="text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(resumo.aReceber)}</p>
+                <p className="text-[13px] text-[var(--pp-text-muted)]">a receber</p>
+              </div>
+              <AcoesDaLinha><AcaoDaLinha onClick={() => setEmEdicao(e)} aria-label={`Editar ${e.razaoSocial}`}>Editar</AcaoDaLinha></AcoesDaLinha>
+            </li>
+          ))}
+        </ul>
       )}
 
       {emEdicao && (

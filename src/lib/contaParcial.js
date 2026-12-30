@@ -1,8 +1,10 @@
 // Pagamento parcial da conta (migration 324): a mesa/comanda continua aberta.
 // Aqui ficam o acesso ao banco e as contas do demonstrativo "pago × em aberto"
 // (usadas pela tela de pagamento parcial, pela pré-conta e pela lista de mesas).
+import { PIN_BLOQUEADO } from "./supervisorPdv";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { funcaoAusente, mensagemDeRecusaDoCaixa } from "./parametrosCaixa";
+import { centavosDoItem } from "./valorDoItem";
 
 const centavos = (v) => Math.round((Number(v) || 0) * 100);
 const qtd4 = (v) => Math.round((Number(v) || 0) * 10000) / 10000;
@@ -77,7 +79,7 @@ export function demonstrativoDaConta(pedidos = [], pagamentos = []) {
   const abertos = linhas
     .map((l) => ({ ...l, qtdAberta: qtd4(l.qtd - l.qtdPaga) }))
     .filter((l) => l.qtdAberta >= QTD_MINIMA)
-    .map((l) => ({ ...l, valorAberto: Math.round(centavos(l.preco) * l.qtdAberta) / 100 }));
+    .map((l) => ({ ...l, valorAberto: centavosDoItem(l.preco, l.qtdAberta) / 100 }));
   const totalPago = pagamentos.reduce((s, p) => s + centavos(p.valor), 0) / 100;
   return { pagos: [...pagos.values()], abertos, pagoSemItem: semItem / 100, totalPago };
 }
@@ -166,6 +168,7 @@ const MENSAGENS = [
   ["parcial_acima_do_saldo", (d) => `Valor acima do que falta nesta conta${d ? ` (R$ ${d.replace(".", ",")})` : ""}.`],
   ["forma_nao_aceita_parcial", () => "Convênio e pontos só no fechamento da conta."],
   ["caixa_invalido", () => "Abra o caixa para receber um pagamento parcial."],
+  ["pin_bloqueado", () => PIN_BLOQUEADO],
   ["pin_invalido", () => "PIN do supervisor incorreto."],
   ["parcial_nao_encontrado", () => "Este pagamento já foi estornado ou a conta já foi fechada."],
 ];

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlarmClock, ArrowDown, ArrowUp, KanbanSquare, Plus, SatelliteDish, Settings2, Trash2 } from "lucide-react";
-import { EmptyState, FilterChip, PrimeButton } from "../../components/Prime";
+import { EmptyState, FilterChip, PrimeButton, BotaoIcone } from "../../components/Prime";
+import { BarraDaLista, CampoBusca, FiltroContado, Numeros } from "../../components/Lista.jsx";
 import ModalCentral from "../../components/ModalCentral";
-import SincronizarCaptacao from "../../components/admin/SincronizarCaptacao";
-import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "../../components/admin/CrmUi";
+import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA } from "../../components/admin/CrmUi";
 import { FormularioCaptacao, RelatorioFunil } from "../../components/admin/CrmGestao";
 import { AutomacoesDasEtapas, HistoricoCrm, ListaTarefas, TarefasDaOportunidade } from "../../components/admin/CrmRotina";
 import {
@@ -61,7 +61,7 @@ function JanelaOportunidade({ op, etapas, motivos, rotina, agora, lojaId, api, o
         </div>
       )}>
       {perdendo && (
-        <div className="space-y-2 rounded-2xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.05)] p-3">
+        <div className="space-y-2 rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.05)] p-3">
           <label className={rotulo}>Por que perdeu?
             <select value={motivo} onChange={(e) => setMotivo(e.target.value)} className={`${campo} mt-1`}>
               <option value="">Escolha o motivo</option>
@@ -118,7 +118,7 @@ function JanelaOportunidade({ op, etapas, motivos, rotina, agora, lojaId, api, o
 }
 
 /** Editor do funil (nome, etapas) e dos motivos de perda. */
-function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeCaptacao, podeExcluir, onFechar, onMudou, onRotinaMudou }) {
+function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeExcluir, onFechar, onMudou, onRotinaMudou }) {
   const novo = !funil;
   const [modelo, setModelo] = useState("branco");
   const [nome, setNome] = useState(funil?.nome || "");
@@ -157,7 +157,7 @@ function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeCaptacao, podeEx
       )}>
       {novo && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Modelo">
-          {MODELOS_FUNIL.filter((m) => !m.so || podeCaptacao).map((m) => <FilterChip key={m.id} size="sm" selected={modelo === m.id} label={m.rotulo} onClick={() => escolherModelo(m.id)} />)}
+          {MODELOS_FUNIL.map((m) => <FilterChip key={m.id} size="sm" selected={modelo === m.id} label={m.rotulo} onClick={() => escolherModelo(m.id)} />)}
         </div>
       )}
       <label className={rotulo}>Nome do funil
@@ -166,12 +166,12 @@ function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeCaptacao, podeEx
       <section className="space-y-2" aria-label="Etapas">
         <p className={rotuloSecao}>Etapas, na ordem do quadro</p>
         {etapas.map((e, i) => (
-          <div key={e.chave} className="space-y-2 rounded-2xl border border-[var(--pp-border)] p-3">
+          <div key={e.chave} className="space-y-2 rounded-xl border border-[var(--pp-border)] p-3">
             <div className="flex items-center gap-2">
               <input value={e.nome} onChange={(ev) => mudar(i, { nome: ev.target.value })} maxLength={60} aria-label={`Nome da etapa ${i + 1}`} className={`${campo} min-w-0 flex-1`} />
-              <PrimeButton variante="ghost" aria-label={`Subir etapa ${i + 1}`} disabled={i === 0} onClick={() => trocar(i, i - 1)}><ArrowUp className="h-4 w-4" aria-hidden="true" /></PrimeButton>
-              <PrimeButton variante="ghost" aria-label={`Descer etapa ${i + 1}`} disabled={i === etapas.length - 1} onClick={() => trocar(i, i + 1)}><ArrowDown className="h-4 w-4" aria-hidden="true" /></PrimeButton>
-              <PrimeButton variante="danger" aria-label={`Remover etapa ${i + 1}`} disabled={etapas.length === 1} onClick={() => setEtapas((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" aria-hidden="true" /></PrimeButton>
+              <BotaoIcone  aria-label={`Subir etapa ${i + 1}`} disabled={i === 0} onClick={() => trocar(i, i - 1)}><ArrowUp className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
+              <BotaoIcone  aria-label={`Descer etapa ${i + 1}`} disabled={i === etapas.length - 1} onClick={() => trocar(i, i + 1)}><ArrowDown className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
+              <BotaoIcone perigo aria-label={`Remover etapa ${i + 1}`} disabled={etapas.length === 1} onClick={() => setEtapas((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <label className={rotulo}>Chance de ganho (%)
@@ -189,7 +189,7 @@ function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeCaptacao, podeEx
             </div>
           </div>
         ))}
-        <PrimeButton variante="ghost" disabled={etapas.length >= 12} onClick={() => setEtapas((l) => [...l, ...comChave([{ nome: "", probabilidade: 0, dias_alerta: 0, cor: CORES_ETAPA[l.length % CORES_ETAPA.length] }])])}>
+        <PrimeButton variante="ghost" disabled={etapas.length>= 12} onClick={() => setEtapas((l) => [...l, ...comChave([{ nome: "", probabilidade: 0, dias_alerta: 0, cor: CORES_ETAPA[l.length % CORES_ETAPA.length] }])])}>
           <Plus className="h-4 w-4" aria-hidden="true" />Adicionar etapa
         </PrimeButton>
       </section>
@@ -211,8 +211,7 @@ function JanelaFunil({ funil, motivos, rotina, lojaId, api, podeCaptacao, podeEx
   );
 }
 
-export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCaptacao = false, agenteApi, rascunho = null, onRascunhoUsado, onPendencias }) {
-  const [sincronizando, setSincronizando] = useState(false);
+export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, rascunho = null, onRascunhoUsado, onPendencias }) {
   const [quadro, setQuadro] = useState(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
@@ -258,7 +257,7 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
   if (!quadro) {
     return erro
       ? <EmptyState icone={<SatelliteDish />} titulo="Não foi possível abrir o funil" dica={<span role="alert">{erro}</span>} acao={<PrimeButton onClick={() => { setErro(""); carregar(); }}>Tentar de novo</PrimeButton>} />
-      : <div className="h-[40vh] animate-pulse rounded-2xl bg-slate-100" aria-busy="true"><span className="sr-only">Carregando funil…</span></div>;
+      : <div className="h-[40vh] animate-pulse rounded-xl bg-[#EEF1F4]" aria-busy="true"><span className="sr-only">Carregando funil…</span></div>;
   }
 
   const hoje = agora || new Date();
@@ -289,30 +288,31 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
           <FilterChip size="sm" label="+ Novo funil" onClick={() => setEditor("novo")} />
         </div>
         <div className="flex flex-wrap gap-2">
-          {podeCaptacao && <PrimeButton variante="ghost" onClick={() => setSincronizando(true)}><SatelliteDish className="h-4 w-4" aria-hidden="true" />Sincronizar captação</PrimeButton>}
           <PrimeButton variante="ghost" onClick={() => setEditor("editar")}><Settings2 className="h-4 w-4" aria-hidden="true" />Editar funil</PrimeButton>
           <PrimeButton onClick={() => setAberta({})}><Plus className="h-4 w-4" aria-hidden="true" />Nova oportunidade</PrimeButton>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Visão do funil">
-        {[["quadro", "Quadro"], ["relatorio", "Relatório e metas"], ["formulario", "Formulário de captação"]].map(([id, nome]) => <FilterChip key={id} size="sm" selected={secao === id} label={nome} onClick={() => { setSecao(id); if (id === "quadro") carregar(); }} />)}
-      </div>
+      <FiltroContado rotulo="Visão do funil" valor={secao} onMudar={(id) => { setSecao(id); if (id === "quadro") carregar(); }}
+        opcoes={[["quadro", "Quadro"], ["relatorio", "Relatório e metas"], ["formulario", "Formulário de captação"]]} />
 
       {secao === "relatorio" && api.relatorio && <RelatorioFunil key={funil.id} lojaId={lojaId} funilId={funil.id} api={api} agora={hoje} />}
       {secao === "formulario" && api.formularioLer && <FormularioCaptacao lojaId={lojaId} funis={quadro.funis} api={api} />}
 
       {secao === "quadro" && (<>
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 2xl:grid-cols-6" aria-label="Resumo do funil">
-        <Indicador rotulo="Em aberto" valor={resumo.abertas} detalhe={brl(resumo.valorAberto)} ativo={ver === "abertas"} onClick={() => setVer("abertas")} />
-        <Indicador rotulo="Previsão de venda" valor={brl(resumo.previsao)} />
-        <Indicador rotulo="Ganhas (90 dias)" valor={resumo.ganhas} detalhe={brl(resumo.valorGanho)} tom="verde" ativo={ver === "ganha"} onClick={() => setVer("ganha")} />
-        <Indicador rotulo="Perdidas (90 dias)" valor={resumo.perdidas} detalhe={`${Math.round(resumo.conversao * 100)}% de ganho`} ativo={ver === "perdida"} onClick={() => setVer("perdida")} />
-        <Indicador rotulo="Paradas" valor={resumo.paradas} tom={resumo.paradas ? "alerta" : "neutro"} />
-        {rotina && <Indicador rotulo="Tarefas para hoje" valor={urgentes} detalhe={`${pendentes.length} pendente(s)`} tom={urgentes ? "alerta" : "neutro"} ativo={ver === "tarefas"} onClick={() => setVer("tarefas")} />}
-      </div>
+      <Numeros rotulo="Resumo do funil" itens={[
+        { rotulo: "Valor em aberto", valor: brl(resumo.valorAberto), apoio: resumo.paradas ? `${resumo.paradas} parada(s)` : "", corDoApoio: "#C81E4A" },
+        { rotulo: "Previsão de venda", valor: brl(resumo.previsao) },
+        { rotulo: "Ganho em 90 dias", valor: brl(resumo.valorGanho), apoio: `${Math.round(resumo.conversao * 100)}% de ganho` },
+      ]} />
 
-      <input value={busca} onChange={(e) => setBusca(e.target.value)} type="search" placeholder="Buscar título, contato ou telefone" aria-label="Buscar oportunidade" className={`${campo} sm:max-w-xs`} />
+      <BarraDaLista>
+        <FiltroContado rotulo="Situação" valor={ver} onMudar={setVer} opcoes={[
+          ["abertas", "Em aberto", resumo.abertas], ["ganha", "Ganhas", resumo.ganhas], ["perdida", "Perdidas", resumo.perdidas],
+          ...(rotina ? [["tarefas", "Tarefas para hoje", urgentes]] : []),
+        ]} />
+        <CampoBusca rotulo="Buscar oportunidade" placeholder="Título, contato ou telefone" valor={busca} onMudar={setBusca} />
+      </BarraDaLista>
       {erro && <AvisoCrm aviso={{ tipo: "erro", texto: erro }} />}
       {rotinaErro && <AvisoCrm aviso={{ tipo: "erro", texto: `Tarefas indisponíveis: ${rotinaErro}` }} />}
 
@@ -325,13 +325,13 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
               onDragOver={(e) => { e.preventDefault(); setSobre(etapa.id); }}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSobre(null); }}
               onDrop={(e) => { e.preventDefault(); setSobre(null); if (arrastando) mover(arrastando, etapa.id); setArrastando(null); }}
-              className={`flex min-h-[320px] w-[260px] shrink-0 snap-start flex-col rounded-2xl border bg-white ${sobre === etapa.id ? "border-[#012E46] ring-2 ring-[#012E46]/40" : "border-[var(--pp-border)]"}`}>
-              <header className="rounded-t-2xl border-b border-[var(--pp-border)] border-t-4 px-3 py-2" style={{ borderTopColor: etapa.cor }}>
+              className={`flex min-h-[320px] w-[260px] shrink-0 snap-start flex-col rounded-xl border bg-white ${sobre === etapa.id ? "border-[#012E46] ring-2 ring-[#012E46]/40" : "border-[var(--pp-border)]"}`}>
+              <header className="rounded-t-xl border-b border-[var(--pp-border)] border-t-4 px-3 py-2" style={{ borderTopColor: etapa.cor }}>
                 <p className="flex items-center justify-between gap-2">
                   <span className="pp-cabe text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}</span>
                   <span className="text-[13px] font-semibold tabular-nums text-[var(--pp-text-muted)]">{cartoes.length}</span>
                 </p>
-                <p className="text-[11px] text-[var(--pp-text-muted)]">{brl(total)} · {etapa.probabilidade}% de chance</p>
+                <p className="text-xs text-[var(--pp-text-muted)]">{brl(total)} · {etapa.probabilidade}% de chance</p>
               </header>
               <ul className="flex max-h-[60vh] flex-1 flex-col gap-2 overflow-y-auto p-2">
                 {cartoes.map((o) => {
@@ -343,11 +343,11 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
                       <button type="button" draggable onClick={() => setAberta(o)}
                         onDragStart={(e) => { e.dataTransfer?.setData("text/plain", String(o.id)); setArrastando(o.id); }}
                         onDragEnd={() => { setArrastando(null); setSobre(null); }}
-                        className={`w-full cursor-grab rounded-xl border p-3 text-left shadow-[0_1px_2px_rgba(1,46,70,0.06)] transition hover:shadow-[0_2px_10px_-4px_rgba(1,46,70,0.3)] active:cursor-grabbing ${parada ? "border-[rgba(200,30,74,0.45)] bg-[rgba(200,30,74,0.04)]" : "border-[var(--pp-border)] bg-white"} ${arrastando === o.id ? "opacity-50" : ""}`}>
+                        className={`w-full cursor-grab rounded-xl border p-3 text-left transition active:cursor-grabbing ${parada ? "border-[rgba(200,30,74,0.45)] bg-white" : "border-[var(--pp-border)] bg-white"} ${arrastando === o.id ? "opacity-50" : ""}`}>
                         <span className="block text-[13px] font-semibold leading-snug text-[var(--pp-text)]">{o.titulo}</span>
                         {o.contato_nome && <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{o.contato_nome}</span>}
-                        {tarefa && <span className={`mt-1 block pp-cabe text-[11px] font-semibold ${quando === "atrasada" ? "text-[#C81E4A]" : quando === "hoje" ? "text-[#8A4A10]" : "text-[var(--pp-text-muted)]"}`}>{quando === "atrasada" ? "Atrasada: " : quando === "hoje" ? "Hoje: " : "Próxima: "}{tarefa.titulo}</span>}
-                        <span className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-[var(--pp-text-muted)]">
+                        {tarefa && <span className={`mt-1 block pp-cabe text-xs font-semibold ${quando === "atrasada" ? "text-[#C81E4A]" : quando === "hoje" ? "text-[#8A5200]" : "text-[var(--pp-text-muted)]"}`}>{quando === "atrasada" ? "Atrasada: " : quando === "hoje" ? "Hoje: " : "Próxima: "}{tarefa.titulo}</span>}
+                        <span className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[var(--pp-text-muted)]">
                           <span className="text-xs font-semibold text-[var(--pp-text)]">{brl(o.valor)}</span>
                           <span className={parada ? "font-semibold text-[#C81E4A]" : ""}>
                             {parada && <AlarmClock className="mr-1 inline h-3 w-3" aria-hidden="true" />}{diasNaEtapa(o, hoje)} d na etapa
@@ -357,13 +357,13 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
                     </li>
                   );
                 })}
-                {cartoes.length === 0 && <li className="rounded-xl border border-dashed border-[var(--pp-border)] px-3 py-4 text-center text-[11px] text-[var(--pp-text-muted)]">Sem oportunidades</li>}
+                {cartoes.length === 0 && <li className="rounded-xl border border-dashed border-[var(--pp-border)] px-3 py-4 text-center text-xs text-[var(--pp-text-muted)]">Sem oportunidades</li>}
               </ul>
             </section>
           ))}
         </div>
       ) : (
-        <ul className="divide-y divide-[var(--pp-border)] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white" aria-label={ver === "ganha" ? "Negócios ganhos" : "Negócios perdidos"}>
+        <ul className="divide-y divide-[var(--pp-border)] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white" aria-label={ver === "ganha" ? "Negócios ganhos" : "Negócios perdidos"}>
           {fechadas.length === 0 && <li className="p-3"><EmptyState icone={<KanbanSquare />} titulo={ver === "ganha" ? "Nenhum negócio ganho" : "Nenhum negócio perdido"} dica="Aparecem aqui os fechados nos últimos 90 dias." /></li>}
           {fechadas.map((o) => (
             <li key={o.id}>
@@ -382,16 +382,8 @@ export default function CrmFunilAdmin({ lojaId, api = crmFunilApi, agora, podeCa
       </>)}
 
       {aberta && <JanelaOportunidade key={aberta.id || "nova"} op={aberta} etapas={funil.etapas} motivos={quadro.motivos} rotina={rotina} agora={hoje} lojaId={lojaId} api={api} onFechar={() => setAberta(null)} onMudou={() => carregar()} onRotinaMudou={carregarRotina} />}
-      {sincronizando && (
-        <SincronizarCaptacao lojaId={lojaId} api={agenteApi} onFechar={() => setSincronizando(false)}
-          onFeito={async () => {
-            // Mostra o funil onde os contatos entraram (criado pelo banco no 1º uso).
-            const q = await api.quadro(lojaId, funilRef.current).catch(() => null);
-            await carregar(q?.funis?.find((f) => f.nome === "Agente de vendas")?.id);
-          }} />
-      )}
       {editor && (
-        <JanelaFunil funil={editor === "novo" ? null : funil} motivos={quadro.motivos} rotina={rotina} onRotinaMudou={carregarRotina} lojaId={lojaId} api={api} podeCaptacao={podeCaptacao} podeExcluir={quadro.funis.length > 1}
+        <JanelaFunil funil={editor === "novo" ? null : funil} motivos={quadro.motivos} rotina={rotina} onRotinaMudou={carregarRotina} lojaId={lojaId} api={api} podeExcluir={quadro.funis.length > 1}
           onFechar={() => setEditor(null)} onMudou={(id) => carregar(typeof id === "number" && editor === "novo" ? id : id === null ? null : undefined)} />
       )}
     </main>

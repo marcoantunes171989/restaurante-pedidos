@@ -2,8 +2,9 @@
 // reposição sugerida, capital parado e a lista de produtos com busca, filtros,
 // ordenação e detalhe de cada um.
 import { useEffect, useState } from "react";
-import { AlertTriangle, Clock, Download, Package, Printer, Receipt, Repeat, SlidersHorizontal, Snowflake, Wallet } from "lucide-react";
+import { AlertTriangle, Download, Package, Printer, SlidersHorizontal } from "lucide-react";
 import { BarraDeAcoes, BotaoAcao, Cartao, Composicao, Dado, GradeIndicadores, Indicador, Paginador, Ranking, Vazio } from "../../components/graficos/Graficos.jsx";
+import { haCusto } from "../../lib/custoDaVenda.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { ehPago, intervaloAnterior, mediana, pedidosNoIntervalo, rotuloComparacao, variacaoPct } from "../../lib/relatorios/analiseVendas.js";
 import { baixarCsv } from "../../lib/relatorios/exportacao.js";
@@ -37,8 +38,8 @@ function PainelDeFiltros({ filtros, definir, limpar, ativos, categorias }) {
         <DropdownSelect ariaLabel="Situação" valor={filtros.status} onSelecionar={(v) => definir("status", v)} className={CLASSE_DO_SELETOR}
           opcoes={[{ valor: "todos", rotulo: "Todas" }, ...Object.keys(ESTOQUE_STATUS).map((s) => ({ valor: s, rotulo: ESTOQUE_STATUS[s].label }))]} />
       </div>
-      <div><label className={ROTULO_FILTRO}>Estoque de</label><input value={filtros.min} onChange={(e) => definir("min", soDigitos(e.target.value))} placeholder="0" inputMode="numeric" className={CAMPO_FILTRO} /></div>
-      <div><label className={ROTULO_FILTRO}>Estoque até</label><input value={filtros.max} onChange={(e) => definir("max", soDigitos(e.target.value))} placeholder="999" inputMode="numeric" className={CAMPO_FILTRO} /></div>
+      <div><label htmlFor="relatorio-estoque-estoque-de" className={ROTULO_FILTRO}>Estoque de</label><input id="relatorio-estoque-estoque-de" value={filtros.min} onChange={(e) => definir("min", soDigitos(e.target.value))} placeholder="0" inputMode="numeric" className={CAMPO_FILTRO} /></div>
+      <div><label htmlFor="relatorio-estoque-estoque-ate" className={ROTULO_FILTRO}>Estoque até</label><input id="relatorio-estoque-estoque-ate" value={filtros.max} onChange={(e) => definir("max", soDigitos(e.target.value))} placeholder="999" inputMode="numeric" className={CAMPO_FILTRO} /></div>
       {ativos && (
         <button type="button" onClick={limpar} className="col-span-2 text-left text-xs font-semibold text-[#012E46] underline lg:col-span-4">Limpar filtros</button>
       )}
@@ -55,7 +56,7 @@ function ListaEmCartoes({ itens, aoAbrir }) {
             <span className="flex items-start justify-between gap-2">
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{l.nome}</span>
-                <span className="block text-[11px] text-[var(--pp-text-muted)]">{l.categoria}</span>
+                <span className="block text-xs text-[var(--pp-text-muted)]">{l.categoria}</span>
               </span>
               <BadgeEstoque status={l.status} />
             </span>
@@ -76,11 +77,11 @@ function TabelaDeProdutos({ itens, ordenacao, aoOrdenar, aoAbrir }) {
   const seta = (campo) => (ordenacao.campo === campo ? (ordenacao.dir === "desc" ? " ▼" : " ▲") : "");
   const apagada = "px-2 py-2.5 text-[var(--pp-text-muted)]";
   return (
-    <table className="hidden w-full border-collapse text-[13px] xl:table">
-      <thead className="text-[10px] uppercase tracking-wider text-[var(--pp-text-muted)]">
+    <table className="pp-tabela hidden xl:table">
+      <thead>
         <tr>
           {COLUNAS_DO_ESTOQUE.map(([campo, rotulo]) => (
-            <th key={campo} aria-sort={sentidoDaColuna(campo)} className="border-b border-[var(--pp-border)] px-2 py-2 text-left">
+            <th key={campo} aria-sort={sentidoDaColuna(campo)}>
               <button type="button" onClick={() => aoOrdenar(campo)} className="font-semibold uppercase hover:text-[#012E46]">{rotulo}{seta(campo)}</button>
             </th>
           ))}
@@ -88,17 +89,17 @@ function TabelaDeProdutos({ itens, ordenacao, aoOrdenar, aoAbrir }) {
       </thead>
       <tbody className="tabular-nums">
         {itens.map((l) => (
-          <tr key={l.nome} onClick={() => aoAbrir(l)} className="cursor-pointer border-b border-[var(--pp-border)] hover:bg-[rgba(1,46,70,0.04)]">
-            <td className="px-2 py-2.5"><button type="button" className="text-left font-semibold text-[#012E46]">{l.nome}</button></td>
+          <tr key={l.nome} onClick={() => aoAbrir(l)} className="cursor-pointer">
+            <td><button type="button" className="text-left font-semibold text-[#012E46]">{l.nome}</button></td>
             <td className={apagada}>{l.categoria}</td>
-            <td className="px-2 py-2.5 font-semibold text-[#012E46]">{l.vendido}</td>
-            <td className="px-2 py-2.5 font-semibold text-[var(--pp-text)]">{l.controla ? l.posterior : "—"}</td>
+            <td className="font-semibold text-[#012E46]">{l.vendido}</td>
+            <td className="font-semibold text-[var(--pp-text)]">{l.controla ? l.posterior : "—"}</td>
             <td className={apagada}>{l.controla ? l.minimo : "—"}</td>
             <td className={apagada}>{emDias(l.cobertura)}</td>
             <td className={apagada}>{l.giro == null ? "—" : `${l.giro.toFixed(2).replace(".", ",")}×`}</td>
             <td className={apagada}>{moedaOuTraco(l.custoUnit)}</td>
-            <td className="px-2 py-2.5 text-[var(--pp-text)]">{moedaOuTraco(l.valorEstoque)}</td>
-            <td className="px-2 py-2.5"><BadgeEstoque status={l.status} /></td>
+            <td className="text-[var(--pp-text)]">{moedaOuTraco(l.valorEstoque)}</td>
+            <td><BadgeEstoque status={l.status} /></td>
           </tr>
         ))}
       </tbody>
@@ -117,14 +118,15 @@ export function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fi
 
   const pagos = filtrados.filter(ehPago);
   const vendido = unidadesVendidas(pagos);
-  const vendidoAntes = unidadesVendidas(pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim)).filter(ehPago));
+  const pagosAntes = pedidosNoIntervalo(orders, intervaloAnterior(periodo, ini, fim)).filter(ehPago);
+  const vendidoAntes = unidadesVendidas(pagosAntes);
   const temAnterior = Object.keys(vendidoAntes).length > 0;
   const dias = diasDoPeriodo(pagos, periodo, ini, fim);
 
   const linhas = linhasDoEstoque(products, vendido, dias);
   const { controladas, unidades, valorTotal, parado, giroGeral, semCusto } = resumoDoEstoque(linhas);
-  const temCusto = products.some((p) => Number(p.cost) > 0);
-  const cmv = custoDasVendas(vendido, products);
+  const temCusto = haCusto(products, pagos);
+  const cmv = custoDasVendas(pagos, products);
   const coberturaMediana = mediana(controladas.filter((l) => l.cobertura != null).map((l) => l.cobertura));
 
   const menorCobertura = controladas.filter((l) => l.cobertura != null).sort((a, b) => a.cobertura - b.cobertura).slice(0, 6);
@@ -171,17 +173,17 @@ export function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fi
       </BarraDeAcoes>
 
       <GradeIndicadores colunas={6}>
-        <Indicador rotulo="Unidades em estoque" valor={comControle ? unidades.toLocaleString("pt-BR") : "—"} icone={Package}
+        <Indicador rotulo="Unidades em estoque" valor={comControle ? unidades.toLocaleString("pt-BR") : "—"}
           detalhe={`${controladas.length} de ${linhas.length} produto(s) com controle`} />
-        <Indicador rotulo="Valor em estoque" valor={temCusto && comControle ? formatCurrency(valorTotal) : "—"} icone={Wallet}
+        <Indicador rotulo="Valor em estoque" valor={temCusto && comControle ? formatCurrency(valorTotal) : "—"}
           detalhe={comControle ? "Estoque × custo cadastrado" : "Ligue o controle de estoque no produto"} />
-        <Indicador rotulo="Custo do que vendeu" valor={temCusto ? formatCurrency(cmv) : "—"} icone={Receipt}
-          variacao={temAnterior ? variacaoPct(cmv, custoDasVendas(vendidoAntes, products)) : null} comparadoA={rotuloComparacao(periodo)} inverter
+        <Indicador rotulo="Custo do que vendeu" valor={temCusto ? formatCurrency(cmv) : "—"}
+          variacao={temAnterior ? variacaoPct(cmv, custoDasVendas(pagosAntes, products)) : null} comparadoA={rotuloComparacao(periodo)} inverter
           detalhe={temCusto ? "Unidades vendidas × custo" : "Cadastre o custo dos produtos"} />
-        <Indicador rotulo="Cobertura típica" valor={emDias(coberturaMediana)} icone={Clock} detalhe="Mediana, no ritmo do período" />
-        <Indicador rotulo="Giro no período" valor={giroGeral == null ? "—" : `${giroGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}×`} icone={Repeat}
+        <Indicador rotulo="Cobertura típica" valor={emDias(coberturaMediana)} detalhe="Mediana, no ritmo do período" />
+        <Indicador rotulo="Giro no período" valor={giroGeral == null ? "—" : `${giroGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}×`}
           detalhe="Saídas ÷ estoque médio" />
-        <Indicador rotulo="Capital parado" valor={temCusto && comControle ? formatCurrency(parado) : "—"} icone={Snowflake} alerta={parado > 0} detalhe="Estoque sem nenhuma venda" />
+        <Indicador rotulo="Capital parado" valor={temCusto && comControle ? formatCurrency(parado) : "—"} alerta={parado > 0} detalhe="Estoque sem nenhuma venda" />
       </GradeIndicadores>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -204,7 +206,7 @@ export function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fi
       </div>
 
       {demandaDobrou.length > 0 && (
-        <p className="rounded-2xl border border-[#F38525] bg-white px-4 py-3 text-xs leading-relaxed text-[var(--pp-text-body)]">
+        <p className="rounded-xl border border-[#F38525] bg-white px-4 py-3 text-xs leading-relaxed text-[var(--pp-text-body)]">
           <b className="text-[#012E46]">Saída mais que dobrou</b> em relação a {rotuloComparacao(periodo)}: {demandaDobrou.map((l) => `${l.nome} (${vendidoAntes[l.nome]} → ${l.vendido})`).join(", ")}. Confira se a demanda subiu ou se houve erro de baixa.
         </p>
       )}
@@ -231,7 +233,7 @@ export function RelatorioEstoque({ orders, products, filtrados, periodo, ini, fi
           </>
         )}
         <Paginador pagina={paginaAtual} total={ordenadas.length} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="produto(s)" />
-        {semCusto > 0 && <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">{semCusto} produto(s) sem custo cadastrado ficam fora do valor em estoque e do custo do vendido.</p>}
+        {semCusto > 0 && <p className="mt-3 text-xs text-[var(--pp-text-muted)]">{semCusto} produto(s) sem custo cadastrado ficam fora do valor em estoque e do custo do vendido.</p>}
       </Cartao>
 
       {detalhe && (

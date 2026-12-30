@@ -45,7 +45,7 @@ describe("UsuarioAcessoAdmin — Usuário × Acesso (admin)", () => {
 
   it("filtra quem tem e quem não tem acesso", async () => {
     await montar();
-    await clicar(botao("Sem acesso (1)"));
+    await clicar(botao("Sem acesso1"));
     expect(linhas()).toHaveLength(1);
     expect(linhas()[0]).toContain("Bruno");
   });

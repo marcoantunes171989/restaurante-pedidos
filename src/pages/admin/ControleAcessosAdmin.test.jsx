@@ -135,18 +135,18 @@ describe("ControleAcessosAdmin — Controle de Acessos (admin)", () => {
     api.listarSessoesAcesso.mockRejectedValueOnce(new Error("relation x does not exist"));
     await montar();
     const alerta = () => document.querySelector('[role="alert"]').textContent;
-    expect(alerta()).toBe("Módulo ainda não disponível. Aplique as migrations 098–103 no Supabase.");
+    expect(alerta()).toBe("Módulo ainda não disponível. Aplique as atualizações 098–103 do banco.");
     await clicar(botao("Histórico"));
     const falha = new Error("function y does not exist");
     api.excluirSessaoAcesso.mockRejectedValueOnce(falha);
     await clicar(botao("Excluir registro de Carla"));
     await clicar(confirmar());
-    expect(alerta()).toBe("Para excluir, aplique a migration 100 no Supabase.");
+    expect(alerta()).toBe("Para excluir, aplique a atualização 100 do banco.");
     api.encerrarSessaoRemota.mockRejectedValueOnce(falha);
     await clicar(botao("Ver detalhes de Carla"));
     await clicar(botao("Encerrar sessão remotamente"));
     await clicar(confirmar());
-    expect(alerta()).toBe("Para encerrar remotamente, aplique a migration 099 no Supabase.");
+    expect(alerta()).toBe("Para encerrar remotamente, aplique a atualização 099 do banco.");
     api.bloquearDispositivoAcesso.mockRejectedValueOnce(new Error("sem permissão"));
     await clicar(botao("Bloquear este dispositivo"));
     await clicar(confirmar());
@@ -154,7 +154,7 @@ describe("ControleAcessosAdmin — Controle de Acessos (admin)", () => {
     api.bloquearDispositivoAcesso.mockRejectedValueOnce(falha);
     await clicar(botao("Bloquear este dispositivo"));
     await clicar(confirmar());
-    expect(alerta()).toBe("Para bloquear dispositivos, aplique a migration 101 no Supabase.");
+    expect(alerta()).toBe("Para bloquear dispositivos, aplique a atualização 101 do banco.");
   });
 
   it("envia os dados da sessão ao bloquear e muda para Bloqueados", async () => {
@@ -207,7 +207,7 @@ describe("ControleAcessosAdmin — Controle de Acessos (admin)", () => {
     const aviso = api.escutarControleAcessos.mock.calls[0][0];
     api.listarSessoesAcesso.mockClear();
     await act(async () => { aviso(); aviso(); });
-    expect(document.body.textContent).toContain("● Ao vivo");
+    expect(document.body.textContent).toContain("Ao vivo");
     expect(api.listarSessoesAcesso).not.toHaveBeenCalled();
     await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
     expect(api.listarSessoesAcesso).toHaveBeenCalledTimes(1);
@@ -230,7 +230,13 @@ describe("ControleAcessosAdmin — Controle de Acessos (admin)", () => {
     expect(document.body.textContent).toContain("página 2 de 5");
     await clicar(botao("Histórico"));
     expect(document.body.textContent).toContain("página 1 de 5");
-    await clicar(botao("Inativo"));
+    await clicar(botao("Filtros"));
+    const situacao = [...document.querySelectorAll("label")].find((l) => l.textContent.startsWith("Situação")).querySelector("select");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(situacao, "inativo");
+      situacao.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await esperar();
     expect(api.listarSessoesAcesso).toHaveBeenLastCalledWith(expect.objectContaining({ modo: "historico", status: "inativo", offset: 0 }));
     await clicar(botao("Limpar filtros"));
     expect(api.listarSessoesAcesso).toHaveBeenLastCalledWith(expect.objectContaining({ status: null, limit: 10 }));

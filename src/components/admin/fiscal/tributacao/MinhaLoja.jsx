@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Eye, Scale, Pencil, Trash2, Search } from "lucide-react";
-import { EmptyState } from "../../../Prime";
+import { EmptyState, PrimeButton } from "../../../Prime";
+import { AcaoDaLinha, AcoesDaLinha, CampoBusca, CLASSE_LINHA, CLASSE_LISTA } from "../../../Lista.jsx";
 import Confirmacao from "../../Confirmacao.jsx";
 import Paginacao from "../../../Paginacao.jsx";
 import { LojaRegraVerModal, CompararVersaoModal, EditarLojaRegraModal } from "./RegraModais.jsx";
@@ -18,44 +18,32 @@ export default function LojaFiscalMinhaLoja({ importadas = [], atualizacaoDe, ap
     return <EmptyState titulo="Nenhuma regra na sua loja" dica="Vá à Biblioteca Fiscal Prime e importe uma regra publicada para começar." />;
   }
   return (
-    <div className="rounded-2xl border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)]">
-      <div className="mb-3"><p className="text-xs text-[var(--pp-text-muted)]">Suas cópias editáveis. Ajuste conforme a orientação contábil — nada aqui volta para a Central.</p></div>
-      <div className="relative mb-3"><Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-        <input value={f.busca} onChange={(e) => f.setBusca(e.target.value)} placeholder="Buscar na minha loja..." className="min-h-11 w-full rounded-xl border border-[var(--pp-border)] bg-white pl-10 pr-3 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]/40" /></div>
-      <div className="divide-y divide-[var(--pp-border)] rounded-xl border border-[var(--pp-border)]">
+    <div className="space-y-4">
+      <p className="text-[13px] text-[var(--pp-text-muted)]">Cópias desta loja. Ajuste com a orientação do contador; a Central não muda.</p>
+      <CampoBusca rotulo="Buscar na minha loja" placeholder="Nome da regra, CFOP ou NCM" valor={f.busca} onMudar={f.setBusca} />
+      <ul className={CLASSE_LISTA}>
         {f.visiveis.map((imp) => {
           const nova = atualizacaoDe(imp);
+          const nome = imp.regraNome || "Regra importada";
           return (
-            <div key={imp.id} className={`px-3 py-3 ${nova ? "bg-[#FEF3E2]/60" : ""}`}>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#012E46]/[0.07] text-[#012E46]"><Scale className="h-[18px] w-[18px]" aria-hidden="true" /></span>
-                <div className="min-w-[180px] flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-[var(--pp-text)]">{imp.regraNome || "Regra importada"}
-                    {imp.customizada && <span className="rounded-full border border-[rgba(1,46,70,0.25)] bg-[rgba(1,46,70,0.08)] px-2 py-0.5 text-[11px] font-semibold text-[#012E46]">Customizada</span>}
-                  </p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--pp-text-muted)]">
-                    <span className="text-[var(--pp-text-muted)]">importada v{imp.versaoImportada}</span>
-                    {imp.cfopCodigo && <span>CFOP {imp.cfopCodigo}</span>}
-                    {(imp.cstIcms || imp.csosn) && <span>ICMS {imp.cstIcms || imp.csosn} · {Number(imp.icmsAliquota || 0).toFixed(2)}%</span>}
-                  </div>
-                </div>
-                <div className="ml-auto flex flex-wrap shrink-0 items-center gap-2">
-                  <button onClick={() => setVer({ titulo: imp.regraNome || "Regra da loja", dados: imp })} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Visualizar" title="Visualizar"><Eye className="h-4 w-4" aria-hidden="true" /></button>
-                  <button onClick={() => setEditar(imp)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#012E46] hover:border-[#012E46]" aria-label="Editar" title="Editar"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                  <button onClick={() => setExcluir(imp)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition text-[#C81E4A] hover:border-[#C81E4A]" aria-label="Remover" title="Remover"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
-                </div>
+            <li key={imp.id} className={CLASSE_LINHA}>
+              <div className="min-w-0 flex-[1_1_18rem]">
+                <p className="break-words text-sm font-medium text-[var(--pp-text)]">{nome}</p>
+                <p className="text-[13px] text-[var(--pp-text-muted)]">{[`versão ${imp.versaoImportada}`, imp.customizada && "ajustada nesta loja", imp.cfopCodigo && `CFOP ${imp.cfopCodigo}`, (imp.cstIcms || imp.csosn) && `ICMS ${imp.cstIcms || imp.csosn}, ${Number(imp.icmsAliquota || 0).toFixed(2).replace(".", ",")}%`].filter(Boolean).join(" · ")}</p>
+                {nova && <p className="text-[13px] font-semibold text-[#8A5200]">A Central publicou a versão {nova.versao}.</p>}
               </div>
-              {nova && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.04)] px-3 py-2">
-                  <span className="text-[13px] font-semibold text-[var(--pp-laranja)]">Atualização fiscal disponível — Central publicou a v{nova.versao}.</span>
-                  <button onClick={() => setComparar({ imp, nova })} className="ml-auto rounded-xl bg-[#012E46] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0B4561]">Comparar e decidir</button>
-                </div>
-              )}
-            </div>
+              {nova && <PrimeButton onClick={() => setComparar({ imp, nova })} compacto>Comparar e decidir</PrimeButton>}
+              <AcoesDaLinha>
+                <AcaoDaLinha onClick={() => setVer({ titulo: nome, dados: imp })} aria-label={`Ver ${nome}`}>Ver</AcaoDaLinha>
+                <AcaoDaLinha onClick={() => setEditar(imp)} aria-label={`Editar ${nome}`}>Editar</AcaoDaLinha>
+                <AcaoDaLinha perigo onClick={() => setExcluir(imp)} aria-label={`Remover ${nome}`}>Remover</AcaoDaLinha>
+              </AcoesDaLinha>
+            </li>
           );
         })}
-        <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="regra(s)" tema="claro" />
-      </div>
+        {f.filtrados.length === 0 && <li className="px-4 py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhuma regra com essa busca.</li>}
+      </ul>
+      <Paginacao pagina={f.pagina} totalPaginas={f.totalPaginas} total={f.filtrados.length} porPagina={f.POR_PAGINA} onMudar={f.setPagina} rotulo="regra(s)" />
 
       {ver && <LojaRegraVerModal titulo={ver.titulo} dados={ver.dados} onFechar={() => setVer(null)} />}
       {editar && <EditarLojaRegraModal imp={editar} api={api} onFechar={() => setEditar(null)} />}

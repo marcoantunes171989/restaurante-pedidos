@@ -4,12 +4,10 @@
 //   apresentação → estabelecimento → cidade → segmento → mesas → pedidos por link
 //   → como controla hoje → horário → marcado (pula o que já se sabe)
 // A Edge Function (agente.js) lê o lead, chama decidir()/proximaAcao() e grava o resultado.
-// A tela usa as mesmas funções no simulador, então o que se testa é o que roda.
 //
 // Quem pode entrar: quem ESCREVEU para o número, preencheu um formulário com aceite, foi
-// cadastrado com o consentimento registrado, ou veio da captação (base pública de CNPJ,
-// migration 340). A captação é contato SEM autorização prévia: só sai com "frio_ativo"
-// ligado, com teto próprio, sem retomada e dizendo de onde veio o número.
+// cadastrado pela equipe, ou veio da base pública de CNPJ (migration 376). Sem autorização
+// registrada, a 1ª mensagem só sai no clique de uma pessoa.
 
 import { detectarOptOut } from "./crm.js";
 import { classificarRespostaLead, textoApresentacao } from "./captacao.js";
@@ -35,10 +33,10 @@ export const ESTADOS = [
   { id: "humano", rotulo: "Com a equipe" },
   { id: "realizado", rotulo: "Apresentação feita" },
   { id: "proposta", rotulo: "Proposta" },
+  { id: "convertido", rotulo: "Venda fechada" },
   { id: "encerrado", rotulo: "Sem interesse" },
   { id: "parado", rotulo: "Voltar depois" },
 ];
-export const ESTADO_POR_ID = Object.fromEntries(ESTADOS.map((e) => [e.id, e]));
 
 // ── configuração ─────────────────────────────────────────────
 export const CONFIG_PADRAO = {
@@ -54,12 +52,6 @@ export const CONFIG_PADRAO = {
   followup_horas: 24,
   max_followups: 2,
   limite_contato_dia: 20,
-  // 1º contato da captação (sem autorização prévia): nasce desligado.
-  frio_ativo: false,
-  frio_limite_dia: 10,
-  frio_intervalo_min: 5,
-  apresentacao_frio: "",
-  frio_pausa_motivo: "",
   // Envio automático da 1ª mensagem do funil, só para quem autorizou (migration 374): nasce desligado.
   auto_ativo: false,
   auto_limite_dia: 15,
@@ -100,10 +92,6 @@ export function sanearConfig(c = {}) {
     followup_horas: inteiro(c.followup_horas, 2, 168, P.followup_horas),
     max_followups: inteiro(c.max_followups, 0, 3, P.max_followups),
     limite_contato_dia: inteiro(c.limite_contato_dia, 0, 50, P.limite_contato_dia),
-    frio_ativo: c.frio_ativo === true,
-    frio_limite_dia: inteiro(c.frio_limite_dia, 0, 20, P.frio_limite_dia),
-    frio_intervalo_min: inteiro(c.frio_intervalo_min, 2, 60, P.frio_intervalo_min),
-    apresentacao_frio: String(c.apresentacao_frio ?? "").trim().slice(0, 900),
     auto_ativo: c.auto_ativo === true,
     auto_limite_dia: inteiro(c.auto_limite_dia, 1, 15, P.auto_limite_dia),
     auto_intervalo_min: inteiro(c.auto_intervalo_min, 10, 120, P.auto_intervalo_min),
@@ -113,7 +101,6 @@ export function sanearConfig(c = {}) {
     captacao_cidades: Array.isArray(c.captacao_cidades) ? [...new Set(c.captacao_cidades.map((x) => String(x).trim()).filter(Boolean))].slice(0, 40) : P.captacao_cidades,
     retorno_ativo: c.retorno_ativo === true,
     retorno_pausa_motivo: c.retorno_ativo === true ? "" : String(c.retorno_pausa_motivo ?? "").slice(0, 200),
-    frio_pausa_motivo: c.frio_ativo === true ? "" : String(c.frio_pausa_motivo ?? "").slice(0, 200),
   };
 }
 
@@ -192,6 +179,8 @@ const SAUDACAO = /^(?:(?:oi+|ola|opa|bom dia|boa tarde|boa noite|tudo (?:bem|bom
 const PEDE_PESSOA = /^(um |uma )?(atendente|humano)$|\b((falar|conversar) com (o |a |um |uma )?(atendente|humano|alguem|pessoa|voces|consultor|marco)|quero (um |uma )?(atendente|humano)|me liga|pode me ligar)\b/;
 const CANCELAR = /\b(cancela|cancelar|desmarca|desmarcar|nao quero mais|nao vou (poder|conseguir)|nao consigo (ir|participar))\b/;
 const REMARCAR = /\b(remarcar|remarca|reagendar|reagenda|outro (dia|horario)|mudar (o )?(dia|horario)|trocar (o )?(dia|horario))\b/;
+const MANTER = /\b(manter|mantem|mantenha|deixa (assim|como (esta|estava)|quieto)|mesmo (dia|horario)|nao precisa( mudar)?|melhor nao)\b/;
+const REMARCAR_MS = 48 * 3600_000; // por quanto tempo a oferta de novos horários vale
 const OUTRO_HORARIO = /\b(outro|outros|nenhum|nenhuma|mais opcoes|mais horarios|nao posso|nao da)\b/;
 const RECUSA = /\b(sem interesse|nao (tenho|tem) interesse|nao quero mais (receber|saber|nada|mensagem|mensagens|contato|conversar)|nao me interessa)\b|\bnao quero mais$|\bnao quero( obrigad[oa])?$/;
 const CONFIRMA = /^(sim|s|ok|okay|confirmo|confirmado|combinado|certo|fechado|pode ser|estarei|vou sim|👍)$/;
@@ -249,12 +238,6 @@ export function textoPrimeiroContato(nome, custom) {
 }
 
 // ── 1º contato da captação (lista fria) ──────────────────────
-export const APRESENTACAO_FRIA = `Olá, pessoal da *{estabelecimento}*! Tudo bem? 👋
-
-Aqui é do *Pedido Prime*, um sistema para quem trabalha com alimentação: cardápio digital, pedidos pelo WhatsApp e por link, mesas e comandas, cozinha, caixa e entregas num lugar só.
-
-Posso te mostrar numa apresentação rápida e prática, de poucos minutos?`;
-export const RODAPE_FRIO = "_Encontrei este número nos dados públicos do CNPJ. Se não quiser receber mensagens, responda PARAR._";
 
 /** "PIZZARIA DO ZE LTDA - ME" → "Pizzaria do Ze". */
 export function nomeAmigavel(nome) {
@@ -262,13 +245,6 @@ export function nomeAmigavel(nome) {
     .replace(/[\s\-–.,]+$/g, "").replace(/\s+/g, " ").trim();
   if (n && n === n.toUpperCase()) n = n.toLowerCase().replace(/(^|\s)(\S)/g, (_m, e, l) => e + l.toUpperCase()).replace(/ (Da|De|Do|Das|Dos|E)(?= )/g, (m) => m.toLowerCase());
   return n.slice(0, 80);
-}
-
-/** Texto do 1º contato frio. A origem do número e o "PARAR" sempre vão junto. */
-export function textoPrimeiroContatoFrio(estabelecimento, custom) {
-  const nome = nomeAmigavel(estabelecimento) || "sua empresa";
-  const base = (String(custom || "").trim() || APRESENTACAO_FRIA).replace(/{estabelecimento}/gi, nome);
-  return /\bparar\b/i.test(base) && /cnpj/i.test(base) ? base : `${base}\n\n${RODAPE_FRIO}`;
 }
 
 const HOSTIL = /\b(pare|parem|spam|denunci\w*)\b|^(quero )?parar\b|\bparar? de (me |nos )?(mandar|enviar|escrever|chamar|incomodar)\b|\bme (remov|exclu|retir)\w*|\bme tir\w* (da|do|dessa|desta|disso)\b|\bnao (me |nos )?(mande|mandem|envie|enviem|chame|chamem|perturbe|perturbem|incomode|incomodem)\b|\bnao (me |nos )?(manda|envia|chama) (mais|nada|mensagem)\b/;
@@ -395,6 +371,9 @@ export function textoRetomada(lead, opcoes = []) {
   if (PERGUNTAS[lead.estado]) return `Oi${n}! Ficou faltando só uma coisinha para eu montar sua apresentação 🙂\n\n${perguntaDoEstado(lead.estado, lead)}`;
   return `Oi${n}! Conseguiu ver minha mensagem? Posso te mostrar o Pedido Prime numa apresentação online — responda *SIM* para combinarmos, ou *PARAR* se não quiser receber.`;
 }
+const AGRADECE = /^((muito )?obrigad[oa]|obg|valeu|vlw|blz|beleza|ta bom|tranquilo|show|legal|perfeito|top)( obrigad[oa])?$/;
+const LEMBRAR_DE_NOVO_MS = 3 * 3600_000; // "oi", "opa", "tudo bem?" em seguida não repetem o mesmo aviso
+const convitePedido = (loja) => (loja ? `\n\nSe for para fazer um pedido na ${loja}, escreva *cardápio*.` : "");
 const textoEquipe = (nome) => `Certo${comNome(nome)}! Já avisei o Marco Antônio, e ele continua com você por aqui. 🙂`;
 const textoFechar = (nome) => `Que notícia boa${comNome(nome)}! 🎉 Já deixei tudo o que você me contou anotado. O Marco Antônio continua com você por aqui para passar os valores e fazer a contratação.`;
 /** 1ª fala do robô depois da mensagem que o Marco enviou: diz que é assistente, não se passa por ele. */
@@ -426,7 +405,7 @@ export function decidir(args) {
   return r;
 }
 
-function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), duvida = null, ia = null }) {
+function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), duvida = null, ia = null, apresentacao, loja = "" }) {
   const c = sanearConfig(config);
   const estado = lead?.estado || "a_contatar";
   const n = lead?.nome || null;
@@ -446,6 +425,12 @@ function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), 
     falar(textoHorarios(opcoes, abertura));
   };
 
+  // Já é cliente: quem conversa é a equipe. PARAR vale, mas não desfaz a venda.
+  if (estado === "convertido") {
+    if (detectarOptOut(texto) === "parar") { r.naoContatar = true; falar("Pronto, não vou mais te enviar mensagens. 🙂 Se mudar de ideia, é só escrever *VOLTAR*."); }
+    else r.avisar = "Cliente com venda fechada escreveu";
+    return r;
+  }
   if (detectarOptOut(texto) === "parar") {
     ir("encerrado", null); r.naoContatar = true; r.cancelar = estado === "agendado"; r.perdido = "Pediu para não receber contato";
     falar("Pronto, não vou mais te enviar mensagens. 🙂 Se mudar de ideia, é só escrever *VOLTAR*.");
@@ -471,11 +456,65 @@ function decidirEtapa({ lead, texto, config, ocupados = [], agora = new Date(), 
   if (PEDE_PESSOA.test(t)) { chamar("Possível cliente pediu para falar com uma pessoa"); return r; }
 
   if (estado === "agendado" || estado === "realizado") {
+    // Quer mudar: o horário marcado só sai quando a pessoa escolhe outro. A etapa continua "agendado".
+    const { remarcando_em: pediuEm, ...perfilSemTroca } = lead.perfil || {};
+    const propor = (abertura, depoisDe = null) => {
+      const opcoes = sugerirHorarios({ config: c, ocupados, agora, depoisDe });
+      const marcado = `Sua apresentação continua marcada: *${rotuloHorario(apresentacao)}*`;
+      r.campos.proxima_acao_em = null;
+      if (!opcoes.length) { r.equipe = "Quer remarcar e não há horário livre"; falar(`${textoHorarios([])} ${marcado} até lá.`); return; }
+      r.campos.opcoes = opcoes; r.campos.perfil = { ...perfilSemTroca, remarcando_em: agora.toISOString() };
+      falar(`${textoHorarios(opcoes, abertura)}\n\n${marcado} até você escolher outro. Para deixar como está, escreva *manter*.`);
+    };
+    if (apresentacao && pediuEm && lead.opcoes?.length && agora.getTime() - new Date(pediuEm).getTime() < REMARCAR_MS && !CANCELAR.test(t)) {
+      if (MANTER.test(t) || AGRADECE.test(t)) {
+        Object.assign(r.campos, { opcoes: [], opcoes_vistas: 0, perfil: perfilSemTroca, proxima_acao_em: null });
+        falar(`Combinado${comNome(n)}! Continua marcada: *${rotuloHorario(apresentacao)}*. 👍`);
+        return r;
+      }
+      const escolha = /\bnao (posso|da|consigo|quero)\b/.test(t) ? null : escolherHorario(texto, lead.opcoes);
+      if (escolha) {
+        if (!horariosLivres({ config: c, ocupados, agora }).includes(escolha)) { propor("Esse horário acabou de ser preenchido. 😕 Tenho estes:"); return r; }
+        Object.assign(r.campos, { opcoes: [], opcoes_vistas: 0, perfil: perfilSemTroca, proxima_acao_em: null }); r.agendar = escolha;
+        falar(textoMarcado(n, escolha, c.local, c.duracao_min));
+        return r;
+      }
+      if (OUTRO_HORARIO.test(t) || REMARCAR.test(t)) {
+        if ((lead.opcoes_vistas || 0) >= 2) {
+          Object.assign(r.campos, { opcoes: [], opcoes_vistas: 0, perfil: perfilSemTroca, proxima_acao_em: null }); r.equipe = "Quer remarcar e nenhum horário serviu"; falar(textoEquipe(n));
+          return r;
+        }
+        r.campos.opcoes_vistas = (lead.opcoes_vistas || 0) + 1;
+        propor("Claro! Que tal um destes?", lead.opcoes.at(-1));
+        return r;
+      }
+      if (CONFIRMA.test(t)) { propor("Qual destes horários fica bom?"); return r; }
+    }
+    if (REMARCAR.test(t) && apresentacao) { r.campos.opcoes_vistas = 0; propor("Sem problema! Estes são os próximos horários:"); return r; }
     if (REMARCAR.test(t)) { r.cancelar = true; oferecer("Sem problema! Estes são os próximos horários:"); return r; }
     if (CANCELAR.test(t)) { r.cancelar = true; ir("parado", null); falar(textoCancelado(n)); return r; }
     r.campos.proxima_acao_em = null;
+    if (AGRADECE.test(t)) { r.avisar = lead.motivo_equipe || null; return r; }
+    // `apresentacao`: horário ainda por vir, null = já passou, undefined = quem chamou não consultou a agenda.
+    const passou = estado === "realizado" || apresentacao === null;
+    const saudacao = SAUDACAO.test(limpo(texto));
+    const podeFalar = agora.getTime() - new Date(lead.perfil?.lembrado_em || 0).getTime() >= LEMBRAR_DE_NOVO_MS;
+    const responder = (s) => { if (podeFalar) { falar(s); r.campos.perfil = { ...lead.perfil, lembrado_em: agora.toISOString() }; } };
+    if (passou && (saudacao || !ehPergunta(texto))) {
+      r.avisar = estado === "realizado" ? "Escreveu depois da apresentação" : "Escreveu depois do horário marcado: informe o resultado";
+      responder(`Oi${comNome(n)}! Que bom falar com você de novo. Já avisei o Marco Antônio, e ele continua com você por aqui. 🙂${convitePedido(loja)}`);
+      return r;
+    }
+    if (saudacao && apresentacao) {
+      responder(`Oi${comNome(n)}! Sua apresentação do Pedido Prime continua marcada: *${rotuloHorario(apresentacao)}*. Se precisar mudar, escreva *remarcar* ou *cancelar*.${convitePedido(loja)}`);
+      return r;
+    }
     if (CONFIRMA.test(t)) { falar(`Perfeito${comNome(n)}! Até lá. 👍`); r.campos.confirmar = true; return r; }
     if (ehPergunta(texto)) { if (duvida) falar(duvida); else chamar("Dúvida de quem já marcou a apresentação"); return r; }
+    if (apresentacao) {
+      r.avisar = "Escreveu antes da apresentação: veja a conversa";
+      responder(`Recebi${comNome(n)}! Já avisei o Marco Antônio. Sua apresentação continua marcada: *${rotuloHorario(apresentacao)}*.`);
+    }
     return r;
   }
 
@@ -616,8 +655,8 @@ export function horarioDeEnvio(agora = new Date()) {
   return ehDiaUtil(diaLocal(agora)) && h >= 9 && h < 19;
 }
 
-/** 1º contato frio: só dia útil, das 9h às 17h (Brasília). */
-export function horarioDeContatoFrio(agora = new Date()) {
+/** Mensagem que a empresa inicia: só dia útil, das 9h às 17h (Brasília). */
+export function horarioComercial(agora = new Date()) {
   const h = Number(horaLocal(agora).slice(0, 2));
   return ehDiaUtil(diaLocal(agora)) && h >= 9 && h < 17;
 }
@@ -631,15 +670,6 @@ export function proximaAcao({ lead, config, ocupados = [], agora = new Date() })
   if (!lead?.proxima_acao_em || new Date(lead.proxima_acao_em) > agora || !horarioDeEnvio(agora)) return null;
   const frio = lead.origem === "captacao";
   if (lead.estado === "a_contatar") {
-    if (frio) {
-      if (!c.frio_ativo || !lead.liberado_em || !horarioDeContatoFrio(agora)) return null;
-      return {
-        primeiroContato: true, frio: true,
-        texto: textoPrimeiroContatoFrio(lead.estabelecimento, c.apresentacao_frio),
-        // Sem retomada: se não responder, o agente não insiste.
-        campos: { estado: "apresentado", apresentado_em: agora.toISOString(), proxima_acao_em: null },
-      };
-    }
     if (!lead.consentimento_em) return null;
     return {
       primeiroContato: true,

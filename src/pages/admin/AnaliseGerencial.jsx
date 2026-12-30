@@ -3,12 +3,12 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { AvisoErro, Carregando, Cartao, GraficoTendencia, Vazio } from "../../components/graficos/Graficos.jsx";
 import { CORES } from "../../components/graficos/cores.js";
 import { clientesNoPeriodo } from "../../lib/dashboard/analiseDashboard.js";
-import { resumoFinanceiro } from "../../lib/financeiro.js";
 import { pedidosNoIntervalo, porCanal, porFormaPagamento, rankingProdutos, resumoVendas } from "../../lib/relatorios/analiseVendas.js";
 import { altasEQuedas, comparar, compararGrupos, intervalosComparados, textoDoIntervalo } from "../../lib/relatorios/comparativoVendas.js";
 import { formatCurrency as moeda } from "../pdv/pdvHelpers.js";
 import { Titulo } from "./blocosGerenciais.jsx";
 import CabecalhoDoPainel from "./CabecalhoDoPainel.jsx";
+import { resultadoAnterior } from "./dashboard/dadosDoDashboard.js";
 import { decimal, inteiro, useFiltroDePeriodo, useIndicadoresGerenciais } from "./indicadoresGerenciais.js";
 
 const NEUTRO = "#667085";
@@ -19,13 +19,13 @@ const umaCasa = (v) => (v == null ? null : Math.round(v * 10) / 10);
 /** Selo da diferença: verde quando melhorou, vermelho quando piorou. */
 function Diferenca({ dado, formatar, inverter = false }) {
   const { diferenca, pct } = dado;
-  if (diferenca == null) return <span className="text-[11px] text-[#667085]">Sem comparação</span>;
+  if (diferenca == null) return <span className="text-xs text-[var(--pp-text-muted)]">Sem comparação</span>;
   const igual = diferenca === 0;
   const subiu = diferenca > 0;
   const cor = igual ? NEUTRO : subiu !== inverter ? BOM : CORES.perigo;
   const Icone = igual ? Minus : subiu ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className="inline-flex w-fit max-w-full flex-wrap items-center gap-x-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold tabular-nums" style={{ color: cor, background: `${cor}14` }}>
+    <span className="inline-flex w-fit max-w-full flex-wrap items-center gap-x-1 text-[13px] font-semibold tabular-nums" style={{ color: cor }}>
       <Icone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       {igual ? "Igual" : <>{subiu ? "+" : "−"}{formatar(Math.abs(diferenca))}</>}
       {!igual && pct != null && <span>({subiu ? "+" : ""}{Math.round(pct)}%)</span>}
@@ -37,10 +37,10 @@ function Diferenca({ dado, formatar, inverter = false }) {
 function CartaoComparado({ rotulo, dado, formatar, inverter }) {
   const texto = (v) => (v == null ? "—" : formatar(v));
   return (
-    <article className="pp-cartao-valor flex min-w-0 flex-col gap-1.5 rounded-2xl border border-[#E5E7EB] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-4">
-      <h3 className="text-[10.5px] font-semibold uppercase leading-snug tracking-wider text-[#667085]">{rotulo}</h3>
+    <article className="pp-cartao-valor flex min-w-0 flex-col gap-0.5">
+      <p className="text-[13px] leading-snug text-[var(--pp-text-muted)]">{rotulo}</p>
       <p className="pp-valor-cartao font-semibold leading-tight tracking-tight text-[#012E46] [overflow-wrap:anywhere]">{texto(dado.atual)}</p>
-      <p className="text-[12px] tabular-nums text-[#667085]">Antes: {texto(dado.anterior)}</p>
+      <p className="text-[13px] tabular-nums text-[var(--pp-text-muted)]">Antes: {texto(dado.anterior)}</p>
       <div className="mt-auto"><Diferenca dado={dado} formatar={formatar} inverter={inverter} /></div>
     </article>
   );
@@ -54,7 +54,7 @@ function ListaComparada({ linhas, vazio }) {
         <li key={l.rotulo} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
           <div className="min-w-0">
             <p className="text-[13px] font-semibold leading-snug text-[#012E46] [overflow-wrap:anywhere]">{l.rotulo}</p>
-            <p className="text-[12px] tabular-nums text-[#667085]">{moeda(l.atual)} · antes {moeda(l.anterior)}</p>
+            <p className="text-xs tabular-nums text-[var(--pp-text-muted)]">{moeda(l.atual)} · antes {moeda(l.anterior)}</p>
           </div>
           <div className="shrink-0"><Diferenca dado={l} formatar={moeda} /></div>
         </li>
@@ -75,7 +75,7 @@ function frase({ diferenca, pct }) {
 export default function AnaliseGerencial({ orders = [], products = [], lojaNome = "", supabase = null, lojaId = null }) {
   const filtro = useFiltroDePeriodo("7");
   const { periodo, ini, fim } = filtro;
-  const { dados, atual, serie, extras, temExtras, financeiro, lucroLiquido, semDados } = useIndicadoresGerenciais({ filtro, orders, products, supabase, lojaId });
+  const { dados, atual, serie, extras, temExtras, sobrou, semDados } = useIndicadoresGerenciais({ filtro, orders, products, supabase, lojaId });
 
   const intervalos = useMemo(() => intervalosComparados(periodo, ini, fim), [periodo, ini, fim]);
   const pedidos = useMemo(() => ({
@@ -93,10 +93,8 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
     };
   }, [atual.pagos, antes.pagos, products]);
 
-  const despesasAntes = intervalos
-    ? resumoFinanceiro(extras.lancamentos, { desde: intervalos.anterior[0], ate: intervalos.anterior[1] }).despesasPagasPeriodo
-    : financeiro.despesasPagasPeriodo;
-  const temLucro = temExtras && !extras.carregando;
+  const sobrouAntes = intervalos ? resultadoAnterior(antes, extras.lancamentos, intervalos.anterior).resultado : null;
+  const temLucro = temExtras && !extras.carregando && !extras.semFinanceiro;
   const faturamento = comparar(atual.faturamento, antes.faturamento);
 
   const cartoes = [
@@ -108,8 +106,8 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
     { rotulo: "Clientes identificados", dado: comparar(clientesNoPeriodo(pedidos.atual), clientesNoPeriodo(pedidos.anterior)), formatar: inteiro },
     { rotulo: "Cancelados", dado: comparar(atual.cancelados.qtd, antes.cancelados.qtd), formatar: inteiro, inverter: true },
     {
-      rotulo: "Lucro líquido",
-      dado: comparar(temLucro ? lucroLiquido : null, temLucro && antes.margem != null ? antes.margem - despesasAntes : null),
+      rotulo: "Sobrou (estimado)",
+      dado: comparar(temLucro ? sobrou : null, temLucro ? sobrouAntes : null),
       formatar: (v) => (v < 0 ? `−${moeda(-v)}` : moeda(v)),
     },
   ];
@@ -121,10 +119,10 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
   } else {
     conteudo = (
       <>
-        <div className="rounded-2xl border border-[#E5E7EB] bg-[rgba(1,46,70,0.035)] px-4 py-3">
-          <p className="text-[13px] font-semibold text-[#012E46]" data-testid="periodos-comparados">
+        <div>
+          <p className="text-base font-semibold text-[#012E46]" data-testid="periodos-comparados">
             {textoDoIntervalo(intervalos.atual)} comparado com {textoDoIntervalo(intervalos.anterior)}
-            {periodo === "hoje" && " (ontem, dia inteiro)"}
+            {intervalos.anterior[1].getHours() < 23 && " (até esta hora)"}
           </p>
           <p className="mt-0.5 text-[13px] text-[#475467]">
             {pedidos.anterior.length ? frase(faturamento) : "Não há pedidos no período anterior, por isso não há percentual."}
@@ -133,7 +131,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
 
         <section>
           <Titulo>Resultado</Titulo>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:gap-x-8 sm:p-5 lg:grid-cols-4">
             {cartoes.map((c) => <CartaoComparado key={c.rotulo} {...c} />)}
           </div>
         </section>
@@ -158,7 +156,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
           </Cartao>
         </div>
 
-        <p className="pb-2 text-center text-[11px] text-[var(--pp-text-muted)]">Faturamento conta somente pedidos pagos.</p>
+        <p className="pb-2 text-center text-xs text-[var(--pp-text-muted)]">Faturamento conta somente pedidos pagos.</p>
       </>
     );
   }
@@ -167,6 +165,7 @@ export default function AnaliseGerencial({ orders = [], products = [], lojaNome 
     <div className="mx-auto w-full max-w-[1600px] space-y-4">
       <CabecalhoDoPainel titulo="Análise Gerencial" lojaNome={lojaNome} filtro={filtro} dados={dados} />
       {dados.erro && <AvisoErro mensagem={dados.erro} onTentar={dados.atualizar} />}
+      {extras.semFinanceiro && <AvisoErro mensagem="Não foi possível carregar as despesas. O valor que sobrou fica em branco até recarregar a página." />}
       {conteudo}
     </div>
   );

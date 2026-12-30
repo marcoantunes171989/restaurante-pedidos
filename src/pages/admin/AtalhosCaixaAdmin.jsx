@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Keyboard, RotateCcw, Info, CheckCircle2 } from "lucide-react";
-import { PageHeader, StatusBadge } from "../../components/Prime";
+import { PageHeader, PrimeButton } from "../../components/Prime";
+import { CLASSE_LISTA } from "../../components/Lista.jsx";
 import {
   ACOES_ATALHO_PDV, ACOES_ATALHO_CTRL, ATALHOS_FIXOS_REFERENCIA, TECLAS_ATALHO_PDV,
   lerAtalhosPersonalizadosPdv, salvarAtalhosPersonalizadosPdv,
@@ -10,7 +10,6 @@ import {
 } from "../../lib/pdvAtalhosLayout";
 
 const PETROLEO = "#012E46";
-const LARANJA = "#F38525";
 const BORDA = "#D1D5DB";
 
 // Teclado "tipo PC", em linhas — só pra dar a referência visual real do
@@ -37,15 +36,15 @@ function Tecla({ children, largura = "w-10", ativa, destaque, legenda, onClick, 
       onClick={clicavel ? onClick : undefined}
       title={titulo}
       disabled={disabled}
-      className={`relative flex ${largura} h-10 shrink-0 flex-col items-center justify-center rounded-lg border text-[11px] font-semibold transition
-        ${ativa ? "border-[var(--pp-primary-text,#012E46)]" : "border-[#D1D5DB]"}
-        ${destaque ? "shadow-[0_2px_0_rgba(1,46,70,0.25)]" : ""}
-        ${clicavel ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-md" : "cursor-default"}
+      className={`relative flex ${largura} min-h-10 shrink-0 flex-col items-center justify-center rounded-lg border text-xs font-semibold transition
+        ${ativa ? "border-[var(--pp-primary-text,#012E46)]" : "border-[var(--pp-border)]"}
+        ${destaque ? "" : ""}
+        ${clicavel ? "cursor-pointer hover:-translate-y-0.5" : "cursor-default"}
         ${disabled ? "opacity-40" : ""}`}
       style={ativa ? { background: PETROLEO, color: "#fff", borderColor: PETROLEO } : { background: "#F9FAFB", color: "#111111" }}
     >
       <span>{children}</span>
-      {legenda && <span className="mt-0.5 max-w-full pp-cabe px-0.5 text-[8px] font-semibold leading-none" style={{ color: ativa ? "#F38525" : "#6B7280" }}>{legenda}</span>}
+      {legenda && <span className="mt-0.5 max-w-full pp-cabe px-0.5 text-[10px] font-semibold leading-none" style={{ color: ativa ? "#FFFFFF" : "#4B5563" }}>{legenda}</span>}
     </Tag>
   );
 }
@@ -75,7 +74,7 @@ function TecladoVisual({ mapa, mapaCtrl, selecao, onEscolherTecla, onEscolherLet
               titulo={acaoCtrl ? `Ctrl+${letra} · ${acaoCtrl.label}` : alt ? `${alt.tecla} · ${alt.label} (fixo)` : undefined}
               onClick={podeEscolher ? () => onEscolherLetraCtrl(ctrlCombo) : undefined}
             >
-              {emCaptura ? <span style={{ color: LARANJA }}>?</span> : letra}
+              {emCaptura ? <span>?</span> : letra}
             </Tecla>
           );
         })}
@@ -95,7 +94,7 @@ function TecladoVisual({ mapa, mapaCtrl, selecao, onEscolherTecla, onEscolherLet
             return (
               <Tecla
                 key={tecla}
-                largura="w-14"
+                largura="w-[74px]"
                 ativa={capturandoFkey && acaoId === selecao.id}
                 destaque={remapeavel}
                 legenda={remapeavel ? acao?.label : tecla === "Esc" ? "Voltar" : tecla === "F1" ? "Ajuda" : null}
@@ -103,7 +102,7 @@ function TecladoVisual({ mapa, mapaCtrl, selecao, onEscolherTecla, onEscolherLet
                 titulo={remapeavel ? `${tecla} · ${acao?.label}` : tecla === "Esc" ? "Esc · Voltar (fixo)" : tecla === "F1" ? "F1 · Ajuda (fixo)" : undefined}
                 onClick={remapeavel ? () => onEscolherTecla(tecla) : undefined}
               >
-                {emCaptura ? <span style={{ color: LARANJA }}>?</span> : tecla}
+                {emCaptura ? <span>?</span> : tecla}
               </Tecla>
             );
           })}
@@ -123,6 +122,28 @@ function TecladoVisual({ mapa, mapaCtrl, selecao, onEscolherTecla, onEscolherLet
         </div>
       </div>
     </div>
+  );
+}
+
+function ListaDeAcoes({ titulo, acoes, mapa, rotulo, selecionada, onSelecionar }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold text-[#012E46]">{titulo}</h2>
+      <ul className={CLASSE_LISTA}>
+        {acoes.map((acao) => {
+          const tecla = mapa[acao.id], marcada = selecionada === acao.id;
+          return (
+            <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[var(--pp-text)]">{acao.label}</p>
+                <p className="hidden text-[13px] text-[var(--pp-text-muted)] sm:block">{acao.descricao}{tecla !== acao.teclaPadrao && ` · padrão ${rotulo(acao.teclaPadrao)}`}</p>
+              </div>
+              <PrimeButton variante={marcada ? "blue" : "ghost"} compacto aria-pressed={marcada} aria-label={`Trocar a tecla de ${acao.label}, hoje ${rotulo(tecla)}`} onClick={() => onSelecionar(acao.id)}>{rotulo(tecla)}</PrimeButton>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -196,106 +217,33 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
       : null;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       <PageHeader
-        icone={<Keyboard />}
         titulo="Atalhos do Caixa"
-        descricao="Clique numa ação e depois na tecla desejada; se já for de outra ação, as duas trocam. F1, Esc e Alt+letra são fixas."
+        descricao="Clique numa ação e depois na tecla desejada; se já for de outra ação, as duas trocam. F1, Esc e Alt+letra são fixas. O rodapé do caixa continua mostrando as teclas padrão."
+        acao={<PrimeButton onClick={restaurarPadrao} disabled={!temPersonalizacao} variante="ghost">Restaurar padrão</PrimeButton>}
       />
 
-      {!selecao && (
-        <p className="flex items-center gap-1.5 text-xs text-[#6B7280]">
-          <Info className="h-3.5 w-3.5 shrink-0" /> O rodapé do caixa continua mostrando as teclas padrão.
-        </p>
-      )}
-
-      {erro && <div className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert">{erro}</div>}
-      {aviso && !erro && (
-        <div className="flex items-center gap-2 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700" role="status">
-          <CheckCircle2 className="h-4 w-4 shrink-0" /> {aviso}
-        </div>
-      )}
+      {erro && <p className="text-sm font-semibold text-[#C81E4A]" role="alert">{erro}</p>}
+      {aviso && !erro && <p className="text-sm font-semibold text-[#1F7A3D]" role="status">{aviso}</p>}
+      <p className="text-sm text-[var(--pp-text)]" aria-live="polite">
+        {selecao ? <>Escolha no teclado a nova tecla para <b className="font-semibold">{acaoSelecionadaLabel}</b>. Clique de novo na ação para cancelar.</> : "Para trocar, clique na tecla de uma ação da lista e depois na nova tecla."}
+      </p>
 
       <TecladoVisual mapa={mapa} mapaCtrl={personalizadosCtrl} selecao={selecao} onEscolherTecla={escolherTecla} onEscolherLetraCtrl={escolherLetraCtrl} />
 
-      {selecao && (
-        <div className="rounded-lg border px-3 py-2 text-sm font-semibold" style={{ borderColor: LARANJA, background: "#FFF7ED", color: PETROLEO }}>
-          Escolha no teclado a nova tecla para "{acaoSelecionadaLabel}" (clique de novo na ação para cancelar).
-        </div>
-      )}
-
-      <div className="rounded-xl border bg-white" style={{ borderColor: BORDA }}>
-        <div className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: BORDA }}>
-          <h3 className="text-sm font-semibold text-[#012E46]">Ações e teclas (F2–F12)</h3>
-          <button type="button" onClick={restaurarPadrao} disabled={!temPersonalizacao}
-            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-40"
-            style={{ borderColor: BORDA }}>
-            <RotateCcw className="h-3.5 w-3.5" /> Restaurar padrão
-          </button>
-        </div>
-        <ul className="divide-y" style={{ borderColor: BORDA }}>
-          {ACOES_ATALHO_PDV.map((acao) => {
-            const teclaAtual = mapa[acao.id];
-            const alterada = teclaAtual !== acao.teclaPadrao;
-            const sel = selecao?.tipo === "fkey" && selecao.id === acao.id;
-            return (
-              <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#111111]">{acao.label}</p>
-                  <p className="hidden pp-cabe text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {alterada && <span className="text-[11px] text-[#9CA3AF] line-through">{acao.teclaPadrao}</span>}
-                  <button type="button" onClick={() => selecionar("fkey", acao.id)}
-                    className="min-w-14 rounded-lg border px-3 py-1.5 text-center text-sm font-semibold tabular-nums transition"
-                    style={sel ? { background: PETROLEO, borderColor: PETROLEO, color: "#FFFFFF" } : { borderColor: BORDA, color: PETROLEO, background: "#F9FAFB" }}>
-                    {teclaAtual}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      <div className="rounded-xl border bg-white" style={{ borderColor: BORDA }}>
-        <div className="border-b px-4 py-3" style={{ borderColor: BORDA }}>
-          <h3 className="text-sm font-semibold text-[#012E46]">Ações e teclas (Ctrl + letra)</h3>
-        </div>
-        <ul className="divide-y" style={{ borderColor: BORDA }}>
-          {ACOES_ATALHO_CTRL.map((acao) => {
-            const teclaAtual = mapaCtrl[acao.id];
-            const alterada = teclaAtual !== acao.teclaPadrao;
-            const sel = selecao?.tipo === "ctrl" && selecao.id === acao.id;
-            return (
-              <li key={acao.id} className="flex items-center justify-between gap-3 px-4 py-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#111111]">{acao.label}</p>
-                  <p className="hidden pp-cabe text-xs text-[#6B7280] sm:block">{acao.descricao}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {alterada && <span className="text-[11px] text-[#9CA3AF] line-through">{rotuloTeclaCtrl(acao.teclaPadrao)}</span>}
-                  <button type="button" onClick={() => selecionar("ctrl", acao.id)}
-                    className="min-w-20 rounded-lg border px-3 py-1.5 text-center text-sm font-semibold tabular-nums transition"
-                    style={sel ? { background: PETROLEO, borderColor: PETROLEO, color: "#FFFFFF" } : { borderColor: BORDA, color: PETROLEO, background: "#F9FAFB" }}>
-                    {rotuloTeclaCtrl(teclaAtual)}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      <div className="rounded-xl border bg-white p-4" style={{ borderColor: BORDA }}>
-        <h3 className="mb-2 text-sm font-semibold text-[#012E46]">Combinações fixas (referência)</h3>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-3">
-          {ATALHOS_FIXOS_REFERENCIA.map((a) => (
-            <div key={a.tecla} className="flex items-center gap-2">
-              <StatusBadge tipo="neutro">{a.tecla}</StatusBadge>
-              <span className="pp-cabe text-[#374151]">{a.label}</span>
-            </div>
-          ))}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <ListaDeAcoes titulo="Teclas F2 a F12" acoes={ACOES_ATALHO_PDV} mapa={mapa} rotulo={(t) => t} selecionada={selecao?.tipo === "fkey" ? selecao.id : null} onSelecionar={(id) => selecionar("fkey", id)} />
+        <div className="space-y-6">
+          <ListaDeAcoes titulo="Ctrl + letra" acoes={ACOES_ATALHO_CTRL} mapa={mapaCtrl} rotulo={rotuloTeclaCtrl} selecionada={selecao?.tipo === "ctrl" ? selecao.id : null} onSelecionar={(id) => selecionar("ctrl", id)} />
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold text-[#012E46]">Fixas</h2>
+            <dl className="grid grid-cols-[4.5rem_1fr] gap-x-4 gap-y-1.5 text-sm">
+              {ATALHOS_FIXOS_REFERENCIA.map((a) => (
+                <div key={a.tecla} className="contents"><dt className="font-semibold text-[#012E46]">{a.tecla}</dt><dd className="text-[var(--pp-text)]">{a.label}</dd></div>
+              ))}
+            </dl>
+          </section>
         </div>
       </div>
     </div>

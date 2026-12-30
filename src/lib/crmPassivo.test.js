@@ -25,12 +25,14 @@ describe("formatarDuracao / mediana / período", () => {
     expect(mediana([5, null, 1, 3])).toBe(3);
     expect(mediana([1, 2, 3, 4])).toBe(2.5);
   });
-  it("hoje começa à meia-noite local; 7d volta 7 dias", () => {
+  it("hoje começa à meia-noite local; 7 e 30 dias contam hoje, como nas demais telas", () => {
     const h = intervaloDoPeriodo("hoje", agora);
     expect(new Date(h.desde).getHours()).toBe(0);
     expect(new Date(h.ate).toISOString()).toBe(agora.toISOString());
     const d7 = intervaloDoPeriodo("7d", agora);
-    expect((new Date(h.desde) - new Date(d7.desde)) / 86400000).toBeCloseTo(7, 0);
+    expect((new Date(h.desde) - new Date(d7.desde)) / 86400000).toBeCloseTo(6, 0);
+    const d30 = intervaloDoPeriodo("30d", agora);
+    expect((new Date(h.desde) - new Date(d30.desde)) / 86400000).toBeCloseTo(29, 0);
   });
 });
 

@@ -14,6 +14,7 @@
 // Este é o único lugar onde esses layouts são definidos; a seção "Cupons térmicos"
 // da Central de Ajuda (pdvDocumentacao.js) apenas os descreve.
 
+import { somaDosItens } from "../../lib/valorDoItem";
 import { rotuloFracao } from "../../lib/contaParcial";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import {
@@ -115,12 +116,14 @@ function linhaAssinatura(rotulo) {
   return `<div class="assin"><div class="esp">&nbsp;</div><div class="c">______________________________________</div><div class="c sm">${esc(rotulo)}</div></div>`;
 }
 
-/** Texto dos modificadores de um item: "+ extra", "- Sem x", "· ingrediente" e "Obs: …", uma linha cada. */
+/** Texto dos modificadores de um item: "> opção escolhida", "+ extra", "- Sem x", "· ingrediente" e "Obs: …", uma linha cada. */
 function linhasModificadores(item = {}) {
   const extras = item.extraIngredients || [];
   // "Sem …" já aparece como remoção, e o que é extra já saiu com o "+".
   const repetido = (x) => !x || String(x).startsWith("Sem ") || extras.includes(x);
-  const linhas = extras.map((x) => `+ ${x}`);
+  // A opção do grupo (ponto da carne, tamanho, sabor) vem primeiro: é o que muda o preparo.
+  const linhas = (item.selectedOptions || []).map((o) => o?.nome).filter(Boolean).map((nome) => `> ${nome}`);
+  linhas.push(...extras.map((x) => `+ ${x}`));
   for (const x of item.removedIngredients || []) linhas.push(`- Sem ${x}`);
   for (const x of item.selectedIngredients || []) {
     if (!repetido(x)) linhas.push(`· ${x}`);
@@ -222,9 +225,9 @@ function agruparItensPorComanda(itens = []) {
   });
   const grupos = [...porComanda.values()].map((g) => ({
     ...g,
-    subtotal: g.itens.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 0), 0),
+    subtotal: somaDosItens(g.itens),
   }));
-  const subtotalCompartilhados = compartilhados.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 0), 0);
+  const subtotalCompartilhados = somaDosItens(compartilhados);
   return { grupos, compartilhados, subtotalCompartilhados };
 }
 
@@ -375,7 +378,7 @@ const quantidadeDoItemPago = (qtd, porPeso) => `${rotuloFracao(qtd)}${porPeso ? 
 
 const cabecalhoDoPagamentoHtml = (pagamento) => {
   const quemEQuando = [pagamento.criadoEm ? horaFmt(pagamento.criadoEm) : "", pagamento.forma, pagamento.pagador].filter(Boolean).join(" · ");
-  return `<div class="row b"><span>${esc(quemEQuando)}</span><span>${moeda(pagamento.valor)}</span></div>`;
+  return `<div class="row b"><span>${esc(quemEQuando)}</span><span>${moeda(pagamento.valor)}</span></div>${pagamento.referencia ? `<div class="sm ind" data-ind="2">Referência ${esc(pagamento.referencia)}</div>` : ""}`;
 };
 
 const itemPagoHtml = (item) => `<div class="row sm ind" data-ind="2"><span>${esc(quantidadeDoItemPago(item.qtd, item.porPeso))} ${esc(item.nome)}</span><span>${moeda(item.valor)}</span></div>`;
@@ -433,7 +436,7 @@ const seHaProduto = (pagamentos) => (pagamentos.some((p) => p.itens?.length) ? "
 // ─── Modelo 1: cupom simplificado do cliente ─────────────────────
 function htmlCupomClienteSimplificado(contexto = {}) {
   const { lojaInfo, itens = [], pedidoNumero = "", atendimento = "Balcão", mesa = "", cliente = "",
-    subtotal = 0, desconto = 0, cupomCodigo = "", total = 0, formaPagamento = "", dataHora = new Date() } = contexto;
+    subtotal = 0, desconto = 0, cupomCodigo = "", total = 0, formaPagamento = "", dataHora = new Date(), referencia = "" } = contexto;
   return montar(
     cabecalhoCupom(lojaInfo, "CUPOM DO CLIENTE", "Comprovante não fiscal"),
     linhaTitulo("Pedido", `Nº ${ouTraco(pedidoNumero)}`),
@@ -445,6 +448,7 @@ function htmlCupomClienteSimplificado(contexto = {}) {
     listaItens(itens),
     blocoFinanceiro({ subtotal, desconto, cupomCodigo, total }),
     formaPagamento && linhaForte("Pagamento", formaPagamento),
+    referencia && linhaValor("Referência", esc(referencia)),
     rodapeCupom(),
   );
 }
@@ -460,7 +464,7 @@ function secaoPagamentos(pagamentos) {
 function htmlComprovanteCompletoPagamento(contexto = {}) {
   const { lojaInfo, itens = [], mesa = "", comanda = "", cliente = "", telefone = "", garcom = "",
     operador = "", aberturaISO = null, fechamentoISO = null, troco = 0, pendente = 0, pagamentoId = "",
-    pdvId = "PDV-01", caixaId = "", autorizacao = "", nsu = "", parcelas = 1 } = contexto;
+    pdvId = "PDV-01", caixaId = "", autorizacao = "", nsu = "", parcelas = 1, referencia = "" } = contexto;
   const pagamentos = contexto.pagamentos || [];
   const controle = (rotulo, valor) => linhaValor(rotulo, esc(valor), "sm");
   return montar(
@@ -480,7 +484,7 @@ function htmlComprovanteCompletoPagamento(contexto = {}) {
     troco > 0 && linhaValor("Troco", moeda(troco), "b"),
     pendente > 0.009 && linhaValor("Saldo pendente", moeda(pendente), "b"),
     tituloSecao("CONTROLE INTERNO"),
-    controle("Pagamento", pagamentoId || "—"),
+    referencia ? controle("Referência", referencia) : controle("Pagamento", pagamentoId || "—"),
     controle("PDV", pdvId),
     controle("Caixa", caixaId || "—"),
     autorizacao && controle("Autorização", autorizacao),
@@ -715,7 +719,7 @@ function demonstrativoPagoHtml(parcial, totalConta) {
 function descricaoParteDividida(parte = {}) {
   switch (parte.modo) {
     case "partesIguais":
-      return { titulo: `PARTE ${parte.numeroParte} DE ${parte.totalPartes}`, linha: `Divisão em ${esc(parte.totalPartes)} partes iguais${parte.taxaPorPessoa === false ? " · sem taxa de serviço" : ""}` };
+      return { titulo: `PARTE ${parte.numeroParte} DE ${parte.totalPartes}`, linha: `Divisão em ${esc(parte.totalPartes)} partes iguais` };
     case "porPercentual":
       return { titulo: "POR PERCENTUAL", linha: `${esc(parte.percentual)}% do total da conta` };
     case "itemCompartilhado":
@@ -767,7 +771,7 @@ function htmlComprovanteEntregaRetirada(contexto = {}) {
   const { lojaInfo, itens = [], tipo = "retirada" /* retirada | entrega */, pedidoNumero = "",
     codigoRastreio = "", cliente = "", telefone = "", endereco = "", realizadoISO = null,
     previstoISO = null, retiradoISO = null, volumes = 1, conferidoPor = "", entreguePor = "",
-    formaPagamento = "", statusPagamento = "PAGO", total = 0, pagamentos = [] } = contexto;
+    formaPagamento = "", statusPagamento = "PAGO", total = 0, pagamentos = [], referencia = "" } = contexto;
   const entrega = tipo === "entrega";
   return montar(
     cabecalhoCupom(lojaInfo, entrega ? "COMPROVANTE DE ENTREGA" : "COMPROVANTE DE RETIRADA", "Documento não fiscal"),
@@ -787,6 +791,7 @@ function htmlComprovanteEntregaRetirada(contexto = {}) {
     linhaValor("Entregue por", ouTraco(entreguePor)),
     linhaValor("Pagamento", ouTraco(formaPagamento)),
     linhaValor("Status", esc(statusPagamento), "b"),
+    referencia && linhaValor("Referência", esc(referencia)),
     total > 0 && destaqueValor("TOTAL", total),
     pagamentosTemDetalhe(pagamentos) && secaoPagamentosDetalhados(pagamentos),
     linhaAssinatura("Nome de quem recebeu"),
@@ -865,27 +870,29 @@ export function htmlComprovanteAberturaCaixa(ctx = {}) {
   );
 }
 
-// ─── 8. Comprovante de sangria de caixa (mockup do usuário, 05/12/2026) ──
+// ─── 8. Comprovante de sangria / suprimento (mockup do usuário, 05/12/2026) ──
 // 2 vias com assinatura: 1ª fica com quem retirou o dinheiro, 2ª fica no
 // caixa (assinada pelo operador e pelo supervisor que autorizou).
 export function htmlComprovanteSangria(ctx = {}) {
   const {
     lojaInfo, via, caixaNumero, operadorNome, autorizadoPorNome, valor, motivo, observacao,
-    dinheiroAntes, dinheiroDepois, dataHora,
+    dinheiroAntes, dinheiroDepois, dataHora, tipo, reimpressao,
   } = comPadroes(ctx, {
-    lojaInfo: undefined, via: 1, caixaNumero: "", operadorNome: "", autorizadoPorNome: "", valor: 0, motivo: "",
-    observacao: "", dinheiroAntes: 0, dinheiroDepois: 0, dataHora: new Date(),
+    tipo: "sangria", lojaInfo: undefined, via: 1, caixaNumero: "", operadorNome: "", autorizadoPorNome: "", valor: 0, motivo: "",
+    observacao: "", dinheiroAntes: 0, dinheiroDepois: 0, dataHora: new Date(), reimpressao: false,
   });
-  const quemFica = via === 2 ? `${via}ª VIA — FICA NO CAIXA` : `${via}ª VIA`;
+  const quemFica = reimpressao ? "REIMPRESSÃO" : via === 2 ? `${via}ª VIA — FICA NO CAIXA` : `${via}ª VIA`;
+  const suprimento = tipo === "suprimento";
+  const nome = suprimento ? "SUPRIMENTO" : "SANGRIA";
   return documento(
-    cabecalhoCupom(lojaInfo, "COMPROVANTE DE SANGRIA", quemFica),
+    cabecalhoCupom(lojaInfo, `COMPROVANTE DE ${nome}`, quemFica),
     linhaValor("Data/Hora", esc(agoraFmt(dataHora))),
     caixaNumero ? linhaForte("Caixa", caixaNumero) : "",
     linhaValor("Operador", esc(operadorNome || "—")),
     autorizadoPorNome ? linhaValor("Autorizado por", esc(autorizadoPorNome)) : "",
     sep(),
     linhaValor("Dinheiro antes", moeda(dinheiroAntes)),
-    destaqueTexto("SANGRIA", `– ${moeda(valor)}`),
+    destaqueTexto(nome, `${suprimento ? "+" : "–"} ${moeda(valor)}`),
     linhaValor("Fica na gaveta", moeda(dinheiroDepois), "b"),
     tituloSecao("MOTIVO"),
     `<div class="b">${esc(motivo || "—")}</div>`,
@@ -896,10 +903,11 @@ export function htmlComprovanteSangria(ctx = {}) {
   );
 }
 
-/** Imprime as 2 vias do comprovante de sangria (1ª quem retirou, 2ª fica no caixa). */
+/** Imprime as 2 vias do comprovante de sangria ou suprimento (1ª quem entregou/retirou, 2ª fica no caixa). */
 export async function imprimirComprovanteSangria(ctx = {}) {
-  const ok1 = await abrirCupomTermico("Sangria · 1ª via", htmlComprovanteSangria({ ...ctx, via: 1 }));
-  setTimeout(() => abrirCupomTermico("Sangria · 2ª via", htmlComprovanteSangria({ ...ctx, via: 2 })), 400);
+  const nome = ctx.tipo === "suprimento" ? "Suprimento" : "Sangria";
+  const ok1 = await abrirCupomTermico(`${nome} · 1ª via`, htmlComprovanteSangria({ ...ctx, via: 1 }));
+  setTimeout(() => abrirCupomTermico(`${nome} · 2ª via`, htmlComprovanteSangria({ ...ctx, via: 2 })), 400);
   return ok1;
 }
 
@@ -1063,9 +1071,9 @@ function secaoTesouraria(dinheiroInformado, codigoConferencia) {
 
 export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
   // Sem supervisor (parâmetro "Exigir PIN" desmarcado, migration 357) a fita mostra quem fechou o caixa.
-  const { lojaInfo, caixaNumero, operadorNome, supervisorNome, semSupervisor, fechadoPorNome, abertoEmISO, fechadoEmISO, codigoConferencia } = comPadroes(meta, {
+  const { lojaInfo, caixaNumero, operadorNome, supervisorNome, semSupervisor, fechadoPorNome, abertoEmISO, fechadoEmISO, impressoEmISO, codigoConferencia } = comPadroes(meta, {
     lojaInfo: undefined, caixaNumero: "", operadorNome: "", supervisorNome: "", semSupervisor: false, fechadoPorNome: "", abertoEmISO: null,
-    fechadoEmISO: new Date().toISOString(), codigoConferencia: "",
+    fechadoEmISO: new Date().toISOString(), impressoEmISO: null, codigoConferencia: "",
   });
   const { resumoVendas, porTipo, movimentoDinheiro, conferencia, totalEsperado, totalInformado, quebraCaixa, esperadoNaoConferido,
     avisosCompensacao, contagemDinheiro, repasses, notasFiscaisResumo } = relatorio;
@@ -1096,7 +1104,7 @@ export function htmlRelatorioFechamentoCaixa(relatorio, meta = {}) {
     semSupervisor ? linhaAssinatura(`Fechado por: ${fechadoPorNome || operadorNome || ""}`) : linhaAssinatura(`Supervisor: ${supervisorNome || ""}`),
     linhaAssinatura("Tesouraria (nome e data)"),
     sep(),
-    `<div class="c sm">Impresso em ${esc(dataHoraFmt(new Date()))} · 1ª via</div>`,
+    `<div class="c sm">Impresso em ${esc(dataHoraFmt(impressoEmISO || new Date()))} · 1ª via</div>`,
     '<div class="c sm">Valores não podem ser alterados no PDV</div>',
     rodapeCupom({ agradece: false }),
   );

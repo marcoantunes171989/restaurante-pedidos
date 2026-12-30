@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { IconBusca, IconQr } from "../components/PrimeIcons";
-import { CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, FilterChip, PageHeader, PrimeButton } from "../components/Prime";
+import { BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, SemResultado } from "../components/Lista.jsx";
+import { CAMPO_SELECT_CLS, PageHeader, PrimeButton } from "../components/Prime";
 import { fallbackImage } from "../lib/fallbackImage.js";
 import { formatCurrency } from "../lib/formatCurrency.js";
 
@@ -24,48 +24,35 @@ function passaNoFiltro(produto, filtro) {
   }
 }
 
-function Etiqueta({ cor, children }) {
-  return <span className={`rounded-full border ${cor.borda} ${cor.fundo} px-2 py-0.5 text-[9px] font-semibold ${cor.texto}`}>{children}</span>;
-}
-
-const COR_INGREDIENTES = { borda: "border-[rgba(1,46,70,0.25)]", fundo: "bg-[rgba(1,46,70,0.08)]", texto: "text-[#012E46]" };
-const COR_ADICIONAIS = { borda: "border-[rgba(94,140,49,0.25)]", fundo: "bg-[rgba(94,140,49,0.1)]", texto: "text-[#3F6420]" };
-const COR_BEBIDA = { borda: "border-[rgba(243,133,37,0.3)]", fundo: "bg-[var(--pp-destaque-soft)]", texto: "text-[#F38525]" };
-
 function LinhaProduto({ produto: p, setoresAtivos, aoSalvar }) {
   const noQr = apareceNoQr(p);
-  const removeIngredientes = (p.ingredients || []).length > 0;
-  const temAdicionais = (p.adicionais || []).length > 0;
+  const personalizacao = [
+    (p.ingredients || []).length > 0 && "remove ingredientes",
+    (p.adicionais || []).length > 0 && "adicionais",
+    ehBebida(p) && "sugestão de bebida",
+  ].filter(Boolean).join(", ");
 
   return (
-    <div className={`rounded-2xl border border-[var(--pp-border)] bg-white p-3 shadow-[0_1px_2px_rgba(1,46,70,0.05)] transition ${noQr ? "" : "opacity-60"}`}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <img src={p.imageUrl || fallbackImage} alt="" className="h-11 w-11 shrink-0 rounded-2xl object-cover" />
-          <div className="min-w-0">
-            <p className="pp-cabe font-semibold text-[var(--pp-text)]">{p.name}</p>
-            <p className="pp-cabe text-[11px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · <b className="text-[#012E46]">{formatCurrency(p.price)}</b></p>
-            <div className="mt-1 flex flex-wrap gap-1">
-              {removeIngredientes && <Etiqueta cor={COR_INGREDIENTES}>remove ingredientes</Etiqueta>}
-              {temAdicionais && <Etiqueta cor={COR_ADICIONAIS}>adicionais</Etiqueta>}
-              {ehBebida(p) && <Etiqueta cor={COR_BEBIDA}>sugestão bebida</Etiqueta>}
-            </div>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <select value={p.setorId ?? ""} onChange={(e) => aoSalvar({ setorId: e.target.value ? Number(e.target.value) : null })} className={CAMPO_SELECT_CLS} title="Setor responsável">
-            <option value="">Sem setor</option>
-            {setoresAtivos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
-          </select>
-          <button
-            onClick={() => aoSalvar({ visivelQr: !noQr })}
-            className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${noQr ? "bg-[rgba(94,140,49,0.12)] text-[#3F6420] hover:bg-[rgba(94,140,49,0.2)]" : "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)] hover:bg-[rgba(1,46,70,0.1)]"}`}
-          >
-            {noQr ? "✓ No QR" : "Fora do QR"}
-          </button>
-        </div>
+    <li className={CLASSE_LINHA}>
+      <img src={p.imageUrl || fallbackImage} alt="" className={`h-10 w-10 shrink-0 rounded-lg object-cover ${noQr ? "" : "opacity-50 grayscale"}`} />
+      <div className="min-w-0 flex-[1_1_10rem]">
+        <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{p.name}</p>
+        <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{p.category || "Sem categoria"} · {formatCurrency(p.price)}{personalizacao && ` · ${personalizacao}`}</p>
       </div>
-    </div>
+      <div className="w-40 shrink-0">
+        <select aria-label={`Setor de ${p.name}`} title="Setor responsável" value={p.setorId ?? ""} onChange={(e) => aoSalvar({ setorId: e.target.value ? Number(e.target.value) : null })} className={CAMPO_SELECT_CLS}>
+          <option value="">Sem setor</option>
+          {setoresAtivos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+        </select>
+      </div>
+      <button type="button" role="switch" aria-checked={noQr} aria-label={`Mostrar ${p.name} no QR Code`} onClick={() => aoSalvar({ visivelQr: !noQr })}
+        className="pp-controle-livre inline-flex min-h-11 w-32 shrink-0 items-center gap-2 rounded-lg text-[13px] text-[var(--pp-text)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#012E46]">
+        <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${noQr ? "bg-[#1F7A3D]" : "bg-[#8A94A3]"}`} aria-hidden="true">
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${noQr ? "left-[22px]" : "left-0.5"}`} />
+        </span>
+        {noQr ? "No QR" : "Fora do QR"}
+      </button>
+    </li>
   );
 }
 
@@ -83,38 +70,22 @@ export function CardapioQrConfigAdmin({ products = [], setores = [], salvarProdu
   return (
     <main className="space-y-5">
       <PageHeader
-        icone={<IconQr />}
-        titulo="Cardápio QR — Configuração"
-        descricao="Defina o que aparece no QR Code da mesa, o setor responsável e a personalização de cada produto. Ingredientes e adicionais são gerenciados em Produtos."
-        indicadores={[
-          { valor: products.filter(apareceNoQr).length, rotulo: "no QR", tom: "ok" },
-          { valor: products.filter((p) => p.setorId).length, rotulo: "com setor", tom: "gold" },
-          { valor: products.filter(ehBebida).length, rotulo: "bebidas (sugestão)" },
-        ]}
+        titulo="Cardápio QR"
+        descricao="Defina o que aparece no QR Code da mesa e o setor de cada produto. Remover ingredientes, adicionais e sugestão de bebida vêm do cadastro em Produtos."
         acao={<PrimeButton variante="ghost" onClick={irParaProdutos}>Editar produtos</PrimeButton>}
       />
 
-      <div className="pp-page-header rounded-[1.5rem] border border-[var(--pp-border)] bg-white p-4 shadow-[0_1px_2px_rgba(1,46,70,0.05)] sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]"><IconBusca /></span>
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto..." className={`${CAMPO_INPUT_CLS} w-full pl-11`} />
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {FILTROS.map(([chave, rotulo]) => (
-              <FilterChip key={chave} size="sm" selected={filtro === chave} label={rotulo} onClick={() => setFiltro(chave)} />
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4 space-y-2">
-          {visiveis.length === 0 && <p className="py-8 text-center text-sm text-[var(--pp-text-muted)]">Nenhum produto encontrado.</p>}
-          {visiveis.map((p) => (
-            <LinhaProduto key={p.id} produto={p} setoresAtivos={setoresAtivos} aoSalvar={(campos) => salvarProdutoQr(p.id, campos)} />
-          ))}
-        </div>
-        <p className="mt-3 text-[11px] text-[var(--pp-text-muted)]">💡 "Remove ingredientes", "adicionais" e "sugestão de bebida" são derivados do cadastro do produto (ingredientes, adicionais e categoria). Ajuste-os em <b className="text-[var(--pp-text-body)]">Produtos</b>.</p>
-      </div>
+      <BarraDaLista>
+        <CampoBusca rotulo="Buscar produto" placeholder="Buscar produto" valor={busca} onMudar={setBusca} />
+        <FiltroContado rotulo="Filtro" valor={filtro} onMudar={setFiltro}
+          opcoes={FILTROS.map(([id, nome]) => [id, nome, products.filter((p) => passaNoFiltro(p, id)).length])} />
+      </BarraDaLista>
+      <ul className={CLASSE_LISTA} aria-label="Produtos do QR Code">
+        {visiveis.length === 0 && <li><SemResultado>Nenhum produto encontrado.</SemResultado></li>}
+        {visiveis.map((p) => (
+          <LinhaProduto key={p.id} produto={p} setoresAtivos={setoresAtivos} aoSalvar={(campos) => salvarProdutoQr(p.id, campos)} />
+        ))}
+      </ul>
     </main>
   );
 }

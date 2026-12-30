@@ -77,7 +77,7 @@ export function lerWebhook(body) {
 
   if (evento === "connection.update") {
     const estado = String(body.data?.state || body.data?.status || "").toLowerCase();
-    return { tipo: "conexao", instancia, estado, numero: normalizarTelefone(body.data?.wuid || body.sender || "") };
+    return { tipo: "conexao", instancia, estado, numero: normalizarTelefone(body.data?.wuid || body.sender || ""), motivo: Number(body.data?.statusReason) || 0 };
   }
   if (evento === "qrcode.updated") {
     const q = body.data?.qrcode || body.data || {};
@@ -256,9 +256,18 @@ export function textoStatusPedidos(pedidos) {
   return ["*Seus pedidos recentes:*", ...lista.map((p) => `• Pedido *${rotuloPedido(p)}* — ${ROTULO_STATUS[p.status] || p.status}${p.status_pagamento === "pago" ? " · pago" : ""}`)].join("\n");
 }
 
-/** Total do pedido a partir dos itens gravados (mesma base do cupom). */
+/**
+ * Total dos itens gravados, cada um arredondado ao centavo, como no caixa e no banco.
+ * Cópia de src/lib/valorDoItem.js: a função publicada só leva os arquivos desta pasta
+ * (tests/whatsapp/robo.test.js confere que as duas dão o mesmo valor).
+ */
 export function totalItens(itens) {
-  return (Array.isArray(itens) ? itens : []).reduce((s, i) => s + (Number(i?.price) || 0) * (Number(i?.quantity) || 0), 0);
+  const centavos = (preco, quantidade) => {
+    const p = Math.round((Number(preco) || 0) * 1e4);
+    const q = Math.round((Number(quantidade) || 0) * 1e4);
+    return Math.round((p * q) / 1e6);
+  };
+  return (Array.isArray(itens) ? itens : []).reduce((s, i) => s + centavos(i?.price, i?.quantity), 0) / 100;
 }
 
 /**

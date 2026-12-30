@@ -25,7 +25,7 @@ const KPIS_FINANCEIRO_PADRAO = comoIndicadores([
 
 const CLASSE_TITULO_SECAO = "mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 const CLASSE_CARTAO_MODULO =
-  "group flex items-center gap-3 rounded-2xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left shadow-[0_1px_2px_rgba(43,35,32,0.04),0_2px_8px_rgba(43,35,32,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--op-nav-accent)]/30 hover:shadow-[0_4px_16px_rgba(43,35,32,0.09)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--op-nav-accent)]";
+  "group flex items-center gap-3 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--op-nav-accent)]/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--op-nav-accent)]";
 
 // Linha "Administrador · Acesso total" abaixo do título.
 function UsuarioEPerfil({ user, role }) {
