@@ -624,6 +624,7 @@ function CashierPdv({
       observacao,
       dinheiroAntes,
       dinheiroDepois: dinheiroAposSangria(dinheiroAntes, tipo === "suprimento" ? -valor : valor),
+      mostraGaveta: ehAdministrador(currentUser),
     });
     setSangriaModal(false);
   }
@@ -2440,6 +2441,7 @@ function CashierPdv({
       />
       {sangriaModal && (
         <PdvSangria
+          administrador={souAdmin}
           exigePin={pinSupervisorExigido}
           processando={autorizacaoProcessando}
           caixaNumero={numeroCaixaTela}

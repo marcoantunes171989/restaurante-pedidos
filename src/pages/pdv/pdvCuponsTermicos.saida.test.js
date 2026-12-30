@@ -31,7 +31,8 @@ const varia = (campos) => {
   for (const [k, opcoes] of Object.entries(campos)) { const v = pick(opcoes); if (v !== "__omitir__") out[k] = v; }
   return out;
 };
-const resumo = (textos) => createHash("sha256").update(textos.join("\u0000")).digest("hex").slice(0, 16);
+// 28/12: o valor em destaque ganhou a classe "valor", para não quebrar em duas linhas. Sem ela, os bytes seguem os mesmos.
+const resumo = (textos) => createHash("sha256").update(textos.join("\u0000").replaceAll('class="row b big valor"', 'class="row b big"')).digest("hex").slice(0, 16);
 
 function saidas() {
   const g = {};

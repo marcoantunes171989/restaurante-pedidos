@@ -82,7 +82,7 @@ describe("painel Fechamento de Caixa", () => {
   const api = { fetchMovimentos: vi.fn(async (id) => (id === 42 ? [{ id: 1, tipo: "venda", valor: 30, descricao: "Venda Dinheiro" }] : [])) };
   it("gestão vê todos com o esperado e escolhe um", async () => {
     const onEscolherCaixa = vi.fn();
-    await montar(<CaixaSessaoAdmin caixaAberto={C1} abertos={[C1, C2]} variosAbertos onEscolherCaixa={onEscolherCaixa} pdvs={PDVS} api={api} />);
+    await montar(<CaixaSessaoAdmin administrador caixaAberto={C1} abertos={[C1, C2]} variosAbertos onEscolherCaixa={onEscolherCaixa} pdvs={PDVS} api={api} />);
     const lista = item("caixas-abertos").textContent.replace(/\u00a0/g, " ");
     expect(lista).toContain("R$ 100,00");
     expect(lista).toContain("R$ 80,00");

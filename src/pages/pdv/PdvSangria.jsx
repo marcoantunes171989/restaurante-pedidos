@@ -32,6 +32,7 @@ const PAGOU_FORNECEDOR = TIPOS.sangria.motivos[1];
 const VALORES_RAPIDOS = [100, 200, 500];
 
 export default function PdvSangria({
+  administrador = false, // só ele vê quanto há na gaveta: para os outros, a contagem do fechamento é às cegas
   exigePin = true, // parâmetro "Exigir PIN de supervisor" (migration 357)
   caixaNumero = "",
   operadorNome = "",
@@ -60,7 +61,9 @@ export default function PdvSangria({
   const motivoFinal = motivo === OUTRO ? motivoCustom.trim() : motivo;
   const faltaMotivo = motivoFinal.length < 3;
   const passouGaveta = ehSangria && valor > dinheiroNaGaveta + 0.0001;
-  const pode = valor > 0 && !passouGaveta && !faltaMotivo;
+  // Para quem não vê a gaveta, quem recusa o valor maior é o servidor, ao gravar: o aviso aqui diria, por tentativa, quanto há nela.
+  const mostraLimite = passouGaveta && administrador;
+  const pode = valor > 0 && !mostraLimite && !faltaMotivo;
   const ficaNaGaveta = Math.max(0, Math.round((dinheiroNaGaveta + (ehSangria ? -valor : valor)) * 100) / 100);
   const hoje = ehSangria
     ? { qtd: sangriasHojeQtd, total: sangriasHojeTotal, hora: sangriasHojeUltimaHora }
@@ -101,7 +104,9 @@ export default function PdvSangria({
         subtitulo={[rotuloDoCaixa(caixaNumero) || null, operadorNome ? `Operador ${operadorNome}` : null].filter(Boolean).join(" · ")}
         rodape={(
           <div className="space-y-2">
-            <Total rotulo="Fica na gaveta" valor={formatCurrency(ficaNaGaveta)} data-testid="sangria-fica" />
+            {administrador
+              ? <Total rotulo="Fica na gaveta" valor={formatCurrency(ficaNaGaveta)} data-testid="sangria-fica" />
+              : <Total rotulo={t.nesta} valor={formatCurrency(valor)} data-testid="sangria-valor-final" />}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={onFechar} className={botao("secundario")}>
                 Cancelar <Tecla className="hidden sm:inline">Esc</Tecla>
@@ -132,13 +137,13 @@ export default function PdvSangria({
               {VALORES_RAPIDOS.map((v) => (
                 <button key={v} type="button" onClick={() => aplicarValorRapido(v)} className={botao("secundario", "medio", "px-1")}>R$ {v}</button>
               ))}
-              {ehSangria && (
+              {ehSangria && administrador && (
                 <button type="button" onClick={deixarSoFundo} data-testid="sangria-so-fundo" className={botao("secundario", "medio", "col-span-3 px-1 sm:col-span-1")}>
                   Deixar só o fundo
                 </button>
               )}
             </div>
-            {passouGaveta && (
+            {mostraLimite && (
               <Aviso tipo="erro" role="alert" className="mt-2">Valor maior do que o dinheiro na gaveta ({formatCurrency(dinheiroNaGaveta)}).</Aviso>
             )}
           </Cartao>
@@ -164,11 +169,11 @@ export default function PdvSangria({
           </Cartao>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Indicador rotulo="Dinheiro na gaveta agora" valor={formatCurrency(dinheiroNaGaveta)} apoio="fundo + vendas + suprimentos – sangrias" />
+            {administrador && <Indicador rotulo="Dinheiro na gaveta agora" valor={formatCurrency(dinheiroNaGaveta)} apoio="fundo + vendas + suprimentos – sangrias" />}
             <Indicador rotulo={t.hoje} valor={`${hoje.qtd} · ${formatCurrency(hoje.total)}`}
               apoio={hoje.hora ? `${ehSangria ? "última" : "último"} às ${hoje.hora}` : ehSangria ? "nenhuma ainda" : "nenhum ainda"} />
           </div>
-          <LinhaResumo rotulo={t.nesta} valor={valor > 0 ? `${t.sinal} ${formatCurrency(valor)}` : "—"} destaque />
+          {administrador && <LinhaResumo rotulo={t.nesta} valor={valor > 0 ? `${t.sinal} ${formatCurrency(valor)}` : "—"} destaque />}
 
           <Aviso tipo="alerta" icone={<Lock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}>
             {ehSangria ? "Não é possível retirar mais do que há na gaveta. " : "O suprimento soma no dinheiro esperado do fechamento. "}{t.nome} {exigePin ? <>pede a <b>senha do supervisor</b> e </> : ""}imprime o comprovante em 2 vias para assinatura.

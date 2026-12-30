@@ -8,8 +8,8 @@ import FornecedorForm from "./FornecedorForm.jsx";
 const MOSTRADOS = 30;
 const OPCAO = "pp-controle-livre block min-h-11 w-full whitespace-normal px-4 [overflow-wrap:anywhere] py-2.5 text-left text-sm hover:bg-[rgba(1,46,70,0.06)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#012E46]";
 
-/** `valor`: número do fornecedor ou nulo. `onCadastro(fornecedor)`: cadastrou, completou ou reativou por aqui. */
-export default function CampoFornecedor({ lojaId, lista, valor, onMudar, onCadastro }) {
+/** `obrigatorio`: a empresa exige (migration 414); sai a opção "Sem fornecedor". `valor`: número do fornecedor ou nulo. `onCadastro(fornecedor)`: cadastrou, completou ou reativou por aqui. */
+export default function CampoFornecedor({ lojaId, lista, valor, obrigatorio = false, onMudar, onCadastro }) {
   const id = useId();
   const caixa = useRef(null);
   const botao = useRef(null);
@@ -43,11 +43,11 @@ export default function CampoFornecedor({ lojaId, lista, valor, onMudar, onCadas
 
   return (
     <div ref={caixa}>
-      <label htmlFor={id} className={CAMPO_LABEL_CLS}>Fornecedor</label>
+      <label htmlFor={id} className={CAMPO_LABEL_CLS}>Fornecedor{obrigatorio ? " *" : ""}</label>
       {!aberto ? (
         <button ref={botao} id={id} type="button" aria-haspopup="true" aria-expanded="false" data-testid="fornecedor-campo" onClick={() => setAberto(true)}
           className={`pp-controle-livre ${CAMPO_INPUT_CLS} flex min-h-11 items-center justify-between gap-2 text-left focus-visible:border-[#012E46]`}>
-          <span className={`min-w-0 [overflow-wrap:anywhere] ${escolhido ? "" : "text-[var(--pp-text-muted)]"}`}>{escolhido ? nomeComSituacao(escolhido) : "Sem fornecedor"}</span>
+          <span className={`min-w-0 [overflow-wrap:anywhere] ${escolhido ? "" : "text-[var(--pp-text-muted)]"}`}>{escolhido ? nomeComSituacao(escolhido) : obrigatorio ? "Escolha o fornecedor" : "Sem fornecedor"}</span>
           <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>
       ) : (
@@ -58,11 +58,11 @@ export default function CampoFornecedor({ lojaId, lista, valor, onMudar, onCadas
             {achados.slice(0, MOSTRADOS).map((f) => <button key={f.id} type="button" data-opcao aria-pressed={f.id === valor} onClick={() => escolher(f.id)} className={`${OPCAO} font-semibold text-[var(--pp-text)]`}>{f.nome}</button>)}
             {achados.length > MOSTRADOS && <p className="px-4 py-2 text-[12px] text-[var(--pp-text-muted)]">Há mais {achados.length - MOSTRADOS}. Digite para encontrar.</p>}
             {oferece && <button type="button" data-opcao onClick={() => setNovo(digitado)} className={`${OPCAO} font-semibold text-[#012E46]`}>Cadastrar "{digitado}"</button>}
-            <button type="button" data-opcao aria-pressed={valor == null} onClick={() => escolher(null)} className={`${OPCAO} text-[var(--pp-text-muted)]`}>Sem fornecedor</button>
+            {!obrigatorio && <button type="button" data-opcao aria-pressed={valor == null} onClick={() => escolher(null)} className={`${OPCAO} text-[var(--pp-text-muted)]`}>Sem fornecedor</button>}
           </div>
         </div>
       )}
-      <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Opcional. Aluguel, salário e imposto podem ficar sem.</p>
+      <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">{obrigatorio ? "Para quem o dinheiro vai. Não achou? Digite o nome e cadastre." : "Opcional. Aluguel, salário e imposto podem ficar sem."}</p>
       {novo !== null && (
         <FornecedorForm naConta lojaId={lojaId} lista={lista} nomeInicial={novo} onFechar={() => setNovo(null)}
           onPronto={(f) => { onCadastro(f); setNovo(null); escolher(f.id); }} />

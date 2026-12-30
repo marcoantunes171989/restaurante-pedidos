@@ -554,8 +554,9 @@
 .cx .cx-bv-dest-abrir { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
 .cx .cx-bv-foto { display: block; width: 100%; height: 200px; object-fit: cover; background: var(--client-surface-secondary); }
 .cx .cx-bv-dest-txt { display: flex; flex-direction: column; gap: 4px; padding: 16px 16px 0; }
-.cx .cx-bv-dest-nome { margin: 0; font-size: var(--pp-fs-texto); font-weight: 600; }
+.cx .cx-bv-dest-nome { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: var(--pp-fs-texto); font-weight: 600; }
 .cx .cx-bv-dest-preco { margin: 0; flex-shrink: 0; font-size: var(--pp-fs-texto); font-weight: 600; color: var(--client-navy); }
+.cx .cx-bv-dest-preco .cx-preco-de { margin-right: 6px; font-weight: 400; }
 .cx .cx-bv-dest-desc { margin: 0; font-size: var(--pp-fs-texto); color: var(--client-text-secondary); }
 .cx .cx-bv-dots { display: flex; justify-content: center; gap: 6px; padding: 0 16px 6px; }
 .cx .cx-bv-dot { display: flex; align-items: center; height: 36px; padding: 0; border: 0; background: transparent; }

@@ -22,7 +22,8 @@ import { controlaFinanceiroCaixa, semControleDeCaixa, pdvPadraoDaLoja, operadorP
 //  vista sozinha; recebe o cliente `supabase` por prop (só o resumo fiscal usa).
 // ════════════════════════════════════════════════════════════
 // `abertos`: todos os caixas abertos, só para a gestão (o operador vê apenas o dele). `variosAbertos`: há mais de um na loja.
-export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolherCaixa = () => {}, variosAbertos = false, api, operadores = [], operadoresApi = null, supabase = null, usuarioNome = "", politica = null, pdvs = [], avisar = () => {}, onAbrirCaixa = () => {}, onVerHistorico = null, lojaInfo = null, impressoras = [] }) {
+// `administrador`: só ele vê o esperado e o que leva a ele (vendas por forma, cada venda); para os outros, o fechamento é às cegas.
+export default function CaixaSessaoAdmin({ administrador = false, caixaAberto, abertos = [], onEscolherCaixa = () => {}, variosAbertos = false, api, operadores = [], operadoresApi = null, supabase = null, usuarioNome = "", politica = null, pdvs = [], avisar = () => {}, onAbrirCaixa = () => {}, onVerHistorico = null, lojaInfo = null, impressoras = [] }) {
   const [comprovante, setComprovante] = useState(null); // { titulo, html }
   const [movs, setMovs] = useState([]);
   const [opTipo, setOpTipo] = useState(null);      // 'suprimento' | 'sangria'
@@ -83,7 +84,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
     const sangria = m.tipo === "sangria";
     const dados = {
       ...dadosDoComprovante(), valor: m.valor, motivo: m.descricao, dataHora: m.criadoEmISO ? new Date(m.criadoEmISO) : undefined,
-      dinheiroAntes: antes, dinheiroDepois: Math.round((antes + (sangria ? -m.valor : m.valor)) * 100) / 100,
+      dinheiroAntes: antes, dinheiroDepois: Math.round((antes + (sangria ? -m.valor : m.valor)) * 100) / 100, mostraGaveta: administrador,
     };
     setComprovante({
       titulo: `Comprovante de ${m.tipo}`,
@@ -136,7 +137,7 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
     }
     let esperado;
     try { esperado = await esperadoAgora(); } catch { return avisar("Não foi possível conferir as movimentações do caixa. Tente de novo."); }
-    if (Math.abs(esperado - esperadoDinheiro) > 0.004) {
+    if (administrador && Math.abs(esperado - esperadoDinheiro) > 0.004) {
       return avisar("Entrou movimento novo neste caixa e o valor esperado mudou. Confira a diferença e confirme de novo.");
     }
     const ok = controla
@@ -189,13 +190,13 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
         </section>
       ) : (
         <>
-          {abertos.length > 1 && <CaixasAbertos abertos={abertos} atualId={caixaAberto.id} pdvs={pdvs} operadores={operadores} fetchMovimentos={api?.fetchMovimentos} versao={movs} onEscolher={onEscolherCaixa} />}
+          {abertos.length > 1 && <CaixasAbertos mostraEsperado={administrador} abertos={abertos} atualId={caixaAberto.id} pdvs={pdvs} operadores={operadores} fetchMovimentos={api?.fetchMovimentos} versao={movs} onEscolher={onEscolherCaixa} />}
           {variosAbertos && <h3 className="text-[15px] font-semibold text-[#012E46]" data-testid="caixa-em-foco">{nomeDoCaixa(caixaAberto, pdvs)}</h3>}
-          <section className="grid grid-cols-2 divide-x divide-y divide-[var(--pp-border)] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white lg:grid-cols-4 lg:divide-y-0">
+          <section className={`grid grid-cols-2 divide-x divide-y divide-[var(--pp-border)] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white lg:divide-y-0 ${administrador ? "lg:grid-cols-4" : ""}`}>
             <MetricaCaixa rotulo="Aberto em" valor={caixaAberto.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} sub={[nomePdv(caixaAberto.pdvId), nomeOperador(caixaAberto.operadorAberturaId)].filter(Boolean).join(" · ") || "sessão atual"} />
-            <MetricaCaixa rotulo="Total vendido" valor={formatCurrency(vendas)} sub={`${quantidadeDeVendas} venda(s)${totalEstornado > 0 ? ` · estornado ${formatCurrency(totalEstornado)}` : ""}`} cor="text-[#1F7A3D]" />
+            {administrador && <MetricaCaixa rotulo="Total vendido" valor={formatCurrency(vendas)} sub={`${quantidadeDeVendas} venda(s)${totalEstornado > 0 ? ` · estornado ${formatCurrency(totalEstornado)}` : ""}`} cor="text-[#1F7A3D]" />}
             <MetricaCaixa rotulo="Suprimentos − Sangrias" valor={formatCurrency(suprimentos - sangrias)} sub={`+${formatCurrency(suprimentos)} / −${formatCurrency(sangrias)}`} />
-            <MetricaCaixa rotulo="Esperado em dinheiro" valor={formatCurrency(esperadoDinheiro)} sub="abertura + dinheiro − sangria" />
+            {administrador && <MetricaCaixa rotulo="Esperado em dinheiro" valor={formatCurrency(esperadoDinheiro)} sub="abertura + dinheiro − sangria" />}
           </section>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -204,8 +205,10 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
             <PrimeButton onClick={abrirFechamento} className="ml-auto"><LockKeyhole className="h-4 w-4" aria-hidden="true" /> Fechar {nomeCurto}</PrimeButton>
           </div>
 
+          {!administrador && <p data-testid="fechamento-as-cegas" className="text-[13px] text-[var(--pp-text-muted)]">As vendas e o valor esperado aparecem só para o administrador. Conte a gaveta e informe o que encontrou.</p>}
+
           {/* Vendas por forma de pagamento */}
-          <section className="rounded-xl border border-[var(--pp-border)] bg-white">
+          {administrador && <section className="rounded-xl border border-[var(--pp-border)] bg-white">
             <h3 className="border-b border-[var(--pp-border)] px-4 py-3 text-sm font-semibold text-[#012E46]">Vendas por forma de pagamento</h3>
             {Object.keys(vendasPorForma).length === 0 ? (
               <p className="px-4 py-3 text-[13px] text-[var(--pp-text-muted)]">Nenhuma venda registrada nesta sessão.</p>
@@ -218,14 +221,14 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
                 ))}
               </ul>
             )}
-          </section>
+          </section>}
 
           {/* Movimentações e comprovantes */}
           {(
             <section className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
               <h3 className="border-b border-[var(--pp-border)] px-4 py-3 text-sm font-semibold text-[#012E46]">Movimentações</h3>
               <div className="max-h-64 overflow-y-auto">
-                {[...movimentos].reverse().map((m) => (
+                {movimentos.filter((m) => administrador || m.tipo === "sangria" || m.tipo === "suprimento").reverse().map((m) => (
                   <div key={m.id} className="flex items-center gap-3 border-t border-[var(--pp-border)] px-4 py-2 text-[13px] first:border-t-0">
                     <span className={`w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-semibold capitalize ${m.tipo === "venda" ? "bg-[#ECFDF3] text-[#1F7A3D]" : m.tipo === "suprimento" ? "bg-[#012E46]/[0.07] text-[#012E46]" : saiDoCaixa(m) ? "bg-[#FFF4E5] text-[#B45309]" : "bg-[#F2F4F7] text-[#475467]"}`}>{m.tipo}</span>
                     <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text-muted)]">{m.descricao || "—"}</span>
@@ -289,13 +292,13 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
           )}
         >
           <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[13px]">
+            {administrador && <div className="flex items-center justify-between rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[13px]">
               <span className="text-[var(--pp-text-muted)]">Esperado em dinheiro</span>
               <span className="text-base font-semibold tabular-nums text-[#012E46]">{formatCurrency(esperadoDinheiro)}</span>
-            </div>
-            {EMISSAO_FISCAL_PDV_ATIVA && <ResumoFiscalCaixa supabase={supabase} lojaId={caixaAberto?.lojaId ?? null} desdeIso={caixaAberto?.abertoEmISO ?? null} />}
+            </div>}
+            {EMISSAO_FISCAL_PDV_ATIVA && <ResumoFiscalCaixa mostraValor={administrador} supabase={supabase} lojaId={caixaAberto?.lojaId ?? null} desdeIso={caixaAberto?.abertoEmISO ?? null} />}
             <CampoMoeda modo="reais" rotulo="Valor contado (dinheiro na gaveta)" value={contado} onChange={setContado} autoFocus />
-            {diferencaContada != null && (
+            {administrador && diferencaContada != null && (
               <p className={`text-center text-[13px] font-semibold ${diferencaContada < 0 ? "text-[#C81E4A]" : diferencaContada > 0 ? "text-[#B45309]" : "text-[#1F7A3D]"}`}>Diferença: {formatCurrency(diferencaContada)}</p>
             )}
             {controla && <CredenciaisOperador operadores={operadores} valor={credFechamento} onChange={setCredFechamento} rotulo="Operador" autoFocus={false} />}
@@ -320,11 +323,11 @@ export default function CaixaSessaoAdmin({ caixaAberto, abertos = [], onEscolher
 // Botões e indicador da tela "Fechamento de Caixa" (admin): petróleo = ação, contorno = secundária.
 
 /** Todos os caixas abertos da loja, com o esperado em dinheiro de cada um. Tocar escolhe qual ver, lançar ou fechar. */
-function CaixasAbertos({ abertos, atualId, pdvs, operadores, fetchMovimentos, versao, onEscolher }) {
+function CaixasAbertos({ mostraEsperado, abertos, atualId, pdvs, operadores, fetchMovimentos, versao, onEscolher }) {
   const [esperados, setEsperados] = useState({});
   const ids = abertos.map((c) => c.id).join(",");
   useEffect(() => {
-    if (!fetchMovimentos) return undefined;
+    if (!fetchMovimentos || !mostraEsperado) return undefined;
     let vivo = true;
     abertos.forEach((c) => fetchMovimentos(c.id)
       .then((m) => { if (vivo) setEsperados((e) => ({ ...e, [c.id]: resumoDoCaixa(m || [], c.valorAbertura || 0).esperadoEmDinheiro })); }).catch(() => {}));
@@ -341,9 +344,9 @@ function CaixasAbertos({ abertos, atualId, pdvs, operadores, fetchMovimentos, ve
             className={`min-w-0 rounded-xl border px-4 py-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525] ${c.id === atualId ? "border-[#012E46] bg-[#EEF4F7]" : "border-[#E5E7EB] bg-white hover:border-[#012E46]/40"}`}>
             <span className="block pp-cabe text-sm font-semibold text-[#012E46]">{nomeDoCaixa(c, pdvs)}</span>
             <span className="block text-xs text-[var(--pp-text-muted)]">{detalheDoCaixa(c, operadores)}</span>
-            <span className="mt-2 flex items-baseline justify-between gap-2 text-xs text-[var(--pp-text-muted)]">Esperado em dinheiro
+            {mostraEsperado && <span className="mt-2 flex items-baseline justify-between gap-2 text-xs text-[var(--pp-text-muted)]">Esperado em dinheiro
               <b className="text-sm font-semibold tabular-nums text-[#012E46]">{esperados[c.id] == null ? "…" : formatCurrency(esperados[c.id])}</b>
-            </span>
+            </span>}
           </button>
         ))}
       </div>

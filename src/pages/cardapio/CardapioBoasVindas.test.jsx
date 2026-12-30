@@ -65,7 +65,21 @@ describe("Tela de boas-vindas do cardápio externo (Premium)", () => {
     const onAbrirProduto = vi.fn();
     montar({ onAbrirProduto });
     await act(async () => { container.querySelector('[aria-label="Ver X-Bacon"]').click(); });
-    expect(onAbrirProduto).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }));
+    expect(onAbrirProduto).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }), null);
+  });
+
+  it("com promoção, a capa mostra o mesmo preço da lista e abre o produto com ela", async () => {
+    const promocao = { preco: 14.45, original: 28.9, label: "-50%" };
+    const onAbrirProduto = vi.fn();
+    montar({ onAbrirProduto, promoDoProduto: (p) => (p.id === "p1" ? promocao : null) });
+    const preco = () => container.querySelector(".cx-bv-dest-preco").textContent.replace(/\s/g, " ");
+    expect(preco()).toBe("R$ 28,90R$ 14,45");
+    const abrir = container.querySelector('[aria-label^="Ver X-Bacon"]');
+    expect(abrir.getAttribute("aria-label").replace(/\s/g, " ")).toBe("Ver X-Bacon, de R$ 28,90 por R$ 14,45");
+    await act(async () => { abrir.click(); });
+    expect(onAbrirProduto).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }), promocao);
+    await act(async () => { container.querySelectorAll('[role="tab"]')[1].click(); });
+    expect(preco()).toBe("R$ 18,90");
   });
 
   it("os pontinhos do carrossel trocam o destaque ativo", async () => {

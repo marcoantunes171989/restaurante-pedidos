@@ -136,6 +136,8 @@ const RECUSAS = [
   ["fornecedor_alterado_por_outro", "Outra pessoa alterou este fornecedor. Nada foi salvo. Recarregue a página."],
   ["fornecedor_inativo", '"{nome}" está inativo. Reative em Fornecedores ou escolha outro.'],
   ["fornecedor_so_em_despesa", "Só despesa tem fornecedor. Confira a natureza da conta."],
+  ["fornecedor_obrigatorio", "Escolha o fornecedor desta despesa. Se o campo não aparece, recarregue a página."],
+  ["fornecedor_regra_invalida", "Não foi possível mudar a regra. Recarregue a página."],
   ["fornecedor_invalido", "Fornecedor não encontrado. Recarregue a página e escolha de novo."],
   ["fk_lancamento_", "Fornecedor não encontrado. Recarregue a página e escolha de novo."], // as travas da tabela (migration 407)
   ["serie_compra_vazia", "Informe a data da compra."],

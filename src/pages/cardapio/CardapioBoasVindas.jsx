@@ -108,7 +108,7 @@ function AcoesDaMesa({ chamando, chamar }) {
 //  texto branco; o cobre é só acento.
 // ════════════════════════════════════════════════════════════
 export default function CardapioBoasVindas({
-  loja, modoExterno, currentTable, lojaStatus, fechaHoje, produtos, catNomePorId,
+  loja, modoExterno, currentTable, lojaStatus, fechaHoje, produtos, catNomePorId, promoDoProduto = () => null,
   mesa, meusPedidos, chamando, chamar, msg,
   detalhe, gruposOpcoes, opcoes, addConfigurado, onFecharDetalhe,
   onAbrirCardapio, onAbrirProduto, onAcompanharPedido,
@@ -118,6 +118,7 @@ export default function CardapioBoasVindas({
   const nSlides = destaques.length;
   const { atual, irPara, toque } = useCarrossel(nSlides);
   const produtoAtivo = nSlides ? destaques[atual] : null;
+  const promocao = produtoAtivo ? promoDoProduto(produtoAtivo) : null; // o mesmo preço da lista
   const descricao = (p) => String(p?.description || p?.category || catNomePorId[p?.categoriaId] || "").trim();
 
   const textoHorario = lojaStatus === "aberto" ? `Aberto agora${fechaHoje ? ` · fecha às ${fechaHoje}` : ""}`
@@ -145,14 +146,17 @@ export default function CardapioBoasVindas({
           {/* Destaque da casa — um por vez, avança sozinho; arraste por toque troca. */}
           {produtoAtivo && (
             <section className="cx-card cx-bv-dest" aria-label="Destaques da casa" {...toque}>
-              <button type="button" className="cx-bv-dest-abrir" onClick={() => onAbrirProduto(produtoAtivo)} aria-label={`Ver ${produtoAtivo.name}`}>
+              <button type="button" className="cx-bv-dest-abrir" onClick={() => onAbrirProduto(produtoAtivo, promocao)} aria-label={`Ver ${produtoAtivo.name}${promocao ? `, de ${formatCurrency(promocao.original)} por ${formatCurrency(promocao.preco)}` : ""}`}>
                 <img key={produtoAtivo.id} className="cx-bv-foto" src={fotoDoProduto(produtoAtivo.imageUrl)} alt="" loading="eager" decoding="async"
                   onError={(e) => { if (e.currentTarget.src !== imagemSemFoto) e.currentTarget.src = imagemSemFoto; }} />
                 <span className="cx-bv-dest-txt">
                   <span className="cx-cap" style={{ color: "var(--client-copper-text)" }}>DESTAQUE DA CASA</span>
                   <span className="cx-row" style={{ gap: 12 }}>
                     <span className="cx-bv-dest-nome">{produtoAtivo.name}</span>
-                    <span className="cx-bv-dest-preco">{formatCurrency(produtoAtivo.price)}</span>
+                    <span className="cx-bv-dest-preco">
+                      {promocao && <span className="cx-preco-de">{formatCurrency(promocao.original)}</span>}
+                      {formatCurrency(promocao ? promocao.preco : produtoAtivo.price)}
+                    </span>
                   </span>
                   {descricao(produtoAtivo) && <span className="cx-bv-dest-desc">{descricao(produtoAtivo)}</span>}
                 </span>
