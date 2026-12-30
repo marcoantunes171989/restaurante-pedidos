@@ -7,6 +7,7 @@ import { useState } from "react";
 import { CAMPO_INPUT_CLS, CAMPO_LABEL_CLS, CampoMoeda, FilterChip, PageHeader, PrimeButton } from "../../components/Prime.jsx";
 import { FiltroContado, Situacao } from "../../components/Lista.jsx";
 import { AvisoErro, Carregando } from "../../components/graficos/Graficos.jsx";
+import { QuebraDoCaixa } from "../../components/admin/QuebraDeCaixa.jsx";
 import { confirmar } from "../../lib/confirmar.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { novaIdempotencyKey } from "../../lib/paymentService.js";
@@ -194,6 +195,7 @@ function Resultado({ resultado: r, onResultado: setR, supabase, formasPagamento,
     <div className="space-y-4">
       {aviso && <p role="status" className="rounded-xl border border-[#C3D5B2] bg-[#EFF5E9] px-4 py-2.5 text-sm font-semibold text-[#3F6420]">{aviso}</p>}
       <Comparacao resumo={resumo} semContagem={semContagem} />
+      {!semContagem && <QuebraDoCaixa supabase={supabase} caixaId={r.caixaId} conferido={conferido} diferenca={resumo.diferenca} />}
       {r.estornos > 0 && <p className="text-sm text-[var(--pp-text-muted)]">O valor do sistema já desconta {formatCurrency(r.estornos)} de estornos feitos neste caixa.</p>}
       {trocas.map((t) => (
         <p key={t.de} data-testid="tesouraria-troca" className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.10)] px-4 py-3 text-sm text-[var(--pp-text)]">

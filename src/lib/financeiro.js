@@ -51,8 +51,11 @@ export function haConvenioNaoConferido(pagosDoPeriodo, lancamentos, informadas) 
   return lancamentos.some((l) => l.empresaConvenioId && l.pagamentoId && !informadas.has(String(l.pagamentoId)) && l.data && dias.has(l.data));
 }
 
-/** Lançamento que repete uma venda já contada nos pedidos: o da nota fiscal e o título de convênio. */
-export const jaEhVenda = (l) => !!(l.documentoFiscalId || l.pagamentoId || l.empresaConvenioId || l.fechamentoConvenioId);
+/** Título de quebra de caixa (416): o recebimento repõe dinheiro de venda já contada. */
+export const ehQuebraDeCaixa = (l) => l.tipo === "receita" && l.categoria === "Quebra de caixa";
+
+/** Lançamento que repete uma venda já contada nos pedidos: o da nota fiscal, o título de convênio e a quebra de caixa. */
+export const jaEhVenda = (l) => !!(l.documentoFiscalId || l.pagamentoId || l.empresaConvenioId || l.fechamentoConvenioId || ehQuebraDeCaixa(l));
 
 /** Título de convênio já pago pela empresa conveniada, de uma venda em que o convênio ficou fora do dinheiro do dia. */
 export const convenioRecebido = (l, informadas) => l.tipo === "receita" && l.status === "pago" && !l.documentoFiscalId

@@ -19,6 +19,7 @@ const RECUSAS = [
   ["tesouraria_fundo_invalido", "Confira o fundo de troco do próximo turno."],
   ["tesouraria_justifique_a_diferenca", `Há diferença. Escreva a justificativa (pelo menos ${MOTIVO_MINIMO} letras).`],
   ["tesouraria_motivo_obrigatorio", `Escreva o motivo (pelo menos ${MOTIVO_MINIMO} letras).`],
+  ["quebra_ja_recebida", "O título de quebra deste caixa já foi recebido. Para reabrir, cancele-o antes em Contas a Receber; concluir de novo pode gerar outra cobrança."],
   ["tesouraria_so_pela_funcao", "A conferência agora é feita na tela Conferência da Tesouraria."],
   ["tesouraria_regra_invalida", "Não foi possível mudar a regra. Recarregue a página."],
   ["correcao_desligada", "A empresa não permite corrigir a forma. Ligue em Parâmetros do caixa."],

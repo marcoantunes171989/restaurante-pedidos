@@ -258,7 +258,7 @@ import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
 import { ContextoDadosVendas } from "./components/graficos/contextoDados.js";
 import { intervaloPeriodo } from "./lib/relatorios/analiseVendas.js";
-import { CATEGORIAS, MOTIVO_CANCELAMENTO_MINIMO, categoriaPadrao, convenioRecebido, diaDePagamentoValido, diaDoDinheiro, motivoDaRecusa, motivoDeCancelamentoValido, recebidoNaVenda, recebimentosDasVendas, aCair, vendasComConvenioInformado, vendasDosPedidos } from "./lib/financeiro.js";
+import { CATEGORIAS, MOTIVO_CANCELAMENTO_MINIMO, categoriaPadrao, convenioRecebido, ehQuebraDeCaixa, diaDePagamentoValido, diaDoDinheiro, motivoDaRecusa, motivoDeCancelamentoValido, recebidoNaVenda, recebimentosDasVendas, aCair, vendasComConvenioInformado, vendasDosPedidos } from "./lib/financeiro.js";
 import { escHtml } from "./lib/relatorios/exportacao.js";
 import { novaIdempotencyKey } from "./lib/paymentService.js";
 import { INTERVALOS, PARCELAS_MAXIMO, previaDaRecorrente, previaDasParcelas, vencimentoDeSerieValido } from "./lib/serieDeContas.js";
@@ -2420,7 +2420,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
   const meses = (() => { const arr = []; const now = new Date(); for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); arr.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("pt-BR", { month: "short" }), rec: 0, desp: 0 }); } return arr; })();
   const mesMap = Object.fromEntries(meses.map((m) => [m.key, m]));
   const informadas = vendasComConvenioInformado(orders);
-  lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && (!ehTituloDeConvenio(l) || convenioRecebido(l, informadas))).forEach((l) => { const k = (diaDoDinheiro(l) || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
+  lista.filter((l) => l.status === "pago" && !l.documentoFiscalId && !ehQuebraDeCaixa(l) && (!ehTituloDeConvenio(l) || convenioRecebido(l, informadas))).forEach((l) => { const k = (diaDoDinheiro(l) || "").slice(0, 7); if (mesMap[k]) { if (l.tipo === "receita") mesMap[k].rec += l.valor; else mesMap[k].desp += l.valor; } });
   pedidosPagos.forEach((o) => { const k = o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)).slice(0, 7) : ""; if (mesMap[k]) mesMap[k].rec += recebidoNaVenda(o); });
   recebimentosDasVendas(pedidosPagos).filter((r) => r.dia <= hoje).forEach((r) => { const k = r.dia.slice(0, 7); if (mesMap[k]) mesMap[k].rec += r.liquido; });
   const maxMes = Math.max(1, ...meses.flatMap((m) => [m.rec, m.desp]));

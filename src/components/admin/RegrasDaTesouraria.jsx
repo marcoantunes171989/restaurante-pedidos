@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { buscarRegras, definirRegra, mensagemDaTesouraria } from "../../lib/tesouraria.js";
 import { EscolhaUnica } from "./CampoSimNao";
 import { LinhaConfig } from "./LayoutConfig";
+import { LimiteDeQuebra } from "./QuebraDeCaixa.jsx";
 
 // Parâmetros do caixa: regras da tesouraria por empresa (migration 401). Nascem em Não e gravam na hora.
 const opcoes = (id) => [{ valor: true, rotulo: "Sim", teste: `regra-${id}-sim` }, { valor: false, rotulo: "Não", teste: `regra-${id}-nao` }];
@@ -38,10 +39,11 @@ export default function RegrasDaTesouraria({ supabase, lojaId }) {
     setSalvando(false);
   }
 
-  return REGRAS.map((r) => (
+  const linhas = REGRAS.map((r) => (
     <LinhaConfig key={r.id} testid={`regra-${r.id}`} titulo={r.titulo} descricao={r.descricao} detalhe={r.detalhe}>
       <EscolhaUnica rotulo={r.titulo} opcoes={opcoes(r.id)} valor={regras[r.id]} disabled={salvando} onChange={(ligada) => escolher(r.id, ligada)} />
       {erro?.id === r.id && <p role="alert" className="text-[13px] font-semibold text-[#C81E4A]">{erro.texto}</p>}
     </LinhaConfig>
   ));
+  return <>{linhas}<LimiteDeQuebra supabase={supabase} lojaId={lojaId} /></>;
 }
