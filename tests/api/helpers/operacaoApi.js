@@ -207,6 +207,7 @@ const ENDPOINTS_GITHUB = [
   { nome: "homologacao", casa: (u) => u.includes("/branches/homologacao") },
   { nome: "main", casa: (u) => u.includes("/branches/main") },
   { nome: "compare", casa: (u) => u.includes("/compare/main...homologacao") },
+  { nome: "arvore", casa: (u) => /\/git\/trees\/[0-9a-f]{40}:supabase\/migrations$/.test(u) },
   { nome: "contents", casa: (u) => u.includes("/contents/supabase/migrations/") },
   { nome: "runs", casa: (u) => u.includes("/actions/workflows/") && u.includes("/runs") },
   { nome: "dispatch", casa: (u) => u.includes("/actions/workflows/") && u.includes("/dispatches") },
@@ -223,9 +224,34 @@ export function roteadorGithub(respostas) {
   };
 }
 
+// Pasta de migrations num commit. `arquivos`: { nome: hash do conteúdo }.
+export const corpoArvore = (arquivos, extras = {}) => ({
+  tree: Object.entries({ "001_base.sql": "base", ...arquivos }).map(([path, sha]) => ({ path, sha, type: "blob" })),
+  truncated: false,
+  ...extras,
+});
+
+// Monta as duas pastas a partir dos arquivos do compare falso: "added" só existe
+// na homologação; "modified" existe nas duas, com conteúdo diferente.
+function arvoreDoCompare(compare) {
+  return async (url) => {
+    const corpo = await compare().json().catch(() => null);
+    const naMain = url.includes(`/git/trees/${SHA.main}:`);
+    const arquivos = {};
+    for (const { filename, status } of corpo?.files || []) {
+      if (!filename.startsWith("supabase/migrations/") || (naMain && status === "added")) continue;
+      const nome = filename.split("/").pop();
+      arquivos[nome] = `${nome}-${naMain ? "main" : "hml"}`;
+    }
+    return respostaHttp(200, corpoArvore(arquivos));
+  };
+}
+
 // GitHub no estado "tudo pronto para liberar": main atrás da homologação, sem runs ativos.
 export function githubPronto(sobrescritas = {}) {
+  const compare = sobrescritas.compare || (() => respostaHttp(200, corpoCompare()));
   return roteadorGithub({
+    arvore: arvoreDoCompare(compare),
     main: () => respostaHttp(200, corpoBranch(SHA.main)),
     homologacao: () => respostaHttp(200, corpoBranch(SHA.hml)),
     compare: () => respostaHttp(200, corpoCompare()),

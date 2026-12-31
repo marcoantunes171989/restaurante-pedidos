@@ -4,7 +4,7 @@ vi.mock("./supabase", () => ({ supabase: { auth: { getSession: async () => ({ da
 
 const { supabase } = await import("./supabase");
 const {
-  agendamentoMinimoValido, brasiliaDatetimeLocal, etapasDaRelease, podePublicar, textoErro, chamarReleases,
+  agendamentoMinimoValido, brasiliaDatetimeLocal, etapasDaRelease, podePublicar, textoDosScripts, textoErro, chamarReleases,
   AGENDAMENTO_FOLGA_MIN_MS, AGENDAMENTO_FOLGA_CLIENTE_MS,
 } = await import("./atualizarProducao");
 
@@ -17,6 +17,16 @@ const pronto = {
 };
 
 describe("atualizar produção — regras da tela", () => {
+  it("conta só os scripts que vão para a produção e nunca diz 'sem script' quando não conferiu", () => {
+    expect(textoDosScripts({ total: 40, deProducao: 35 })).toBe("35 script(s) de banco serão aplicados na produção antes da publicação. Outros 5 são só da homologação e não vão.");
+    expect(textoDosScripts({ total: 2, deProducao: 2 })).toBe("2 script(s) de banco serão aplicados na produção antes da publicação.");
+    expect(textoDosScripts({ total: 0, deProducao: 0 })).toBe("Sem script de banco.");
+    expect(textoDosScripts({ total: 0, deProducao: 0, conferidos: false })).toBe("Scripts de banco ainda não conferidos.");
+    const r = podePublicar({ preflight: { ...pronto, releaseReady: false, blockers: [{ code: "MIGRATIONS_UNAVAILABLE" }] } });
+    expect(r.pode).toBe(false);
+    expect(r.motivos.join(" ")).toMatch(/conferir os scripts de banco/);
+  });
+
   it("só libera com versão pronta e ninguém usando a produção (migrations rodam sozinhas na publicação)", () => {
     expect(podePublicar({ preflight: pronto }).pode).toBe(true);
     const online = { ...pronto, prodCheck: { ok: true, online: 2 } };

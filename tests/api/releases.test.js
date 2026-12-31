@@ -18,6 +18,7 @@ import {
   compareDivergente,
   compareIdentico,
   conteudoMigration,
+  corpoArvore,
   corpoBranch,
   corpoCompare,
   criarRegistroRelease,
@@ -1128,6 +1129,77 @@ describe('releases — atualizar produção pela tela (usuários online e migrat
     expect(corpo.migrations).toEqual([{ file: ARQUIVO, status: 'added', escopo: 'prod' }])
     expect(corpo.prodCheck).toMatchObject({ ok: true, online: 3, emManutencao: false })
     semSegredos(res)
+  })
+
+  // 31/12/2026: o compare do GitHub corta a lista em 300 arquivos e as migrations sumiam.
+  describe('atualização grande: o compare não traz as migrations', () => {
+    const cortado = corpoCompare({
+      adiante: 223,
+      arquivos: Array.from({ length: 300 }, (_, i) => arquivoDoCompare(`src/${i}.js`, 'modified')),
+    })
+    const nomes = Array.from({ length: 40 }, (_, i) => `${377 + i}_item.sql`)
+    const pasta = (sha, extras) => respostaHttp(200, corpoArvore(
+      sha === SHA.main ? { '100_mudou.sql': 'antes' } : { '100_mudou.sql': 'depois', ...Object.fromEntries(nomes.map((n) => [n, `grande-${n}`])) },
+      extras,
+    ))
+    const shaDaPasta = (url) => (url.includes(SHA.main) ? SHA.main : SHA.hml)
+    const githubGrande = (extra = {}) => githubComCompare(cortado, {
+      arvore: (url) => pasta(shaDaPasta(url)),
+      contents: () => conteudoMigration(SQL_COM_ROLLBACK),
+      ...extra,
+    })
+
+    it('preflight encontra todas, em ordem, e não relê os scripts na consulta seguinte', async () => {
+      const falso = instalarMundo({ github: githubGrande() })
+      const { migrations, releaseReady } = (await executarPreflight()).json()
+      expect(releaseReady).toBe(true)
+      expect(migrations.map((m) => m.file)).toEqual(['100_mudou.sql', ...nomes])
+      expect(migrations[0]).toEqual({ file: '100_mudou.sql', status: 'modified', escopo: 'prod' })
+      const leituras = chamadasCom(falso.mock.calls, '/contents/').length
+      expect(leituras).toBe(41)
+      expect((await executarPreflight()).json().migrations).toEqual(migrations)
+      expect(chamadasCom(falso.mock.calls, '/contents/')).toHaveLength(leituras)
+    })
+
+    it('promover aplica as 41 em ordem antes de disparar', async () => {
+      const falso = instalarMundo({ github: githubGrande() })
+      esperarStatus(await promover(), 202)
+      expect(migrationsAplicadas(falso).map(nomeDaMigration)).toEqual(['100_mudou.sql', ...nomes])
+      expect(posicaoDaChamada(falso, '/dispatches')).toBeGreaterThan(
+        falso.mock.calls.indexOf(migrationsAplicadas(falso).at(-1)),
+      )
+    })
+
+    it.each([
+      ['GitHub fora do ar', () => respostaHttp(500)],
+      ['pasta cortada', (url) => pasta(shaDaPasta(url), { truncated: true })],
+      ['pasta vazia', () => respostaHttp(200, { tree: [], truncated: false })],
+      ['só a produção falha', (url) => (url.includes(SHA.main) ? respostaHttp(404) : pasta(SHA.hml))],
+    ])('não conseguiu ler a pasta (%s) → bloqueia e não toca em nada', async (_caso, arvore) => {
+      const falso = instalarMundo({ github: githubGrande({ arvore }) })
+      const previa = (await executarPreflight()).json()
+      expect(previa.releaseReady).toBe(false)
+      expect(codigosBloqueio(previa)).toContain('MIGRATIONS_UNAVAILABLE')
+      const res = await promover()
+      esperarStatus(res, 409)
+      expect(res.json().error).toBe('RELEASE_NOT_READY')
+      expect(migrationsAplicadas(falso)).toHaveLength(0)
+      expect(manutencaoLigada(falso)).toHaveLength(0)
+      expect(disparos(falso)).toHaveLength(0)
+    })
+
+    it('uma leitura de script falha → não promove', async () => {
+      const falso = instalarMundo({
+        github: githubGrande({
+          contents: (url) => (url.includes('400_item') ? respostaHttp(500) : conteudoMigration(SQL_COM_ROLLBACK)),
+        }),
+      })
+      const res = await promover()
+      esperarStatus(res, 409)
+      expect(res.json()).toMatchObject({ error: 'GITHUB_UNAVAILABLE', file: '400_item.sql' })
+      expect(migrationsAplicadas(falso)).toHaveLength(0)
+      expect(disparos(falso)).toHaveLength(0)
+    })
   })
 
   it('usuário online no PROD → 409 USERS_ONLINE, sem dispatch, sem registro e sem ligar a manutenção', async () => {

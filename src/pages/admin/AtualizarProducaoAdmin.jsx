@@ -24,6 +24,7 @@ import {
   promover,
   STATUS_FINAIS,
   textoBloqueio,
+  textoDosScripts,
   textoErro,
 } from "../../lib/atualizarProducao";
 import {
@@ -586,7 +587,8 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
   const emAndamento = release && !STATUS_FINAIS.has(release.status);
   const { pode } = podePublicar({ preflight });
   const migrations = preflight?.migrations || [];
-  const temScriptDeProducao = migrations.some((m) => m.escopo !== "hml");
+  const totalDeProducao = migrations.filter((m) => m.escopo !== "hml").length;
+  const temScriptDeProducao = totalDeProducao > 0;
   const prod = preflight?.prodCheck;
   const aheadCount = preflight?.compare?.ahead ?? null;
 
@@ -792,7 +794,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
                 : prod.online > 0 ? <Conferencia estado="erro">{prod.online} usuário(s) usando a produção agora. A atualização só libera quando todos saírem.</Conferencia>
                 : <Conferencia estado="ok">Ninguém usando a produção agora (conferido às {hora(prod.checkedAt)}).</Conferencia>}
               <Conferencia estado="info">
-                {migrations.length === 0 ? "Sem script de banco." : `${migrations.length} script(s) de banco serão aplicados na produção antes da publicação.`}
+                {textoDosScripts({ total: migrations.length, deProducao: totalDeProducao, conferidos: !bloqueios.includes("MIGRATIONS_UNAVAILABLE") })}
                 {temScriptDeProducao ? " Com script de banco não dá para agendar." : ""}
               </Conferencia>
             </ul>

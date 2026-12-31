@@ -87,10 +87,20 @@ const BLOQUEIOS = {
   BRANCH_DIVERGED: "A homologação não está alinhada com a produção (a produção tem alterações que a homologação não tem).",
   TARGET_SHA_CHANGED: "A homologação mudou enquanto você olhava. Atualize a tela.",
   GITHUB_UNAVAILABLE: "Não foi possível consultar o GitHub agora.",
+  MIGRATIONS_UNAVAILABLE: "Não foi possível conferir os scripts de banco no GitHub. Aguarde e atualize a tela.",
 };
 
 export function textoBloqueio(code) {
   return BLOQUEIOS[code] || `Bloqueio: ${code}`;
+}
+
+/** Linha da conferência sobre os scripts de banco (puro, testável). */
+export function textoDosScripts({ total, deProducao, conferidos = true }) {
+  if (!conferidos) return "Scripts de banco ainda não conferidos.";
+  if (total === 0) return "Sem script de banco.";
+  const soHml = total - deProducao;
+  const pulados = soHml > 0 ? ` Outros ${soHml} são só da homologação e não vão.` : "";
+  return `${deProducao} script(s) de banco serão aplicados na produção antes da publicação.${pulados}`;
 }
 
 const ERROS = {

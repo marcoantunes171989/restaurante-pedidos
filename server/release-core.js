@@ -124,20 +124,53 @@ const respostaServe = (resultado, formatoOk) =>
 export const MIGRATION_FILE_RE = /^\d{3,4}_[a-z0-9_-]{1,80}\.sql$/;
 const PASTA_DAS_MIGRATIONS = "supabase/migrations/";
 
-// Migrations novas ou alteradas entre main e homologação (só o nome do arquivo).
-export function extrairMigrations(arquivosBrutos) {
-  const lista = Array.isArray(arquivosBrutos) ? arquivosBrutos : [];
-  const migrations = [];
-  for (const item of lista) {
-    const caminho = item?.filename;
-    if (typeof caminho !== "string" || !caminho.startsWith(PASTA_DAS_MIGRATIONS)) continue;
-    if (item.status === "removed") continue;
+// Arquivos da pasta de migrations num commit: Map nome → hash do conteúdo, ou
+// null se a leitura não for confiável (falha, lista cortada ou pasta vazia).
+async function listarMigrationsNoSha(sha, token) {
+  const caminho = `${CAMINHO_REPO}/git/trees/${sha}:${PASTA_DAS_MIGRATIONS.slice(0, -1)}`;
+  const resultado = await lerDoGithub(caminho, token);
+  if (!respostaServe(resultado, (corpo) => Array.isArray(corpo?.tree) && corpo.truncated !== true)) return null;
 
-    const file = caminho.slice(PASTA_DAS_MIGRATIONS.length);
-    if (!MIGRATION_FILE_RE.test(file)) continue;
-    migrations.push({ file, status: item.status === "added" ? "added" : "modified" });
+  const arquivos = new Map();
+  for (const item of resultado.body.tree) {
+    if (item?.type === "blob" && MIGRATION_FILE_RE.test(item.path || "")) arquivos.set(item.path, item.sha);
   }
-  return migrations.sort((a, b) => a.file.localeCompare(b.file));
+  return arquivos.size > 0 ? arquivos : null;
+}
+
+// Migrations novas ou alteradas entre os dois commits, lidas da própria pasta.
+// Não usa a lista de arquivos do compare: o GitHub corta essa lista em 300 e,
+// numa atualização grande, as migrations sumiam e o site subiria sem o banco
+// (31/12/2026). null = não deu para conferir, e a publicação tem de parar.
+async function listarMigrationsPendentes(hashMain, hashHml, token) {
+  if (hashMain === hashHml) return [];
+  const [naMain, naHml] = await Promise.all([
+    listarMigrationsNoSha(hashMain, token),
+    listarMigrationsNoSha(hashHml, token),
+  ]);
+  if (!naMain || !naHml) return null;
+
+  return [...naHml]
+    .filter(([file, blob]) => naMain.get(file) !== blob)
+    .map(([file, blob]) => ({ file, status: naMain.has(file) ? "modified" : "added", blob }))
+    .sort((a, b) => a.file.localeCompare(b.file));
+}
+
+// Leituras ao mesmo tempo no GitHub: em fila, dezenas de migrations estouravam
+// o tempo da função. O resultado sai na ordem da lista.
+const LEITURAS_SIMULTANEAS = 8;
+
+async function lerMigrationsNoSha(migrations, sha) {
+  const lidas = new Array(migrations.length);
+  let proxima = 0;
+  const trabalhar = async () => {
+    while (proxima < migrations.length) {
+      const posicao = proxima++;
+      lidas[posicao] = await lerMigrationNoSha(migrations[posicao].file, sha);
+    }
+  };
+  await Promise.all(Array.from({ length: LEITURAS_SIMULTANEAS }, trabalhar));
+  return lidas;
 }
 
 // Conteúdo de uma migration exatamente no commit informado (só leitura).
@@ -163,14 +196,24 @@ export async function lerMigrationNoSha(file, sha) {
 // Acrescenta a cada migration pendente o escopo lido do próprio arquivo
 // ("-- Escopo-release: hml", ou "prod" por padrão). Serve só para mostrar no
 // preflight: se uma leitura falhar, o escopo fica null e a tela não trava.
+// O escopo já lido fica guardado pelo hash do conteúdo (que nunca muda): a tela
+// refaz o preflight a cada 20 s e, sem isso, gastaria a cota do GitHub.
+const ESCOPO_POR_CONTEUDO = new Map();
+
 export async function anotarEscopoDasMigrations(migrations, targetSha) {
-  const resultado = [];
-  for (const migration of migrations || []) {
-    const lida = await lerMigrationNoSha(migration.file, targetSha);
-    const escopo = lida.ok ? escopoDaMigration(lida.sql, migration.file) : null;
-    resultado.push({ ...migration, escopo });
-  }
-  return resultado;
+  const lista = migrations || [];
+  const aLer = lista.filter(({ blob }) => !ESCOPO_POR_CONTEUDO.has(blob));
+  const lidas = await lerMigrationsNoSha(aLer, targetSha);
+  const escopos = new Map();
+  aLer.forEach(({ file, blob }, i) => {
+    const escopo = lidas[i].ok ? escopoDaMigration(lidas[i].sql, file) : null;
+    escopos.set(file, escopo);
+    if (blob && escopo) ESCOPO_POR_CONTEUDO.set(blob, escopo);
+  });
+  return lista.map(({ blob, ...migration }) => ({
+    ...migration,
+    escopo: escopos.has(migration.file) ? escopos.get(migration.file) : ESCOPO_POR_CONTEUDO.get(blob),
+  }));
 }
 
 // Problemas do SQL e do rollback para o executor de PROD, que roda tudo dentro
@@ -190,8 +233,10 @@ function problemasParaRodarNoProd(sql, rollbackSql) {
 // HML) nunca vão ao PROD e não precisam de rollback.
 export async function resolverMigrationsParaAutomacao(migrations, targetSha) {
   const resolvidas = [];
-  for (const migration of migrations || []) {
-    const lida = await lerMigrationNoSha(migration.file, targetSha);
+  const lista = migrations || [];
+  const lidas = await lerMigrationsNoSha(lista, targetSha);
+  for (const [i, migration] of lista.entries()) {
+    const lida = lidas[i];
     if (!lida.ok) {
       return { ok: false, error: lida.error || "GITHUB_UNAVAILABLE", file: migration.file };
     }
@@ -408,11 +453,12 @@ function analisarComparacao(comparacao, hashMain) {
   return { ahead, behind, statusDoGithub, fastForward };
 }
 
-function bloqueiosDoPreflight({ requestedTargetSha, hashMain, hashHml, fastForward }) {
+function bloqueiosDoPreflight({ requestedTargetSha, hashMain, hashHml, fastForward, pendentes }) {
   const codigos = [];
   if (requestedTargetSha && requestedTargetSha !== hashHml) codigos.push("TARGET_SHA_CHANGED");
   if (hashMain === hashHml) codigos.push("NO_CHANGES_TO_RELEASE");
   else if (!fastForward) codigos.push("BRANCH_DIVERGED");
+  if (!pendentes) codigos.push("MIGRATIONS_UNAVAILABLE");
   return codigos.map((code) => ({ code }));
 }
 
@@ -431,7 +477,8 @@ export async function runPreflight(shaPedido) {
   const { ahead, behind, statusDoGithub, fastForward } = analisarComparacao(comparacao, hashMain);
   const commits = Array.isArray(comparacao.commits) ? comparacao.commits : [];
   const arquivos = Array.isArray(comparacao.files) ? comparacao.files : [];
-  const blockers = bloqueiosDoPreflight({ requestedTargetSha: shaPedido, hashMain, hashHml, fastForward });
+  const pendentes = await listarMigrationsPendentes(hashMain, hashHml, token);
+  const blockers = bloqueiosDoPreflight({ requestedTargetSha: shaPedido, hashMain, hashHml, fastForward, pendentes });
 
   const relatorio = {
     ...cabecalhoDoPreflight(),
@@ -443,7 +490,7 @@ export async function runPreflight(shaPedido) {
     requestedTargetSha: shaPedido || null,
     commits: commits.slice(0, MAX_ITENS_GITHUB).map(resumirCommit).filter(Boolean),
     filesChanged: arquivos.length,
-    migrations: await anotarEscopoDasMigrations(extrairMigrations(arquivos), hashHml),
+    migrations: await anotarEscopoDasMigrations(pendentes, hashHml),
     blockers,
     ...rodapeDoPreflight(),
   };
