@@ -16,11 +16,12 @@ afterEach(() => {
 
 const esperar = (ms = 0) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
-function montar({ ehSuper = false, ufLoja = "SP", tabelas = [] } = {}) {
+function montar({ ehSuper = false, ufLoja = "SP", tabelas = [], automatica } = {}) {
   const chamadas = [];
   const supabase = {
     rpc: vi.fn(async (nome, params) => {
       chamadas.push([nome, params]);
+      if (nome === "app_fiscal_ibpt_api_resumo" && automatica) return { data: { ok: true, ligado: false, integrar: true, temToken: false, automatica }, error: null };
       if (nome === "app_fiscal_ibpt_resumo") return { data: { ok: true, ufLoja, ehSuper, tabelas }, error: null };
       if (nome === "app_fiscal_emitente_da_loja") return { data: { ok: true, emitente: { uf: ufLoja } }, error: null };
       if (nome === "app_fiscal_ibpt_importar") return { data: { ok: true, uf: params.p_uf, versao: params.p_meta.versao, qtdNcm: Object.keys(params.p_ncm).length }, error: null };
@@ -47,6 +48,14 @@ describe("aba Tributos (IBPT)", () => {
     montar();
     await esperar(20);
     expect(container.textContent).toContain("Não há tabela IBPT para SP");
+  });
+
+  it("automática vencida dentro da tolerância: não diz que a nota sai sem o valor", async () => {
+    montar({ automatica: { uf: "SP", versao: "26.2.D", vigenciaFim: "20/12/2026", vencida: true, toleradaAte: "19/01/2027", emUso: 2, faltando: [] } });
+    await esperar(20);
+    expect(container.textContent).toContain("com a tabela automática até 19/01/2027");
+    expect(container.textContent).not.toContain("a nota sai sem o valor");
+    expect(container.textContent).not.toContain("Não há tabela IBPT");
   });
 
   it("mostra a tabela importada com a situação (vigente)", async () => {

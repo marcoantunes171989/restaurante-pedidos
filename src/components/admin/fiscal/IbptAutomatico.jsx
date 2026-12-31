@@ -32,7 +32,7 @@ export default function IbptAutomatico({ supabase, lojaId, aoMudar }) {
   useEffect(() => {
     let vivo = true;
     resumoIbptApi(supabase, lojaId).then(
-      (r) => { if (vivo) { setApi(r); avisar.current?.(!!r?.ligado || (!!r?.automatica?.versao && !r.automatica.vencida)); } },
+      (r) => { if (vivo) { setApi(r); avisar.current?.(!!r?.ligado || (!!r?.automatica?.versao && !r.automatica.vencida), r?.automatica?.toleradaAte || ""); } },
       (e) => { if (vivo) setApi({ falha: e?.message || "Não foi possível carregar a conexão com o IBPT." }); },
     );
     return () => { vivo = false; };
@@ -73,7 +73,7 @@ export default function IbptAutomatico({ supabase, lojaId, aoMudar }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="ibpt-auto" className="text-lg font-semibold text-[#012E46]">Integração com a tabela IBPT</h2>
         {api.ligado && <Situacao tom={api.erro === "TOKEN_RECUSADO" ? "erro" : "ok"}>{api.erro === "TOKEN_RECUSADO" ? "Token recusado" : "Ligada"}</Situacao>}
-        {auto?.versao && <Situacao tom={auto.vencida ? "destaque" : "ok"}>{auto.vencida ? "Tabela vencida" : "Ligada"}</Situacao>}
+        {auto?.versao && <Situacao tom={auto.vencida ? "destaque" : "ok"}>{!auto.vencida ? "Ligada" : auto.toleradaAte ? `Em uso até ${auto.toleradaAte}` : "Tabela vencida"}</Situacao>}
       </div>
       {api.falha
         ? <p role="alert" className="mt-2 text-sm font-semibold text-[#C81E4A]">{api.falha}</p>

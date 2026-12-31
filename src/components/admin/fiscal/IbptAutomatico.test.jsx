@@ -80,6 +80,8 @@ describe("tabela do estado, sem token", () => {
     await montar([dados({ ...NAO, integrar: true, automatica: { ...AUTO, vencida: true, vigenciaFim: "20/12/2026", toleradaAte: "19/01/2027" } })]);
     expect(el.textContent).toContain("continua usando esta tabela até 19/01/2027");
     expect(el.textContent).not.toContain("sem os tributos");
+    expect(el.textContent).toContain("Em uso até 19/01/2027");
+    expect(el.textContent).not.toContain("Tabela vencida");
   });
   it("vencida e sem estado: a tela diz o que acontece", async () => {
     await montar([dados({ ...NAO, integrar: true, automatica: { ...AUTO, vencida: true, vigenciaFim: "20/12/2026" } })]);

@@ -39,6 +39,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
   const [msg, setMsg] = useState(null);
   const [recarga, setRecarga] = useState(0);
   const [conectada, setConectada] = useState(false); // loja ligada à API: a tabela do estado vira só reserva
+  const [toleradaAte, setToleradaAte] = useState(""); // automática vencida, ainda usada até esta data (418)
 
   // A busca roda só depois do primeiro await e respeita a tela ter sido fechada.
   useEffect(() => {
@@ -99,17 +100,19 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <IbptAutomatico key={lojaId} supabase={supabase} lojaId={lojaId} aoMudar={setConectada} />
+      <IbptAutomatico key={lojaId} supabase={supabase} lojaId={lojaId} aoMudar={(ligada, ate) => { setConectada(ligada); setToleradaAte(ate); }} />
       <section aria-label="Tabela do estado">
         <h2 className="text-lg font-semibold text-[#012E46]">Tabela do estado</h2>
         <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
           {conectada
             ? "Tabela do estado: usada só se a atualização automática não tiver a alíquota de algum produto da venda."
+            : toleradaAte
+            ? `A nota continua mostrando o valor aproximado dos tributos com a tabela automática até ${toleradaAte}. Você não precisa fazer nada: o sistema troca sozinho quando a nova tabela sair.`
             : <>A Lei 12.741/2012 exige informar ao consumidor o valor aproximado dos tributos. Esta tabela vale para <b>todas as lojas do mesmo estado</b> e tem prazo de validade: vencida, a nota sai <b>sem</b> o valor.</>}
         </p>
         {carregando && <CarregandoTexto className="mt-3" />}
         {erro && <p role="alert" className="mt-3 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
-        {!carregando && !erro && !conectada && semTabelaDaLoja && (
+        {!carregando && !erro && !conectada && !toleradaAte && semTabelaDaLoja && (
           <p role="alert" className="mt-3 rounded-xl bg-[#FEF3E2] px-3 py-2 text-xs font-semibold text-[#012E46]">
             Não há tabela IBPT para {ufLoja}: as notas estão saindo sem o valor aproximado dos tributos.
           </p>
