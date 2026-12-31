@@ -88,3 +88,44 @@ describe("PDV: atalhos do tipo de nota no fechamento", () => {
     expect(q("btn-finalizar-f12").textContent).toContain("F7");
   });
 });
+
+describe("PDV: fora do fechamento as mesmas teclas seguem como antes", () => {
+  const abrirMesa = async () => {
+    await montar(AS_DUAS);
+    await clicar([...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01")));
+  };
+
+  it("na conta aberta, F2 foca a busca", async () => {
+    await abrirMesa();
+    await tecla("F2");
+    expect(document.activeElement).toBe(el.querySelector("#pdv-busca-global"));
+  });
+
+  it("na conta aberta, F3 abre a consulta de preço", async () => {
+    await abrirMesa();
+    await tecla("F3");
+    expect(document.querySelector('[data-testid="consulta-preco-busca"]')).not.toBeNull();
+  });
+
+  it("na conta aberta, F4 abre a Nova venda", async () => {
+    await abrirMesa();
+    await tecla("F4");
+    expect(document.querySelector('[data-testid="nova-venda-busca"]')).not.toBeNull();
+  });
+
+  it("tecla apertada antes do fechamento não escolhe o tipo de nota", async () => {
+    await montar(AS_DUAS);
+    await clicar([...el.querySelectorAll("button")].find((b) => (b.getAttribute("title") || "").startsWith("Mesa 01")));
+    await clicar(q("btn-finalizar-f12"));
+    await tecla("F4"); // passo Pagamento
+    expect(q("passo-fechar")).toBeNull();
+  });
+
+  it("trocar a tecla geral não muda a do fechamento, e vice-versa", async () => {
+    salvarAtalhosPersonalizadosPdv(LOJA_ID, aplicarRemapeamento("buscar", "F6", {}).mapa);
+    await montar(AS_DUAS);
+    await irAoFechamento();
+    await tecla("F2");
+    expect(marcado("balcao")).toBe(true);
+  });
+});
