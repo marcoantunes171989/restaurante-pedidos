@@ -2,18 +2,8 @@ import { useMemo, useState } from "react";
 import { ChefHat, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { formatCurrency, produtoPorPeso } from "./pdvHelpers";
 import PdvOpcoesItem, { JanelaPdv } from "./PdvOpcoesItem";
-import { montarItemComOpcoes, produtoTemOpcoes, somarItem } from "./pdvEscolhasItem";
+import { detalhesDoItem, montarItemComOpcoes, produtoTemOpcoes, somarItem } from "./pdvEscolhasItem";
 import { somaDosItens } from "../../lib/valorDoItem.js";
-
-/** Resumo das escolhas do item para a linha do carrinho. */
-function detalhesDoItem(it) {
-  return [
-    ...(it.selectedOptions || []).map((o) => o.nome),
-    ...(it.removedIngredients || []).map((n) => `Sem ${n}`),
-    ...(it.extraIngredients || []).map((n) => `+ ${n}`),
-    it.observation,
-  ].filter(Boolean).join(" · ");
-}
 
 /**
  * Incluir produtos numa conta (mesa) já aberta, em rodada:

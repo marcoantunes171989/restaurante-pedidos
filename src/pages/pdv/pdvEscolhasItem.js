@@ -69,6 +69,16 @@ export function montarItemComOpcoes(produto, { grupos = [], opcoes = [] } = {}, 
   };
 }
 
+/** Resumo das escolhas do item para a linha do carrinho. */
+export function detalhesDoItem(it) {
+  return [
+    ...(it.selectedOptions || []).map((o) => o.nome),
+    ...(it.removedIngredients || []).map((n) => `Sem ${n}`),
+    ...(it.extraIngredients || []).map((n) => `+ ${n}`),
+    it.observation,
+  ].filter(Boolean).join(" · ");
+}
+
 /** Escolhas atuais de um item já na conta (para editar). */
 export function escolhaDeItem(item) {
   const escolhas = {};

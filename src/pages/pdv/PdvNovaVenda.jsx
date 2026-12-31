@@ -37,6 +37,8 @@ import { BarraDeTela, Tecla, Total } from "../../components/caixa/ui.jsx";
 import { BOTAO_BARRA, CAMPO, botao, chip } from "../../components/caixa/estilos.js";
 import PdvPesarPrato from "./PdvPesarPrato";
 import PdvVincularComanda from "./PdvVincularComanda";
+import PdvOpcoesItem from "./PdvOpcoesItem";
+import { detalhesDoItem, itensIguais, produtoTemOpcoes } from "./pdvEscolhasItem";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Nova venda (F4) — mockup do usuário, 04/12/2026. Tela cheia (não modal),
@@ -67,6 +69,9 @@ function normaliza(v) {
 export default function PdvNovaVenda({
   products = [],
   categories = [],
+  // Grupos de opções (ex.: ponto da carne) e suas opções, como na inclusão em conta aberta.
+  grupos = [],
+  opcoes = [],
   caixaNumero = "",
   caixaAbertoDesde = "",
   operadorNome = "",
@@ -104,7 +109,10 @@ export default function PdvNovaVenda({
   const [consultaPrecoAberta, setConsultaPrecoAberta] = useState(false);
   // Produto vendido por peso clicado: abre a pesagem (o peso vem só da balança).
   const [pesando, setPesando] = useState(null);
-  // Janela da comanda (e mesa): { produto, quantidade } esperando para entrar, ou { produto: null } para trocar.
+  // Produto com escolhas a fazer: { produto, quantidade } até o operador confirmar as opções.
+  const [configurando, setConfigurando] = useState(null);
+  // Janela da comanda (e mesa): { produto, quantidade } esperando para entrar (com `linha`, quando é o "+" de
+  // uma linha já lançada), ou { produto: null } para trocar.
   const [vinculando, setVinculando] = useState(null);
   const buscaRef = useRef(null);
   const clienteRef = useRef(null);
@@ -163,14 +171,21 @@ export default function PdvNovaVenda({
   /** Só chamar com comanda (e mesa) já conferidas. */
   function incluirProduto(produto, quantidade) {
     if (produtoPorPeso(produto)) { setPesando(produto); return; }
+    if (produtoTemOpcoes(produto, grupos)) { setConfigurando({ produto, quantidade }); return; }
+    colocarNoCarrinho(produto, quantidade);
+  }
+
+  /** `item` vem das opções escolhidas; só soma com linha do mesmo produto e das mesmas escolhas. */
+  function colocarNoCarrinho(produto, quantidade, item = null) {
     setCarrinho((cur) => {
-      const idx = cur.findIndex((l) => l.produto.id === produto.id);
+      const idx = cur.findIndex((l) => l.produto.id === produto.id && !l.prato
+        && (item ? !!l.item && itensIguais(l.item, item) : !l.item));
       if (idx >= 0) {
         const novo = [...cur];
         novo[idx] = { ...novo[idx], quantidade: novo[idx].quantidade + quantidade };
         return novo;
       }
-      return [...cur, { key: `${produto.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, produto, quantidade }];
+      return [...cur, { key: `${produto.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, produto, quantidade, item }];
     });
     setQtdAtual(1);
   }
@@ -195,12 +210,13 @@ export default function PdvNovaVenda({
   }
 
   function confirmarVinculo({ mesa, comanda: codigo }) {
-    const { produto, quantidade } = vinculando;
+    const { produto, quantidade, linha } = vinculando;
     setVinculando(null);
     if (canal === "mesa") setMesaNumero(mesa);
     setComandaDigitada(codigo);
     setComandaConferida(true);
-    if (produto) incluirProduto(produto, quantidade);
+    if (linha) somarNaLinha(linha, quantidade);
+    else if (produto) incluirProduto(produto, quantidade);
     // Prato por peso: o foco é da pesagem, não da busca atrás dela.
     if (!produto || !produtoPorPeso(produto)) buscaRef.current?.focus();
   }
@@ -211,14 +227,20 @@ export default function PdvNovaVenda({
 
   function alterarQuantidadeCarrinho(key, delta) {
     const linha = carrinho.find((l) => l.key === key);
-    if (delta > 0 && linha && !podeIncluir) { setVinculando({ produto: linha.produto, quantidade: delta }); return; }
+    if (delta > 0 && linha && !podeIncluir) { setVinculando({ produto: linha.produto, quantidade: delta, linha: key }); return; }
+    somarNaLinha(key, delta);
+  }
+
+  function somarNaLinha(key, delta) {
     setCarrinho((cur) => cur
       // Prato pesado não muda de quantidade: o "−" só tira a linha.
       .map((l) => (l.key === key ? { ...l, quantidade: l.prato ? (delta < 0 ? 0 : 1) : l.quantidade + delta } : l))
       .filter((l) => l.quantidade > 0));
   }
 
-  const valorLinha = (l) => (l.prato ? l.prato.total : (Number(l.produto.precoPromocional ?? l.produto.price) || 0) * l.quantidade);
+  // Com opções, o preço unitário é o do item (produto + adicionais + opções escolhidas).
+  const precoUnitario = (l) => (l.item ? l.item.price : Number(l.produto.precoPromocional ?? l.produto.price) || 0);
+  const valorLinha = (l) => (l.prato ? l.prato.total : precoUnitario(l) * l.quantidade);
   const subtotal = carrinho.reduce((s, l) => s + valorLinha(l), 0);
   const qtdItens = carrinho.reduce((s, l) => s + l.quantidade, 0);
   const telefoneCliente = (cliente.match(/\d/g) || []).join("");
@@ -258,7 +280,7 @@ export default function PdvNovaVenda({
   function finalizar(finalizarComo) {
     if (!podeFinalizar) return;
     const { table, command } = montarDestino();
-    const itens = carrinho.map((l) => itemDeProduto(l.produto, l.quantidade, l.prato || null));
+    const itens = carrinho.map((l) => (l.item ? { ...l.item, quantity: l.quantidade } : itemDeProduto(l.produto, l.quantidade, l.prato || null)));
     onCriar?.({
       table, command,
       customer: nomeCliente || "Cliente",
@@ -269,10 +291,26 @@ export default function PdvNovaVenda({
     });
   }
 
+  // Com as opções abertas, o Esc fecha só elas. Na captura, antes dos atalhos desta tela e do caixa,
+  // que fechariam a venda inteira e perderiam o carrinho; F1–F9 também não podem recarregar a página.
+  useEffect(() => {
+    if (!configurando) return undefined;
+    const isolar = (evento) => {
+      const esc = evento.key === "Escape";
+      const atalhoCtrl = evento.ctrlKey && ["k", "m", "s"].includes(evento.key.toLowerCase());
+      if (!esc && !atalhoCtrl && !/^F([1-9]|1[0-2])$/.test(evento.key)) return;
+      evento.preventDefault();
+      evento.stopPropagation();
+      if (esc) setConfigurando(null);
+    };
+    window.addEventListener("keydown", isolar, true);
+    return () => window.removeEventListener("keydown", isolar, true);
+  }, [configurando]);
+
   useEffect(() => {
     const tratarAtalho = (evento) => {
       // Consulta de preço, pesagem, câmera e janela da comanda tratam o próprio Esc/Enter.
-      if (consultaPrecoAberta || pesando || cameraAberta || vinculando) return;
+      if (consultaPrecoAberta || pesando || cameraAberta || vinculando || configurando) return;
       const { key } = evento;
       const nomeDoAlvo = String(evento.target?.tagName || "").toUpperCase();
       const digitando = nomeDoAlvo === "INPUT" || nomeDoAlvo === "TEXTAREA" || nomeDoAlvo === "SELECT";
@@ -297,7 +335,7 @@ export default function PdvNovaVenda({
     window.addEventListener("keydown", tratarAtalho);
     return () => window.removeEventListener("keydown", tratarAtalho);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [consultaPrecoAberta, pesando, cameraAberta, vinculando, comandaTravada, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao, comandaDigitada]);
+  }, [consultaPrecoAberta, pesando, cameraAberta, vinculando, configurando, comandaTravada, podeFinalizar, carrinho, canal, mesaNumero, cliente, observacao, comandaDigitada]);
 
   const ATALHOS_RODAPE = [
     // Só o que não tem botão na tela (F2, F9 e Ctrl K/M/S aparecem no próprio botão ou campo).
@@ -386,7 +424,8 @@ export default function PdvNovaVenda({
           <div className="mt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {produtosExibidos.map((p) => {
-                const noCarrinho = carrinho.find((l) => l.produto.id === p.id);
+                // O mesmo produto pode ter várias linhas (escolhas diferentes, pratos pesados).
+                const noCarrinho = carrinho.reduce((s, l) => (l.produto.id === p.id ? s + l.quantidade : s), 0);
                 const indisponivel = esgotado(p);
                 const preco = p.precoPromocional != null ? Number(p.precoPromocional) : Number(p.price) || 0;
                 return (
@@ -396,11 +435,11 @@ export default function PdvNovaVenda({
                     disabled={indisponivel}
                     onClick={() => adicionarProduto(p, qtdAtual)}
                     data-testid={`novavenda-produto-${p.id}`}
-                    className={`relative min-h-20 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${noCarrinho ? "border-[#012E46] bg-[#EEF4F7]" : "border-[#E5E7EB] bg-white hover:border-[#012E46]/40"}`}
+                    className={`relative min-h-20 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${noCarrinho > 0 ? "border-[#012E46] bg-[#EEF4F7]" : "border-[#E5E7EB] bg-white hover:border-[#012E46]/40"}`}
                   >
-                    {noCarrinho && (
+                    {noCarrinho > 0 && (
                       <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-[#012E46] text-xs font-semibold text-white">
-                        {noCarrinho.quantidade}
+                        {noCarrinho}
                       </span>
                     )}
                     <p className="text-xs font-semibold text-[var(--pp-text-muted)]">{String(p.id).padStart(4, "0")}</p>
@@ -560,7 +599,7 @@ export default function PdvNovaVenda({
                     </li>
                   );
                 }
-                const preco = l.produto.precoPromocional != null ? Number(l.produto.precoPromocional) : Number(l.produto.price) || 0;
+                const detalhes = l.item ? detalhesDoItem(l.item) : "";
                 return (
                   <li key={l.key} className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2 py-1.5">
                     <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, -1)} aria-label="Diminuir quantidade" className={botao("secundario", "icone")}>
@@ -570,8 +609,11 @@ export default function PdvNovaVenda({
                     <button type="button" onClick={() => alterarQuantidadeCarrinho(l.key, 1)} aria-label="Aumentar quantidade" className={botao("secundario", "icone")}>
                       <Plus size={14} aria-hidden="true" />
                     </button>
-                    <span className="min-w-0 flex-1 pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(preco * l.quantidade)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
+                      {detalhes && <span className="block pp-cabe text-xs text-[var(--pp-text-muted)]">{detalhes}</span>}
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(valorLinha(l))}</span>
                   </li>
                 );
               })}
@@ -656,6 +698,17 @@ export default function PdvNovaVenda({
           prefixoLoja={prefixoLoja}
           onConfirmar={confirmarVinculo}
           onFechar={() => { setVinculando(null); buscaRef.current?.focus(); }}
+        />
+      )}
+      {configurando && (
+        <PdvOpcoesItem
+          produto={configurando.produto}
+          grupos={grupos}
+          opcoes={opcoes}
+          inicial={{ quantidade: configurando.quantidade, escolhas: {}, extras: [], removidos: [], observacao: "" }}
+          rotuloConfirmar="Adicionar à venda"
+          onConfirmar={(item) => { colocarNoCarrinho(configurando.produto, item.quantity, item); setConfigurando(null); setBusca(""); }}
+          onFechar={() => setConfigurando(null)}
         />
       )}
       {pesando && (

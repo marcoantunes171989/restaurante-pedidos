@@ -119,3 +119,24 @@ describe("Nova venda → Receber abre o pagamento da venda NOVA (achado em HML, 
     expect(["29,90", "32,89"]).toContain(total); // com ou sem os 10% de serviço
   });
 });
+
+describe("Nova venda no caixa: opções do item", () => {
+  it("recebe os grupos da loja e o Esc nas opções não fecha a venda", async () => {
+    const { default: CashierPdv } = await import("./CashierPdv.jsx");
+    el = document.createElement("div"); document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root.render(<CashierPdv orders={[]} products={PRODUTOS} lojaInfo={{ id: 9, nome: "Burger Station", prefixo: "BUR" }}
+      currentUser={{ id: 1, name: "Admin", role: "admin", accessIds: ["cashier", "admin"] }} caixaAberto={{ id: 1 }} comandasRegistradas={COMANDAS}
+      gruposOpcoes={[{ id: 10, produtoId: 45, nome: "Ponto da carne", obrigatorio: true, maxSelect: 1 }]}
+      opcoes={[{ id: 100, grupoId: 10, nome: "Ao ponto" }]} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    await act(async () => { btnTitulo("Nova venda balcão (F4)").click(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    await act(async () => { digitar(el.querySelector('[data-testid="nova-venda-comanda"]'), "BUR-000001"); });
+    await act(async () => { btnContendo("Burger").click(); });
+    expect(el.querySelector('[role="dialog"]')?.textContent).toContain("Ponto da carne");
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(el.querySelector('[data-testid="nova-venda-busca"]')).toBeTruthy();
+  });
+});

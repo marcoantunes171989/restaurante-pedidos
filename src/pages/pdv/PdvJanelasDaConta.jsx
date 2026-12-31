@@ -120,6 +120,8 @@ export default function PdvJanelasDaConta(props) {
     )}
     {janelaAtual === "novaVendaBalcao" && (
       <PdvNovaVenda
+        grupos={gruposOpcoes}
+        opcoes={opcoes}
         onFechar={fecharModal}
         onCriar={criarNovaVendaCompleta}
         onAbrirPesagemComanda={temProdutoPorPeso && !destinoFixo ? () => definirJanela("pesagemComanda") : undefined}
