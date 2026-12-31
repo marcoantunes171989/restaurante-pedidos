@@ -61,7 +61,7 @@ function EmpresaDoTopo({ empresaFoco, comLogo }) {
 export function MenuLateralDoAdmin({ recolhido, aoAlternarRecolhido, navegacao, relatorios }) {
   if (recolhido) return null;
   return (
-    <aside className="hidden h-full w-[280px] shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)] lg:flex">
+    <aside className="hidden h-full w-64 shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)] lg:flex">
       <SidebarHeader onRecolher={aoAlternarRecolhido} />
       <SidebarNavItems {...navegacao} canAccessModule={canAccessModule} {...relatorios} />
     </aside>

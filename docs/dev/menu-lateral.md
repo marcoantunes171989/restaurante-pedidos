@@ -4,11 +4,11 @@ Layout aprovado pelo dono em 31/12/2026 (etapa 1 da repaginação). Vale no pain
 
 | Aparelho | Menu |
 |---|---|
-| Computador e tablet deitado (1024 px ou mais) | Barra fixa de 280 px. Recolhida, some por inteiro e o botão **Menu** do topo a traz de volta |
+| Computador e tablet deitado (1024 px ou mais) | Barra fixa de 256 px. Recolhida, some por inteiro e o botão **Menu** do topo a traz de volta |
 | Tablet em pé (640 a 1023 px) | A mesma barra abre por cima da tela pelo botão **Menu** |
 | Celular (até 639 px) | Barra inferior (Início, Mesas, WhatsApp, Financeiro, Menu); **Menu** abre a lista em tela inteira |
 
-- Uma barra só, sem ícones. Título do módulo em 16 px, peso 700; telas em 14 px, peso 400.
+- Uma barra só, sem ícones. Módulo e tela na mesma letra (`--pp-fs-menu`: 14 px; 15 px no toque); o módulo se destaca só pelo peso 600.
 - Um módulo aberto por vez. O aberto vira um bloco `#113C53`; a tela atual fica em branco. Sem faixa laranja.
 - Aviso por extenso ("5 novas", "3 em espera"), sem balão com número. Módulo fechado mostra o total.
 - Assuntos dentro do módulo (só ordem e espaço): `src/lib/blocosDoMenu.js`. Tela nova entra lá também.

@@ -21,9 +21,9 @@ const ELEMENTOS_FOCAVEIS = "button, a, input, select, [tabindex]:not([tabindex='
 export function SidebarHeader({ onClose, onRecolher }) {
   const botao = "pp-menu-botao flex h-11 w-11 shrink-0 items-center justify-center rounded-xl";
   return (
-    <div className="flex h-[72px] shrink-0 items-center gap-3 pl-5 pr-3">
-      <LogoPP size={40} />
-      <p className="min-w-0 flex-1 text-[16px] font-semibold leading-tight text-white">PEDIDO <span className="pp-marca text-[var(--pp-laranja)]">PRIME</span></p>
+    <div className="flex h-[72px] shrink-0 items-center gap-2.5 pl-4 pr-2">
+      <LogoPP size={36} />
+      <p className="min-w-0 flex-1 text-[14px] font-semibold leading-tight text-white">PEDIDO <span className="pp-marca text-[var(--pp-laranja)]">PRIME</span></p>
       {onRecolher && (
         <button type="button" onClick={onRecolher} aria-label="Recolher menu lateral" title="Recolher menu" data-testid="menu-recolher" className={botao}>
           <ChevronsLeft className="h-5 w-5" aria-hidden="true" />
@@ -221,7 +221,7 @@ export function MobileAdminDrawer({ open, onClose, triggerRef, children, titulo 
   return (
     <div id="drawer-admin-mobile" className="fixed inset-0 z-[70] flex lg:hidden" role="dialog" aria-modal="true" aria-label={titulo || "Menu de navegação"}>
       <div className="absolute inset-0 bg-black/50 animate-[pp-fade-in_220ms_ease-out_both]" onClick={onClose} aria-hidden="true" />
-      <div ref={panelRef} className="pp-anim-left relative flex h-full w-[300px] max-w-[85vw] flex-col overflow-hidden bg-[var(--pp-nav)]" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", animationDuration: "220ms" }}>
+      <div ref={panelRef} className="pp-anim-left relative flex h-full w-[280px] max-w-[85vw] flex-col overflow-hidden bg-[var(--pp-nav)]" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", animationDuration: "220ms" }}>
         {children}
       </div>
     </div>
