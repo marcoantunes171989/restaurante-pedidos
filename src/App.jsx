@@ -264,7 +264,7 @@ import { CATEGORIAS, MOTIVO_CANCELAMENTO_MINIMO, categoriaPadrao, convenioRecebi
 import { escHtml } from "./lib/relatorios/exportacao.js";
 import { novaIdempotencyKey } from "./lib/paymentService.js";
 import { INTERVALOS, PARCELAS_MAXIMO, previaDaRecorrente, previaDasParcelas, vencimentoDeSerieValido } from "./lib/serieDeContas.js";
-import { PERIODOS_DAS_CONTAS, diaNaLista, ehConta, faixaDaConta, gruposPorVencimento, intervaloDasContas, movimentoDoPeriodo, noIntervalo, planilhaDosLancamentos, resumoDasContas } from "./lib/contas.js";
+import { PERIODOS_DAS_CONTAS, diaNaLista, ehConta, faixaDaConta, gruposPorVencimento, intervaloDasContas, movimentoDoPeriodo, contaNoPeriodo, noIntervalo, planilhaDosLancamentos, resumoDasContas } from "./lib/contas.js";
 import { baixarCsv } from "./lib/relatorios/exportacao.js";
 import { avisoDoQueFaltou, avisoForaDaLista, buscarFornecedores, conferirDataDaCompra, nomeComSituacao, passaNoFornecedor } from "./lib/fornecedores.js";
 import { carregarFornecedores } from "./lib/fornecedoresApi.js";
@@ -2301,7 +2301,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
   const [msg, setMsg] = useState(null);
   const [filtroTipo, setFiltroTipo] = useState(modo === "receber" ? "receita" : modo === "pagar" ? "despesa" : "todos");
   const [filtroStatus, setFiltroStatus] = useState(modo === "todos" ? "todos" : situacaoInicial);
-  const [periodo, setPeriodo] = useState(modo === "todos" ? "mes" : "tudo");
+  const [periodo, setPeriodo] = useState(modo === "todos" ? "mes" : "30");
   const [periodoIni, setPeriodoIni] = useState("");
   const [periodoFim, setPeriodoFim] = useState("");
   const [termoBusca, setTermoBusca] = useState("");
@@ -2404,12 +2404,12 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
   const pendentes = (tipo) => ativos.filter((l) => l.tipo === tipo && l.status === "pendente").reduce((s, l) => s + l.valor, 0);
 
   const { pagos: pedidosPagos } = vendasDosPedidos(orders);
-  const intervalo = periodo === "tudo" ? [null, null] : intervaloPeriodo(periodo, periodoIni, periodoFim);
+  const intervalo = intervaloPeriodo(periodo, periodoIni, periodoFim);
   // Vencidas e "até 7 dias" já têm data própria; em Lançamentos, o que está em aberto aparece seja de quando for.
   const ignoraPeriodo = (situacao) => ["vencidas", "semana"].includes(situacao) || (!deContas && situacao === "pendente");
   const semPeriodo = ignoraPeriodo(filtroStatus);
   const noPeriodo = deContas
-    ? (l) => noIntervalo(diaNaLista(l, true), intervaloDasContas(periodo, periodoIni, periodoFim))
+    ? (l) => contaNoPeriodo(l, periodo, periodoIni, periodoFim)
     : (l) => noIntervalo(diaNaLista(l), periodo === "mes" ? intervaloDasContas("mes") : intervalo.map((d) => d && hojeLocal(d))); // a lista vai até o fim do mês; os cartões, até hoje
   // Vendas (pedidos pagos, pelo valor cobrado) — receita AUTOMÁTICA, virtual/somente-leitura (não gravada).
   const autoRows = pedidosPagos.map((o) => ({
@@ -2536,7 +2536,8 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
         <FiltroContado valor={filtroStatus} onMudar={setFiltroStatus} opcoes={FILTROS_DE_SITUACAO.map(([id, nome]) => [id, nome, esperaFornecedor ? null : daSituacao(id).length])} />
       </div>
 
-      {semPeriodo && periodo !== "tudo" && <p className="text-[12px] text-[var(--pp-text-muted)]">Este filtro mostra todas, sem depender do período.</p>}
+      {deContas && periodo === "30" && !semPeriodo && <p className="text-[12px] text-[var(--pp-text-muted)]">{filtroStatus === "pago" ? "Baixas dos últimos 30 dias." : "Em aberto: as vencidas, as sem vencimento e as que vencem em até 30 dias."}</p>}
+      {semPeriodo && <p className="text-[12px] text-[var(--pp-text-muted)]">Este filtro mostra todas, sem depender do período.</p>}
 
       <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white">
         {carregando || esperaFornecedor ? (
@@ -4001,10 +4002,10 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
 
   const q = busca.trim().toLowerCase();
   // Reutiliza o mesmo helper de período dos relatórios (hoje/ontem/7/15/30 e
-  // intervalo personalizado data inicial→final). "todos" não filtra por data.
-  const [periodoIniData, periodoFimData] = periodo === "todos" ? [null, null] : intervaloPeriodo(periodo, periodoIni, periodoFim);
+  // intervalo personalizado data inicial→final).
+  const [periodoIniData, periodoFimData] = intervaloPeriodo(periodo, periodoIni, periodoFim);
   const dentroPeriodo = (g) => {
-    if (periodo === "todos" || !g.iso) return true;
+    if (!g.iso) return true;
     const d = new Date(g.iso);
     return d >= periodoIniData && d <= periodoFimData;
   };
@@ -4107,7 +4108,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
       <div className="space-y-3">
         <BarraDaLista>
           <CampoBusca rotulo="Buscar pedido por número, comanda, mesa, cliente, telefone ou item" placeholder="Pedido, mesa ou cliente" valor={busca} onMudar={comReset(setBusca)} />
-          <FiltroPeriodo valor={periodo === "todos" ? "tudo" : periodo} onMudar={(v) => comReset(setPeriodo)(v === "tudo" ? "todos" : v)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} />
+          <FiltroPeriodo valor={periodo} onMudar={comReset(setPeriodo)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} />
           <MaisFiltros onLimpar={limparFiltros} campos={[
             { rotulo: "Origem", valor: origem, padrao: "todas", onMudar: comReset(setOrigem), opcoes: [["todas", "Todas"], ["local", "Local"], ["externo", "Externo"]] },
             { rotulo: "Ordenação", valor: ordenacao, padrao: "recentes", onMudar: comReset(setOrdenacao), opcoes: [["recentes", "Mais recentes"], ["antigas", "Mais antigas"], ["maior", "Maior valor"], ["menor", "Menor valor"]] },

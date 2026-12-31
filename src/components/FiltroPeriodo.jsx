@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useState } from "react";
 import { CalendarDays, Check, ChevronDown, X } from "lucide-react";
-import { PERIODOS, hojeISO, rotuloPeriodoSelecionado } from "../lib/periodos.js";
+import { PERIODOS, datasIniciais, hojeISO, rotuloPeriodoSelecionado } from "../lib/periodos.js";
 import { useBodyScrollLock } from "../lib/useBodyScrollLock.js";
 
 const CAMPO = "pdv-toque mt-1 block min-h-10 w-full min-w-0 rounded-xl border border-[#D8E0E5] bg-white px-3 text-sm font-semibold text-[#012E46] outline-none focus:border-[#012E46]";
@@ -28,11 +28,11 @@ function Datas({ ini, fim, onIni, onFim, futuro }) {
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       <div className="min-w-0">
         <label htmlFor={idIni} className={ROTULO}>De</label>
-        <input id={idIni} type="date" value={ini} max={fim || hoje} onChange={(e) => onIni(e.target.value)} className={CAMPO} />
+        <input id={idIni} type="date" value={ini} max={fim || hoje} onChange={(e) => e.target.value && onIni(e.target.value)} className={CAMPO} />
       </div>
       <div className="min-w-0">
         <label htmlFor={idFim} className={ROTULO}>Até</label>
-        <input id={idFim} type="date" value={fim} min={ini || undefined} max={hoje} onChange={(e) => onFim(e.target.value)} className={CAMPO} />
+        <input id={idFim} type="date" value={fim} min={ini || undefined} max={hoje} onChange={(e) => e.target.value && onFim(e.target.value)} className={CAMPO} />
       </div>
     </div>
   );
@@ -54,8 +54,18 @@ export default function FiltroPeriodo({ valor, onMudar, ini = "", fim = "", onIn
     return () => document.removeEventListener("keydown", tecla);
   }, [aberto]);
 
-  function escolher(id) {
+  // "Datas" abre já preenchido: campo vazio valeria como "desde sempre".
+  function mudar(id) {
+    if (id === "periodo" && !semDatas) {
+      const [de, ate] = datasIniciais(futuro);
+      if (!ini) onIni(de);
+      if (!fim) onFim(ate);
+    }
     onMudar(id);
+  }
+
+  function escolher(id) {
+    mudar(id);
     if (id !== "periodo" || semDatas) setAberto(false);
   }
 
@@ -75,7 +85,7 @@ export default function FiltroPeriodo({ valor, onMudar, ini = "", fim = "", onIn
           {opcoes.map((p) => {
             const sel = valor === p.id;
             return (
-              <button key={p.id} type="button" aria-pressed={sel} onClick={() => onMudar(p.id)}
+              <button key={p.id} type="button" aria-pressed={sel} onClick={() => mudar(p.id)}
                 className="inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
                 style={{ background: sel ? "#012E46" : "transparent", color: sel ? "#FFFFFF" : "#475467" }}>
                 {p.id === "periodo" && <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}

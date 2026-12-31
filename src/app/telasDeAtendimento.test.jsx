@@ -28,7 +28,6 @@ const pedido = (id, status, extra = {}) => ({ id, table: "Mesa 1", command: `HAM
 
 it("Comandas: cada situação mostra a quantidade que a lista abre", async () => {
   await abrir(<ComandasGestaoAdmin orders={[pedido(1, "received"), pedido(2, "preparing"), pedido(3, "preparing", { table: "", command: "" }), pedido(4, "cancelled")]} />);
-  await clicar(botao("Tudo"));
   for (const nome of ["Em andamento", "Em preparo", "Canceladas", "Todas"]) {
     const filtro = botao(nome);
     await clicar(filtro);
@@ -44,7 +43,6 @@ it("Comandas: cada situação mostra a quantidade que a lista abre", async () =>
 
 it("Comandas: o menu da linha abre os detalhes", async () => {
   await abrir(<ComandasGestaoAdmin orders={[pedido(1, "received")]} />);
-  await clicar(botao("Tudo"));
   await clicar(el.querySelector('[aria-haspopup="menu"]'));
   await clicar(botao("Ver detalhes"));
   expect(document.querySelector('[role="dialog"]').textContent).toContain("Suco");

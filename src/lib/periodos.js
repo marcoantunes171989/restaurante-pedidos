@@ -6,7 +6,6 @@ export const PERIODOS = Object.freeze([
   { id: "15", rotulo: "15 dias" },
   { id: "30", rotulo: "30 dias" },
   { id: "mes", rotulo: "Este mês" },
-  { id: "tudo", rotulo: "Tudo" },
   { id: "periodo", rotulo: "Datas" },
 ]);
 
@@ -15,6 +14,15 @@ const dataBR = (s) => (s ? s.split("-").reverse().join("/") : "");
 export function rotuloPeriodoSelecionado(id, ini = "", fim = "", opcoes = PERIODOS) {
   if (id === "periodo") return ini || fim ? `${dataBR(ini) || "início"} a ${dataBR(fim) || (opcoes === PERIODOS ? "hoje" : "fim")}` : "Datas";
   return opcoes.find((p) => p.id === id)?.rotulo || "Período";
+}
+
+/**
+ * [de, até] com que o modo "Datas" abre, para nunca ficar sem período: os últimos 30 dias ou,
+ * onde as datas são para a frente (vencimentos), o mês atual inteiro.
+ */
+export function datasIniciais(futuro = false, agora = new Date()) {
+  const dia = (mes, d) => hojeISO(new Date(agora.getFullYear(), agora.getMonth() + mes, d));
+  return futuro ? [dia(0, 1), dia(1, 0)] : [dia(0, agora.getDate() - 29), hojeISO(agora)];
 }
 
 /** Data de hoje (AAAA-MM-DD) no horário local, para os campos de data. */

@@ -24,7 +24,7 @@ import { somaDosItens } from "../../lib/valorDoItem.js";
 // Regras configuráveis do CRM (VIP / inatividade) — persistidas no banco (config_crm da empresa).
 const CRM_CFG_PADRAO = { vipPedidos: 5, vipValor: 200, inatividadeDias: 30 };
 const POR_PAGINA = 20;
-const ROTULOS_PERIODO = { hoje: "Hoje", ontem: "Ontem", "7": "Últimos 7 dias", "15": "Últimos 15 dias", "30": "Últimos 30 dias", mes: "Este mês", tudo: "Todo o período" };
+const ROTULOS_PERIODO = { hoje: "Hoje", ontem: "Ontem", "7": "Últimos 7 dias", "15": "Últimos 15 dias", "30": "Últimos 30 dias", mes: "Este mês" };
 const SEGMENTOS = [["todos", "Todos"], ["vip", "VIP"], ["recorrente", "Recorrentes"], ["novo", "Novos"], ["inativo", "Inativos"], ["risco", "Em risco"], ["alto", "Alto ticket"], ["baixo", "Baixo ticket"]];
 const FILTROS_EXTRAS = [
   { chave: "origem", rotulo: "Origem do pedido", opcoes: [["todos", "Todas"], ["mesa", "Mesa"], ["qr", "QR Code / Comanda"]] },
@@ -89,7 +89,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
   const [selecionado, setSelecionado] = useState(null);
   const [campanhaAberta, setCampanhaAberta] = useState(false);
   const [configAberta, setConfigAberta] = useState(false);
-  const [preset, setPreset] = useState("tudo");
+  const [preset, setPreset] = useState("30");
   const [dataIni, setDataIni] = useState("");
   const [dataFim, setDataFim] = useState("");
   // Regras vêm do banco (config_crm da empresa em foco); fallback nos padrões.
@@ -103,18 +103,27 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
 
   // Pedidos de clientes dentro do período selecionado
   const pedidosPeriodo = useMemo(() => {
-    let ini = null, fim = null;
-    if (preset !== "tudo") {
-      const [a, b] = intervaloPeriodo(preset, dataIni, dataFim);
-      ini = a.getTime() > 0 ? a : null;
-      fim = b;
-    }
+    const [ini, fim] = intervaloPeriodo(preset, dataIni, dataFim);
     return orders.filter((o) => {
       if (!o.clienteTelefone || o.status === "cancelled") return false;
       const t = new Date(o.createdAtISO);
-      return !(ini && t < ini) && !(fim && t > fim);
+      return !(t < ini) && !(t > fim);
     });
   }, [orders, preset, dataIni, dataFim]);
+
+  // Há quanto tempo o cliente não compra e de quanto em quanto tempo compra saem de todos os
+  // pedidos: dentro de um período curto ninguém apareceria como inativo ou em risco.
+  const historico = useMemo(() => {
+    const m = new Map();
+    orders.forEach((o) => {
+      if (!o.clienteTelefone || o.status === "cancelled" || !o.createdAtISO) return;
+      const t = new Date(o.createdAtISO).getTime();
+      const h = m.get(o.clienteTelefone);
+      if (!h) m.set(o.clienteTelefone, { qtd: 1, primeiro: t, ultimo: t });
+      else { h.qtd += 1; h.primeiro = Math.min(h.primeiro, t); h.ultimo = Math.max(h.ultimo, t); }
+    });
+    return m;
+  }, [orders]);
 
   // Consolida cada cliente com os pedidos vinculados pelo telefone (no período)
   const [agora] = useState(() => Date.now());
@@ -123,8 +132,9 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
       .filter((o) => o.clienteTelefone === c.telefone)
       .sort((a, b) => new Date(b.createdAtISO) - new Date(a.createdAtISO));
     const total = peds.reduce((s, o) => s + totalDoPedido(o), 0);
-    const ultimo = peds[0]?.createdAtISO || null;
-    const primeiro = peds[peds.length - 1]?.createdAtISO || null;
+    const h = historico.get(c.telefone);
+    const ultimo = h ? new Date(h.ultimo).toISOString() : null;
+    const qtdHistorico = h?.qtd || 0;
     const cont = {};
     peds.forEach((o) => o.items.forEach((i) => { cont[i.name] = (cont[i.name] || 0) + i.quantity; }));
     const fav = Object.entries(cont).sort((a, b) => b[1] - a[1])[0] || null;
@@ -135,15 +145,15 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
     const canal = peds.some((o) => o.command) ? "Mesa / QR Code" : peds.some((o) => o.table) ? "Mesa" : "—";
     const diasSemComprar = ultimo ? Math.floor((agora - new Date(ultimo).getTime()) / 86400000) : null;
     let intervaloMedio = null;
-    if (peds.length >= 2 && ultimo && primeiro) intervaloMedio = Math.round(((new Date(ultimo) - new Date(primeiro)) / 86400000) / (peds.length - 1));
+    if (qtdHistorico >= 2) intervaloMedio = Math.round(((h.ultimo - h.primeiro) / 86400000) / (qtdHistorico - 1));
     return {
-      ...c, pedidos: peds, qtd: peds.length, total, ultimo, primeiro,
+      ...c, pedidos: peds, qtd: peds.length, qtdHistorico, total, ultimo,
       ticket: peds.length ? total / peds.length : 0,
       favorito: fav ? { nome: fav[0], qtd: fav[1] } : null,
       horario, canal, diasSemComprar, intervaloMedio,
       pontos: saldoPorCliente[c.id] || 0,
     };
-  }), [clientes, pedidosPeriodo, saldoPorCliente, agora]);
+  }), [clientes, pedidosPeriodo, historico, saldoPorCliente, agora]);
 
   // Indicadores do período
   const totalGeral = dados.reduce((s, c) => s + c.total, 0);
@@ -154,8 +164,8 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
 
   // Classificação automática
   const ehVip = (c) => c.qtd > 0 && (c.qtd >= cfgCrm.vipPedidos || c.total >= cfgCrm.vipValor);
-  const ehInativo = (c) => c.qtd > 0 && c.diasSemComprar != null && c.diasSemComprar > cfgCrm.inatividadeDias;
-  const ehRisco = (c) => c.qtd >= 2 && !ehInativo(c) && c.intervaloMedio != null && c.diasSemComprar != null && c.diasSemComprar > c.intervaloMedio * 1.5;
+  const ehInativo = (c) => c.qtdHistorico > 0 && c.diasSemComprar != null && c.diasSemComprar > cfgCrm.inatividadeDias;
+  const ehRisco = (c) => c.qtdHistorico >= 2 && !ehInativo(c) && c.intervaloMedio != null && c.diasSemComprar != null && c.diasSemComprar > c.intervaloMedio * 1.5;
   const noSegmento = (c, seg) => {
     if (seg === "vip") return ehVip(c);
     if (seg === "recorrente") return c.qtd >= 2;
@@ -167,7 +177,11 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
     return true;
   };
   const tagsDo = (c) => {
-    if (c.qtd === 0) return [{ t: "Sem pedidos", tom: "neutro" }];
+    if (c.qtd === 0) {
+      if (c.qtdHistorico === 0) return [{ t: "Sem pedidos", tom: "neutro" }];
+      if (ehInativo(c)) return [{ t: "Inativo", tom: "alerta" }];
+      return [ehRisco(c) ? { t: "Em risco", tom: "alerta" } : { t: "Sem compra no período", tom: "neutro" }];
+    }
     const tags = [];
     if (ehVip(c)) tags.push({ t: "VIP", tom: "destaque" });
     if (ehInativo(c)) tags.push({ t: "Inativo", tom: "alerta" });
@@ -178,7 +192,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
     return tags;
   };
   const acaoSugerida = (c) => {
-    if (c.qtd === 0) return "Convidar para o primeiro pedido.";
+    if (c.qtdHistorico === 0) return "Convidar para o primeiro pedido.";
     if (ehInativo(c)) return "Enviar cupom de retorno com oferta especial.";
     if (ehRisco(c)) return "Reativar com mensagem personalizada.";
     if (ehVip(c)) return "Enviar oferta de fidelidade exclusiva.";
@@ -231,7 +245,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
   const taxaRecorrencia = comPedidos > 0 ? Math.round((recorrentes / comPedidos) * 100) : null;
   const intervalos = dados.filter((c) => c.intervaloMedio != null).map((c) => c.intervaloMedio);
   const tempoMedioEntrePedidos = intervalos.length ? Math.round(intervalos.reduce((s, v) => s + v, 0) / intervalos.length) : null;
-  const recuperaveis = dados.filter((c) => ehInativo(c) && c.qtd >= 2).length;
+  const recuperaveis = dados.filter((c) => ehInativo(c) && c.qtdHistorico >= 2).length;
   const maiorCliente = dados.reduce((acc, c) => (c.total > (acc?.total || 0) ? c : acc), null);
   const maiorTicket = dados.filter((c) => c.qtd >= 2).reduce((acc, c) => (c.ticket > (acc?.ticket || 0) ? c : acc), null);
   const pontosDistribuidos = (fidTransacoes || []).filter((t) => t.tipo === "earn").reduce((s, t) => s + (Number(t.pontos) || 0), 0);
@@ -245,7 +259,7 @@ export default function CrmClientesAdmin({ lojaId = null, campanhaApi = undefine
     { seg: "baixo", t: "com ticket abaixo da média", d: "Incentivar adicionais, bebidas e sobremesas.", tom: "neutro" },
   ].filter((o) => contagem[o.seg] > 0);
 
-  const rotuloPeriodo = preset === "tudo" ? "todo o histórico" : (ROTULOS_PERIODO[preset] || rotuloPeriodoSelecionado(preset, dataIni, dataFim)).toLowerCase();
+  const rotuloPeriodo = (ROTULOS_PERIODO[preset] || rotuloPeriodoSelecionado(preset, dataIni, dataFim)).toLowerCase();
 
   function exportarClientesCSV() {
     let csv = "Nome;Telefone;Pedidos;Faturamento;Ticket medio;Ultimo pedido;Produto favorito;Horario;Canal\n";

@@ -8,7 +8,7 @@ const dataBR = (dia) => (dia ? dia.split("-").reverse().join("/") : "");
 
 /** Períodos das telas de contas: as contas vencem para a frente, então o mês vai até o fim e há o próximo mês. */
 export const PERIODOS_DAS_CONTAS = Object.freeze([
-  { id: "tudo", rotulo: "Tudo" },
+  { id: "30", rotulo: "30 dias" },
   { id: "mes", rotulo: "Este mês" },
   { id: "proximo", rotulo: "Próximo mês" },
   { id: "periodo", rotulo: "Datas" },
@@ -24,6 +24,19 @@ export function intervaloDasContas(periodo, ini = "", fim = "", agora = new Date
 }
 
 export const noIntervalo = (dia, [de, ate]) => (!de && !ate) || (!!dia && (!de || dia >= de) && (!ate || dia <= ate));
+
+/**
+ * Filtro das telas de contas. "30 dias" é o que há para resolver agora, e é como elas abrem: a conta em
+ * aberto já vencida, a sem vencimento e a que vence até daqui a 30 dias; a paga, pelos últimos 30 dias.
+ */
+export function contaNoPeriodo(l, periodo, ini = "", fim = "", agora = new Date()) {
+  if (periodo === "30") {
+    const dia = (n) => hojeISO(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + n));
+    if (l.status === "pendente") return !l.vencimento || l.vencimento <= dia(30);
+    return noIntervalo(diaNaLista(l, true), [dia(-29), dia(0)]);
+  }
+  return noIntervalo(diaNaLista(l, true), intervaloDasContas(periodo, ini, fim, agora));
+}
 
 /** Dias até o vencimento; `null` sem data de vencimento. Conta sem vencimento não fica vencida. */
 export const diasParaVencer = (l, agora = new Date()) => (l.vencimento ? diasAte(l.vencimento, agora) : null);

@@ -155,11 +155,11 @@ it("sem conta em aberto abre em Todas; com conta em aberto, e pelo menu, continu
 });
 it("ir às contas e voltar mantém o período; outra tela ou outra loja, não", async () => {
   const periodo = () => el.querySelector('[role="group"][aria-label="Período"] [aria-pressed="true"]')?.textContent;
-  const ida = async () => { await clicar("Resumo"); await clicar("Tudo"); await clicar("Alfa: ver contas a pagar"); };
+  const ida = async () => { await clicar("Resumo"); await clicar("30 dias"); await clicar("Alfa: ver contas a pagar"); };
   await abrir(<Painel />);
   await ida();
   await clicar("ir fornecedores");
-  expect(periodo()).toBe("Tudo");
+  expect(periodo()).toBe("30 dias");
   await clicar("ir contas-pagar"); // pelo menu, sem clicar em fornecedor
   await clicar("ir fornecedores");
   expect(periodo()).toBeUndefined();
