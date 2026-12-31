@@ -32,7 +32,7 @@ export default function IbptAutomatico({ supabase, lojaId, aoMudar }) {
   useEffect(() => {
     let vivo = true;
     resumoIbptApi(supabase, lojaId).then(
-      (r) => { if (vivo) { setApi(r); avisar.current?.(!!r?.ligado || (!!r?.automatica?.versao && !r.automatica.vencida), r?.automatica?.toleradaAte || ""); } },
+      (r) => { if (vivo) { setApi(r); avisar.current?.(!!r?.ligado || (!!r?.automatica?.versao && !r.automatica.vencida), r?.ligado ? null : r?.automatica || null); } },
       (e) => { if (vivo) setApi({ falha: e?.message || "Não foi possível carregar a conexão com o IBPT." }); },
     );
     return () => { vivo = false; };

@@ -39,7 +39,8 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
   const [msg, setMsg] = useState(null);
   const [recarga, setRecarga] = useState(0);
   const [conectada, setConectada] = useState(false); // loja ligada à API: a tabela do estado vira só reserva
-  const [toleradaAte, setToleradaAte] = useState(""); // automática vencida, ainda usada até esta data (418)
+  const [auto, setAuto] = useState(null); // tabela que o sistema busca sozinho (413); nulo em "Não" ou com token próprio
+  const toleradaAte = auto?.toleradaAte || ""; // vencida, ainda usada até esta data (418)
 
   // A busca roda só depois do primeiro await e respeita a tela ter sido fechada.
   useEffect(() => {
@@ -97,15 +98,20 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
 
   const mostradas = resumo.ehSuper ? resumo.tabelas : resumo.tabelas.filter((t) => t.uf === ufLoja);
   const semTabelaDaLoja = !!ufLoja && !resumo.tabelas.some((t) => t.uf === ufLoja);
+  const linhaAuto = auto?.versao ? auto : null;
+  // Com a automática na tela, a importada já vencida da mesma UF não vale para a nota: sai da lista.
+  const importadas = linhaAuto
+    ? mostradas.filter((t) => t.uf !== linhaAuto.uf || situacaoTabelaIbpt({ vigenciaFim: t.vigenciaFim }).estado !== "vencida")
+    : mostradas;
 
   return (
     <div className="max-w-5xl space-y-6">
-      <IbptAutomatico key={lojaId} supabase={supabase} lojaId={lojaId} aoMudar={(ligada, ate) => { setConectada(ligada); setToleradaAte(ate); }} />
+      <IbptAutomatico key={lojaId} supabase={supabase} lojaId={lojaId} aoMudar={(ligada, automatica) => { setConectada(ligada); setAuto(automatica); }} />
       <section aria-label="Tabela do estado">
         <h2 className="text-lg font-semibold text-[#012E46]">Tabela do estado</h2>
         <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
           {conectada
-            ? "Tabela do estado: usada só se a atualização automática não tiver a alíquota de algum produto da venda."
+            ? linhaAuto ? "O sistema busca e atualiza esta tabela sozinho, todo dia." : "Tabela do estado: usada só se a atualização automática não tiver a alíquota de algum produto da venda."
             : toleradaAte
             ? `A nota continua mostrando o valor aproximado dos tributos com a tabela automática até ${toleradaAte}. Você não precisa fazer nada: o sistema troca sozinho quando a nova tabela sair.`
             : <>A Lei 12.741/2012 exige informar ao consumidor o valor aproximado dos tributos. Esta tabela vale para <b>todas as lojas do mesmo estado</b> e tem prazo de validade: vencida, a nota sai <b>sem</b> o valor.</>}
@@ -117,14 +123,24 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
             Não há tabela IBPT para {ufLoja}: as notas estão saindo sem o valor aproximado dos tributos.
           </p>
         )}
-        {!carregando && !erro && mostradas.length > 0 && (
+        {!carregando && !erro && (linhaAuto || importadas.length > 0) && (
           <div className="mt-3 overflow-x-auto">
             <table className="pp-tabela">
               <thead><tr>
-                <th>UF</th><th>Versão</th><th>Vigência</th><th>NCMs</th><th>Situação</th><th>Importada em</th>
+                <th>UF</th><th>Versão</th><th>Vigência</th><th>NCMs</th><th>Situação</th><th>Atualizada em</th>
               </tr></thead>
               <tbody>
-                {mostradas.map((t) => (
+                {linhaAuto && (
+                  <tr data-testid="ibpt-linha-automatica">
+                    <td className="font-semibold">{linhaAuto.uf}</td>
+                    <td>{linhaAuto.versao} · automática</td>
+                    <td>até {linhaAuto.vigenciaFim}</td>
+                    <td>{linhaAuto.emUso ? `${linhaAuto.emUso - (linhaAuto.faltando?.length || 0)} de ${linhaAuto.emUso} em uso` : "—"}</td>
+                    <td><Situacao tom={linhaAuto.vencida ? (toleradaAte ? "destaque" : "erro") : "ok"}>{!linhaAuto.vencida ? "Vigente" : toleradaAte ? `Em uso até ${toleradaAte}` : "Vencida"}</Situacao></td>
+                    <td>{linhaAuto.atualizadoEm ? new Date(linhaAuto.atualizadoEm).toLocaleDateString("pt-BR") : "—"}</td>
+                  </tr>
+                )}
+                {importadas.map((t) => (
                   <tr key={t.uf}>
                     <td className="font-semibold">{t.uf}</td>
                     <td>{t.versao}{t.chave ? ` · ${t.chave}` : ""}</td>

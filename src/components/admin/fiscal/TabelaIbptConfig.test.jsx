@@ -58,6 +58,19 @@ describe("aba Tributos (IBPT)", () => {
     expect(container.textContent).not.toContain("Não há tabela IBPT");
   });
 
+  it("com a integração em Sim, o quadro mostra a automática no lugar da importada vencida", async () => {
+    montar({
+      tabelas: [{ uf: "SP", versao: "26.2.D", chave: "ABFB0F", vigenciaInicio: "2026-07-01", vigenciaFim: "2020-12-20", qtdNcm: 10516, importadoEm: "2026-11-20T12:00:00Z" }],
+      automatica: { uf: "SP", versao: "27.1.A", vigenciaFim: "30/06/2099", vencida: false, atualizadoEm: "2026-12-31T12:00:00Z", emUso: 2, faltando: [] },
+    });
+    await esperar(20);
+    const linha = container.querySelector("[data-testid=ibpt-linha-automatica]");
+    expect(linha.textContent).toContain("27.1.A");
+    expect(linha.textContent).toContain("Vigente");
+    expect(linha.textContent).toContain("2 de 2 em uso");
+    expect(container.textContent).not.toContain("ABFB0F");
+  });
+
   it("mostra a tabela importada com a situação (vigente)", async () => {
     montar({ tabelas: [{ uf: "SP", versao: "26.2.A", chave: "ABC123", vigenciaInicio: "2026-07-01", vigenciaFim: "2099-12-31", qtdNcm: 10458, importadoEm: "2026-11-19T12:00:00Z" }] });
     await esperar(20);
