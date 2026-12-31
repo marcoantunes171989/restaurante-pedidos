@@ -37,7 +37,7 @@ async function abrirSuprimento(registrarMovimentoCaixa) {
   await act(async () => q("movimento-suprimento").click());
   const campo = q("sangria-valor");
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "8000");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "80");
     campo.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await act(async () => q("sangria-confirmar").click());

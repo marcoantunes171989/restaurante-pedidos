@@ -14,11 +14,12 @@ import {
 import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 import { BarraDeTela, BotaoGuardado, Cartao, Cedulas, FormasDePagamento, ResumoDaConta, RodapeDeAcao, Tecla, Troco } from "../../components/caixa/ui.jsx";
 import { botao, BOTAO_BARRA, CAMPO, chip } from "../../components/caixa/estilos.js";
+import EntradaReais from "../../components/EntradaReais.jsx";
+import { centavosDeReais, reaisDeCentavos } from "../../lib/valorEmReais.js";
 
 // Módulos do PDV
 import {
   formatCurrency,
-  numeroParaMoeda,
   rotuloFormaCurto,
 } from "./pdvHelpers";
 import PdvSeloFiscal from "./PdvSeloFiscal";
@@ -100,7 +101,6 @@ function LinhaDoCliente({
 
 /** Campo do valor e atalhos. Não leva foco automático (ver nota no componente principal). */
 function FormularioDeValor({ id, formaLabel, bufferEntrada, restante, onDefinirValor, onValorTotal, onConfirmar }) {
-  const valorNoCampo = Number(bufferEntrada || 0) / 100;
   const lancar = (evento) => {
     evento?.preventDefault();
     onConfirmar?.();
@@ -112,11 +112,9 @@ function FormularioDeValor({ id, formaLabel, bufferEntrada, restante, onDefinirV
           <span className="block text-xs font-medium text-[var(--pp-text-muted)]">
             {formaLabel ? `Valor recebido em ${formaLabel}` : "Escolha a forma de pagamento acima"}
           </span>
-          <input
-            value={valorNoCampo === 0 ? "" : numeroParaMoeda(valorNoCampo)}
-            onChange={(evento) => onDefinirValor?.(evento.target.value)}
-            inputMode="numeric"
-            placeholder="0,00"
+          <EntradaReais
+            valor={reaisDeCentavos(bufferEntrada)}
+            aoMudar={(v) => onDefinirValor?.(centavosDeReais(v))}
             aria-label="Valor a pagar"
             data-testid="receber-pagamento-valor"
             className="pp-campo-valor min-h-11 w-full min-w-0 bg-transparent text-right text-3xl font-semibold tabular-nums text-[#012E46] outline-none"

@@ -5,6 +5,7 @@ import { PageHeader, EmptyState, PrimeButton, PrimeModal } from "../../component
 import { IconPromocao } from "../../components/PrimeIcons";
 import ConfirmModal from "../../components/ConfirmModal.jsx";
 import { formatCurrency } from "../../lib/formatCurrency.js";
+import { numeroDeTexto } from "../../lib/valorEmReais.js";
 
 const CLASSE_ROTULO = "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]";
 const CLASSE_SELECT = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]";
@@ -17,11 +18,8 @@ const FORM_VAZIO = {
 
 const ROTULO_CANAL = { interno: "Interno (mesa)", externo: "Externo (delivery)" };
 
-// "1.234,50" ou "10,5" → número; texto inválido vira 0.
-function lerValor(texto) {
-  const s = String(texto);
-  return Number(s.replace(/\./g, "").replace(",", ".")) || Number(s.replace(",", ".")) || 0;
-}
+// "1.234,50", "10,5" ou "10.50" → número; texto inválido vira 0.
+const lerValor = (texto) => numeroDeTexto(texto) || 0;
 
 // Quanto ainda pode ser usado (null = ilimitado).
 function saldoDoCupom(c) {

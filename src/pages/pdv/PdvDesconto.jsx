@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Lock } from "lucide-react";
-import { numeroParaMoeda, formatCurrency } from "./pdvHelpers";
+import { formatCurrency } from "./pdvHelpers";
+import EntradaReais from "../../components/EntradaReais.jsx";
+import { centavosDeReais, reaisDeCentavos } from "../../lib/valorEmReais.js";
 import { Janela, LinhaResumo, Tecla, Total } from "../../components/caixa/ui.jsx";
 import { botao } from "../../components/caixa/estilos.js";
 import { emCentavos, limiteEmReais, textoDoLimite } from "../../lib/parametrosCaixa";
@@ -74,7 +76,7 @@ export default function PdvDesconto({
   const novoTotal = ehConta ? Math.max(0, emCentavos(novoTotalSel) - emCentavos(novoDescontoCupom)) / 100 : totalAntes;
 
   function aplicarValorRapido(v) {
-    setDigitos(tipo === "percentual" ? String(Math.round(v * 100)) : String(Math.round(v * 100)));
+    setDigitos(centavosDeReais(v));
   }
 
   function confirmar(e) {
@@ -133,12 +135,14 @@ export default function PdvDesconto({
           </span>
           <div className="flex items-stretch gap-2">
             <div className="flex-1 rounded-xl border-2 border-[#012E46] px-3 py-2">
-              <input
+              <EntradaReais
+                key={tipo}
                 ref={inputRef}
                 autoFocus
-                value={digitos === "" ? "" : (tipo === "percentual" ? digitado.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : numeroParaMoeda(digitado))}
-                onChange={(e) => setDigitos(e.target.value.replace(/\D/g, "").slice(0, tipo === "percentual" ? 4 : 9))}
-                inputMode="numeric"
+                valor={reaisDeCentavos(digitos)}
+                aoMudar={(v) => setDigitos(centavosDeReais(v))}
+                percentual={tipo === "percentual"}
+                maximo={tipo === "percentual" ? 99.99 : undefined}
                 placeholder={tipo === "percentual" ? "0" : "0,00"}
                 aria-label={`Valor do desconto${tipo === "percentual" ? " em percentual" : ""}`}
                 data-testid="desconto-valor"

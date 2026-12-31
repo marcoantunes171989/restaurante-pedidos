@@ -30,7 +30,7 @@ function Desfecho({ tipo, ocupado, onCancelar, onConfirmar }) {
     <form aria-label={venda ? "Registrar venda fechada" : "Registrar motivo da perda"} className="flex flex-wrap items-end gap-2 rounded-xl border border-[var(--pp-border)] p-3"
       onSubmit={(e) => { e.preventDefault(); onConfirmar(venda ? valor : motivo); }}>
       {venda
-        ? <CampoMoeda modo="reais" rotulo="Valor da venda (opcional)" aria-label="Valor da venda" value={valor} onChange={setValor} className="min-w-0 flex-[1_1_12rem]" />
+        ? <CampoMoeda rotulo="Valor da venda (opcional)" aria-label="Valor da venda" value={valor} onChange={setValor} className="min-w-0 flex-[1_1_12rem]" />
         : (
           <select aria-label="Motivo da perda" className={`${campo} !w-auto min-w-0 flex-[1_1_12rem]`} value={motivo} onChange={(e) => setMotivo(e.target.value)}>
             <option value="">Por que não fechou?</option>

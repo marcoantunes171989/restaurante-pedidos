@@ -1,7 +1,8 @@
 import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
 import { useRef, useState } from "react";
 import { Lock } from "lucide-react";
-import { numeroParaMoeda, formatCurrency } from "./pdvHelpers";
+import { formatCurrency } from "./pdvHelpers";
+import EntradaReais from "../../components/EntradaReais.jsx";
 import { Aviso, Cartao, Indicador, Janela, LinhaResumo, Tecla, Total } from "../../components/caixa/ui.jsx";
 import { CAMPO, FOCO, ROTULO, botao, chip } from "../../components/caixa/estilos.js";
 
@@ -51,13 +52,13 @@ export default function PdvSangria({
   const [tipo, setTipo] = useState("sangria");
   const t = TIPOS[tipo];
   const ehSangria = tipo === "sangria";
-  const [digitos, setDigitos] = useState("");
+  const [valorDigitado, setValorDigitado] = useState(null); // em reais: "157" é R$ 157,00
   const [motivo, setMotivo] = useState(TIPOS.sangria.motivos[0]);
   const [motivoCustom, setMotivoCustom] = useState("");
   const [observacao, setObservacao] = useState("");
   const inputRef = useRef(null);
 
-  const valor = Number(digitos || 0) / 100;
+  const valor = valorDigitado || 0;
   const motivoFinal = motivo === OUTRO ? motivoCustom.trim() : motivo;
   const faltaMotivo = motivoFinal.length < 3;
   const passouGaveta = ehSangria && valor > dinheiroNaGaveta + 0.0001;
@@ -73,7 +74,7 @@ export default function PdvSangria({
   function trocarTipo(novo) {
     if (novo === tipo) return;
     setTipo(novo);
-    setDigitos("");
+    setValorDigitado(null);
     setMotivo(TIPOS[novo].motivos[0]);
     setMotivoCustom("");
     setObservacao("");
@@ -81,11 +82,10 @@ export default function PdvSangria({
   }
 
   function aplicarValorRapido(v) {
-    setDigitos(String(Math.round(v * 100)));
+    setValorDigitado(v);
   }
   function deixarSoFundo() {
-    const retirar = Math.max(0, Math.round((dinheiroNaGaveta - fundoCaixa) * 100) / 100);
-    setDigitos(String(Math.round(retirar * 100)));
+    setValorDigitado(Math.max(0, Math.round((dinheiroNaGaveta - fundoCaixa) * 100) / 100));
   }
 
   function confirmar(e) {
@@ -130,8 +130,7 @@ export default function PdvSangria({
           </div>
 
           <Cartao titulo={t.rotuloValor} apoio="só em dinheiro">
-            <input autoFocus ref={inputRef} value={digitos === "" ? "" : numeroParaMoeda(valor)} onChange={(e) => setDigitos(e.target.value.replace(/\D/g, "").slice(0, 9))}
-              inputMode="numeric" placeholder="0,00" aria-label={t.rotuloValor} data-testid="sangria-valor"
+            <EntradaReais autoFocus ref={inputRef} valor={valorDigitado} aoMudar={setValorDigitado} aria-label={t.rotuloValor} data-testid="sangria-valor"
               className="w-full rounded-xl border-2 border-[#012E46] px-3 py-2 text-right text-3xl font-semibold tabular-nums text-[#012E46] outline-none focus:ring-2 focus:ring-[#012E46]/20" />
             <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
               {VALORES_RAPIDOS.map((v) => (

@@ -1,6 +1,6 @@
 import { Eraser, Delete, CheckCircle2 } from "lucide-react";
 
-// Teclado numérico do PDV ("Digite o código"). Alimenta um buffer em centavos
+// Teclado numérico do PDV ("Digite o código"). Alimenta um texto em reais
 // mantido pelo pai (CashierCheckout); LIMPAR zera, APAGAR remove o último
 // dígito e CONFIRMAR aplica o valor digitado à forma de pagamento ativa. É a
 // forma "de balcão" de lançar o valor recebido — funciona em conjunto com a

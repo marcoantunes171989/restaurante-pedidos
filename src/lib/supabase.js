@@ -10,6 +10,7 @@ import { estadoSessaoAuth } from './sessaoAuth'
 import { aoAssinar, emLote } from './tempoReal'
 import { ACCESS_SESSION_KEY } from "./accessControl/constants.js"
 import { acessosIniciaisDoPerfil } from "./usuarioForm"
+import { numeroDeTexto } from "./valorEmReais.js"
 
 // Configuração fail-closed: URL e chave do Supabase vêm exclusivamente das
 // variáveis de ambiente, sem valor embutido. Se faltarem ou forem inválidas o
@@ -529,12 +530,7 @@ function dbParaPromocao(r) {
 }
 // Converte número em formato BR ("49,99" / "1.299,90" / "49.99" / 49.99) para Number, ou null.
 function numBR(v) {
-  if (v == null || v === '') return null
-  let s = String(v).replace(/[^\d.,]/g, '')
-  if (!s) return null
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.') // vírgula = decimal; ponto = milhar
-  const n = parseFloat(s)
-  return isFinite(n) ? n : null
+  return typeof v === 'number' ? (isFinite(v) ? Math.abs(v) : null) : numeroDeTexto(v) // sem sinal: desconto e mínimo nunca são negativos
 }
 function promocaoParaDb(p) {
   return { loja_id: p.lojaId ?? null, nome: p.nome, descricao: p.descricao || null, tipo: p.tipo || 'percentual',

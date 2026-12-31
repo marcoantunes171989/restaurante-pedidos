@@ -268,7 +268,7 @@ export default function CaixaSessaoAdmin({ administrador = false, caixaAberto, a
           )}
         >
           <div className="space-y-3">
-            <CampoMoeda modo="reais" rotulo="Valor *" value={opValor} onChange={setOpValor} autoFocus />
+            <CampoMoeda rotulo="Valor *" value={opValor} onChange={setOpValor} autoFocus />
             <CampoTexto rotulo="Motivo (opcional)" value={opDesc} onChange={(e) => setOpDesc(e.target.value)} placeholder={opTipo === "suprimento" ? "Ex.: reforço de troco" : "Ex.: pagamento a fornecedor"} />
             {opTipo === "sangria" && <p data-testid="sangria-fornecedor" className="text-[12px] text-[var(--pp-text-muted)]">Pagou um fornecedor? A sangria não lança a despesa. Em Contas a Pagar, dê baixa na conta ou crie uma já como Pago.</p>}
             {pedePin && (
@@ -297,7 +297,7 @@ export default function CaixaSessaoAdmin({ administrador = false, caixaAberto, a
               <span className="text-base font-semibold tabular-nums text-[#012E46]">{formatCurrency(esperadoDinheiro)}</span>
             </div>}
             {EMISSAO_FISCAL_PDV_ATIVA && <ResumoFiscalCaixa mostraValor={administrador} supabase={supabase} lojaId={caixaAberto?.lojaId ?? null} desdeIso={caixaAberto?.abertoEmISO ?? null} />}
-            <CampoMoeda modo="reais" rotulo="Valor contado (dinheiro na gaveta)" value={contado} onChange={setContado} autoFocus />
+            <CampoMoeda rotulo="Valor contado (dinheiro na gaveta)" value={contado} onChange={setContado} autoFocus />
             {administrador && diferencaContada != null && (
               <p className={`text-center text-[13px] font-semibold ${diferencaContada < 0 ? "text-[#C81E4A]" : diferencaContada > 0 ? "text-[#B45309]" : "text-[#1F7A3D]"}`}>Diferença: {formatCurrency(diferencaContada)}</p>
             )}

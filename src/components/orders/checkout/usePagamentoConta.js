@@ -9,7 +9,7 @@ import { useState } from "react";
  *     percentual da taxa de serviço da empresa (10 quando não informado);
  *   • a soma das formas de pagamento tem que bater EXATAMENTE com o total
  *     (sem troco — nunca foi a regra aqui);
- *   • valores digitados são interpretados em centavos.
+ *   • valores digitados em reais ("157" = R$ 157,00).
  *
  * `total` é o valor da conta (já com a taxa). Retorna o estado das linhas e os
  * utilitários usados pela UI.
@@ -29,8 +29,6 @@ export function usePagamentoConta(total, opcoesPontos = null) {
   const restante = Math.round((total - soma) * 100) / 100;
   const valido = linhas.length > 0 && linhas.every((l) => (Number(l.valor) || 0) > 0) && Math.abs(restante) < 0.01;
 
-  const fmtMoeda = (n) => (Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
   // Liga/desliga uma forma de pagamento. Ao ligar, já sugere o valor que falta
   // para fechar o total (mesmo comportamento do card).
   const toggleForma = (f) => setLinhas((cur) => {
@@ -41,17 +39,17 @@ export function usePagamentoConta(total, opcoesPontos = null) {
     return [...cur, { forma: f, valor: falta }];
   });
 
-  // Edita o valor de uma forma a partir de um texto (só dígitos → centavos).
-  const editarValor = (f, raw) => setLinhas((cur) => cur.map((l) => {
+  // Edita o valor de uma forma, em reais (campo vazio = 0).
+  const editarValor = (f, reais) => setLinhas((cur) => cur.map((l) => {
     if (l.forma !== f) return l;
-    let v = parseInt(String(raw).replace(/\D/g, "") || "0", 10) / 100;
+    let v = Number(reais) || 0;
     if (f === formaPontos) v = Math.min(v, maxPontosReais); // trava no saldo em pontos
     return { ...l, valor: v };
   }));
 
   const formaAtiva = (f) => linhas.some((l) => l.forma === f);
 
-  return { linhas, setLinhas, sub, taxa, soma, restante, valido, fmtMoeda, toggleForma, editarValor, formaAtiva };
+  return { linhas, setLinhas, sub, taxa, soma, restante, valido, toggleForma, editarValor, formaAtiva };
 }
 
 // Mesmo derivador de subtotal/taxa isolado, para quem só precisa exibir o resumo

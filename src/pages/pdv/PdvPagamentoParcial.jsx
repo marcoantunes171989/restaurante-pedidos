@@ -18,17 +18,17 @@ import {
   rotuloFracao,
   valorDaSelecao,
 } from "../../lib/contaParcial";
+import EntradaReais from "../../components/EntradaReais.jsx";
+import { centavosDeReais, reaisDeCentavos } from "../../lib/valorEmReais.js";
 import { novaIdempotencyKey } from "../../lib/paymentService";
 
 // Módulos do PDV
 import {
   formatCurrency,
-  numeroParaMoeda,
 } from "./pdvHelpers";
 
 const BOTAO_QTD = botao("secundario", "compacto", "min-w-11 !px-2 lg:min-w-9");
 const CAMPO_DINHEIRO = `${CAMPO} text-right !text-lg tabular-nums`;
-const soDigitos = (texto) => texto.replace(/\D/g, "").slice(0, 9);
 
 /** Um item em aberto, com os botões para marcar quanto dele está sendo pago. */
 function ItemEmAberto({ linha: l, qtd: q, marcar }) {
@@ -157,13 +157,11 @@ export default function PdvPagamentoParcial({
           <div className="min-w-0 space-y-2.5 md:col-start-2 md:row-start-2">
             <label className="block">
               <span className={ROTULO}>{temItens ? "Valor dos itens marcados (com taxa)" : "Ou digite um valor"}</span>
-              <input
+              <EntradaReais
                 data-testid="parcial-valor"
-                value={temItens ? numeroParaMoeda(valorItens) : valorTxt === "" ? "" : numeroParaMoeda(Number(valorTxt) / 100)}
-                onChange={(evento) => { setValorTxt(soDigitos(evento.target.value)); setErro(""); }}
+                valor={temItens ? valorItens : reaisDeCentavos(valorTxt)}
+                aoMudar={(v) => { setValorTxt(centavosDeReais(v)); setErro(""); }}
                 readOnly={temItens}
-                inputMode="numeric"
-                placeholder="0,00"
                 className={`${CAMPO_DINHEIRO} !border-2 !border-[#012E46] read-only:bg-[#F7F9FA]`}
               />
             </label>
@@ -174,7 +172,7 @@ export default function PdvPagamentoParcial({
               <div className="space-y-1.5">
                 <label className="block">
                   <span className={ROTULO}>Valor entregue (para o troco)</span>
-                  <input inputMode="numeric" placeholder="0,00" value={recebidoTxt === "" ? "" : numeroParaMoeda(recebido)} onChange={(evento) => setRecebidoTxt(soDigitos(evento.target.value))} className={CAMPO_DINHEIRO} data-testid="parcial-recebido" />
+                  <EntradaReais valor={reaisDeCentavos(recebidoTxt)} aoMudar={(v) => setRecebidoTxt(centavosDeReais(v))} className={CAMPO_DINHEIRO} data-testid="parcial-recebido" />
                 </label>
                 <Cedulas onEscolher={(reais) => setRecebidoTxt(String(reais * 100))} />
               </div>

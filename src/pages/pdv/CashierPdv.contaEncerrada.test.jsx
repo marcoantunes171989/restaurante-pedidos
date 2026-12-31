@@ -57,7 +57,7 @@ async function lancarParcela() {
   await tecla("1");
   const campo = el.querySelector('[data-testid="receber-pagamento-valor"]');
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "2000");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "20");
     campo.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await act(async () => { el.querySelector('[data-testid="receber-pagamento-lancar"]').click(); });

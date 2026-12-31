@@ -1,13 +1,12 @@
 // Componentes globais do Pedido Prime: filtros, cabeçalho de página, botão
 // de ação, cartões de indicador, estados vazios, selos, campos de formulário
 // e modal padrão. Reutilizados por todas as telas administrativas.
-import { Children, cloneElement, isValidElement, memo, useEffect, useId, useState } from "react";
+import { Children, cloneElement, isValidElement, memo, useId, useState } from "react";
 import { CircleHelp, LoaderCircle } from "lucide-react";
 import ModalCentral from "./ModalCentral.jsx";
 
 export { EmptyState } from "./Estados.jsx";
-import { soDigitos, formatarCentavosParaReais, centavosParaNumero, numeroParaCentavos } from "../lib/mascaras";
-import { numeroDeTexto, textoDeReais } from "../lib/valorEmReais.js";
+import EntradaReais from "./EntradaReais.jsx";
 
 // Junta classes ignorando valores vazios.
 const juntarClasses = (...partes) => partes.filter(Boolean).join(" ");
@@ -423,69 +422,13 @@ export function CampoSelect({ rotulo, className = "", children, ...rest }) {
 }
 
 /**
- * Campo de valor em reais: a digitação parte dos centavos (padrão ÚNICO de
- * valor monetário no admin; nunca aceita vírgula/ponto livres).
- * `value`: número em reais (null/"" = vazio, útil para "sem limite").
- * `onChange(numero|null)`.
+ * Campo de dinheiro rotulado, digitado em reais: "157" = R$ 157,00; "157,5" = R$ 157,50 (ver EntradaReais).
+ * `value`: número em reais (null/"" = vazio, útil para "sem limite"). `onChange(numero|null)`.
  */
-export function CampoMoeda({ modo = "centavos", ...props }) {
-  return modo === "reais" ? <CampoMoedaReais {...props} /> : <CampoMoedaCentavos {...props} />;
-}
-
-const textoDeNumero = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? "" : String(Number(v)).replace(".", ","));
-
-/**
- * Variante do caixa: o operador digita o valor em reais como fala ("10" = R$ 10,00, "10,50" = R$ 10,50),
- * sem a máscara de centavos. Mesmo contrato do CampoMoeda (`value` em reais, `onChange(numero|null)`).
- */
-function CampoMoedaReais({ rotulo, value, onChange, placeholder = "R$ 0,00", className = "", inputClassName = "", disabled = false, ...rest }) {
-  const [texto, setTexto] = useState(() => textoDeNumero(value));
-  useEffect(() => { if (value == null || value === "") setTexto(""); }, [value]); // eslint-disable-line react-hooks/set-state-in-effect -- reseta o buffer quando o form externo volta a "vazio"
-
-  function aoDigitar(evento) {
-    const novo = textoDeReais(evento.target.value.replace(/^R\$\s*/, ""));
-    setTexto(novo);
-    onChange(numeroDeTexto(novo));
-  }
-
+export function CampoMoeda({ rotulo, value, onChange, className = "", inputClassName = "", ...rest }) {
   return (
     <CampoRotulado rotulo={rotulo} className={className}>
-      <input
-        inputMode="decimal"
-        disabled={disabled}
-        value={texto ? `R$ ${texto}` : ""}
-        onChange={aoDigitar}
-        placeholder={placeholder}
-        className={`${CAMPO_INPUT_CLS} ${inputClassName}`}
-        {...rest}
-      />
-    </CampoRotulado>
-  );
-}
-
-function CampoMoedaCentavos({ rotulo, value, onChange, placeholder = "R$ 0,00", className = "", inputClassName = "", disabled = false, ...rest }) {
-  const [digitos, setDigitos] = useState(() => numeroParaCentavos(value));
-
-  // Zera o buffer quando o formulário externo volta a "vazio" (ex.: trocar de empresa editada).
-  useEffect(() => { if (value == null || value === "") setDigitos(""); }, [value]); // eslint-disable-line react-hooks/set-state-in-effect -- reseta o buffer quando o form externo volta a "vazio"
-
-  function aoDigitar(evento) {
-    const apenasDigitos = soDigitos(evento.target.value).replace(/^0+(?=\d)/, "");
-    setDigitos(apenasDigitos);
-    onChange(apenasDigitos ? centavosParaNumero(apenasDigitos) : null);
-  }
-
-  return (
-    <CampoRotulado rotulo={rotulo} className={className}>
-      <input
-        inputMode="numeric"
-        disabled={disabled}
-        value={digitos ? formatarCentavosParaReais(digitos) : ""}
-        onChange={aoDigitar}
-        placeholder={placeholder}
-        className={`${CAMPO_INPUT_CLS} ${inputClassName}`}
-        {...rest}
-      />
+      <EntradaReais prefixo maximo={999999999.99} valor={value === "" ? null : value} aoMudar={onChange} className={`${CAMPO_INPUT_CLS} ${inputClassName}`} {...rest} />
     </CampoRotulado>
   );
 }

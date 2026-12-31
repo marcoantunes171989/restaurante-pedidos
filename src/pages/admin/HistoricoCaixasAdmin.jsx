@@ -94,7 +94,7 @@ const abriu = nomeOperador(c.operadorAberturaId), fechou = nomeOperador(c.operad
             </>
           )}
         >
-          <CampoMoeda modo="reais" rotulo="Fundo de troco do próximo turno" value={proximoFundo} onChange={setProximoFundo} autoFocus />
+          <CampoMoeda rotulo="Fundo de troco do próximo turno" value={proximoFundo} onChange={setProximoFundo} autoFocus />
         </PrimeModal>
       )}
     </main>

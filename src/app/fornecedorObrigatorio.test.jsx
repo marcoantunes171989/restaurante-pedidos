@@ -43,7 +43,7 @@ it("regra ligada: conta nova só salva depois de escolher o fornecedor, e não h
   await contas(true);
   await clicar("Nova conta");
   await por("app-descricao-do-lancamento", "Aluguel");
-  await por("app-valor-r", "5000");
+  await por("app-valor-r", "50");
   expect([B("Salvar conta").disabled, campoFornecedor().textContent]).toEqual([true, "Escolha o fornecedor"]);
   await act(async () => campoFornecedor().click());
   expect([...document.querySelectorAll("[data-opcao]")].map((b) => b.textContent)).toEqual(["Alfa"]);
@@ -57,7 +57,7 @@ it("regra desligada, ou banco sem a 414: segue opcional", async () => {
   await contas(false);
   await clicar("Nova conta");
   await por("app-descricao-do-lancamento", "Aluguel");
-  await por("app-valor-r", "5000");
+  await por("app-valor-r", "50");
   expect(document.body.textContent).toContain("Opcional. Aluguel, salário e imposto podem ficar sem.");
   await clicar("Salvar conta");
   expect(base.inserir.mock.calls[0][0]).toMatchObject({ enviaFornecedor: false });
@@ -67,7 +67,7 @@ it("receita não pede fornecedor, nem em Lançamentos ao trocar a natureza", asy
   await contas(true, "todos");
   await clicar("Novo lançamento");
   await por("app-descricao-do-lancamento", "Aluguel do salão");
-  await por("app-valor-r", "5000");
+  await por("app-valor-r", "50");
   expect(B("Salvar lançamento").disabled).toBe(true);
   await por("app-natureza", "receita");
   expect([B("Salvar lançamento").disabled, campoFornecedor()]).toEqual([false, null]);
@@ -104,7 +104,7 @@ it("recusa do banco aparece na janela, com o que foi digitado", async () => {
   await contas(false); // outra pessoa ligou a regra com esta tela aberta
   await clicar("Nova conta");
   await por("app-descricao-do-lancamento", "Aluguel");
-  await por("app-valor-r", "5000");
+  await por("app-valor-r", "50");
   await clicar("Salvar conta");
   expect(document.querySelector('[role="alert"]').textContent).toBe("Escolha o fornecedor desta despesa. Se o campo não aparece, recarregue a página.");
   expect(document.getElementById("app-descricao-do-lancamento").value).toBe("Aluguel");

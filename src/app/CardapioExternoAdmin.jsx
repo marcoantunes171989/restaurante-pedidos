@@ -7,7 +7,9 @@ import { FilterChip, PageHeader, PrimeButton, BotaoIcone } from "../components/P
 import { CARTAO_ADMIN } from "../lib/estilosAdmin.js";
 import { avaliarFuncionamentoLoja, gradeDoCanal, normalizarFuncionamento } from "../lib/horarioFuncionamentoService";
 import { numeroWhatsAppValido } from "../lib/whatsappPedido";
-import { fmtMoedaDigitando, normalizaMoedaReais } from "./moedaDigitada.js";
+import { normalizaMoedaReais } from "./moedaDigitada.js";
+import EntradaReais from "../components/EntradaReais.jsx";
+import { numeroDeTexto } from "../lib/valorEmReais.js";
 import { externalOrderingEnabled, qrMesaEnabled } from "./modoDeUsoEmpresa.js";
 
 // ════════════════════════════════════════════════════════════
@@ -214,7 +216,7 @@ function CampoReais({ id, valor, aoMudar }) {
   return (
     <div className="relative">
       <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--pp-text-muted)]">R$</span>
-      <input id={id} inputMode="numeric" value={valor} onChange={(e) => aoMudar(fmtMoedaDigitando(e.target.value))} placeholder="0,00" className={`${CLASSE_CAMPO} pl-11`} />
+      <EntradaReais id={id} valor={numeroDeTexto(valor)} aoMudar={(v) => aoMudar(normalizaMoedaReais(v))} className={`${CLASSE_CAMPO} pl-11`} />
     </div>
   );
 }

@@ -39,15 +39,15 @@ describe("PdvSangria (F11)", () => {
     const semValores = () => expect(el.textContent.replace(/\s/g, " ")).not.toMatch(/1\.045|545,50|445,50|Dinheiro na gaveta agora|Fica na gaveta/);
     semValores();
     expect(q("sangria-so-fundo")).toBeNull();
-    await digitarValor("60000");
+    await digitarValor("600");
     semValores();
     expect(q("sangria-valor-final").textContent).toMatch(/600,00/);
-    await digitarValor("999999");
+    await digitarValor("9999,99");
     semValores();
     await act(async () => q("sangria-confirmar").click()); // recusar aqui revelaria a gaveta por tentativa
     expect([el.querySelector('[role="alert"]'), onConfirmar.mock.calls[0][0]]).toEqual([null, 9999.99]);
     semValores();
-    await digitarValor("60000");
+    await digitarValor("600");
     await act(async () => q("sangria-confirmar").click());
     expect(onConfirmar).toHaveBeenLastCalledWith(600, "Recolhimento para o cofre", "", "sangria");
   });
@@ -61,7 +61,7 @@ describe("PdvSangria (F11)", () => {
   it("motivo padrão já vem selecionado; confirma com valor e motivo válidos", async () => {
     const onConfirmar = vi.fn();
     await montar({ onConfirmar });
-    await digitarValor("60000"); // R$ 600,00 em centavos
+    await digitarValor("600"); // em reais: R$ 600,00
     await act(async () => q("sangria-confirmar").click());
     expect(onConfirmar).toHaveBeenCalledWith(600, "Recolhimento para o cofre", "", "sangria");
   });
@@ -73,7 +73,7 @@ describe("PdvSangria (F11)", () => {
     expect(el.textContent).toContain("Suprimento de caixa");
     expect(el.textContent).toMatch(/2 · R\$\s*80,00/);
     expect(q("sangria-so-fundo")).toBeNull();
-    await digitarValor("200000"); // R$ 2.000,00, acima dos 1.045,50 da gaveta
+    await digitarValor("2000"); // R$ 2.000,00, acima dos 1.045,50 da gaveta
     expect(q("sangria-confirmar").disabled).toBe(false);
     expect(el.textContent).toMatch(/R\$\s*3\.045,50/);
     await act(async () => q("sangria-confirmar").click());
@@ -87,7 +87,7 @@ describe("PdvSangria (F11)", () => {
     const motivo = (nome) => [...el.querySelectorAll("button")].find((b) => b.textContent === nome);
     await act(async () => motivo("Pagamento a fornecedor").click());
     expect(q("sangria-fornecedor").textContent).toBe("Esta sangria não lança a despesa. Avise a gestão para registrar o pagamento em Contas a Pagar.");
-    await digitarValor("12000");
+    await digitarValor("120");
     await act(async () => q("sangria-confirmar").click());
     expect(onConfirmar.mock.calls).toEqual([[120, "Pagamento a fornecedor", "", "sangria"]]);
     await act(async () => motivo("Depósito bancário").click());
@@ -96,9 +96,19 @@ describe("PdvSangria (F11)", () => {
     expect(q("sangria-fornecedor")).toBeNull();
   });
 
+  it.each([["157", "157,00", 157], ["157,5", "157,50", 157.5], ["157.55", "157,55", 157.55], [",5", "0,50", 0.5]])("digita em reais: %s vira %s ao sair do campo", async (digitado, exibido, valor) => {
+    const onConfirmar = vi.fn();
+    await montar({ onConfirmar });
+    await digitarValor(digitado);
+    await act(async () => q("sangria-valor").dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    expect(q("sangria-valor").value).toBe(exibido);
+    await act(async () => q("sangria-confirmar").click());
+    expect(onConfirmar.mock.calls[0][0]).toBe(valor);
+  });
+
   it("trocar entre sangria e suprimento zera o valor digitado", async () => {
     await montar();
-    await digitarValor("5000");
+    await digitarValor("50");
     await act(async () => q("movimento-suprimento").click());
     expect(q("sangria-valor").value).toBe("");
     expect(q("sangria-confirmar").disabled).toBe(true);
@@ -107,7 +117,7 @@ describe("PdvSangria (F11)", () => {
   it("não deixa confirmar valor maior que o dinheiro na gaveta", async () => {
     const onConfirmar = vi.fn();
     await montar({ onConfirmar });
-    await digitarValor("999999"); // R$ 9.999,99
+    await digitarValor("9999,99"); // R$ 9.999,99
     expect(q("sangria-confirmar").disabled).toBe(true);
     await act(async () => q("sangria-confirmar").click());
     expect(onConfirmar).not.toHaveBeenCalled();

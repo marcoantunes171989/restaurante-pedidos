@@ -152,7 +152,7 @@ describe("forma de pagamento à vista", () => {
   it("o pagamento parcial também diz a forma no botão", async () => {
     await montar(<PdvPagamentoParcial demonstrativo={{ abertos: [], totalPago: 0 }} total={50} restante={50} formasPagamento={OITO} onFechar={() => {}} />);
     await teclar(botaoCom("PIX"));
-    await digitar(q("parcial-valor"), "3000");
+    await digitar(q("parcial-valor"), "30");
     expect(texto(q("parcial-confirmar"))).toBe("Receber R$ 30,00 em PIX · fica em aberto R$ 20,00");
   });
 });
@@ -184,9 +184,9 @@ describe("troco", () => {
   it("pagamento parcial sem valor a receber não mostra a cédula como troco", async () => {
     await montar(<PdvPagamentoParcial demonstrativo={{ abertos: [], totalPago: 0 }} total={50} restante={50} formasPagamento={FORMAS} onFechar={() => {}} />);
     await teclar(botaoCom("Dinheiro"));
-    await digitar(q("parcial-recebido"), "10000");
+    await digitar(q("parcial-recebido"), "100");
     expect(q("parcial-troco")).toBeNull();
-    await digitar(q("parcial-valor"), "3000");
+    await digitar(q("parcial-valor"), "30");
     expect(q("parcial-troco").textContent.replace(/\s/g, " ")).toContain("R$ 70,00");
   });
 });

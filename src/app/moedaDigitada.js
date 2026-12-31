@@ -1,5 +1,5 @@
-// Campos de dinheiro digitados "da direita para a esquerda": o usuário digita
-// só números e o campo vai formatando como reais (centavos nas duas últimas casas).
+// Texto de dinheiro guardado nos formulários ("R$ 1234,56") e a conversão para número.
+// A digitação é em reais e mora em src/components/EntradaReais.jsx.
 
 const FORMATO_REAIS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 
@@ -20,18 +20,9 @@ export function moedaParaNum(raw) {
   return Number((parseInt(digitos, 10) / 100).toFixed(2));
 }
 
-// Recebe o evento do <input> e devolve o texto a exibir e o valor numérico.
-export function handleMoeda(evento) {
-  const digitos = soNumeros(evento.target.value);
-  return { display: rawParaMoeda(digitos), num: moedaParaNum(digitos) };
-}
-
-// Campo de reais sem prefixo: "1234" -> "12,34"; vazio continua vazio.
-export function fmtMoedaDigitando(valor) {
-  const digitos = soNumeros(String(valor ?? ""));
-  if (!digitos) return "";
-  return (parseInt(digitos, 10) / 100).toLocaleString("pt-BR", FORMATO_REAIS);
-}
+// Ligação com o campo EntradaReais (número em reais): texto guardado -> número (null = vazio) e a volta.
+export const numeroDaMoeda = (texto) => (texto === "" || texto == null ? null : moedaParaNum(String(texto)));
+export const moedaDoNumero = (valor) => (valor == null ? "" : rawParaMoeda(String(Math.round(valor * 100))));
 
 // Normaliza um valor já salvo ("20", "20.5", "20,00") para o formato "20,00".
 export function normalizaMoedaReais(valor) {

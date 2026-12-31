@@ -92,7 +92,7 @@ function Contagem({ caixa, supabase, onContado, onVoltar, recontagem }) {
       <div className="space-y-4 p-4">
         <p className="text-sm text-[var(--pp-text-body)]">Conte o dinheiro e some os comprovantes de cada forma. O valor do sistema só aparece depois de gravar.</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {formas.map((f, i) => <CampoMoeda key={f} modo="reais" rotulo={i === 0 /* a gaveta vem primeiro do banco */ ? `${f} (com o fundo de troco)` : f} value={contado[f] ?? null} autoFocus={i === 0} onChange={(v) => setContado((c) => ({ ...c, [f]: v }))} />)}
+          {formas.map((f, i) => <CampoMoeda key={f} rotulo={i === 0 /* a gaveta vem primeiro do banco */ ? `${f} (com o fundo de troco)` : f} value={contado[f] ?? null} autoFocus={i === 0} onChange={(v) => setContado((c) => ({ ...c, [f]: v }))} />)}
         </div>
         <Erro>{erro}</Erro>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -229,7 +229,7 @@ function Resultado({ resultado: r, onResultado: setR, supabase, formasPagamento,
             </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              <CampoMoeda modo="reais" rotulo="Fundo de troco do próximo turno" value={fundo} onChange={setFundo} />
+              <CampoMoeda rotulo="Fundo de troco do próximo turno" value={fundo} onChange={setFundo} />
               {!resumo.bateu && (
                 <div>
                   <label htmlFor="tesouraria-justificativa" className={CAMPO_LABEL_CLS}>Justificativa da diferença *</label>

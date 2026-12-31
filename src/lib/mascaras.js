@@ -1,41 +1,13 @@
 // ════════════════════════════════════════════════════════════
-//  Máscaras de campo — padrão ÚNICO do painel administrativo (Pedido Prime)
-//  Fonte de verdade das funções puras usadas pelos campos de valor em reais
-//  em QUALQUER tela do admin — ver skill padrao-visual-admin. Reaproveita o
-//  mesmo algoritmo já usado no PDV/App.jsx (rawParaMoeda/moedaParaNum), só
-//  que exportado para poder ser usado fora de App.jsx.
+//  Máscaras de campo do painel administrativo. Dinheiro não fica aqui: a digitação é em reais
+//  (src/components/EntradaReais.jsx e src/lib/valorEmReais.js).
 //  CPF/CNPJ NÃO fica aqui: o campo/máscara/validação canônicos do sistema
 //  são `CampoDocumentoFiscal` + `normalizarDocumentoFiscal`/
 //  `validarDocumentoFiscal` (src/lib/emitenteFiscalService.js) e
 //  `mascaraDocumentoFiscal` (src/lib/masks.js) — não duplicar aqui.
 // ════════════════════════════════════════════════════════════
 
-/** Só dígitos — base da máscara de moeda. */
+/** Só dígitos. */
 export function soDigitos(valor) {
   return String(valor ?? "").replace(/\D/g, "");
-}
-
-/**
- * Campo de valor em reais, digitado "a partir dos centavos" (igual caixa de
- * loja/calculadora): cada dígito novo empurra os anteriores para a esquerda —
- * "1" → R$ 0,01 · "150" → R$ 1,50 · "15000" → R$ 150,00. Nunca aceita vírgula/
- * ponto digitado à mão — só dígitos contam.
- */
-export function formatarCentavosParaReais(rawDigits) {
-  const digits = soDigitos(rawDigits).replace(/^0+(?=\d)/, "").padStart(3, "0");
-  const centavos = digits.slice(-2);
-  const reais = digits.slice(0, -2) || "0";
-  return `R$ ${Number(reais).toLocaleString("pt-BR")},${centavos}`;
-}
-
-/** Dígitos crus do campo de moeda → número em reais (ex.: "150" → 1.5). */
-export function centavosParaNumero(rawDigits) {
-  const digits = soDigitos(rawDigits);
-  return digits ? Number(digits) / 100 : 0;
-}
-
-/** Número em reais (ex.: 1.5) → dígitos crus do campo de moeda (ex.: "150"). */
-export function numeroParaCentavos(valor) {
-  const n = Number(valor);
-  return Number.isFinite(n) && n > 0 ? String(Math.round(n * 100)) : "";
 }

@@ -53,9 +53,9 @@ async function digitarNoCampo(campo, valor) {
   })
 }
 
-/** Digita um valor (em centavos, ex.: "5698" = R$ 56,98) no campo "Valor a pagar" e clica em Lançar. */
-async function lancarValorNoCampo(centavos) {
-  await digitarNoCampo(porTestId('receber-pagamento-valor'), centavos)
+/** Digita um valor (em reais, ex.: "56,98") no campo "Valor a pagar" e clica em Lançar. */
+async function lancarValorNoCampo(reais) {
+  await digitarNoCampo(porTestId('receber-pagamento-valor'), reais)
   await act(async () => { porTestId('receber-pagamento-lancar').click() })
 }
 
@@ -142,7 +142,7 @@ async function fecharConta({ emitenteFiscal, supabase, fetchFn, baixaRetorno, im
   ))
   await aguardar(50)
   if (!porTestId('receber-pagamento-valor')) await act(async () => { botaoFinalizar().click() }); // passo 1 → Pagamento
-  await lancarValorNoCampo('5698') // R$ 56,98 em dinheiro (51,80 + 10% de serviço)
+  await lancarValorNoCampo('56,98') // R$ 56,98 em dinheiro (51,80 + 10% de serviço)
   await aguardar()
   await act(async () => { botaoFinalizar().click() })
   await aguardar()
@@ -255,17 +255,17 @@ describe('PDV: a nota só sai no fechamento, com o valor total coberto (conta di
     return { baixas, rerender: (novosPedidos) => act(async () => raiz.render(<CashierPdv orders={novosPedidos} {...propriedades} />)) }
   }
 
-  // Escolhe a forma (indo ao passo de pagamento se preciso) e lança o valor em centavos.
-  const receberNaForma = async (forma, centavos) => {
+  // Escolhe a forma (indo ao passo de pagamento se preciso) e lança o valor em reais.
+  const receberNaForma = async (forma, reais) => {
     if (!porTestId('receber-pagamento-valor')) await act(async () => { botaoFinalizar().click() });
     await act(async () => { botaoComTextoExato(forma).click() })
-    await lancarValorNoCampo(centavos)
+    await lancarValorNoCampo(reais)
     await aguardar()
   }
 
   it('pagando em DUAS formas: com só a 1ª parcela o botão não fecha e nada é gravado nem emitido; com o total coberto, fecha e emite UMA nota com as duas formas', async () => {
     const { baixas } = await montarCaixa()
-    await receberNaForma('PIX', '2000') // R$ 20,00 de R$ 56,98
+    await receberNaForma('PIX', '20,00') // R$ 20,00 de R$ 56,98
     expect(botaoFinalizar().disabled).toBe(true)
     await act(async () => { botaoFinalizar().click() })
     await aguardar()
@@ -273,7 +273,7 @@ describe('PDV: a nota só sai no fechamento, com o valor total coberto (conta di
     expect(reservas).toHaveLength(0)
     expect(chamadas).not.toContain('fetch:/api/fiscal-emitir:emitir')
 
-    await receberNaForma('Dinheiro', '3698') // R$ 36,98 → total coberto (20,00 + 36,98 = 56,98)
+    await receberNaForma('Dinheiro', '36,98') // R$ 36,98 → total coberto (20,00 + 36,98 = 56,98)
     expect(botaoFinalizar().disabled).toBe(false)
     expect(baixas).toHaveLength(0) // registrar o recebimento ainda não fecha a venda nem emite a nota
     expect(reservas).toHaveLength(0)
@@ -293,7 +293,7 @@ describe('PDV: a nota só sai no fechamento, com o valor total coberto (conta di
 
   it(`valor recebido MENOR que o total: 'Fechar conta' fica bloqueado e avisa quanto falta (nenhuma nota)`, async () => {
     const { baixas } = await montarCaixa()
-    await receberNaForma('PIX', '5000') // R$ 50,00 de R$ 56,98
+    await receberNaForma('PIX', '50,00') // R$ 50,00 de R$ 56,98
     expect(botaoFinalizar().disabled).toBe(true)
     await act(async () => { botaoFinalizar().click() })
     await aguardar()
@@ -304,9 +304,9 @@ describe('PDV: a nota só sai no fechamento, com o valor total coberto (conta di
   it('duas contas separadas (itens separados em outra mesa): cada uma fecha e emite a SUA nota, com o SEU total e chave própria', async () => {
     const contaA = { ...PEDIDOS_DA_CONTA[0], id: 'P1', table: 'Mesa 3', command: 'C1', items: [{ productId: 45, name: 'X-Salada', price: 25.9, quantity: 1 }] } // 25,90 + 10% = 28,49
     const contaB = { ...PEDIDOS_DA_CONTA[0], id: 'P2', table: 'Mesa 4', command: 'C2', items: [{ productId: 45, name: 'X-Salada', price: 25.9, quantity: 2 }] } // 51,80 + 10% = 56,98
-    const fecharContaSeparada = async (pedidos, centavos) => {
+    const fecharContaSeparada = async (pedidos, reais) => {
       const { baixas } = await montarCaixa(pedidos)
-      await receberNaForma('PIX', centavos)
+      await receberNaForma('PIX', reais)
       await act(async () => { botaoFinalizar().click() })
       await aguardar()
       await act(async () => { botaoFinalizar().click() })
@@ -317,8 +317,8 @@ describe('PDV: a nota só sai no fechamento, com o valor total coberto (conta di
       raiz = null
       contenedor = null
     }
-    await fecharContaSeparada([contaA], '2849')
-    await fecharContaSeparada([contaB], '5698')
+    await fecharContaSeparada([contaA], '28,49')
+    await fecharContaSeparada([contaB], '56,98')
     expect(reservas).toHaveLength(2)
     expect(reservas.map((reserva) => reserva.p_rascunho.venda.totais.vNF)).toEqual([28.49, 56.98])
     expect(new Set(reservas.map((reserva) => reserva.p_idempotency_key)).size).toBe(2) // nunca a mesma nota duas vezes
@@ -567,7 +567,7 @@ describe('PDV: comprovante de entrega com o endereço', () => {
     await aguardar(50)
     const campoPeloTitulo = (titulo) => [...contenedor.querySelectorAll('label')].find((rotulo) => rotulo.querySelector('span')?.textContent === titulo)?.querySelector('input')
     await act(async () => { botaoFinalizar().click() }) // → Pagamento
-    await lancarValorNoCampo('5180') // entrega não tem taxa de serviço
+    await lancarValorNoCampo('51,80') // entrega não tem taxa de serviço
     await aguardar()
     await act(async () => { botaoFinalizar().click() }) // → Fechar
     await aguardar()
@@ -622,7 +622,7 @@ describe('PDV: CPF/CNPJ na nota', () => {
     ))
     await aguardar(50)
     await act(async () => { botaoFinalizar().click() }) // → Pagamento
-    await lancarValorNoCampo('5698')
+    await lancarValorNoCampo('56,98')
     await aguardar()
     await act(async () => { botaoFinalizar().click() }) // → Fechar
     await aguardar()

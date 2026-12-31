@@ -35,7 +35,7 @@ export function LimiteDeQuebra({ supabase, lojaId }) {
       detalhe={<>Na Conferência da Tesouraria, falta <strong>maior</strong> que o limite gera uma conta a receber pelo valor inteiro, com nota promissória para imprimir. Sem limite, nada é gerado.</>}>
       <p className="text-[13px] text-[var(--pp-text-muted)]">{salvo == null ? "Desligado." : `Ligado: falta acima de ${formatCurrency(salvo)} gera título.`}</p>
       <div className="flex flex-wrap items-end gap-2">
-        <CampoMoeda modo="reais" rotulo="Limite (R$)" value={valor} onChange={setValor} />
+        <CampoMoeda rotulo="Limite (R$)" value={valor} onChange={setValor} />
         <PrimeButton className="min-h-11" disabled={valor == null || valor === salvo} carregando={gravando} onClick={() => gravar(valor)}>Gravar limite</PrimeButton>
         {salvo != null && <PrimeButton variante="ghost" className="min-h-11" disabled={gravando} onClick={() => gravar(null)}>Desligar</PrimeButton>}
       </div>

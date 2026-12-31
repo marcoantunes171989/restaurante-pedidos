@@ -196,7 +196,7 @@ try {
     await abrir();
     await p.click("[data-testid=btn-finalizar-f12]");
     await p.waitForSelector("[data-testid=receber-pagamento-valor]");
-    await p.fill("[data-testid=receber-pagamento-valor]", "5000");
+    await p.fill("[data-testid=receber-pagamento-valor]", "50");
     const PAGAMENTO = "[aria-label=Pagamento]";
     const recebimento = {
       raizDaTela: PAGAMENTO, principal: "[data-testid=receber-pagamento-lancar]",
@@ -205,11 +205,11 @@ try {
     await conferirRecebimento(p, t, n("04-recebimento"), recebimento);
     // Parte em PIX, o resto em dinheiro com sobra: troco previsto, troco a devolver e conta quitada.
     await p.click(`${PAGAMENTO} button:has-text("PIX")`);
-    await p.fill("[data-testid=receber-pagamento-valor]", "5000");
+    await p.fill("[data-testid=receber-pagamento-valor]", "50");
     await p.press("[data-testid=receber-pagamento-valor]", "Enter");
     ok(await p.isVisible(`${PAGAMENTO} >> text=Pagamentos lançados (1)`), "Enter no campo lança o pagamento");
     await p.click(`${PAGAMENTO} button:has-text("Dinheiro")`);
-    await p.fill("[data-testid=receber-pagamento-valor]", "20000");
+    await p.fill("[data-testid=receber-pagamento-valor]", "200");
     await conferirRecebimento(p, t, n("04b-recebimento-troco-previsto"), recebimento);
     ok(!(await foraDaVista(p, ["[data-testid=receber-troco-previsto]"])).length, "troco previsto à vista junto do botão");
     await tocar(p, "[data-testid=receber-pagamento-lancar]");
@@ -244,7 +244,7 @@ try {
     ok(/em Cartão de crédito$/.test((await p.textContent("[data-testid=dividir-lancar]")).trim()), "o botão de lançar diz a forma escolhida");
     await conferirRecebimento(p, t, n("13-9-dividir-forma"), { raizDaTela: DIVIDIR, principal: "[data-testid=dividir-lancar]" });
     await p.click(`${DIVIDIR} [aria-label='Forma de pagamento'] button:has-text("Dinheiro")`);
-    await p.fill(`${DIVIDIR} input[placeholder='0,00']`, "10000");
+    await p.fill(`${DIVIDIR} input[placeholder='0,00']`, "100");
     await conferirRecebimento(p, t, n("13-7-dividir-troco"), dividir);
     ok(!(await foraDaVista(p, ["[data-testid=dividir-troco]"])).length, "troco da parte à vista junto do botão");
     await p.fill("[data-testid=dividir-nome-pagador]", "Maria Aparecida");
@@ -280,7 +280,7 @@ try {
       // Teclado não espera: F9 logo depois de quitar passa para a conferência.
       await abrir();
       await p.click("[data-testid=btn-finalizar-f12]");
-      await p.fill("[data-testid=receber-pagamento-valor]", "50000");
+      await p.fill("[data-testid=receber-pagamento-valor]", "500");
       await p.press("[data-testid=receber-pagamento-valor]", "Enter");
       await p.keyboard.press("F9");
       ok(await p.isVisible("[data-testid=passo-fechar]"), "Enter e F9 pelo teclado continuam imediatos");
@@ -291,14 +291,14 @@ try {
     await p.waitForSelector("[data-testid=modal-pagamento-parcial]");
     await p.click("[data-testid=parcial-item] button[aria-label^='Somar']");
     await p.click("[data-testid=modal-pagamento-parcial] button:has-text('Dinheiro')");
-    await p.fill("[data-testid=parcial-recebido]", "20000");
+    await p.fill("[data-testid=parcial-recebido]", "200");
     await conferirRecebimento(p, t, n("14-pagamento-parcial"), { raizDaTela: "[data-testid=modal-pagamento-parcial]", principal: "[data-testid=parcial-confirmar]" });
     ok(!(await foraDaVista(p, ["[data-testid=parcial-troco]"])).length, "troco do pagamento parcial à vista");
 
     await abrir();
     await p.click("[data-testid=acao-sangria]");
     await p.waitForSelector("[data-testid=modal-sangria]");
-    await p.fill("[data-testid=sangria-valor]", "5000");
+    await p.fill("[data-testid=sangria-valor]", "50");
     await conferir(p, n("05-sangria"));
     await p.click("[data-testid=movimento-suprimento]");
     await conferir(p, n("06-suprimento"));

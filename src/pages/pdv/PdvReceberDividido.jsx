@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { Check, CheckCircle2, Minus, Plus, Printer } from "lucide-react";
 import { BarraDeTela, BotaoGuardado, Cartao, Cedulas, FormasDePagamento, ResumoDaConta, RodapeDeAcao, Tecla, Troco } from "../../components/caixa/ui.jsx";
 import { botao, BOTAO_BARRA, CAMPO, chip, FOCO, ROTULO } from "../../components/caixa/estilos.js";
+import EntradaReais from "../../components/EntradaReais.jsx";
+import { centavosDeReais, reaisDeCentavos } from "../../lib/valorEmReais.js";
 import { rotuloFracao } from "../../lib/contaParcial.js";
 import {
   cotaParaBaixo,
@@ -26,7 +28,6 @@ const MODOS = [
 
 const PERCENTUAIS = [10, 20, 25, 50, 75, 100];
 const CAMPO_DINHEIRO = `${CAMPO} text-right !text-lg tabular-nums`;
-const soDigitos = (texto) => texto.replace(/\D/g, "").slice(0, 9);
 
 /** Sufixo do pagamento na lista: quem pagou, ou a parte quando não há nome. */
 function complementoDoPagamento(pagamento) {
@@ -311,11 +312,9 @@ export default function PdvReceberDividido({
                 {modo === "porValor" && (
                   <label className="block max-w-[16rem]">
                     <span className={ROTULO}>Quanto esta pessoa vai pagar</span>
-                    <input
-                      value={valorDigitadoTxt === "" ? "" : numeroParaMoeda(valorDigitado)}
-                      onChange={(evento) => setValorDigitadoTxt(soDigitos(evento.target.value))}
-                      inputMode="numeric"
-                      placeholder="0,00"
+                    <EntradaReais
+                      valor={reaisDeCentavos(valorDigitadoTxt)}
+                      aoMudar={(v) => setValorDigitadoTxt(centavosDeReais(v))}
                       className={`${CAMPO_DINHEIRO} !border-2 !border-[#012E46]`}
                     />
                   </label>
@@ -394,12 +393,10 @@ export default function PdvReceberDividido({
                     </div>
                     <label className="block min-w-0">
                       <span className={ROTULO}>Valor recebido</span>
-                      <input
+                      <EntradaReais
                         aria-label="Valor recebido"
-                        value={valorRecebidoTxt === "" ? "" : numeroParaMoeda(valorRecebido)}
-                        onChange={(evento) => setValorRecebidoTxt(soDigitos(evento.target.value))}
-                        inputMode="numeric"
-                        placeholder="0,00"
+                        valor={reaisDeCentavos(valorRecebidoTxt)}
+                        aoMudar={(v) => setValorRecebidoTxt(centavosDeReais(v))}
                         className={CAMPO_DINHEIRO}
                       />
                     </label>

@@ -2,7 +2,8 @@ import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
 import { useMemo, useState } from "react";
 import { Lock, CheckCircle2, TriangleAlert } from "lucide-react";
 import { formatCurrency } from "./pdvHelpers";
-import { textoDeReais } from "../../lib/valorEmReais.js";
+import { numeroDeTexto, textoDoNumero } from "../../lib/valorEmReais.js";
+import EntradaReais from "../../components/EntradaReais.jsx";
 import CredenciaisOperador from "../../components/admin/CredenciaisOperador";
 import { operadorPorCodigo } from "../../lib/caixaControle.js";
 import { Aviso, BarraDeTela, Cartao, Tecla, Total } from "../../components/caixa/ui.jsx";
@@ -59,7 +60,7 @@ export default function PdvFechamentoCaixa({
   const [moedas, setMoedas] = useState("");
 
   const ehDinheiro = (f) => /dinheiro/i.test(f || "");
-  const valor = Number(texto.replace(",", ".")) || 0;
+  const valor = numeroDeTexto(texto) || 0;
   const somarCedulas = (mapaCedulas, valorMoedas) =>
     Math.round((CEDULAS.reduce((s, c) => s + (Number(mapaCedulas[c]) || 0) * c, 0) + (Number(String(valorMoedas).replace(",", ".")) || 0)) * 100) / 100;
 
@@ -178,8 +179,7 @@ export default function PdvFechamentoCaixa({
               <form onSubmit={informar} className="flex flex-wrap items-stretch gap-2">
                 <div className="min-w-[180px] flex-1 rounded-xl border-2 border-[#012E46] bg-white px-3 py-1.5">
                   <span className="block text-xs font-medium text-[var(--pp-text-muted)]">Total em {finalizadoraSel}{ehDinheiro(finalizadoraSel) ? " na gaveta" : ""}</span>
-                  <input value={texto} onChange={(e) => setTexto(textoDeReais(e.target.value).slice(0, 10))}
-                    inputMode="decimal" placeholder="0,00" autoFocus aria-label={`Total contado em ${finalizadoraSel}`} data-testid="fechamento-valor"
+                  <EntradaReais valor={numeroDeTexto(texto)} aoMudar={(v) => setTexto(textoDoNumero(v))} autoFocus aria-label={`Total contado em ${finalizadoraSel}`} data-testid="fechamento-valor"
                     className="w-full bg-transparent text-right text-3xl font-semibold tabular-nums text-[#012E46] outline-none" />
                 </div>
                 {ehDinheiro(finalizadoraSel) && <button type="button" onClick={deixarSoFundo} className={botao("secundario")}>Só o fundo</button>}
@@ -204,7 +204,7 @@ export default function PdvFechamentoCaixa({
                 ))}
                 <label className="col-span-2 rounded-xl border border-[#E5E7EB] px-2.5 py-1.5 focus-within:border-[#012E46] min-[360px]:col-span-1">
                   <span className="block text-xs font-medium text-[var(--pp-text-muted)]">Moedas R$</span>
-                  <input inputMode="decimal" value={moedas} onChange={(e) => atualizarMoedas(e.target.value.replace(/[^\d,]/g, ""))} data-testid="fechamento-moedas"
+                  <EntradaReais valor={numeroDeTexto(moedas)} aoMudar={(v) => atualizarMoedas(textoDoNumero(v))} data-testid="fechamento-moedas"
                     className="w-full min-w-0 bg-transparent text-base font-semibold tabular-nums text-[var(--pp-text)] outline-none" />
                 </label>
               </div>

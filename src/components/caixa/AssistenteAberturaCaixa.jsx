@@ -100,7 +100,7 @@ export default function AssistenteAberturaCaixa({ operadores = [], pdvs = [], ca
               <div className="rounded-xl bg-[#F7F9FA] px-3 py-2"><dt className="text-xs text-[var(--pp-text-muted)]">Operador</dt><dd className="pp-cabe text-sm font-semibold text-[#012E46]">{nomeOperador}</dd></div>
               <div className="rounded-xl bg-[#F7F9FA] px-3 py-2"><dt className="text-xs text-[var(--pp-text-muted)]">PDV</dt><dd className="pp-cabe text-sm font-semibold text-[#012E46]">{pdv ? `${pdv.codigo} — ${pdv.nome}` : "—"}</dd></div>
             </dl>
-            <CampoMoeda modo="reais" rotulo="Valor de abertura (fundo de troco)" value={valor} onChange={setValor} autoFocus />
+            <CampoMoeda rotulo="Valor de abertura (fundo de troco)" value={valor} onChange={setValor} autoFocus />
             <p className="text-xs text-[var(--pp-text-muted)]">O caixa abre com {formatCurrency(valor || 0)} e o comprovante de abertura aparece em seguida para imprimir.</p>
           </div>
         )}

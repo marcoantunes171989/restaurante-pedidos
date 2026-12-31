@@ -198,7 +198,9 @@ import { pdvPadraoDaLoja } from "./lib/caixaControle.js";
 import PdvsCaixaAdmin from "./pages/admin/PdvsCaixaAdmin";
 import OperadoresCaixaAdmin from "./pages/admin/OperadoresCaixaAdmin";
 import { criarAcoesFormasPagamento, criarAcoesCargos, criarAcoesMesas, criarAcoesOperadoresCaixa, MSG_SEM_PERMISSAO_ADMIN } from "./app/acoesCadastrosBasicos.js";
-import { rawParaMoeda, moedaParaNum, handleMoeda } from "./app/moedaDigitada.js";
+import { rawParaMoeda, moedaDoNumero, moedaParaNum, numeroDaMoeda } from "./app/moedaDigitada.js";
+import EntradaReais from "./components/EntradaReais.jsx";
+import { numeroDeTexto } from "./lib/valorEmReais.js";
 export { promoResumoDesconto, promocaoVigente };
 import { montarMenuDoAdmin } from "./app/menuDoAdmin.jsx";
 import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto, totalComTaxa } from "./app/pedidoUtil";
@@ -2200,7 +2202,7 @@ function LancamentoModal({
           )}
           {forn.situacao === "falhou" && f.tipo === "despesa" && <p role="status" className="text-[12px] font-semibold text-[#012E46] sm:col-span-2">Não foi possível carregar os fornecedores. O fornecedor desta conta não muda. Se a empresa exige fornecedor, recarregue a página antes de lançar.</p>}
           <div><label htmlFor="app-natureza" className={lbl}>Natureza *</label><select id="app-natureza" value={f.tipo} onChange={(e) => trocarNatureza(e.target.value)} disabled={contexto !== "todos" || f.alcance === "proximas"} className={`${CAMPO_SELECT_CLS} disabled:cursor-not-allowed disabled:bg-[rgba(1,46,70,0.04)] disabled:text-[var(--pp-text-muted)]`}><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-          <div><label htmlFor="app-valor-r" className={lbl}>{f.repeticao === "parcelada" ? (f.valorDe === "parcela" ? "Valor de cada parcela (R$) *" : "Valor total (R$) *") : "Valor (R$) *"}</label><input id="app-valor-r" inputMode="numeric" value={f.valor} onChange={(e) => { const { display } = handleMoeda(e); set("valor", display); }} placeholder="R$ 0,00" className={inp} /></div>
+          <div><label htmlFor="app-valor-r" className={lbl}>{f.repeticao === "parcelada" ? (f.valorDe === "parcela" ? "Valor de cada parcela (R$) *" : "Valor total (R$) *") : "Valor (R$) *"}</label><EntradaReais prefixo id="app-valor-r" valor={numeroDaMoeda(f.valor)} aoMudar={(v) => set("valor", moedaDoNumero(v))} className={inp} /></div>
           {podeEscolherAlcance && (
             <div className="sm:col-span-2">
               <Segmentado rotulo="Mudar" opcoes={[["uma", "Só esta conta"], ["proximas", "Esta e as próximas"]]} valor={f.alcance || "uma"} onMudar={mudarAlcance} />
@@ -5297,8 +5299,8 @@ function AdicionaisEditor({ value = [], onChange }) {
       <div className="flex flex-wrap gap-2 sm:flex-nowrap">
         <input value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
           aria-label="Nome do adicional" placeholder="Adicional (ex.: Bacon)" className={`${inp} flex-1 basis-full sm:basis-0`} />
-        <input value={preco} onChange={(e) => { const { display } = handleMoeda(e); setPreco(display); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
-          aria-label="Preço do adicional" inputMode="numeric" placeholder="R$ 0,00" className={`${inp} min-w-0 flex-1 sm:w-28 sm:flex-none`} />
+        <EntradaReais prefixo valor={numeroDaMoeda(preco)} aoMudar={(v) => setPreco(moedaDoNumero(v))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+          aria-label="Preço do adicional" className={`${inp} min-w-0 flex-1 sm:w-28 sm:flex-none`} />
         <PrimeButton onClick={add} className="shrink-0"><Plus className="h-4 w-4" aria-hidden="true" /> Incluir</PrimeButton>
       </div>
       {(value || []).length > 0 && (
@@ -5605,7 +5607,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
     const d = novaOpcao[chaveGrupo(g)] || {};
     const nome = (d.nome || "").trim();
     if (!nome) return;
-    const precoDelta = Number(String(d.precoDelta || "0").replace(",", ".")) || 0;
+    const precoDelta = (numeroDeTexto(d.precoDelta) || 0) * (/^\s*-/.test(d.precoDelta || "") ? -1 : 1); // opção mais barata: "-2"
     if (ehEdicao && opcoesApi) await opcoesApi.addOpcao(g.id, { nome, precoDelta });
     else setGruposNovos((cur) => cur.map((x) => (x._tid === g._tid ? { ...x, opcoes: [...(x.opcoes || []), { _tid: gerarTid(), nome, precoDelta }] } : x)));
     setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { nome: "", precoDelta: "" } }));
@@ -5755,7 +5757,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                 <div><label htmlFor="app-nome-do-produto" className={PP_LBL}>Nome do produto *</label><input id="app-nome-do-produto" autoFocus={focarNome} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: X-Salada" className={PP_INP} />
                   <NomeNaNotaFiscal nomeProduto={f.name} />
                 </div>
-                <div><label htmlFor="app-preco-de-venda" className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><input id="app-preco-de-venda" inputMode="numeric" value={f.price} onChange={(e) => { const { display } = handleMoeda(e); set("price", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-preco-de-venda" className={PP_LBL}>{f.vendaPorPeso ? "Preço por kg *" : "Preço de venda *"}</label><EntradaReais prefixo id="app-preco-de-venda" valor={numeroDaMoeda(f.price)} aoMudar={(v) => set("price", moedaDoNumero(v))} className={PP_INP} /></div>
               </div>
               <div className="mt-3"><label className={PP_LBL}>Categoria *</label>
                 {categoriasAtivas.length === 0 ? <p className="rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-xs font-semibold text-[#012E46]">Nenhuma categoria ativa. Cadastre em Gestão › Categorias.</p>
@@ -5789,8 +5791,8 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
             </>)}
             {secao(<Tag className="h-4 w-4" aria-hidden="true" />, "Custo e promoção", "Opcional. Com o custo informado, a margem é calculada sozinha.", <>
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <div><label htmlFor="app-custo" className={PP_LBL}>Custo</label><input id="app-custo" inputMode="numeric" value={f.cost} onChange={(e) => { const { display } = handleMoeda(e); set("cost", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
-                <div><label htmlFor="app-preco-promocional" className={PP_LBL}>Preço promocional</label><input id="app-preco-promocional" inputMode="numeric" value={f.precoPromo} onChange={(e) => { const { display } = handleMoeda(e); set("precoPromo", display); }} placeholder="R$ 0,00" className={PP_INP} /></div>
+                <div><label htmlFor="app-custo" className={PP_LBL}>Custo</label><EntradaReais prefixo id="app-custo" valor={numeroDaMoeda(f.cost)} aoMudar={(v) => set("cost", moedaDoNumero(v))} className={PP_INP} /></div>
+                <div><label htmlFor="app-preco-promocional" className={PP_LBL}>Preço promocional</label><EntradaReais prefixo id="app-preco-promocional" valor={numeroDaMoeda(f.precoPromo)} aoMudar={(v) => set("precoPromo", moedaDoNumero(v))} className={PP_INP} /></div>
                 <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)] px-4 py-2 text-center"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Margem estimada</p><p className="text-lg font-semibold tabular-nums text-[#1F7A3D]">{precoNum > 0 && custoNum > 0 ? `${margem.toFixed(0)}% · ${formatCurrency(lucro)}` : "—"}</p></div>
               </div>
             </>)}
