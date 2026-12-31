@@ -1,41 +1,23 @@
 import { useRef, useState, useEffect } from "react";
-import { Building2, User, WifiOff } from "lucide-react";
+import { WifiOff } from "lucide-react";
 import CampoSenha from "./PasswordField";
 import AlertaDoLogin from "./LoginAlert";
 import { FORM as TEXTOS, VALIDACAO } from "./content";
-import { CabecalhoEtapa, CaixaLembrar, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
+import { CaixaLembrar, CampoLogin, BotaoPrincipal, BotaoQr } from "./LoginUi";
 import { lerLoginLembrado, salvarLoginLembrado, limparLoginLembrado } from "../lib/lembrarLogin";
-const CLASSE_LINK_ESQUECI =
-  "rounded text-[13px] font-medium text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
-const CLASSE_BOTAO_TROCAR =
-  "min-h-[40px] shrink-0 rounded-lg px-3 text-[13px] font-semibold text-[#012E46] transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#012E46]";
 const CLASSE_ISCA = "pointer-events-none absolute h-0 w-0 opacity-0";
 
 /** Aviso fixo de servidor fora do ar, antes de tentar entrar. */
 function AvisoServidorOffline() {
-  return (
-    <div role="alert" className="mb-5 flex items-start gap-3 rounded-[14px] border border-[var(--login-error)]/20 bg-[#FFF7F3] p-3.5 text-[13px]">
-      <WifiOff className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--login-error)]" aria-hidden="true" />
-      <span className="font-medium text-[var(--login-error)]">{TEXTOS.offline}</span>
-    </div>
-  );
+  return <div role="alert" className="lg-aviso lg-ruim"><WifiOff size={18} aria-hidden="true" /><p>{TEXTOS.offline}</p></div>;
 }
 
 /** Mostra em qual empresa a pessoa está entrando, com a opção de trocar. */
 function EmpresaEscolhida({ empresa, aoTrocar }) {
   return (
-    <div className="mb-6 flex items-center gap-3 rounded-[14px] border border-[#E8EBF0] bg-[#F7F8FA] py-2 pl-3 pr-1">
-      {empresa.logoUrl
-        ? <img src={empresa.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg object-contain" />
-        : <Building2 className="h-5 w-5 shrink-0 text-[#8A97A6]" aria-hidden="true" />}
-      <span className="min-w-0 flex-1 break-words text-[13px] font-semibold text-[#012E46]">
-        {empresa.nome || TEXTOS.empresaSemNome}
-      </span>
-      {aoTrocar && (
-        <button type="button" onClick={aoTrocar} aria-label="Trocar empresa" className={CLASSE_BOTAO_TROCAR}>
-          {TEXTOS.trocarEmpresa}
-        </button>
-      )}
+    <div className="lg-empresa">
+      <span>em <b>{empresa.nome || TEXTOS.empresaSemNome}</b></span>
+      {aoTrocar && <button type="button" onClick={aoTrocar} className="lg-link lg-forte">{TEXTOS.trocarEmpresa}</button>}
     </div>
   );
 }
@@ -106,9 +88,9 @@ export default function LoginForm({
   }
 
   return (
-    <form onSubmit={aoEnviar} autoComplete="off" noValidate className="pp-login-etapa flex flex-col">
+    <form onSubmit={aoEnviar} autoComplete="off" noValidate className="pp-login-etapa">
+      <h1 className="lg-titulo">{TEXTOS.tituloAcesso}</h1>
       {empresa && <EmpresaEscolhida empresa={empresa} aoTrocar={onTrocarEmpresa} />}
-      <CabecalhoEtapa titulo={TEXTOS.tituloAcesso} />
 
       {!dbReady && <AvisoServidorOffline />}
 
@@ -119,12 +101,11 @@ export default function LoginForm({
       <input type="text" name="username" autoComplete="username" tabIndex={-1} aria-hidden="true" className={CLASSE_ISCA} />
       <input type="password" name="password" autoComplete="current-password" tabIndex={-1} aria-hidden="true" className={CLASSE_ISCA} />
 
-      <div className="flex flex-col gap-4">
+      <div className="lg-campos">
         {/* Usuário como digitado (sem espaços); o login ignora maiúsculas (migration 301). */}
         <CampoLogin
           id="login-usuario"
           label={TEXTOS.labelUsuario}
-          Icone={User}
           autoFocus
           type="text"
           inputMode="text"
@@ -140,7 +121,6 @@ export default function LoginForm({
           onBlur={marcarTocado("usuario")}
           placeholder={TEXTOS.placeholderUsuario}
           erro={erroUsuario}
-          className="tracking-[0.01em]"
         />
 
         <div>
@@ -155,25 +135,23 @@ export default function LoginForm({
                 onClick={() => setDicaSenhaAberta((aberto) => !aberto)}
                 aria-expanded={dicaSenhaAberta}
                 aria-controls="login-aviso-senha"
-                className={CLASSE_LINK_ESQUECI}
+                className="lg-link"
               >
                 {TEXTOS.esqueciSenha}
               </button>
             )}
           />
           {dicaSenhaAberta && (
-            <p id="login-aviso-senha" className="pp-anim-up mt-2.5 rounded-[12px] border border-[#E8EBF0] bg-[#F7F8FA] p-3 text-[12px] leading-5 text-[#5B6B7C]">
+            <p id="login-aviso-senha" className="pp-anim-up lg-dica">
               {TEXTOS.avisoSenha}
             </p>
           )}
         </div>
-
-        <CaixaLembrar id="login-lembrar" marcada={lembrar} aoMudar={setLembrar}>
-          {TEXTOS.manterConectado}
-        </CaixaLembrar>
       </div>
 
-      <div className="pp-login-acoes mt-6 flex flex-col gap-3">
+      <CaixaLembrar id="login-lembrar" marcada={lembrar} aoMudar={setLembrar}>{TEXTOS.manterConectado}</CaixaLembrar>
+
+      <div className="lg-acoes">
         <BotaoPrincipal carregando={validando} textoCarregando={TEXTOS.botaoEntrando}>
           {TEXTOS.botaoEntrar}
         </BotaoPrincipal>

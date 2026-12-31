@@ -26,6 +26,7 @@ async function abrirComEmpresa() {
   await act(async () => { root.render(<LoginPage loginForm={{ usuario: "", password: "", empresaId: 1 }} setLoginForm={vi.fn()} login={vi.fn()} />); });
 }
 const avancar = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const botaoTrocar = () => [...el.querySelectorAll("button")].find((b) => b.textContent === "Trocar empresa");
 const temBotaoQr = () => el.textContent.includes("Entrar com QR Code");
 
 describe("LoginPage — consulta do QR Code que falha", () => {
@@ -52,7 +53,7 @@ describe("LoginPage — consulta do QR Code que falha", () => {
     vi.useFakeTimers();
     vi.mocked(loginPorQrLiberado).mockResolvedValue(null);
     await abrirComEmpresa();
-    await act(async () => { el.querySelector('[aria-label="Trocar empresa"]').click(); });
+    await act(async () => { botaoTrocar().click(); });
     await avancar(60_000);
     expect(loginPorQrLiberado).toHaveBeenCalledTimes(1);
   });
@@ -69,7 +70,7 @@ describe("LoginPage — trocar de empresa", () => {
     expect(el.textContent).toContain("Lanchonete Exemplo");
     expect(el.textContent).toContain(message.text);
 
-    await act(async () => { el.querySelector('[aria-label="Trocar empresa"]').click(); });
+    await act(async () => { botaoTrocar().click(); });
 
     expect(el.querySelector("#login-empresa-documento")).not.toBeNull();
     expect(el.textContent).not.toContain(message.text);

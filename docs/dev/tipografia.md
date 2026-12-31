@@ -26,12 +26,11 @@ Para mudar um tamanho ou peso, edite as variáveis em
 Todas as telas do sistema: login, admin, PDV, Central do Caixa, cozinha,
 tablet e cardápio.
 
-## Exceção: tela de login (22/12/2026)
+## Exceção: tela de login (31/12/2026)
 
-No login (`.pp-login-shell`) o texto, os campos (inclusive no celular), os rótulos
-e os botões usam **13 px**, e o apoio (dicas, erros, rodapé) usa **12 px**. Os
-títulos não mudam. Desde 26/12/2026, o nome "Pedido Prime" no alto do login usa 20 px:
-é a marca, não texto corrido.
+Layout aprovado pelo Marco em 31/12/2026, em `src/login/login.css`. No login (`.pp-login-shell`) os campos e
+os botões usam **16 px**, o texto e os rótulos **15 px**, dicas, erros e avisos **14 px** e o título da etapa
+**28 px**. A frase sobre a foto é marca, não texto corrido. Todo alvo de toque tem 44 px.
 
 ## De fora
 

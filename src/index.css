@@ -821,15 +821,6 @@ html.pp-login-travada .pp-login-main::-webkit-scrollbar {
   display: none;
 }
 
-/* Campos do login em 13px também no celular (exceção à regra de 16px do
-   .pdv-toque): como a tela fica travada sem zoom (maximum-scale=1 mais a
-   classe pp-login-travada), o iPhone não amplia ao focar. */
-html.pp-login-travada .pp-login-shell input#login-usuario,
-html.pp-login-travada .pp-login-shell input#login-senha,
-html.pp-login-travada .pp-login-shell input#login-empresa-documento {
-  font-size: 13px !important;
-}
-
 /* Superfícies brancas no admin (skill superficies-brancas-admin): caixinhas,
    tiles, chips e itens internos que usam o off-white da paleta (--pp-bg)
    passam a branco, para não destoar do fundo; a separação fica na borda e na

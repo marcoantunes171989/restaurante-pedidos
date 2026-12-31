@@ -31,13 +31,13 @@
     font-weight: var(--pp-fw-texto);
   }
 
-  /* Login: só 12 px (apoio) e 13 px (texto, campos e botões); o título segue em 24 px. */
+  /* Login: medidas maiores que as do sistema (layout aprovado em 31/12/2026, src/login/login.css). */
   .pp-login-shell {
-    --pp-fs-texto: 13px;
-    --pp-fs-campo: 13px;
-    --pp-fs-label: 13px;
-    --pp-fs-botao: 13px;
-    --pp-fs-secundario: 12px;
+    --pp-fs-texto: 15px;
+    --pp-fs-label: 15px;
+    --pp-fs-campo: 16px;
+    --pp-fs-botao: 16px;
+    --pp-fs-secundario: 13px;
     font-size: var(--pp-fs-texto);
   }
 

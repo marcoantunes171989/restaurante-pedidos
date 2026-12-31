@@ -26,7 +26,7 @@
     --pp-ctrl-altura-compacta: 2.75rem;
   }
 
-  /* Cupom e site têm medidas próprias. O login também (13 e 12 px, decisão de 22/12/2026). */
+  /* Cupom e site têm medidas próprias. O login também (src/login/login.css). */
   .pp-cupom,
   .pp-landing {
     --pp-fs-texto: 14px;

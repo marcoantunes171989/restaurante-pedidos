@@ -9,8 +9,8 @@ import EtapaUsuarioESenha from "./LoginForm";
 import RodapeDoLogin from "./LoginFooter";
 import { AvisoManutencaoLogin } from "../components/TelaManutencao";
 import { FORM } from "./content";
-
-const FONTE_LOGIN = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
+import { FotoDoLogin } from "./LoginUi";
+import "./login.css";
 
 // Chaves de sessionStorage que "Voltar ao site" apaga para "/" não restaurar a tela anterior.
 const CHAVES_SESSAO_DO_LOGIN = ["pp_sessao_ativa", "pp_sessao_email", "pp_restore_once", "pp_pos_login_redirect"];
@@ -65,9 +65,8 @@ function TemaClaro({ children }) {
 }
 
 // ────────────────────────────────────────────────────────────
-//  Tela de login: uma coluna só, igual no celular, tablet e computador.
-//  Nome do sistema, uma etapa por vez (empresa, depois usuário e senha),
-//  ajuda e volta ao site. A autenticação e a sessão vêm de
+//  Tela de login: foto com a marca e uma etapa por vez (empresa, depois
+//  usuário e senha), volta ao site e suporte. A autenticação e a sessão vêm de
 //  RestaurantePedidoApp (login/setLoginForm/message).
 // ────────────────────────────────────────────────────────────
 export default function LoginPage({ loginForm, setLoginForm, login, message, dbReady = true, statusSistema = null }) {
@@ -152,43 +151,34 @@ export default function LoginPage({ loginForm, setLoginForm, login, message, dbR
 
   return (
     <TemaClaro>
-      <div
-        className="pp-login-shell tema-claro-area flex h-dvh w-full flex-col overflow-hidden text-[#012E46]"
-        style={{ fontFamily: FONTE_LOGIN, backgroundColor: "#FFFFFF", boxSizing: "border-box", margin: 0 }}
-      >
-        {/* A página fica fixa; só esta coluna rola, se a tela for muito baixa. */}
-        <main
-          className="pp-login-main flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto overscroll-contain px-6"
-          style={{
-            paddingTop: "calc(env(safe-area-inset-top) + 1.5rem)",
-            paddingBottom: "calc(env(safe-area-inset-bottom) + 1.5rem)",
-          }}
-        >
-          {/* my-auto centraliza na altura sem cortar o topo quando precisa rolar. */}
-          <div className="my-auto flex w-full max-w-[380px] shrink-0 flex-col">
-            <p className="mb-8 text-center text-[20px] font-semibold text-[#012E46]">{FORM.marca}</p>
+      {/* A página fica fixa; só .pp-login-main rola, se a tela for muito baixa. */}
+      <div className={`pp-login-shell tema-claro-area lg-etapa-${etapa}`}>
+        <main className="pp-login-main">
+          <FotoDoLogin frase={FORM.frase} />
+          <div className="lg-area">
+            <div className="lg-coluna">
+              <AvisoManutencaoLogin status={statusSistema} />
 
-            <AvisoManutencaoLogin status={statusSistema} />
+              {/* key = etapa: a troca de etapa ganha a transição pp-anim-up. */}
+              <div key={etapa} className="pp-anim-up">
+                {etapa === 2 ? (
+                  <EtapaUsuarioESenha
+                    message={aviso}
+                    login={login}
+                    setLoginForm={setLoginForm}
+                    loginForm={loginForm}
+                    dbReady={dbReady}
+                    onQrClick={qrLiberado ? abrirLeitorQr : undefined}
+                    empresa={empresa}
+                    onTrocarEmpresa={aoTrocarEmpresa}
+                  />
+                ) : (
+                  <LoginEmpresaStep onIdentificada={aoIdentificarEmpresa} />
+                )}
+              </div>
 
-            {/* key = etapa: a troca de etapa ganha a transição pp-anim-up. */}
-            <div key={etapa} className="pp-anim-up">
-              {etapa === 2 ? (
-                <EtapaUsuarioESenha
-                  message={aviso}
-                  login={login}
-                  setLoginForm={setLoginForm}
-                  loginForm={loginForm}
-                  dbReady={dbReady}
-                  onQrClick={qrLiberado ? abrirLeitorQr : undefined}
-                  empresa={empresa}
-                  onTrocarEmpresa={aoTrocarEmpresa}
-                />
-              ) : (
-                <LoginEmpresaStep onIdentificada={aoIdentificarEmpresa} />
-              )}
+              <RodapeDoLogin onVoltar={sairParaOSite} />
             </div>
-
-            <RodapeDoLogin onVoltar={sairParaOSite} />
           </div>
         </main>
       </div>

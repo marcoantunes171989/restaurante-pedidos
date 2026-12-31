@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Building2 } from "lucide-react";
 import { identificarEmpresaLogin } from "../lib/supabase";
 import { normalizarDocumentoFiscal, validarDocumentoFiscal } from "../lib/emitenteFiscalService";
 import { mascaraCnpjAlfanumerico } from "../lib/masks";
-import { CabecalhoEtapa, CaixaLembrar, CampoLogin, BotaoPrincipal } from "./LoginUi";
+import { CaixaLembrar, CampoLogin, BotaoPrincipal } from "./LoginUi";
 import { FORM as TEXTOS, VALIDACAO } from "./content";
 
 const MENSAGEM_ERRO = {
@@ -70,34 +69,32 @@ export default function LoginEmpresaStep({ onIdentificada }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} autoComplete="off" noValidate className="pp-login-etapa flex flex-col">
-      <CabecalhoEtapa titulo={TEXTOS.tituloEmpresa} subtitulo={TEXTOS.subtituloEmpresa} />
+    <form onSubmit={handleSubmit} autoComplete="off" noValidate className="pp-login-etapa">
+      <h1 className="lg-titulo">{TEXTOS.tituloEmpresa}</h1>
+      <p className="lg-sub">{TEXTOS.subtituloEmpresa}</p>
 
-      <CampoLogin
-        ref={campoRef}
-        id="login-empresa-documento"
-        data-testid="login-empresa-documento"
-        label="CNPJ"
-        Icone={Building2}
-        inputMode="text"
-        autoCapitalize="characters"
-        spellCheck={false}
-        placeholder="00.000.000/0000-00"
-        value={mascaraCnpjAlfanumerico(documento)}
-        onChange={aoDigitar}
-        onBlur={() => setTocado(true)}
-        erro={erroCampo}
-        valido={docValido && !erro}
-        className="tabular-nums tracking-[0.04em]"
-      />
-
-      <div className="mt-3">
-        <CaixaLembrar id="login-lembrar-empresa" marcada={lembrar} aoMudar={setLembrar}>
-          {TEXTOS.lembrarEmpresa}
-        </CaixaLembrar>
+      <div className="lg-campos">
+        <CampoLogin
+          ref={campoRef}
+          id="login-empresa-documento"
+          data-testid="login-empresa-documento"
+          label="CNPJ"
+          inputMode="text"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="00.000.000/0000-00"
+          value={mascaraCnpjAlfanumerico(documento)}
+          onChange={aoDigitar}
+          onBlur={() => setTocado(true)}
+          erro={erroCampo}
+          valido={docValido && !erro}
+          className="tabular-nums"
+        />
       </div>
 
-      <div className="pp-login-acoes mt-5 flex flex-col gap-3">
+      <CaixaLembrar id="login-lembrar-empresa" marcada={lembrar} aoMudar={setLembrar}>{TEXTOS.lembrarEmpresa}</CaixaLembrar>
+
+      <div className="lg-acoes">
         <BotaoPrincipal carregando={buscando} textoCarregando={TEXTOS.botaoBuscando}>
           {TEXTOS.botaoContinuar}
         </BotaoPrincipal>
