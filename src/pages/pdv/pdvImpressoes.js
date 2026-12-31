@@ -2,6 +2,7 @@
 // impressoras, conferência/retirada e cupons da cozinha. O desenho fica em pdvCuponsTermicos.js.
 
 // Bibliotecas, hooks e componentes compartilhados
+import { comandaVisivel } from "../../lib/numeroPedido.js";
 import { fecharJanelaDeImpressao } from "../../lib/fiscal/imprimirNota";
 import { imprimirViaAcbr } from "../../lib/fiscal/acbrEscPos";
 import { enderecoEmLinha } from "../../lib/enderecoEntrega";
@@ -107,7 +108,7 @@ export function comprovanteDaVenda({ dados, variante = "completo", lojaInfo, ope
     operador,
     itens,
     mesa: dados.mesa,
-    comanda: (dados.comandas || []).join(", "),
+    comanda: (dados.comandas || []).map(comandaVisivel).filter(Boolean).join(", "),
     pedidoNumero: numeroDoPedido,
     ...identificacaoDoCliente(dados),
     aberturaISO: dados.aberturaISO || null,

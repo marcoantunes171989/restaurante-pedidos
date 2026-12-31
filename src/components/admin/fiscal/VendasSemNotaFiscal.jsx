@@ -1,3 +1,4 @@
+import { comandaVisivel } from "../../../lib/numeroPedido.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listarDocumentosFiscais } from "../../../lib/fiscal/notasFiscais";
 import { buscarConfigFiscalVenda, buscarEmitenteFiscal, configVendaParaSelo } from "../../../lib/fiscal/fiscalApi";
@@ -82,7 +83,7 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
         <ul className={CLASSE_LISTA} data-testid="vsn-lista">
           {vendas.map((v) => {
             const aberta = abertaId === v.id;
-            const nome = `${v.mesa || "Pedido"}${v.comandas.length ? ` · ${v.comandas.join(", ")}` : ""}`;
+            const nome = `${v.mesa || "Pedido"}${v.comandas.some(comandaVisivel) ? ` · ${v.comandas.map(comandaVisivel).filter(Boolean).join(", ")}` : ""}`;
             return (
               <li key={v.id} data-testid="venda-balcao">
                 <div className={CLASSE_LINHA}>

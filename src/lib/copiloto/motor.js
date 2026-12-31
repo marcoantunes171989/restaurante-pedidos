@@ -7,6 +7,7 @@
  *   pedidos    pedidos do período     historico  todos os pedidos da loja
  *   anteriores pedidos do período anterior       produtos, pesquisas, agora
  */
+import { comandaVisivel } from "../numeroPedido.js";
 import {
   abaixoDoMinimo, CANAIS, canalDoPedido, ehPago, mapaCalor, porFormaPagamento, rankingProdutos,
   resumoVendas, totalPedido, variacaoPct, porCategoria, vendasPorHoraDoDia,
@@ -93,7 +94,7 @@ const RESPOSTAS = {
       .slice(0, 5)
       .map((o) => {
         const dias = o.createdAtISO ? Math.floor((ctx.agora - new Date(o.createdAtISO)) / DIA_MS) : 0;
-        return `${o.table || "Balcão"}${o.command ? ` · ${o.command}` : ""} — ${moeda(totalPedido(o))}${o.paymentStatus === "requested" ? " · pediu a conta" : ""}${dias > 0 ? ` · há ${plural(dias, "dia", "dias")}` : ""}`;
+        return `${o.table || "Balcão"}${comandaVisivel(o.command) ? ` · ${comandaVisivel(o.command)}` : ""} — ${moeda(totalPedido(o))}${o.paymentStatus === "requested" ? " · pediu a conta" : ""}${dias > 0 ? ` · há ${plural(dias, "dia", "dias")}` : ""}`;
       });
     return {
       titulo: "Contas a receber",

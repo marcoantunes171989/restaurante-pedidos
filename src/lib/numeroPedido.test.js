@@ -145,3 +145,11 @@ describe("busca por número não casa dígitos soltos do id", () => {
     expect(pedidoCombinaBusca(outro, "11114")).toBe(true);
   });
 });
+
+describe("código interno da mesa (caixa no layout por mesa)", () => {
+  it("não aparece como comanda para quem lê a tela ou o papel", () => {
+    expect(comandaVisivel("M02-XRXL")).toBe("");
+    expect(rotuloComanda("M105-0A1B")).toBe("");
+    expect(rotuloComanda("HAM-000002")).toBe("Comanda Nº HAM-000002");
+  });
+});

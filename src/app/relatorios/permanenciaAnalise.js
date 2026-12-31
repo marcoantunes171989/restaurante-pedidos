@@ -209,7 +209,7 @@ export function csvDaPermanencia(lista) {
 }
 
 export function htmlDaPermanencia(lista, empresa, mediaGeral) {
-  const linhas = lista.map((c) => `<tr><td>${escHtml(c.comanda)}</td><td>${escHtml(c.mesa || "—")}</td><td>${c.canal}</td><td>${formatarDuracaoMin(c.minutos)}</td><td class="r">${formatCurrency(c.valor)}</td><td>${rotuloDaSituacao(c.status)}</td></tr>`).join("");
+  const linhas = lista.map((c) => `<tr><td>${escHtml(comandaVisivel(c.comanda) || "—")}</td><td>${escHtml(c.mesa || "—")}</td><td>${c.canal}</td><td>${formatarDuracaoMin(c.minutos)}</td><td class="r">${formatCurrency(c.valor)}</td><td>${rotuloDaSituacao(c.status)}</td></tr>`).join("");
   const css = [
     "@page { size: A4; margin: 14mm; }",
     "* { box-sizing: border-box; }",

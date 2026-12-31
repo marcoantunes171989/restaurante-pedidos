@@ -325,3 +325,19 @@ describe('cupons térmicos: padrão visual e pagamentos', () => {
     expect(htmlComprovanteEntregaRetirada(vendaSimples)).not.toContain('PAGAMENTOS')
   })
 })
+
+describe('layout por mesa: o código interno não sai no papel', () => {
+  const ctx = montarCtxConta({
+    conta: { mesa: 'Mesa 02', comandas: ['M02-XRXL'], cliente: 'Cliente' },
+    pedidos: [{ id: 'PED-1', numero: 4, command: 'M02-XRXL', table: 'Mesa 02', items: [{ name: 'Coca', price: 7, quantity: 1 }] }],
+  })
+
+  it.each([
+    ['pré-conta', htmlPreConta],
+    ['conferência', htmlConferenciaMesa],
+  ])('%s', (_nome, gerar) => {
+    const html = gerar(ctx)
+    expect(html).toContain('Coca')
+    expect(html).not.toContain('M02-XRXL')
+  })
+})

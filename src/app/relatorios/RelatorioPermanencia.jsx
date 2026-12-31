@@ -10,7 +10,7 @@ import { chaveDoCliente } from "../../lib/chaveDoCliente.js";
 import { ORDENAR_CABECALHO } from "../../lib/estilosAdmin.js";
 import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
 import { formatCurrency } from "../../lib/formatCurrency.js";
-import { rotuloComanda } from "../../lib/numeroPedido.js";
+import { comandaVisivel, rotuloComanda } from "../../lib/numeroPedido.js";
 import { chaveDia, mediana, percentil, rotuloComparacao } from "../../lib/relatorios/analiseVendas.js";
 import { CupomNaoFiscalModal } from "./CupomNaoFiscalModal.jsx";
 import { ModalDetalheComanda } from "./DetalheDaComanda.jsx";
@@ -116,7 +116,7 @@ function ListaEmCartoes({ itens, ordenacao, aoOrdenar, aoAbrir }) {
             <button type="button" onClick={() => aoAbrir(c)} className="block w-full rounded-xl border border-[var(--pp-border)] p-3 text-left transition hover:bg-[rgba(1,46,70,0.04)]">
               <span className="flex items-start justify-between gap-2">
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{rotuloComanda(c.comanda)}</span>
+                  <span className="block text-sm font-semibold text-[#012E46] [overflow-wrap:anywhere]">{rotuloComanda(c.comanda) || c.mesa || "—"}</span>
                   <span className="block text-xs text-[var(--pp-text-muted)]">{c.mesa || "Balcão"} · {dataHoraCurta(c.inicio)}</span>
                 </span>
                 <BadgeEstoque status={c.status} />
@@ -157,7 +157,7 @@ function TabelaDeAtendimentos({ itens, vazio, ordenacao, aoOrdenar, aoAbrir }) {
           )}
           {itens.map((c, i) => (
             <tr key={i} onClick={() => aoAbrir(c)} className="cursor-pointer transition">
-              <td className="font-mono font-semibold text-[var(--pp-text)]">{c.comanda}</td>
+              <td className="font-mono font-semibold text-[var(--pp-text)]">{comandaVisivel(c.comanda) || "—"}</td>
               <td className={celula}>{c.mesa || "Balcão"}</td>
               <td className={celula}>{dataHoraCurta(c.inicio)}</td>
               <td className={celula}>{dataHoraCurta(c.fim)}</td>

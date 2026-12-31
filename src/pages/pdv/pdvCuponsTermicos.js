@@ -650,9 +650,9 @@ function itensPorComanda(grupos, { cliente, varios }) {
     const redundante = !varios && !numero && (!g.cliente || g.cliente === cliente);
     const titulo = redundante
       ? sep()
-      : tituloSecao(numero ? `COMANDA ${g.comanda}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase());
+      : tituloSecao(numero ? `COMANDA ${numero}` : "PEDIDO", (g.cliente || "Sem identificação").toUpperCase());
     const subtotal = varios
-      ? `<div class="row b"><span>Subtotal ${numero ? `comanda ${esc(g.comanda)}` : "do pedido"}</span><span>${moeda(g.subtotal)}</span></div>`
+      ? `<div class="row b"><span>Subtotal ${numero ? `comanda ${esc(numero)}` : "do pedido"}</span><span>${moeda(g.subtotal)}</span></div>`
       : "";
     return bloco(6, 4, titulo, g.itens.map((it) => linhaItem(it)).join(""), subtotal);
   }).join("");
@@ -664,7 +664,8 @@ function itensPorComanda(grupos, { cliente, varios }) {
  */
 function divisaoSugerida({ grupos, subtotalCompartilhados, subtotalNum, totalNum, nPessoas }) {
   const n = grupos.length;
-  const partesComanda = n >= 2
+  // Sem comanda visível em todos os grupos (ex.: código interno da mesa), não há divisão por comanda.
+  const partesComanda = n >= 2 && grupos.every((g) => comandaVisivel(g.comanda))
     ? dividirProporcional(
       grupos.map((g) => ({
         rotulo: subtotalCompartilhados > 0 ? `Comanda ${g.comanda} + 1/${n} mesa` : `Comanda ${g.comanda}`,

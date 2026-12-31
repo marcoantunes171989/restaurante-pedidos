@@ -8,6 +8,8 @@
 //    "#27 · 11/12", porque o #27 de hoje não é o #27 de ontem.
 //  Aceita o pedido do app (numero, numeroDia) ou a linha do banco (numero_dia).
 // ════════════════════════════════════════════════════════════
+import { ehComandaDaMesa } from "./atendimentoCaixa.js";
+
 
 /** Só o número a exibir (sem "#"): "27" — ou os 4 últimos dígitos do id nos pedidos antigos. */
 export function numeroPedidoDigitos(p) {
@@ -65,10 +67,10 @@ export function ehComandaExterna(comanda) {
   return /^EXT-/i.test(String(comanda ?? "").trim());
 }
 
-/** Comanda para exibir: vazia quando não há ou quando é a chave técnica do pedido externo. */
+/** Comanda para exibir: vazia quando não há ou quando é chave técnica (pedido externo, código da mesa). */
 export function comandaVisivel(comanda) {
   const c = String(comanda ?? "").trim();
-  return !c || c === "—" || ehComandaExterna(c) ? "" : c;
+  return !c || c === "—" || ehComandaExterna(c) || ehComandaDaMesa(c) ? "" : c;
 }
 
 /** "Comanda Nº HAM-000002"; vazio quando não há comanda (ou é pedido externo). */

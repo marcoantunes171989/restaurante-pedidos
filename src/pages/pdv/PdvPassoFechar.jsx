@@ -1,3 +1,4 @@
+import { comandaVisivel } from "../../lib/numeroPedido.js";
 import { Printer as IconeImpressora } from "lucide-react";
 import { tipoDaNota } from "../../lib/fiscal/emissaoPdv";
 
@@ -92,13 +93,13 @@ function PdvPassoFechar({
     subtotal, taxaPct, taxaRemovida, taxaValor, taxaEntrega, acrescimo, descontoManual, descontoCupom, cupomCodigo, total,
   };
   const nomeDaMesa = conta?.mesa;
-  const comandasJuntas = conta?.comandas?.join(", ");
+  const comandasJuntas = conta?.comandas?.map(comandaVisivel).filter(Boolean).join(", ");
   return (
     <div className="h-full overflow-y-auto bg-[#F7F9FA] p-3 sm:p-4" data-testid="passo-fechar">
       {/* Com nota fiscal, duas colunas no computador: valores de um lado, nota do outro. */}
       <div className={`mx-auto grid w-full grid-cols-1 gap-3 lg:items-start ${mostraNota ? "max-w-[960px] lg:grid-cols-2" : "max-w-[560px]"}`}>
         <Cartao className="min-w-0">
-          <p className="mb-2 pp-cabe text-sm font-semibold text-[#012E46]">{nomeDaMesa} · {comandasJuntas}</p>
+          <p className="mb-2 pp-cabe text-sm font-semibold text-[#012E46]">{[nomeDaMesa, comandasJuntas].filter(Boolean).join(" · ")}</p>
           <div className="space-y-3">
             <ComposicaoDoTotal {...valores} />
             <Recebimentos pagamentos={pagamentos} recebido={recebido} troco={troco} pontosGanhar={pontosGanhar} />

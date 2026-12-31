@@ -111,7 +111,7 @@ import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModule
 import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
 import PedidoRapido from "./components/admin/PedidoRapido";
 import { pedidosRealtimeGuard } from "./lib/pedidosRealtimeGuard";
-import { rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "./lib/numeroPedido";
+import { comandaVisivel, rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "./lib/numeroPedido";
 import BlocoDoIfood from "./components/ifood/BlocoDoIfood.jsx";
 import EscolhaDoCaixa from "./components/caixa/EscolhaDoCaixa.jsx";
 import { useCaixaDoComputador } from "./hooks/useCaixaDoComputador.js";
@@ -2414,7 +2414,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
   // Vendas (pedidos pagos, pelo valor cobrado) — receita AUTOMÁTICA, virtual/somente-leitura (não gravada).
   const autoRows = pedidosPagos.map((o) => ({
     id: `venda-${o.id}`, auto: true, data: (o.createdAtISO ? hojeLocal(new Date(o.createdAtISO)) : hoje),
-    descricao: `Venda ${o.command || o.table || ""}`.trim(), tipo: "receita", categoria: "Vendas",
+    descricao: `Venda ${comandaVisivel(o.command) || o.table || ""}`.trim(), tipo: "receita", categoria: "Vendas",
     valor: totalComTaxa(o), status: "pago", formaPagamento: o.pagamentoForma || "", vencimento: null,
   }));
 
@@ -3849,7 +3849,7 @@ async function abrirPDFComanda(g, opts = {}) {
   try {
     const pref = (prefixoLoja || String(g.comanda || "").split("-")[0] || "").toUpperCase();
     const base = origin || (typeof window !== "undefined" ? window.location.origin : "");
-    if (g.comanda && pref && base) {
+    if (comandaVisivel(g.comanda) && pref && base) {
       const url = `${base}/cardapio?e=${encodeURIComponent(pref)}&c=${encodeURIComponent(g.comanda)}&consulta=1`;
       const { default: QRCode } = await import("qrcode");
       const qrData = await QRCode.toDataURL(url, { width: 320, margin: 1, color: { dark: PETROLEO, light: "#ffffff" }, errorCorrectionLevel: "H" });
@@ -3862,7 +3862,7 @@ async function abrirPDFComanda(g, opts = {}) {
       <div class="ph"><b>${esc(rotuloNumeroPedidoDia(o) || `Pedido ${idx + 1}`)}</b><span>${fmtHoraComanda(o.createdAtISO)}</span></div>
       ${o.items.map((it) => `<div class="it"><span><b>${it.quantity}×</b> ${esc(it.name)}${it.observation ? ` <i>— ${esc(it.observation)}</i>` : ""}</span><span>${formatCurrency((it.price || 0) * (it.quantity || 0))}</span></div>`).join("")}
     </div>`).join("");
-  const htmlDaComanda = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Comanda ${esc(g.comanda || g.mesa || "")}</title>
+  const htmlDaComanda = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Comanda ${esc(comandaVisivel(g.comanda) || g.mesa || "")}</title>
   <style>
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
@@ -3905,7 +3905,7 @@ async function abrirPDFComanda(g, opts = {}) {
   </style></head><body>
     <div class="top">
       <div class="brand">PEDIDO <b>PRIME</b><span class="sub">Controle de Comandas · Relatório da comanda</span></div>
-      <div class="cod"><div class="c">${esc(g.comanda ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`))}</div><span class="badge">${sit.label}</span>${qrHTML}</div>
+      <div class="cod"><div class="c">${esc(comandaVisivel(g.comanda) ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`))}</div><span class="badge">${sit.label}</span>${qrHTML}</div>
     </div>
     <div class="meta">${esc(g.mesa || "Externo")}${g.cliente ? ` · ${esc(g.cliente)}` : ""} · ${g.externo ? "Externo" : "Atendimento local"} — aberta em ${fmtHoraComanda(g.iso)}</div>
     <div class="kpis">
@@ -4200,7 +4200,7 @@ function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", loj
         const etapas = [["Recebido → Preparo", t.recebidoPreparo], ["Preparo → Pronto", t.preparoPronto], ["Pronto → Finalização", t.prontoFim]].filter(([, v]) => v != null);
         const arvoreDaTela4609 = (
           <ModalCentral ariaLabel={`Detalhes de ${g.comanda || g.mesa || "pedido externo"}`} tamanho="md" onFechar={() => setDetalhe(null)}
-            titulo={g.comanda ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`)} badges={<Situacao tom={sit.tom}>{sit.nome}</Situacao>}
+            titulo={comandaVisivel(g.comanda) ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`)} badges={<Situacao tom={sit.tom}>{sit.nome}</Situacao>}
             subtitulo={`${g.mesa || "Externo"}${g.cliente ? ` · ${g.cliente}` : ""} · ${g.externo ? "Externo" : "Atendimento local"}`}
             rodape={<div className="flex flex-wrap justify-end gap-2">
               <PrimeButton variante="ghost" onClick={() => copiarCodigo(g)}>Copiar código</PrimeButton>
