@@ -167,6 +167,7 @@ export default function PdvReceberPagamento({
   onFinalizar,
   onImprimirPreConta,
   onDeixarEmAberto,
+  teclaConcluir = "F9",
 }) {
   const idDoFormulario = useId();
   const formasAtivas = formasPagamento.filter((forma) => forma.active !== false && (forma.nome || "").trim());
@@ -330,7 +331,7 @@ export default function PdvReceberPagamento({
             disabled={finalizarDesabilitado}
             className={botao(quitado ? "primario" : "secundario", "grande", quitado ? "w-full" : "w-full self-end max-lg:!hidden")}
           >
-            Finalizar <Tecla clara={quitado} className="hidden sm:inline">F9</Tecla>
+            Finalizar <Tecla clara={quitado} className="hidden sm:inline">{teclaConcluir}</Tecla>
           </BotaoGuardado>
         </div>
       </RodapeDeAcao>

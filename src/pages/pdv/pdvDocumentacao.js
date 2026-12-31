@@ -310,6 +310,7 @@ const secaoAtalhos = () => secao("atalhos", "Atalhos de teclado", "Para quem ope
     ["F5 / F6 / F7", "Desconto / Acréscimo / Cupom"],
     ["F8", "Dividir conta"],
     ["F9", "Pagar (receber pagamento)"],
+    ["F2 / F3 / F4 no fechamento", "Venda Balcão / NFC-e / NF-e (só na tela de fechamento da venda)"],
     ["F10", "Pré-conta"],
     ["F11", "Sangria / suprimento (caixa aberto)"],
     ["F12", "Abrir ou fechar o caixa"],

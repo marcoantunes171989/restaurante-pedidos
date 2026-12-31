@@ -5,8 +5,10 @@
 //  em pdvFuncoes.js) — preferência de quem usa o caixa, não dado da venda,
 //  então localStorage, não uma tabela nova.
 //
-//  DOIS catálogos independentes, cada um com sua própria regra de "sem
+//  TRÊS catálogos independentes, cada um com sua própria regra de "sem
 //  duplicar":
+//   - Fechamento da venda (ACOES_ATALHO_NOTA): tipo da nota, F2–F12, valendo
+//     SÓ no passo Fechar. Ali têm prioridade sobre a ação geral da mesma tecla.
 //   - F2–F12 (ACOES_ATALHO_PDV): as 11 ações preenchem as 11 teclas de
 //     função por completo — não existe "tecla livre", então atribuir uma
 //     tecla já usada por outra ação SEMPRE troca as duas (swap).
@@ -47,6 +49,13 @@ export const ACOES_ATALHO_PDV = [
 export const ACOES_ATALHO_CTRL = [
   { id: "estornar", label: "Estornar pagamento", descricao: "Pede o PIN do supervisor e estorna o último pagamento", teclaPadrao: "ctrl+e" },
   { id: "taxaServico", label: "Taxa de serviço", descricao: "Liga ou desliga a taxa da conta aberta", teclaPadrao: "ctrl+t" },
+];
+
+/** Tipo da nota no passo Fechar. Os ids são os do seletor (PdvNotaFiscalCampos). */
+export const ACOES_ATALHO_NOTA = [
+  { id: "balcao", label: "Venda Balcão", descricao: "Fecha sem nota fiscal", teclaPadrao: "F2" },
+  { id: "nfce", label: "NFC-e", descricao: "Cupom fiscal do consumidor", teclaPadrao: "F3" },
+  { id: "nfe", label: "NF-e", descricao: "Nota para empresa (CNPJ)", teclaPadrao: "F4" },
 ];
 
 /** Letras que nunca podem virar um Ctrl+<letra> remapeado — já fazem outra coisa fixa. */
@@ -185,6 +194,36 @@ export function teclaPadraoEquivalente(combinacaoPressionada, personalizados = {
   const acaoId = acaoDaTecla(combinacaoPressionada, personalizados);
   if (!acaoId) return combinacaoPressionada;
   return ACOES_ATALHO_PDV.find((a) => a.id === acaoId)?.teclaPadrao || combinacaoPressionada;
+}
+
+// ── Fechamento da venda (tipo da nota) ────────────────────────────────
+function chaveAtalhosNota(lojaId) {
+  return `pedidoPrime:pdv:atalhosNota:${lojaId || "geral"}`;
+}
+export function lerAtalhosNotaPersonalizados(lojaId) {
+  return lerPersonalizadosGenerico(ACOES_ATALHO_NOTA, teclaAtalhoValida, lojaId, chaveAtalhosNota);
+}
+export function salvarAtalhosNotaPersonalizados(lojaId, mapa) {
+  salvarPersonalizadosGenerico(lojaId, mapa, chaveAtalhosNota);
+}
+/**
+ * Mapa { balcao, nfce, nfe } → tecla em vigor. `teclaConcluir` é a tecla de
+ * "Pagar", que no passo Fechar conclui a venda e por isso nunca escolhe nota:
+ * o tipo que estiver nela passa para a primeira tecla livre.
+ */
+export function mapaAtalhosNotaAtual(personalizados = {}, teclaConcluir = "F9") {
+  const mapa = mapaAtual(ACOES_ATALHO_NOTA, teclaAtalhoValida, personalizados);
+  for (const id of Object.keys(mapa)) {
+    if (mapa[id] !== teclaConcluir) continue;
+    mapa[id] = TECLAS_ATALHO_PDV.find((t) => t !== teclaConcluir && !Object.values(mapa).includes(t));
+  }
+  return mapa;
+}
+export function aplicarRemapeamentoNota(acaoId, novaTecla, personalizados = {}, teclaConcluir = "F9") {
+  if (novaTecla === teclaConcluir) {
+    return { ok: false, motivo: `${teclaConcluir} conclui a venda. Escolha outra tecla.` };
+  }
+  return aplicarRemapeamentoGenerico(ACOES_ATALHO_NOTA, teclaAtalhoValida, "Escolha uma tecla de F2 a F12.", acaoId, novaTecla, mapaAtalhosNotaAtual(personalizados, teclaConcluir));
 }
 
 // ── Ctrl+<letra> ──────────────────────────────────────────────────────

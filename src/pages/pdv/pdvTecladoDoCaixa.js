@@ -93,6 +93,22 @@ function tratarComJanelaAberta(e, combinacao, c) {
   return false;
 }
 
+/**
+ * No passo Fechar, a tecla do tipo de nota faz o mesmo que tocar no botão e vale mais que a ação
+ * geral dela (F4 não abre Nova venda por baixo). Tipo desligado na loja: o botão não responde.
+ * Devolve false quando a tela não tem a escolha de nota, e a tecla segue o caminho normal.
+ */
+function tratarTipoDaNota(e, c) {
+  if (c.passo !== 2 || !c.contaAtual || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false;
+  if (haJanelaSobreATela(c)) return false;
+  const tipo = Object.keys(c.atalhosNota || {}).find((id) => c.atalhosNota[id] === e.key);
+  if (!tipo) return false;
+  const botao = document.querySelector(`[data-testid="passo-fechar"] [data-testid="tipo-${tipo}"]`);
+  if (!botao) return false;
+  if (!c.vendaEmAndamento) botao.click();
+  return true;
+}
+
 /** Ouvinte único de keydown do caixa. */
 export function tratarTeclaDoCaixa(e, c) {
   // Assistente de abertura / aviso "Caixa aberto" (App) por cima: o PDV não reage a tecla nenhuma.
@@ -123,6 +139,7 @@ export function tratarTeclaDoCaixa(e, c) {
     return;
   }
   if (tratarComJanelaAberta(e, combinacao, c)) return;
+  if (tratarTipoDaNota(e, c)) return;
 
   // Esc no passo "Receber pagamento" volta ao passo anterior, mesmo com o foco fora do painel.
   if (c.passo === 1 && combinacao === "esc") {

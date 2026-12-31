@@ -7,6 +7,8 @@ import {
   lerAtalhosCtrlPersonalizados, salvarAtalhosCtrlPersonalizados,
   mapaAtalhosAtual, acaoDaTecla, aplicarRemapeamento,
   mapaAtalhosCtrlAtual, acaoDaTeclaCtrl, aplicarRemapeamentoCtrl, teclaCtrlValida, rotuloTeclaCtrl,
+  ACOES_ATALHO_NOTA, lerAtalhosNotaPersonalizados, salvarAtalhosNotaPersonalizados,
+  mapaAtalhosNotaAtual, aplicarRemapeamentoNota,
 } from "../../lib/pdvAtalhosLayout";
 
 const PETROLEO = "#012E46";
@@ -49,8 +51,11 @@ function Tecla({ children, largura = "w-10", ativa, destaque, legenda, onClick, 
   );
 }
 
-function TecladoVisual({ mapa, mapaCtrl, selecao, onEscolherTecla, onEscolherLetraCtrl }) {
-  const capturandoFkey = selecao?.tipo === "fkey";
+function TecladoVisual({ mapa, mapaNota, mapaCtrl, selecao, onEscolherTecla, onEscolherLetraCtrl }) {
+  // Escolhendo a tecla de um tipo de nota, o teclado mostra o que cada F faz no fechamento.
+  const capturandoNota = selecao?.tipo === "nota";
+  const capturandoFkey = selecao?.tipo === "fkey" || capturandoNota;
+  const acoesDasTeclas = capturandoNota ? ACOES_ATALHO_NOTA : ACOES_ATALHO_PDV;
   const capturandoCtrl = selecao?.tipo === "ctrl";
 
   function linhaDeLetras(letras, indent) {
@@ -87,8 +92,10 @@ function TecladoVisual({ mapa, mapaCtrl, selecao, onEscolherTecla, onEscolherLet
       <div className="inline-flex min-w-max flex-col gap-1.5">
         <div className="flex gap-1.5">
           {LINHA_FUNCAO.map((tecla) => {
-            const acaoId = TECLAS_ATALHO_PDV.includes(tecla) ? acaoDaTecla(tecla, mapa) : null;
-            const acao = acaoId ? ACOES_ATALHO_PDV.find((a) => a.id === acaoId) : null;
+            const acaoId = !TECLAS_ATALHO_PDV.includes(tecla) ? null
+              : capturandoNota ? ACOES_ATALHO_NOTA.find((a) => mapaNota[a.id] === tecla)?.id
+                : acaoDaTecla(tecla, mapa);
+            const acao = acaoId ? acoesDasTeclas.find((a) => a.id === acaoId) : null;
             const remapeavel = TECLAS_ATALHO_PDV.includes(tecla);
             const emCaptura = capturandoFkey && remapeavel && acaoId !== selecao.id;
             return (
@@ -99,7 +106,7 @@ function TecladoVisual({ mapa, mapaCtrl, selecao, onEscolherTecla, onEscolherLet
                 destaque={remapeavel}
                 legenda={remapeavel ? acao?.label : tecla === "Esc" ? "Voltar" : tecla === "F1" ? "Ajuda" : null}
                 disabled={!remapeavel && tecla !== "Esc" && tecla !== "F1"}
-                titulo={remapeavel ? `${tecla} · ${acao?.label}` : tecla === "Esc" ? "Esc · Voltar (fixo)" : tecla === "F1" ? "F1 · Ajuda (fixo)" : undefined}
+                titulo={remapeavel ? `${tecla} · ${acao?.label || "livre"}` : tecla === "Esc" ? "Esc · Voltar (fixo)" : tecla === "F1" ? "F1 · Ajuda (fixo)" : undefined}
                 onClick={remapeavel ? () => onEscolherTecla(tecla) : undefined}
               >
                 {emCaptura ? <span>?</span> : tecla}
@@ -158,17 +165,33 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
   const lojaId = lojaInfo?.id ?? null;
   const [personalizados, setPersonalizados] = useState(() => lerAtalhosPersonalizadosPdv(lojaId));
   const [personalizadosCtrl, setPersonalizadosCtrl] = useState(() => lerAtalhosCtrlPersonalizados(lojaId));
-  const [selecao, setSelecao] = useState(null); // { tipo: 'fkey'|'ctrl', id } | null
+  const [personalizadosNota, setPersonalizadosNota] = useState(() => lerAtalhosNotaPersonalizados(lojaId));
+  const [selecao, setSelecao] = useState(null); // { tipo: 'fkey'|'nota'|'ctrl', id } | null
   const [aviso, setAviso] = useState(null);
   const [erro, setErro] = useState(null);
 
   const mapa = useMemo(() => mapaAtalhosAtual(personalizados), [personalizados]);
   const mapaCtrl = useMemo(() => mapaAtalhosCtrlAtual(personalizadosCtrl), [personalizadosCtrl]);
-  const temPersonalizacao = Object.keys(personalizados).length > 0 || Object.keys(personalizadosCtrl).length > 0;
+  const teclaConcluir = mapa.pagar;
+  const mapaNota = useMemo(() => mapaAtalhosNotaAtual(personalizadosNota, teclaConcluir), [personalizadosNota, teclaConcluir]);
+  const temPersonalizacao = [personalizados, personalizadosCtrl, personalizadosNota].some((p) => Object.keys(p).length > 0);
 
   const selecionar = (tipo, id) => setSelecao((cur) => (cur?.tipo === tipo && cur?.id === id ? null : { tipo, id }));
 
+  const escolherTeclaDaNota = useCallback((tecla) => {
+    setErro(null);
+    const r = aplicarRemapeamentoNota(selecao.id, tecla, personalizadosNota, teclaConcluir);
+    if (!r.ok) { setErro(r.motivo); return; }
+    setPersonalizadosNota(r.mapa);
+    salvarAtalhosNotaPersonalizados(lojaId, r.mapa);
+    setAviso(r.trocouCom
+      ? `${tecla} definida para esta ação — trocou de lugar com "${r.trocouCom.label}", que passou a usar ${r.trocouCom.teclaRecebida}.`
+      : `${tecla} definida para esta ação.`);
+    setSelecao(null);
+  }, [selecao, personalizadosNota, teclaConcluir, lojaId]);
+
   const escolherTecla = useCallback((tecla) => {
+    if (selecao?.tipo === "nota") { escolherTeclaDaNota(tecla); return; }
     if (selecao?.tipo !== "fkey") return;
     setErro(null);
     const r = aplicarRemapeamento(selecao.id, tecla, personalizados);
@@ -179,7 +202,7 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
       ? `${tecla} definida para esta ação — trocou de lugar com "${r.trocouCom.label}", que passou a usar ${r.trocouCom.teclaRecebida}.`
       : null);
     setSelecao(null);
-  }, [selecao, personalizados, lojaId]);
+  }, [selecao, personalizados, lojaId, escolherTeclaDaNota]);
 
   const escolherLetraCtrl = useCallback((combinacao) => {
     if (selecao?.tipo !== "ctrl") return;
@@ -199,6 +222,8 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
     setPersonalizadosCtrl({});
     salvarAtalhosPersonalizadosPdv(lojaId, {});
     salvarAtalhosCtrlPersonalizados(lojaId, {});
+    setPersonalizadosNota({});
+    salvarAtalhosNotaPersonalizados(lojaId, {});
     setSelecao(null);
     setAviso("Atalhos restaurados para o padrão.");
     setErro(null);
@@ -210,11 +235,8 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
     return () => clearTimeout(t);
   }, [aviso]);
 
-  const acaoSelecionadaLabel = selecao?.tipo === "fkey"
-    ? ACOES_ATALHO_PDV.find((a) => a.id === selecao.id)?.label
-    : selecao?.tipo === "ctrl"
-      ? ACOES_ATALHO_CTRL.find((a) => a.id === selecao.id)?.label
-      : null;
+  const catalogoSelecionado = { fkey: ACOES_ATALHO_PDV, nota: ACOES_ATALHO_NOTA, ctrl: ACOES_ATALHO_CTRL }[selecao?.tipo];
+  const acaoSelecionadaLabel = catalogoSelecionado?.find((a) => a.id === selecao.id)?.label ?? null;
 
   return (
     <div className="space-y-5">
@@ -230,11 +252,15 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
         {selecao ? <>Escolha no teclado a nova tecla para <b className="font-semibold">{acaoSelecionadaLabel}</b>. Clique de novo na ação para cancelar.</> : "Para trocar, clique na tecla de uma ação da lista e depois na nova tecla."}
       </p>
 
-      <TecladoVisual mapa={mapa} mapaCtrl={personalizadosCtrl} selecao={selecao} onEscolherTecla={escolherTecla} onEscolherLetraCtrl={escolherLetraCtrl} />
+      <TecladoVisual mapa={mapa} mapaNota={mapaNota} mapaCtrl={personalizadosCtrl} selecao={selecao} onEscolherTecla={escolherTecla} onEscolherLetraCtrl={escolherLetraCtrl} />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <ListaDeAcoes titulo="Teclas F2 a F12" acoes={ACOES_ATALHO_PDV} mapa={mapa} rotulo={(t) => t} selecionada={selecao?.tipo === "fkey" ? selecao.id : null} onSelecionar={(id) => selecionar("fkey", id)} />
         <div className="space-y-6">
+          <div className="space-y-2">
+            <ListaDeAcoes titulo="Fechamento da venda" acoes={ACOES_ATALHO_NOTA} mapa={mapaNota} rotulo={(t) => t} selecionada={selecao?.tipo === "nota" ? selecao.id : null} onSelecionar={(id) => selecionar("nota", id)} />
+            <p className="text-[13px] text-[var(--pp-text-muted)]">Escolhem a nota só na tela de fechamento; fora dela a tecla mantém a função de sempre. {teclaConcluir} conclui a venda.</p>
+          </div>
           <ListaDeAcoes titulo="Ctrl + letra" acoes={ACOES_ATALHO_CTRL} mapa={mapaCtrl} rotulo={rotuloTeclaCtrl} selecionada={selecao?.tipo === "ctrl" ? selecao.id : null} onSelecionar={(id) => selecionar("ctrl", id)} />
           <section className="space-y-3">
             <h2 className="text-lg font-semibold text-[#012E46]">Fixas</h2>

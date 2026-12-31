@@ -21,6 +21,7 @@ import {
   validarDocumentoFiscal,
   normalizarDocumentoFiscal,
 } from "../../lib/emitenteFiscalService";
+import { Tecla } from "../../components/caixa/ui.jsx";
 import CampoDocumentoFiscal from "../../components/CampoDocumentoFiscal";
 import DadosDestinatario, { ResumoDestinatario } from "./DadosDestinatario.jsx";
 import { CLASSE_CAMPO as campo, CLASSE_ROTULO as rotulo } from "./estiloNota";
@@ -32,7 +33,7 @@ const TIPOS = [
 ];
 
 /** Os três botões de escolha. `tipos` limita quais aparecem; `bloqueados` diz por que um tipo está desligado na loja. */
-export function SeletorTipoNota({ selecionado, onSelecionar, tipos = ["balcao", "nfce", "nfe"], bloqueados = {}, ajudas = {} }) {
+export function SeletorTipoNota({ selecionado, onSelecionar, tipos = ["balcao", "nfce", "nfe"], bloqueados = {}, ajudas = {}, atalhos = {} }) {
   const lista = TIPOS.filter((t) => tipos.includes(t.id)).map((t) => ({ ...t, ajuda: ajudas[t.id] || t.ajuda }));
   const atual = lista.find((t) => t.id === selecionado);
   const desligados = lista.filter((t) => bloqueados[t.id]);
@@ -42,9 +43,10 @@ export function SeletorTipoNota({ selecionado, onSelecionar, tipos = ["balcao", 
         {lista.map((t) => {
           const ativo = t.id === selecionado;
           return (
-            <button key={t.id} type="button" role="radio" aria-checked={ativo} disabled={!!bloqueados[t.id]} onClick={() => onSelecionar(t.id)} data-testid={`tipo-${t.id}`}
+            <button key={t.id} type="button" role="radio" aria-checked={ativo} disabled={!!bloqueados[t.id]} onClick={() => onSelecionar(t.id)} data-testid={`tipo-${t.id}`} aria-keyshortcuts={atalhos[t.id]}
               className={`min-h-12 rounded-xl border px-2 py-1.5 text-sm font-semibold leading-tight transition disabled:cursor-not-allowed disabled:opacity-45 ${ativo ? "border-[#012E46] bg-[#012E46] text-white" : "border-[var(--pp-border)] bg-white text-[var(--pp-text)] hover:border-[#012E46]"}`}>
               {t.rotulo}
+              {atalhos[t.id] && <Tecla clara={ativo} className="ml-1.5 hidden sm:inline">{atalhos[t.id]}</Tecla>}
             </button>
           );
         })}
@@ -55,7 +57,7 @@ export function SeletorTipoNota({ selecionado, onSelecionar, tipos = ["balcao", 
   );
 }
 
-export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = true, nfeDisponivel = false, entregaDisponivel = false, pedidoDeEntrega = false, pedidoComEndereco = null, entregaConfig = null, permiteBalcao = true, ajudas = undefined }) {
+export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = true, nfeDisponivel = false, entregaDisponivel = false, pedidoDeEntrega = false, pedidoComEndereco = null, entregaConfig = null, permiteBalcao = true, ajudas = undefined, atalhos = undefined }) {
   const tipo = tipoDaNota(valor, { nfceDisponivel, nfeDisponivel });
   const cfgEntrega = normalizarEntregaNfce(entregaConfig);
   const marketplaces = cfgEntrega.marketplaces.filter((m) => !problemaMarketplace(m));
@@ -129,7 +131,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
   return (
     <fieldset className="mt-4 rounded-xl border border-[var(--pp-border)] p-3">
       <legend className="px-1 text-xs font-semibold text-[var(--pp-text)]">Nota fiscal</legend>
-      <SeletorTipoNota selecionado={tipo} onSelecionar={escolher} ajudas={ajudas} tipos={permiteBalcao ? ["balcao", "nfce", "nfe"] : ["nfce", "nfe"]}
+      <SeletorTipoNota selecionado={tipo} onSelecionar={escolher} ajudas={ajudas} atalhos={atalhos} tipos={permiteBalcao ? ["balcao", "nfce", "nfe"] : ["nfce", "nfe"]}
         bloqueados={{ ...(nfceDisponivel ? {} : { nfce: "NFC-e desligada para esta empresa." }), ...(nfeDisponivel ? {} : { nfe: "NF-e desligada para esta empresa." }) }} />
       {tipo !== "balcao" && (
         <div className="mt-2">

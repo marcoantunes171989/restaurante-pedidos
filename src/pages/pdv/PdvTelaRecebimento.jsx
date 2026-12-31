@@ -9,7 +9,7 @@ import PdvPassoFechar from "./PdvPassoFechar.jsx";
  * Recebimento (passo 1) e fechamento da venda (passo 2), em tela cheia por cima da conta:
  * a lista de produtos continua intacta por baixo.
  */
-export default function PdvTelaRecebimento({ passo, onPasso, podeFechar, concluindo, onConcluir, receber, fechar }) {
+export default function PdvTelaRecebimento({ passo, onPasso, podeFechar, concluindo, onConcluir, teclaConcluir = "F9", receber, fechar }) {
   return (
     <div className="fixed inset-0 z-[116] flex flex-col bg-white" role="dialog" aria-modal="true" aria-label={passo === 2 ? "Fechar venda" : "Pagamento"}>
       {passo !== 1 && (
@@ -25,7 +25,7 @@ export default function PdvTelaRecebimento({ passo, onPasso, podeFechar, conclui
         </>
       )}
       <div className="min-h-0 flex-1 overflow-hidden">
-        {passo === 1 ? <PdvReceberPagamento {...receber} /> : null}
+        {passo === 1 ? <PdvReceberPagamento {...receber} teclaConcluir={teclaConcluir} /> : null}
         {passo === 2 && <PdvPassoFechar {...fechar} />}
       </div>
       {passo === 2 && (
@@ -33,7 +33,7 @@ export default function PdvTelaRecebimento({ passo, onPasso, podeFechar, conclui
           <div className="mx-auto max-w-[560px]">
             <BotaoGuardado data-testid="btn-concluir-venda" onClick={onConcluir} disabled={concluindo}
               className={botao("primario", "grande", "w-full")}>
-              Concluir venda <Tecla clara className="hidden sm:inline">F9</Tecla>
+              Concluir venda <Tecla clara className="hidden sm:inline">{teclaConcluir}</Tecla>
             </BotaoGuardado>
           </div>
         </RodapeDeAcao>

@@ -34,6 +34,7 @@ export default function PdvVendaResumo({
   restante = null,
   onFinalizar,
   nomeDoCaixa = "",
+  teclaConcluir = "F9",
   finalizarDesabilitado = false,
   onAbrirDesconto,
   onAbrirAcrescimo,
@@ -147,7 +148,7 @@ export default function PdvVendaResumo({
             data-testid="btn-finalizar-f12"
             className={`btn-petroleo flex min-h-12 w-full ${pago > 0 ? "mt-1.5" : "max-md:flex-1 md:mt-1.5"} flex-wrap items-center justify-center gap-x-2 rounded-xl px-2 text-[14px] font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
           >
-            {nomeDoCaixa ? `Receber no ${nomeDoCaixa}` : "Receber pagamento"} <Tecla clara className="max-md:hidden">F9</Tecla>
+            {nomeDoCaixa ? `Receber no ${nomeDoCaixa}` : "Receber pagamento"} <Tecla clara className="max-md:hidden">{teclaConcluir}</Tecla>
           </button>
         )}
       </div>

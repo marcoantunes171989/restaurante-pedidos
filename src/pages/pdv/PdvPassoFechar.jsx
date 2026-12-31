@@ -83,6 +83,7 @@ function PdvPassoFechar({
   entregaDisponivel = false,
   pedidoComEndereco = null,
   entregaConfig = null,
+  atalhosNota = undefined,
 }) {
   // emiteNota = a loja emite NFC-e.
   const tipo = mostraNota ? tipoDaNota(notaCaixa, { nfceDisponivel: emiteNota, nfeDisponivel }) : null;
@@ -114,6 +115,7 @@ function PdvPassoFechar({
               pedidoDeEntrega={/entreg/i.test(conta?.mesa || "")}
               pedidoComEndereco={pedidoComEndereco}
               entregaConfig={entregaConfig}
+              atalhos={atalhosNota}
             />
             {(tipo === "nfce" || nfeEscolhida) && <AvisoDaNota nfe={nfeEscolhida} />}
           </div>

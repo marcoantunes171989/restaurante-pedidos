@@ -5,6 +5,7 @@ import {
   mapaAtalhosAtual, teclaDaAcao, acaoDaTecla, aplicarRemapeamento, teclaPadraoEquivalente,
   ACOES_ATALHO_CTRL, teclaCtrlValida, rotuloTeclaCtrl, lerAtalhosCtrlPersonalizados, salvarAtalhosCtrlPersonalizados,
   mapaAtalhosCtrlAtual, teclaDaAcaoCtrl, acaoDaTeclaCtrl, aplicarRemapeamentoCtrl, teclaPadraoEquivalenteCtrl,
+  mapaAtalhosNotaAtual, aplicarRemapeamentoNota, lerAtalhosNotaPersonalizados, salvarAtalhosNotaPersonalizados,
 } from "./pdvAtalhosLayout";
 
 beforeEach(() => { localStorage.clear(); });
@@ -187,5 +188,30 @@ describe("lerAtalhosPersonalizadosPdv / salvarAtalhosPersonalizadosPdv", () => {
 
     localStorage.setItem("pedidoPrime:pdv:atalhos:12", JSON.stringify({ desconto: "F1", xpto: "F9" }));
     expect(lerAtalhosPersonalizadosPdv(12)).toEqual({});
+  });
+});
+
+describe("atalhos do fechamento (tipo da nota)", () => {
+  it("padrão F2, F3 e F4", () => {
+    expect(mapaAtalhosNotaAtual()).toEqual({ balcao: "F2", nfce: "F3", nfe: "F4" });
+  });
+
+  it("tecla já usada no grupo troca as duas", () => {
+    const r = aplicarRemapeamentoNota("balcao", "F3", {});
+    expect(mapaAtalhosNotaAtual(r.mapa)).toEqual({ balcao: "F3", nfce: "F2", nfe: "F4" });
+  });
+
+  it("recusa a tecla que conclui a venda", () => {
+    expect(aplicarRemapeamentoNota("nfce", "F9", {}).ok).toBe(false);
+  });
+
+  it("se Pagar passar para uma tecla de nota, o tipo ganha outra livre", () => {
+    expect(mapaAtalhosNotaAtual({}, "F2")).toEqual({ balcao: "F5", nfce: "F3", nfe: "F4" });
+  });
+
+  it("salva por loja", () => {
+    salvarAtalhosNotaPersonalizados(1, { nfce: "F7" });
+    expect(lerAtalhosNotaPersonalizados(1)).toEqual({ nfce: "F7" });
+    expect(lerAtalhosNotaPersonalizados(2)).toEqual({});
   });
 });

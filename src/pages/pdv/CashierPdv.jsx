@@ -23,6 +23,9 @@ import {
 import {
   lerAtalhosCtrlPersonalizados,
   lerAtalhosPersonalizadosPdv,
+  lerAtalhosNotaPersonalizados,
+  mapaAtalhosNotaAtual,
+  teclaDaAcao,
 } from "../../lib/pdvAtalhosLayout";
 import {
   resumoDoCaixa,
@@ -446,6 +449,9 @@ function CashierPdv({
   // (ver src/lib/pdvAtalhosLayout.js).
   const [atalhosPdvPersonalizados] = useState(() => lerAtalhosPersonalizadosPdv(lojaInfo?.id));
   const [atalhosCtrlPersonalizados] = useState(() => lerAtalhosCtrlPersonalizados(lojaInfo?.id));
+  const [atalhosNotaPersonalizados] = useState(() => lerAtalhosNotaPersonalizados(lojaInfo?.id));
+  const teclaConcluir = teclaDaAcao("pagar", atalhosPdvPersonalizados);
+  const atalhosNota = mapaAtalhosNotaAtual(atalhosNotaPersonalizados, teclaConcluir);
   // ── Venda em andamento ──
   const [vendaEmAndamento, definirVendaEmAndamento] = useState(false);
   // Dados da venda recém-concluída (tela "Pagamento concluído").
@@ -1993,6 +1999,7 @@ function CashierPdv({
     prevalidarCupomDigitado, recarregarMovimentosCaixa, registrarPagamentoParcial, sangriaModal,
     selecionarForma, setItemFocoKey, setPasso, setSangriaModal, setSucesso, souAdmin, taxaPct: taxaPctDaConta, taxaRemovida,
     teclaDaPaleta, temProdutoPorPeso, ultimaNota, vendaConcluida, restanteDaConta, valorACobrar,
+    atalhosNota, vendaEmAndamento,
   };
   // As ações só leem os refs quando o operador aciona uma função, nunca durante o render.
   // eslint-disable-next-line react-hooks/refs
@@ -2213,6 +2220,7 @@ function CashierPdv({
                 className="md:min-h-0 md:min-w-0 md:flex-1"
               />
               <PdvVendaResumo
+                teclaConcluir={teclaConcluir}
                 itensCount={pedidosDaConta.reduce((soma, pedido) => soma + (pedido.items || []).length, 0)}
                 subtotal={subtotalDaConta}
                 taxaServico={valorTaxaServico}
@@ -2257,6 +2265,7 @@ function CashierPdv({
           podeFechar={podeFechar}
           concluindo={vendaEmAndamento}
           onConcluir={acionarFechar}
+          teclaConcluir={teclaConcluir}
           receber={{
             onVoltar: () => setPasso(0),
             onValorTotal: lancarValorTotal,
@@ -2299,6 +2308,7 @@ function CashierPdv({
           fechar={{
             pedidoComEndereco: enderecoInformado ? { endereco: enderecoInformado, cliente: contaAtual?.cliente } : null,
             entregaConfig: configFiscalVenda?.entregaNfce,
+            atalhosNota,
             conta: contaAtual,
             subtotal: subtotalDaConta,
             ...valoresDaVendaProps,
