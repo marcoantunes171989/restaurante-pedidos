@@ -100,7 +100,7 @@ describe("PdvSangria (F11)", () => {
     const onConfirmar = vi.fn();
     await montar({ onConfirmar });
     await digitarValor(digitado);
-    await act(async () => q("sangria-valor").dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    await act(async () => q("sangria-valor").blur());
     expect(q("sangria-valor").value).toBe(exibido);
     await act(async () => q("sangria-confirmar").click());
     expect(onConfirmar.mock.calls[0][0]).toBe(valor);

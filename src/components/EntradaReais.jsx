@@ -13,6 +13,7 @@ export default function EntradaReais({ valor, aoMudar, prefixo = false, percentu
   const doNumero = (v) => (percentual ? textoDoNumero(v).replace(/,00$/, "") : textoDoNumero(v));
   const [texto, setTexto] = useState(() => doNumero(valor));
   const acabouDeEntrar = useRef(false);
+  const janelaSaiu = useRef(false); // a pessoa trocou de janela no meio da digitação: na volta, o texto continua de onde parou
   // Compara com o valor já escrito, não com o cru: 1.115 ou -5 vindos do banco nunca seriam iguais ao texto e a tela não pararia de renderizar.
   const daTela = doNumero(valor), digitado = numeroDeTexto(texto);
   if (emCentavos(digitado) !== emCentavos(numeroDeTexto(daTela)) || (digitado === 0 && daTela === "")) setTexto(daTela);
@@ -35,10 +36,10 @@ export default function EntradaReais({ valor, aoMudar, prefixo = false, percentu
       ref={ref}
       value={prefixo && texto ? `R$ ${texto}` : texto}
       onChange={digitar}
-      onFocus={(e) => { acabouDeEntrar.current = true; e.target.select(); onFocus?.(e); }}
+      onFocus={(e) => { if (!janelaSaiu.current) { acabouDeEntrar.current = true; e.target.select(); } janelaSaiu.current = false; onFocus?.(e); }}
       // O clique que dá o foco desmarca o texto: marca de novo, a menos que a pessoa tenha selecionado um trecho.
       onClick={(e) => { if (acabouDeEntrar.current && e.target.selectionStart === e.target.selectionEnd) e.target.select(); acabouDeEntrar.current = false; onClick?.(e); }}
-      onBlur={(e) => { acabouDeEntrar.current = false; if (!percentual) setTexto(completarReais); onBlur?.(e); }}
+      onBlur={(e) => { janelaSaiu.current = document.activeElement === e.target; acabouDeEntrar.current = false; if (!percentual && !janelaSaiu.current) setTexto(completarReais); onBlur?.(e); }}
     />
   );
 }

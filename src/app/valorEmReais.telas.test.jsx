@@ -72,3 +72,8 @@ it("cupom de 12.5% reabre e salva", async () => {
   clicar(botao("Editar")); await act(async () => botao("Salvar").click());
   expect(editarCupom).toHaveBeenCalledTimes(1);
 });
+it("fechamento: escolher a forma leva o cursor ao valor", () => {
+  render(<PdvFechamentoCaixa formasPagamento={[{ nome: "Pix" }, { nome: "Dinheiro" }]} />);
+  porId("fechamento-finalizadora-Dinheiro").focus(); clicar(porId("fechamento-finalizadora-Dinheiro"));
+  expect(document.activeElement).toBe(porId("fechamento-valor"));
+});

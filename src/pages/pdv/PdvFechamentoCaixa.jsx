@@ -1,5 +1,5 @@
 import { rotuloDoCaixa } from "../../lib/caixaDoComputador.js";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Lock, CheckCircle2, TriangleAlert } from "lucide-react";
 import { formatCurrency } from "./pdvHelpers";
 import { numeroDeTexto, textoDoNumero } from "../../lib/valorEmReais.js";
@@ -56,6 +56,7 @@ export default function PdvFechamentoCaixa({
   const [cedulasDinheiro, setCedulasDinheiro] = useState(null);
   const [finalizadoraSel, setFinalizadoraSel] = useState(formas[0] || null);
   const [texto, setTexto] = useState("");
+  const campoRef = useRef(null);
   const [cedulas, setCedulas] = useState({});
   const [moedas, setMoedas] = useState("");
 
@@ -79,6 +80,7 @@ export default function PdvFechamentoCaixa({
 
   function selecionar(forma) {
     setFinalizadoraSel(forma);
+    campoRef.current?.focus(); // escolheu a forma: já pode digitar o valor
     setTexto("");
     setCedulas({});
     setMoedas("");
@@ -179,7 +181,7 @@ export default function PdvFechamentoCaixa({
               <form onSubmit={informar} className="flex flex-wrap items-stretch gap-2">
                 <div className="min-w-[180px] flex-1 rounded-xl border-2 border-[#012E46] bg-white px-3 py-1.5">
                   <span className="block text-xs font-medium text-[var(--pp-text-muted)]">Total em {finalizadoraSel}{ehDinheiro(finalizadoraSel) ? " na gaveta" : ""}</span>
-                  <EntradaReais valor={numeroDeTexto(texto)} aoMudar={(v) => setTexto(textoDoNumero(v))} autoFocus aria-label={`Total contado em ${finalizadoraSel}`} data-testid="fechamento-valor"
+                  <EntradaReais ref={campoRef} valor={numeroDeTexto(texto)} aoMudar={(v) => setTexto(textoDoNumero(v))} autoFocus aria-label={`Total contado em ${finalizadoraSel}`} data-testid="fechamento-valor"
                     className="w-full bg-transparent text-right text-3xl font-semibold tabular-nums text-[#012E46] outline-none" />
                 </div>
                 {ehDinheiro(finalizadoraSel) && <button type="button" onClick={deixarSoFundo} className={botao("secundario")}>Só o fundo</button>}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useState } from "react";
+import { act, useState } from "react";
 import { botao, cleanup, clicar, digitar, render, sair } from "../lib/testing/telaDeTeste.jsx";
 import { afterEach, expect, it, vi } from "vitest";
 import EntradaReais from "./EntradaReais.jsx";
@@ -62,4 +62,11 @@ it("limpar o formulário também apaga um zero digitado", () => {
 });
 it("clicar no meio do que já foi digitado não seleciona tudo", () => {
   render(<Tela />); campo().focus(); digitar(campo(), "1570"); campo().setSelectionRange(2, 2); clicar(campo()); expect(campo().selectionEnd).toBe(2);
+});
+it("trocar de janela no meio da digitação não seleciona nem completa o texto", () => {
+  render(<Tela />); campo().focus(); digitar(campo(), "101,5"); campo().setSelectionRange(5, 5);
+  sair(campo()); expect(campo().value).toBe("101,5"); // a janela saiu, mas o campo segue ativo
+  act(() => campo().dispatchEvent(new FocusEvent("focusin", { bubbles: true })));
+  expect([campo().selectionStart, campo().selectionEnd]).toEqual([5, 5]);
+  act(() => campo().blur()); expect(campo().value).toBe("101,50");
 });
