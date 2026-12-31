@@ -1,0 +1,191 @@
+/* Landing (docs/dev/landing.md). Celular até 699px, tablet até 1099px, computador de 1100px em diante.
+   A escala é maior que a do sistema de propósito: .pp-landing fica fora do tipografia.css. */
+.lp{--lp-lado:32px;--lp-secao:112px;--lp-h2:46px;--lp-bloco:56px;background:#fff;color:#22323D;font-family:var(--pp-fonte);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.lp :is(h1,h2,h3,p,ul,ol,li,figure){margin:0;padding:0}
+.lp :is(ul,ol){list-style:none}
+.lp :is(button,a):focus-visible{outline:2px solid #F38525;outline-offset:3px}
+.lp-faixa{max-width:1264px;margin:0 auto;padding:0 var(--lp-lado)}
+.lp h2{max-width:720px;color:#012E46;font-size:var(--lp-h2);font-weight:700;line-height:1.1;letter-spacing:-.035em;text-wrap:balance}
+.lp h3{color:#012E46;font-size:20px;font-weight:600;line-height:28px;letter-spacing:-.015em}
+:where(.lp) :is(section p,.lp-passos span){color:#4F5A6B;text-wrap:pretty}
+.lp .lp-apoio{margin-top:14px;max-width:560px;font-size:18px}
+.lp-apoio a{color:#012E46;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.lp-secao{padding:var(--lp-secao) 0}
+.lp-cinza{background:#F6F8F9}
+.lp :is(.lp-so-celular,.lp-barra-celular){display:none}
+
+/* Botões */
+.lp .lp-bt{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:52px;padding:0 26px;border:1px solid transparent;border-radius:14px;font-size:16px;font-weight:600;line-height:1.2;white-space:nowrap;transition:background-color .15s,border-color .15s}
+.lp .lp-laranja{background:#F38525;color:#012E46}.lp .lp-laranja:hover{background:#F7994A}
+.lp .lp-contorno{border-color:rgba(255,255,255,.45);color:#fff}.lp .lp-contorno:hover{background:rgba(255,255,255,.1)}
+.lp .lp-suave{background:#EAF0F3;color:#012E46}.lp .lp-suave:hover{background:#DDE7EC}
+.lp .lp-petroleo{background:#012E46;color:#fff}
+.lp .lp-claro{border-color:#C3D4DD;color:#012E46}
+
+/* Topo */
+.lp-topo{position:relative;padding-top:env(safe-area-inset-top);background:#012E46 right center/cover no-repeat;color:#fff}
+.lp-topo:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#012E46 12%,rgba(1,46,70,.82) 42%,rgba(1,46,70,.15) 80%)}
+.lp-topo>.lp-faixa{position:relative}
+.lp-barra{display:flex;align-items:center;justify-content:space-between;gap:32px;min-height:88px}
+.lp-marca{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;white-space:nowrap}
+.lp-marca img{border-radius:50%;background:#fff}
+.lp-marca span span{color:#F38525}
+.lp-barra nav{display:flex;gap:32px;font-size:15px}
+.lp-barra nav a{display:flex;align-items:center;min-height:44px}
+.lp :is(.lp-barra nav,.lp-rodape nav) a:hover{text-decoration:underline;text-underline-offset:6px}
+.lp-entrar{display:flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid rgba(255,255,255,.4);border-radius:12px;font-size:15px;font-weight:600}
+.lp-entrar:hover{background:rgba(255,255,255,.1)}
+.lp-chamada{max-width:600px;padding:96px 0 128px}
+.lp h1{font-size:68px;font-weight:700;line-height:1.04;letter-spacing:-.045em;text-wrap:balance}
+.lp-chamada>p{margin-top:22px;max-width:480px;font-size:20px;line-height:1.5;color:rgba(255,255,255,.86);text-wrap:pretty}
+.lp-botoes{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.lp small{display:block;font-size:14px;color:rgba(255,255,255,.78)}
+.lp-chamada small{margin-top:26px}
+
+/* Como funciona */
+.lp-historia{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:48px;align-items:center;margin-top:var(--lp-bloco)}
+.lp-passos{display:grid;gap:6px}
+.lp-passos button{min-height:60px;padding:18px 20px;border-radius:16px;text-align:left;transition:background-color .15s}
+.lp-passos b{display:block;font-size:20px;font-weight:600;line-height:1.35;letter-spacing:-.015em;color:#5B6577}
+.lp-passos span{display:block;margin-top:8px;line-height:1.55}
+.lp-passos [aria-pressed=true]{background:#F0F4F6}
+.lp-passos :is([aria-pressed=true],button:hover) b{color:#012E46}
+.lp-palco{display:flex;align-items:flex-start;justify-content:center;box-sizing:border-box;height:580px;padding-top:48px!important;border-radius:28px;background:#E9EFF2;overflow:hidden}
+.lp-palco img{display:block;flex:none;height:auto;border:8px solid #012E46;border-radius:30px;box-shadow:0 24px 60px rgba(1,46,70,.22)}
+.lp-celular img{width:300px}
+.lp-tablet img{width:470px;border-width:9px;border-radius:24px}
+.lp-palco.lp-computador{align-items:center;padding:0 36px!important}
+.lp-computador img{width:100%;border-width:7px;border-radius:16px}
+.lp .lp-legenda{margin-top:14px;font-size:13px;color:#5B6577;text-align:right}
+
+/* Recursos: nas telas maiores o botão some e tudo fica aberto */
+.lp-grupos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 48px;margin-top:var(--lp-bloco)}
+.lp-grupo>button{display:none}
+.lp-grupo h3{margin-bottom:14px}
+.lp-grupo li{padding:12px 0;border-top:1px solid #DCE4E8;line-height:1.45}
+.lp :is(.lp-grupo,.lp-duvida)>button{width:100%;align-items:center;justify-content:space-between;gap:16px;color:#012E46;font-weight:600;line-height:1.4;text-align:left}
+.lp :is(.lp-grupo,.lp-duvida) svg{flex:none;transition:transform .2s}
+.lp [data-aberto=true]>button svg{transform:rotate(180deg)}
+
+/* Novidades */
+.lp-novidades{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;margin-top:var(--lp-bloco)}
+.lp-novidades article{box-sizing:border-box;padding:26px 24px;border-radius:24px;background:#F0F4F6}
+.lp-novidades article h3{margin-top:10px}
+.lp-cartoes{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-width:0}
+.lp-cartoes p:last-child{margin-top:8px;line-height:1.5}
+.lp section .lp-selo{font-size:14px;font-weight:600;color:#5B6577}
+.lp section .lp-novo{color:#1A6B35}
+.lp-novidades .lp-destaque{display:flex;flex-direction:column;padding:32px 36px;background:#012E46;color:rgba(255,255,255,.86)}
+.lp section :is(.lp-destaque,.lp-recomendado) .lp-selo{color:#F9B77C}
+.lp-destaque h3{font-size:34px;font-weight:700;line-height:1.15;letter-spacing:-.03em;color:#fff}
+.lp .lp-destaque h3+p{margin-top:14px;font-size:17px;line-height:1.55;color:inherit}
+.lp-destaque ul{margin-top:auto!important;padding-top:28px!important}
+.lp-destaque li{padding:12px 0;border-top:1px solid rgba(255,255,255,.18)}
+
+/* Nota fiscal */
+.lp-nota{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:start}
+.lp .lp-nota .lp-apoio{margin-top:16px;max-width:440px}
+.lp .lp-observacao{margin-top:24px;max-width:440px;font-size:14px;color:#5B6577}
+.lp-etapas li{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:22px 0;border-top:1px solid #DCE4E8}
+.lp ol li>span{font-size:20px;font-weight:600;line-height:28px;color:#5B7F90}
+.lp-etapas p{margin-top:4px}
+.lp-nota ul{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:48px}
+.lp-nota ul li{padding:13px 0;border-top:1px solid #DCE4E8;line-height:1.45}
+
+/* Tipos de negócio e começo */
+.lp-negocios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 48px;margin-top:var(--lp-bloco)}
+.lp-negocios article{padding-top:18px;border-top:1px solid #DCE4E8}
+.lp :is(.lp-negocios,.lp-comeco) p{margin-top:6px;line-height:1.5}
+.lp-comeco{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 48px;margin-top:var(--lp-bloco)!important}
+.lp-comeco li{padding-top:18px;border-top:2px solid #012E46}
+.lp-comeco h3{margin-top:6px}
+
+/* Planos */
+.lp-planos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:var(--lp-bloco)}
+.lp-planos article{display:flex;flex-direction:column;box-sizing:border-box;padding:26px 24px 24px;border-radius:22px;background:#fff;color:#4F5A6B;font-size:15px;line-height:1.5}
+.lp-planos .lp-selo{min-height:20px;font-size:13px;line-height:20px}
+.lp-planos h3{margin-top:4px;font-size:24px;font-weight:700;line-height:32px;letter-spacing:-.025em}
+.lp .lp-planos h3+p{margin-top:8px;min-height:46px;color:inherit}
+.lp-planos ul{flex:1;margin-top:18px!important;line-height:1.45}
+.lp-planos li{padding:9px 0;border-top:1px solid #E6EBEE}
+.lp .lp-planos .lp-bt{margin-top:20px;min-height:48px;padding:0 12px;font-size:15px}
+.lp-planos .lp-recomendado{background:#012E46;color:rgba(255,255,255,.88)}
+.lp-recomendado h3{color:#fff}
+.lp-recomendado li{border-color:rgba(255,255,255,.18)}
+
+/* Dúvidas */
+.lp-duvidas{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:48px;align-items:start}
+.lp-duvida{border-top:1px solid #DCE4E8}
+.lp .lp-duvida>button{display:flex;min-height:64px;padding:8px 0;font-size:17px}
+.lp-duvida .lp-miolo{padding:0 36px 22px 0}
+.lp-duvida[data-aberto=false] .lp-miolo{display:none}
+
+/* Contato e rodapé */
+.lp :is(.lp-contato,.lp-rodape){background:#012E46;color:#fff}
+.lp-contato>.lp-faixa{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:32px;padding-top:104px;padding-bottom:104px}
+.lp-contato .lp-faixa>:first-child{flex:1 1 520px;min-width:0}
+.lp-contato h2{max-width:640px;color:#fff}
+.lp .lp-contato p{margin-top:16px;max-width:520px;font-size:18px;line-height:1.5;color:rgba(255,255,255,.82)}
+.lp-acoes{flex:0 0 270px;display:flex;flex-direction:column;gap:12px}
+.lp-rodape .lp-faixa>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px;padding:24px 0 32px;border-top:1px solid rgba(255,255,255,.18);font-size:14px}
+.lp-rodape span{color:rgba(255,255,255,.8)}
+.lp-rodape nav{display:flex;flex-wrap:wrap;gap:4px 28px}
+.lp-rodape a{display:flex;align-items:center;min-height:44px}
+
+@media (max-width:1240px) and (min-width:1100px){.lp-barra nav{gap:22px}.lp h1{font-size:60px}}
+
+/* Tablet e celular */
+@media (max-width:1099px){
+  .lp{--lp-secao:84px;--lp-h2:40px;--lp-bloco:44px}
+  .lp-barra{min-height:80px}.lp-barra nav{display:none}
+  .lp-chamada{padding:84px 0 104px}.lp h1{font-size:56px}.lp-chamada>p{font-size:19px}
+  .lp :is(.lp-historia,.lp-nota,.lp-duvidas){grid-template-columns:minmax(0,1fr);gap:32px}
+  .lp-palco{height:520px;padding-top:40px!important}
+  .lp-celular img{width:270px}.lp-tablet img{width:420px}
+  .lp-palco.lp-computador{padding:0 32px!important}.lp-computador img{border-width:6px;border-radius:14px}
+  .lp-grupos{gap:40px 28px}
+  .lp-novidades{grid-template-columns:minmax(0,1fr)}
+  .lp-novidades .lp-destaque{padding:28px}.lp-destaque h3{font-size:32px}
+  .lp-nota ul,.lp-negocios{grid-template-columns:1fr 1fr}
+  .lp :is(.lp-negocios,.lp-comeco){gap:28px}
+  .lp-planos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lp-contato>.lp-faixa{padding-top:84px;padding-bottom:84px}
+}
+
+/* Celular: listas que abrem ao toque e cartões que deslizam para o lado */
+@media (max-width:699px){
+  .lp{--lp-lado:20px;--lp-secao:64px;--lp-h2:32px;--lp-bloco:32px}
+  .lp .lp-passos .lp-so-grande{display:none}.lp .lp-so-celular{display:block}
+  .lp-topo{background-position:78% top;background-size:auto 520px}
+  .lp-topo:before{background:linear-gradient(180deg,rgba(1,46,70,.55) 0,rgba(1,46,70,.35) 190px,#012E46 440px)}
+  .lp-barra{min-height:72px}
+  .lp-chamada{padding:300px 0 44px}.lp h1{font-size:42px}.lp-chamada>p{font-size:18px}
+  .lp-botoes .lp-bt{flex:1 1 100%}
+  .lp-historia{gap:20px}
+  .lp-passos{display:flex}
+  .lp-passos button{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;text-align:center}
+  .lp-passos b{font-size:14px}
+  .lp-passos [aria-pressed=true]{background:#012E46}.lp-passos [aria-pressed=true] b{color:#fff!important}
+  .lp-palco{height:330px;padding-top:28px!important}
+  .lp-celular img{width:220px}.lp-tablet img{width:270px}
+  .lp-palco.lp-computador{padding:0 14px!important}.lp-computador img{border-width:4px;border-radius:10px}
+  .lp-grupos{grid-template-columns:minmax(0,1fr);gap:0}
+  .lp-grupo{border-bottom:1px solid #DCE4E8}
+  .lp .lp-grupo>button{display:flex;min-height:60px;font-size:18px}
+  .lp-grupo h3,.lp-grupo[data-aberto=false] .lp-miolo{display:none}
+  .lp-grupo ul{padding-bottom:10px}
+  .lp-novidades .lp-destaque{padding:24px 20px}.lp-destaque h3{font-size:28px}
+  .lp-nota ul,.lp-comeco{grid-template-columns:minmax(0,1fr)}
+  .lp-comeco{gap:20px}
+  .lp .lp-trilha{display:flex;gap:12px;margin-right:-20px;padding-right:20px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .lp-trilha::-webkit-scrollbar{display:none}
+  .lp-trilha>article{flex:0 0 270px;scroll-snap-align:start}
+  .lp-negocios>article{flex-basis:250px;box-sizing:border-box;padding:24px;border:0;border-radius:24px;background:#F0F4F6}
+  .lp-planos>article{flex-basis:284px}
+  .lp-contato>.lp-faixa{padding-top:64px;padding-bottom:64px}
+  .lp-contato .lp-faixa>:first-child,.lp-acoes{flex:1 1 100%}
+  .lp .lp-barra-celular{position:sticky;z-index:20;bottom:0;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #DCE4E8;background:#fff}
+  .lp-barra-celular .lp-petroleo{flex:1;padding:0 12px}.lp .lp-barra-celular .lp-claro{padding:0 16px}
+}
+@media (max-width:359px){.lp .lp-barra-celular .lp-bt{padding:0 10px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.lp *{transition:none!important}}

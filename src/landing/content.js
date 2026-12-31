@@ -1,16 +1,9 @@
 // =====================================================================
-// Conteúdo da landing do Pedido Prime.
-//
-// Só texto e dados de apresentação: nenhum componente lê outra coisa daqui.
-// Regras editoriais: sem números comerciais inventados; condições comerciais
-// são tratadas em conversa consultiva; cada afirmação precisa estar
-// comprovada no sistema (código ou tela real).
-//
-// Os blocos ficam em ./conteudo/*; este arquivo só reúne as exportações.
+// Conteúdo da landing do Pedido Prime: só texto e dados de apresentação.
+// Regras editoriais: sem números comerciais inventados; valores são tratados
+// na apresentação; cada afirmação precisa existir no sistema (código ou tela real).
 // =====================================================================
 
-export * from "./conteudo/marcaENavegacao";
-export * from "./conteudo/topoDaPagina";
-export * from "./conteudo/secoesDeApresentacao";
-export * from "./conteudo/duvidasEBeneficios";
-export * from "./conteudo/contatoERodape";
+export * from "./conteudo/pagina";
+export * from "./conteudo/formularioDeContato";
+export * from "./conteudo/popupNovidades";

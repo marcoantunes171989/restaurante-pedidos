@@ -1,23 +1,14 @@
-// Moldes reaproveitados pelos blocos de conteúdo da landing: só montam objetos,
-// não alteram nenhum texto.
+// Moldes dos textos da landing: só montam objetos.
 
-// Cabeçalho de seção: selo, título em duas partes e descrição opcional.
+// Cabeçalho em duas partes, com selo e descrição (janela de novidades).
 export const moldeCabecalho = (badge, titulo, tituloAccent, desc) => ({ badge, titulo, tituloAccent, desc });
 
-// Cartão simples (ícone, título e descrição).
+// Item com título e descrição; o ícone só é usado na janela de novidades.
 export const moldeCartao = (icon, titulo, desc) => ({ icon, titulo, desc });
+export const moldeItem = (titulo, desc) => ({ titulo, desc });
 
-// Etapa numerada do fluxo do produto.
-export const moldeEtapa = (numero, icon, titulo, desc) => ({ numero, icon, titulo, desc });
-
-// Pergunta e resposta do FAQ.
+// Pergunta e resposta das dúvidas.
 export const moldeDuvida = (pergunta, resposta) => ({ pergunta, resposta });
-
-// Imagem de tela real: caminho e texto alternativo.
-export const moldeTela = (arquivo, alt) => ({ src: `/img/landing/telas/${arquivo}`, alt });
 
 // Campo do formulário de contato.
 export const moldeCampo = (label, placeholder) => ({ label, placeholder });
-
-// Link do rodapé que aponta para uma seção da página.
-export const moldeLinkInterno = (label, id) => ({ label, id });

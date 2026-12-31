@@ -3,7 +3,7 @@
 
    Índice (ordem de leitura = ordem da cascata, não reordenar sem testar):
      1.  Tailwind (base, components, utilities)
-     2.  Landing pública (ritmo, escopo, pop-up, planos)
+     2.  Landing pública (escopo e pop-up)
      3.  Animações utilitárias (landing, carregamento)
      4.  Gráficos (foco, contêiner, tooltip)
      5.  Rolagem (overscroll, travamento do fundo)
@@ -23,29 +23,11 @@
    2. LANDING PÚBLICA
    ===================================================================== */
 
-/* Ritmo vertical único: toda seção usa esta classe (64px no celular e 96px
-   a partir de 640px). Não sobrescrever padding em seções específicas — duas
-   utilidades Tailwind com o mesmo peso disputariam py-* e o resultado
-   passaria a depender só da ordem de importação. */
-.section {
-  padding-top: 4rem;
-  padding-bottom: 4rem;
-}
-
-@media (min-width: 640px) {
-  .section {
-    padding-top: 6rem;
-    padding-bottom: 6rem;
-  }
-}
-
-/* Escopo da landing: tokens próprios e corte do overflow horizontal.
-   O título em Anton vale só aqui; o resto do app usa Inter. */
+/* Escopo da landing: corte do overflow horizontal. O visual fica em
+   src/landing/landing.css; o Anton só aparece na janela de novidades. */
 .pp-landing {
   overflow-x: clip;
 }
-
-/* Bege/creme fora da paleta (ex.: #F7F5F2) vira o cinza suave oficial. */
 
 .pp-landing .pp-landing-display,
 .pp-landing-display {
@@ -88,60 +70,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Cartões de plano são interativos e mudam de estado depois de exibidos;
-   por isso ignoram opacity/transform do reveal e nunca somem ao selecionar. */
-.pp-plan-card {
-  background-color: #ffffff;
-  border-color: rgb(1 46 70 / .12);
-  box-shadow: none;
-  opacity: 1;
-  transform: none;
-  visibility: visible;
-}
-
-.pp-plan-card:hover {
-  border-color: rgb(1 46 70 / .30);
-  box-shadow: 0 20px 45px -34px rgb(1 46 70 / .40);
-}
-
-.pp-plan-card[data-selected="true"] {
-  background-color: #f7fafc;
-  border-color: #012e46;
-  box-shadow: 0 28px 60px -28px rgb(1 46 70 / .45);
-  opacity: 1;
-  transform: none;
-  visibility: visible;
-}
-
 /* =====================================================================
    3. ANIMAÇÕES UTILITÁRIAS
    ===================================================================== */
-
-/* Revelação ao entrar na viewport: um IntersectionObserver acrescenta
-   .pp-in ao elemento. */
-.pp-reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition:
-    opacity .6s cubic-bezier(.16, 1, .3, 1),
-    transform .6s cubic-bezier(.16, 1, .3, 1);
-  will-change: opacity, transform;
-}
-
-.pp-reveal.pp-in {
-  opacity: 1;
-  transform: none;
-}
-
-@keyframes pp-pulse-ring {
-  0%   { transform: scale(.85); opacity: .55; }
-  70%  { transform: scale(1.5); opacity: 0; }
-  100% { opacity: 0; }
-}
-
-.pp-pulse-ring {
-  animation: pp-pulse-ring 2s ease-out infinite;
-}
 
 @keyframes pp-float {
   0%, 100% { transform: translateY(0); }
@@ -217,15 +148,7 @@
 
 /* Quem pede menos movimento recebe tudo estático. */
 @media (prefers-reduced-motion: reduce) {
-  .pp-reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
-  .pp-pulse-ring,
-.pp-hero-mockup,
-.pp-anim-fade,
+  .pp-anim-fade,
 .pp-anim-up,
 .pp-anim-left,
 .pp-load-ring {
