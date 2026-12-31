@@ -2,7 +2,7 @@
 // Funções puras: nada é buscado aqui. Bloco sem dado vai como null (o cartão mostra o aviso de vazio);
 // comparação sem base vai como null (a tela mostra "—", nunca um percentual inventado).
 import {
-  abaixoDoMinimo, chaveDia, ehCancelado, ehPago, intervaloAnterior, intervaloPeriodo, mapaCalor, media, pedidosNoIntervalo, percentil, porCanal,
+  abaixoDoMinimo, chaveDia, ehCancelado, intervaloAnterior, intervaloPeriodo, mapaCalor, media, pedidosNoIntervalo, percentil, porCanal,
   porFormaPagamento, rankingProdutos, resumoVendas, serieTemporal, variacaoPct, vendasPorHoraDoDia,
 } from "../../../lib/relatorios/analiseVendas.js";
 import { filtrarPorAmbiente, naoUsada, resumoContingencia, resumoFiscalPeriodo } from "../../../lib/fiscal/notasFiscais.js";
@@ -13,7 +13,7 @@ import { metaDoPeriodo } from "../../../lib/metaFaturamento.js";
 import { MOTIVOS_DE_CANCELAMENTO } from "../../../lib/motivosCancelamento.js";
 import { dataLocal, diasAte } from "../../../lib/periodos.js";
 import { inteiro, pct, reais } from "./formatos.js";
-import { graficosDoPainel } from "./graficosDoPainel.js";
+import { graficosDoPainel, listasDoPainel } from "./graficosDoPainel.js";
 
 const SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -314,8 +314,6 @@ export function situacaoDasNotas(notas) {
 
 // ── Pontos de atenção ─────────────────────────────────────────
 const PAGAR = ["contas-pagar", "lancamentos"];
-/** "Suco, Batata e mais 3". */
-const listaCurta = (nomes) => (nomes.length <= 2 ? nomes.join(" e ") : `${nomes.slice(0, 2).join(", ")} e mais ${inteiro(nomes.length - 2)}`);
 const plural = (n, um, varios) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 
 /**
@@ -326,34 +324,34 @@ export function pontosDeAtencao({ contas, notas, canais, produtos, cobertura, co
   const lista = [];
   const faixa = (rotulo) => contas?.find((c) => c.rotulo === rotulo)?.pagar || 0;
   const vencidas = faixa("Vencidas"), hoje = faixa("Hoje");
-  if (vencidas > 0) lista.push({ aba: "financeiro", texto: `${reais(vencidas)} em contas a pagar vencidas`, detalhe: hoje > 0 ? `Mais ${reais(hoje)} para pagar hoje` : "Nada mais vence hoje", urgente: true, acao: "Pagar", destinos: PAGAR });
-  else if (hoje > 0) lista.push({ aba: "financeiro", texto: `${reais(hoje)} em contas a pagar hoje`, detalhe: "Nenhuma conta vencida", acao: "Pagar", destinos: PAGAR });
+  if (vencidas > 0) lista.push({ aba: "financeiro", texto: "Contas vencidas", detalhe: hoje > 0 ? `${reais(vencidas)} e mais ${reais(hoje)} hoje` : reais(vencidas), urgente: true, acao: "Pagar", destinos: PAGAR });
+  else if (hoje > 0) lista.push({ aba: "financeiro", texto: "Contas de hoje", detalhe: `${reais(hoje)} para pagar`, acao: "Pagar", destinos: PAGAR });
 
-  if (notas?.rejeitadas > 0) lista.push({ aba: "fiscal", texto: plural(notas.rejeitadas, "nota rejeitada", "notas rejeitadas"), detalhe: `${inteiro(notas.contingencia)} em contingência e ${inteiro(notas.aguardando)} aguardando envio`, urgente: true, acao: "Corrigir", destinos: ["notas-fiscais"] });
-  else if (notas?.contingencia > 0) lista.push({ aba: "fiscal", texto: plural(notas.contingencia, "nota em contingência", "notas em contingência"), detalhe: `${inteiro(notas.aguardando)} aguardando envio`, acao: "Ver", destinos: ["notas-fiscais"] });
+  if (notas?.rejeitadas > 0) lista.push({ aba: "fiscal", texto: "Notas rejeitadas", detalhe: `${inteiro(notas.rejeitadas)} para corrigir`, urgente: true, acao: "Corrigir", destinos: ["notas-fiscais"] });
+  else if (notas?.contingencia > 0) lista.push({ aba: "fiscal", texto: "Notas em contingência", detalhe: plural(notas.contingencia, "nota", "notas"), acao: "Ver", destinos: ["notas-fiscais"] });
 
-  if (repor?.length) lista.push({ aba: "estoque", texto: plural(repor.length, "produto com estoque baixo", "produtos com estoque baixo"), detalhe: listaCurta(repor.map((p) => p.name)), acao: "Repor", destinos: ["products", "relatorios:estoque"] });
+  if (repor?.length) lista.push({ aba: "estoque", texto: "Estoque baixo", detalhe: repor.length === 1 ? repor[0].name : `${inteiro(repor.length)} produtos`, acao: "Repor", destinos: ["products", "relatorios:estoque"] });
 
   const [agora, antes] = cancelados || [];
-  if (antes != null && agora > antes) lista.push({ aba: "vendas", texto: plural(agora, "pedido cancelado", "pedidos cancelados"), detalhe: `No período anterior: ${inteiro(antes)}`, acao: "Ver", destinos: ["relatorios:cupom"] });
+  if (antes != null && agora > antes) lista.push({ aba: "vendas", texto: "Mais cancelamentos", detalhe: `${plural(agora, "pedido", "pedidos")}, antes ${inteiro(antes)}`, acao: "Ver", destinos: ["relatorios:cupom"] });
 
   const queda = compararCanais ? (canais || []).filter((c) => c.variacao <= -3).sort((a, b) => a.variacao - b.variacao)[0] : null;
-  if (queda) lista.push({ aba: "vendas", texto: `${queda.rotulo} caiu ${pct(-queda.variacao)}`, detalhe: queda.anterior > 0 ? `${reais(queda.anterior - queda.valor)} a menos que antes` : "Maior queda entre os canais de venda", acao: "Ver", destinos: ["relatorios:canais"] });
+  if (queda) lista.push({ aba: "vendas", texto: `${queda.rotulo} vendeu menos`, detalhe: `Queda de ${pct(-queda.variacao)}`, acao: "Ver", destinos: ["relatorios:canais"] });
 
-  if (cobertura != null && cobertura < 99.95) lista.push({ id: "custo", aba: "vendas", texto: `Custo cadastrado em ${Math.floor(cobertura)}% das vendas`, detalhe: cobertura > 0 ? "O que falta deixa o lucro maior do que é" : "Sem o custo não há como saber quanto sobrou", acao: "Cadastrar", destinos: ["products"] });
+  if (cobertura != null && cobertura < 99.95) lista.push({ id: "custo", aba: "vendas", texto: "Produtos sem custo", detalhe: `Custo em ${Math.floor(cobertura)}% das vendas`, acao: "Cadastrar", destinos: ["products"] });
 
   const comMargem = (produtos || []).slice(0, 5).filter((p) => p.margemPct != null).sort((a, b) => a.margemPct - b.margemPct);
-  if (comMargem.length > 1 && comMargem[0].margemPct < 30) lista.push({ aba: "vendas", texto: `${comMargem[0].rotulo} com margem de ${pct(comMargem[0].margemPct)}`, detalhe: "A menor entre os produtos de maior faturamento", acao: "Ver", destinos: ["products"] });
+  if (comMargem.length > 1 && comMargem[0].margemPct < 30) lista.push({ aba: "vendas", texto: "Margem baixa", detalhe: `${comMargem[0].rotulo}, ${pct(comMargem[0].margemPct)}`, acao: "Ver", destinos: ["products"] });
 
-  if (semDespesas) lista.push({ aba: "financeiro", texto: "Nenhuma despesa paga no período", detalhe: "Fora impostos e insumos. Pode ter sobrado menos", acao: "Lançar", destinos: ["lancamentos"] });
+  if (semDespesas) lista.push({ aba: "financeiro", texto: "Sem despesa paga", detalhe: "Pode ter sobrado menos", acao: "Lançar", destinos: ["lancamentos"] });
   return [...lista.filter((a) => a.urgente), ...lista.filter((a) => !a.urgente)];
 }
 
 const falhou = (x) => x.situacao === "erro" || x.situacao === "incompleto";
 function falhasDeLeitura(financeiro, fiscal) {
   const lista = [];
-  if (falhou(financeiro)) lista.push({ aba: "financeiro", texto: "O financeiro não carregou", detalhe: "Contas a pagar e quanto sobrou não foram conferidos", urgente: true });
-  if (falhou(fiscal)) lista.push({ aba: "fiscal", texto: "As notas não carregaram por completo", detalhe: "Rejeições e contingência não foram conferidas", urgente: true });
+  if (falhou(financeiro)) lista.push({ aba: "financeiro", texto: "O financeiro não carregou", detalhe: "Contas não conferidas", urgente: true });
+  if (falhou(fiscal)) lista.push({ aba: "fiscal", texto: "As notas não carregaram", detalhe: "Rejeições não conferidas", urgente: true });
   return lista;
 }
 
@@ -468,17 +466,14 @@ export function montarDadosDoDashboard({
   return {
     // Os dois períodos da comparação, para o quadro do topo.
     periodos: {
-      agora: intervaloEmTexto(janela), duracao: dias === 1 ? "1 dia" : `${inteiro(dias)} dias`,
+      agora: intervaloEmTexto(janela),
       antes: antes ? intervaloEmTexto(janelaAnterior) : null,
-      regra: antes && cortado(janelaAnterior) ? "até esta mesma hora" : dias === 1 ? "dia inteiro" : "dias inteiros",
       motivo: `${comparacao[0].toUpperCase()}${comparacao.slice(1)}`,
     },
     graficos: graficosDoPainel({
-      serie: serie.pontos, chaves: serie.chaves, granularidade: serie.granularidade, emAndamento, agora, dias, janela, janelaAnterior,
-      pagos, pagosAntes: antes ? anteriores.filter(ehPago) : null, produtos, canais, faturamento: atual.faturamento,
+      serie: serie.pontos, chaves: serie.chaves, granularidade: serie.granularidade, emAndamento, dias, janela, pagos,
     }),
-    // Em "Hoje" o próprio número grande já é o de hoje.
-    vendidoHoje: periodo === "hoje" ? null : resumoVendas(orders.filter((o) => o.createdAtISO && chaveDia(o.createdAtISO) === hoje), products).faturamento,
+    listas: listasDoPainel({ produtos, canais }),
     contasDaSemana: contasDaSemana(contas, agora),
     sobrouIncompleto: semDespesas || (atual.cobertura != null && atual.cobertura < 99.95),
     atualizado: atualizadoEm ? `Atualizado às ${new Date(atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "",

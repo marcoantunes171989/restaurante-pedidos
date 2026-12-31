@@ -81,7 +81,7 @@ describe("dados do Dashboard", () => {
   it("avisa quando a margem só tem custo de parte das vendas", () => {
     const d = montar({ orders: [pedido(22, { items: [{ name: "X", price: 60, quantity: 1 }, { name: "Y", price: 40, quantity: 1 }] })], products: [{ name: "X", cost: 10 }] });
     expect(d.cobertura).toBe(60);
-    expect(d.alertas.map((a) => a.texto)).toContain("Custo cadastrado em 60% das vendas");
+    expect(d.alertas.map((a) => a.texto)).toContain("Produtos sem custo");
   });
 
   it("notas: só as do ambiente, sem as descartadas, com cada pendência contada uma vez", () => {
@@ -159,7 +159,7 @@ describe("dados do Dashboard", () => {
     expect(montar({ orders: [pedido(22)], financeiro: { situacao: "ok", lancamentos: [lanc({})] } }).semDespesas).toBe(false);
     expect(montar({ orders: [pedido(22)], financeiro: { situacao: "ok", lancamentos: [lanc({ categoria: "Impostos" })] } }).semDespesas).toBe(true);
     const d = montar({ orders: [pedido(10), pedido(22, { status: "cancelled" })] });
-    expect(d.alertas.map((a) => a.texto)).toContain("1 pedido cancelado");
+    expect(d.alertas.map((a) => a.texto)).toContain("Mais cancelamentos");
   });
 
   it("sem dados, nada vira NaN nem ganha comparação inventada", () => {
@@ -261,7 +261,7 @@ describe("pontos de atenção", () => {
   const canais = [{ rotulo: "Balcão", variacao: -3.1 }, { rotulo: "WhatsApp", variacao: 4 }];
   it("só fala do que existe e leva para a aba certa", () => {
     const lista = pontosDeAtencao({ contas: [{ rotulo: "Vencidas", pagar: 680 }, { rotulo: "Hoje", pagar: 1890 }], notas: { rejeitadas: 1, contingencia: 2, aguardando: 0 }, canais, produtos: null, cobertura: 100, compararCanais: true });
-    expect(lista.map((a) => [a.aba, a.texto])).toEqual([["financeiro", "R$ 680,00 em contas a pagar vencidas"], ["fiscal", "1 nota rejeitada"], ["vendas", "Balcão caiu 3,1%"]]);
+    expect(lista.map((a) => [a.aba, a.texto])).toEqual([["financeiro", "Contas vencidas"], ["fiscal", "Notas rejeitadas"], ["vendas", "Balcão vendeu menos"]]);
   });
   it("em Hoje não acusa queda de canal, porque o dia ainda está em andamento", () => {
     expect(pontosDeAtencao({ canais, compararCanais: false })).toEqual([]);
@@ -325,7 +325,7 @@ describe("T-023: dia incompleto não vira aviso de queda", () => {
   it.each([["7", new Date(2026, 10, 26, 11, 0)], ["30", new Date(2026, 10, 26, 11, 0)], ["mes", new Date(2026, 11, 1, 11, 0)]])("%s às 11h com vendas iguais todo dia", (periodo, agora) => {
     const orders = Array.from({ length: 90 }, (_, i) => [venda(agora, i, 9), venda(agora, i, 20)]).flat().filter((o) => new Date(o.createdAtISO) <= agora);
     const d = montarDadosDoDashboard({ orders, periodo, agora });
-    expect(d.alertas.filter((a) => a.texto.includes("caiu"))).toEqual([]);
+    expect(d.alertas.filter((a) => a.texto.includes("vendeu menos"))).toEqual([]);
     expect(d.indicadores.faturamento[1]).toBeCloseTo(d.indicadores.faturamento[0]);
     if (periodo === "mes") {
       // Controle: às 23h59 o mesmo dia anterior tem o que comparar; às 11h, a despesa dele viria inteira.

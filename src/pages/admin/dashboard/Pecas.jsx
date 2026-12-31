@@ -1,22 +1,28 @@
-// Peças usadas pelos quadros do Dashboard: cartão, variação e a marca do período anterior.
-import { variacao } from "./formatos.js";
+// Peças usadas pelos quadros do Dashboard.
+import { reais } from "./formatos.js";
 
 const SEM_DADOS = "Sem dados no período.";
 
-/** Cartão branco com título. `vazio` (texto ou true) mostra o aviso no lugar do conteúdo; `lado`: texto à direita do título. */
-export function Cartao({ titulo, lado, largura, vazio, children }) {
+/** Quadro branco com título. `vazio` (texto ou true) mostra o aviso no lugar do conteúdo. */
+export function Cartao({ titulo, vazio, children }) {
   return (
-    <section className={`dp-cartao dp-${largura}`}>
-      <div className="dp-titulo"><h2 className="pp-titulo-item">{titulo}</h2>{lado && <span className="dp-apoio">{lado}</span>}</div>
+    <section className="dp-cartao">
+      <h2 className="pp-titulo-item">{titulo}</h2>
       {vazio ? <p className="dp-vazio">{vazio === true ? SEM_DADOS : vazio}</p> : children}
     </section>
   );
 }
 
-export function Variacao({ valor }) {
-  const v = variacao(valor);
-  return <span className={`dp-variacao dp-${v.tom}`}>{v.texto}</span>;
+/** Nome e valor na mesma linha, com uma barra deitada proporcional ao primeiro. */
+export function ListaDeBarras({ itens }) {
+  return (
+    <ul className="dp-lista">
+      {itens.map((x) => (
+        <li key={x.nome}>
+          <p className="dp-linha"><span>{x.nome}</span><b>{reais(x.valor)}</b></p>
+          <div className="dp-trilho" aria-hidden="true"><span style={{ width: `${(x.valor / itens[0].valor) * 100}%` }} /></div>
+        </li>
+      ))}
+    </ul>
+  );
 }
-
-/** As marcas da legenda, iguais às do gráfico: "agora" (quadrado claro), "antes" (traço) e "fixa" (quadrado escuro). */
-export const Marca = ({ tipo }) => <span className={`dp-marca dp-marca-${tipo}`} aria-hidden="true" />;

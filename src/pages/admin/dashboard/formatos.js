@@ -16,9 +16,6 @@ export function reais(v) {
   return `${x < 0 ? "−" : ""}R$ ${casas(Math.abs(x), 2)}`;
 }
 
-/** Número curto para cima da barra: com poucas barras, "7,0 mil"; com mais, o inteiro. Sem "R$". */
-export const textoDaBarra = (v, barras) => (barras <= 5 && Math.abs(v) >= 1000 ? `${casas(v / 1000, 1)} mil` : casas(v, 0));
-
 export const pct = (v) => (v == null ? SEM_VALOR : `${v < 0 && semZeroNegativo(v, 1) ? "−" : ""}${casas(Math.abs(v), 1)}%`);
 
 /** Até 10, com uma casa (média de 0,4 pedido não pode virar 0); depois, inteiro. */

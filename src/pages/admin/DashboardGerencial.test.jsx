@@ -20,10 +20,10 @@ describe("Dashboard e Análise Gerencial", () => {
 
   it("o Dashboard abre em uma tela só, sem abas, e não inventa número sem dados", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial />);
-    for (const trecho of ["Este período", "Ainda não há histórico completo para comparar", "Média por pedido", "Sobrou (estimado)", "Meta não cadastrada.", "Vendas por dia", "Vendas por horário", "Média por dia da semana", "Mais vendidos", "Por onde você vendeu", "Precisa de você", "Contas dos próximos 7 dias"]) {
+    for (const trecho of ["Vendas de ", "Ainda não há histórico completo para comparar", "Valor por pedido", "Sobrou (estimado)", "Meta do período", "Não cadastrada", "Horários", "Dias da semana", "Mais vendidos", "Por onde você vendeu", "Precisa de você", "Próximos 7 dias"]) {
       expect(texto).toContain(trecho);
     }
-    expect(texto).not.toMatch(/NaN|undefined|Período anterior|Notas fiscais/);
+    expect(texto).not.toMatch(/NaN|undefined|que de|Notas fiscais/);
   });
 
   it("os gráficos vêm antes do que precisa de atenção", () => {
@@ -31,9 +31,12 @@ describe("Dashboard e Análise Gerencial", () => {
     expect(texto.indexOf("Por onde você vendeu")).toBeLessThan(texto.indexOf("Precisa de você"));
   });
 
-  it("mostra os dois períodos e, em cada número, quanto era antes", () => {
-    const texto = renderToStaticMarkup(<DashboardPainel dados={montar({ orders: [venda(10, 300), venda(22, 100)] })} />);
-    for (const trecho of ["17/12 a 23/12", "10/12 a 16/12", "7 dias em cada período", "até esta mesma hora", "R$ 100,00", "R$ 300,00", "66,7%", "R$ 200,00 a menos"]) expect(texto).toContain(trecho);
+  it("compara as vendas com o período anterior em uma frase, sem traço nem legenda no gráfico", () => {
+    const orders = [venda(10, 300), venda(22, 100)];
+    const texto = renderToStaticMarkup(<DashboardPainel dados={montar({ orders })} />);
+    for (const trecho of ["Vendas de 17/12 a 23/12", "R$ 100,00", "66,7% a menos</span> que de 10/12 a 16/12"]) expect(texto).toContain(trecho);
+    expect(texto).not.toMatch(/dp-traco|dp-legenda|Antes:/);
+    expect(renderToStaticMarkup(<DashboardPainel dados={montar({ orders: [...orders, venda(23, 60)], periodo: "ontem" })} />)).toContain("Vendas em 22/12");
   });
 
   it("o destaque começa na maior barra e só muda com clique ou tecla, não com o mouse", async () => {
@@ -72,9 +75,21 @@ describe("Dashboard e Análise Gerencial", () => {
     await act(async () => raiz.unmount());
   });
 
+  it("mostra quatro avisos e abre o restante a pedido", async () => {
+    const dados = { ...montar({}), alertas: Array.from({ length: 6 }, (_, i) => ({ texto: `Aviso ${i}`, detalhe: "" })) };
+    const alvo = document.createElement("div");
+    const raiz = createRoot(alvo);
+    await act(async () => raiz.render(<DashboardPainel dados={dados} />));
+    expect(alvo.querySelectorAll(".dp-alertas li")).toHaveLength(4);
+    expect(alvo.querySelector(".dp-mais").textContent).toBe("Ver mais 2");
+    await act(async () => alvo.querySelector(".dp-mais").click());
+    expect(alvo.querySelectorAll(".dp-alertas li")).toHaveLength(6);
+    await act(async () => raiz.unmount());
+  });
+
   it("loja sem módulo fiscal ou financeiro não vê contas nem quanto sobrou", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial temFinanceiro={false} temFiscal={false} />);
-    expect(texto).not.toMatch(/Contas dos próximos|Sobrou/);
+    expect(texto).not.toMatch(/Próximos 7 dias|Sobrou/);
   });
 
   it("a Análise Gerencial traz só comparativos", () => {
