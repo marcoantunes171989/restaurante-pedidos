@@ -281,7 +281,7 @@ export default function CardapioPublico() {
   const chamandoRef = useRef(false); // trava síncrona, como enviandoRef
 
   // -- Preferências do aparelho ----------------------------------------------
-  const [escalaA11y, setEscalaA11y] = useState(() => {
+  const [escalaA11y] = useState(() => {
     try {
       const salva = Number(localStorage.getItem("pedidoPrime:a11yEscala"));
       return salva >= 1 && salva <= 1.2 ? salva : 1;
@@ -291,7 +291,7 @@ export default function CardapioPublico() {
   });
   // Notificações do navegador ("Notificações e novidades"): avisam quando o
   // pedido fica pronto. O estado reflete a permissão real do cliente.
-  const [notifOn, setNotifOn] = useState(
+  const [notifOn] = useState(
     () => typeof Notification !== "undefined" && Notification.permission === "granted",
   );
 
@@ -390,8 +390,8 @@ export default function CardapioPublico() {
   // aplica com `mid`: sem ele não existe "número canônico" separado.
   useEffect(function acompanharNumeroCanonicoDaMesa() {
     if (!idMesaUrl || !situacaoMesa?.existe || situacaoMesa.numero == null) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- segue o número atual da mesa informado pelo banco
     setMesa((atual) => (String(atual) === String(situacaoMesa.numero) ? atual : String(situacaoMesa.numero)));
-    /* eslint-disable-next-line */
   }, [idMesaUrl, situacaoMesa]);
 
   // Regras do pedido externo (aba "Pedido externo", config_externo).
@@ -518,6 +518,7 @@ export default function CardapioPublico() {
   useEffect(() => {
     if (!modoExterno) return;
     if (opcoesRecebimento.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mantém selecionada uma opção de recebimento que ainda existe
       if (tipoPedido) setTipoPedido("");
       return;
     }
@@ -527,6 +528,7 @@ export default function CardapioPublico() {
   // Garante também uma forma de pagamento válida selecionada.
   useEffect(() => {
     if (formasPagamento.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- mantém selecionada uma forma de pagamento que ainda existe
       if (formaPagto) setFormaPagto("");
       return;
     }
@@ -627,6 +629,7 @@ export default function CardapioPublico() {
     } catch {
       return new Set();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- detalhe não é lido aqui, mas fechar o produto precisa reler os favoritos salvos
   }, [loja?.id, detalhe]);
 
   // Abre o modal do produto; com promoção, já no preço promocional (carrinho e
@@ -691,38 +694,39 @@ export default function CardapioPublico() {
   const telDig = telefone.replace(/\D/g, "");
   // Preenche o nome de quem já informou este telefone NESTE aparelho. O banco não
   // devolve nome a partir de telefone para quem não tem login (migration 216).
+  const idDaLoja = loja?.id;
   useEffect(() => {
-    if (!modoExterno || !loja || telDig.length < 10) return;
+    if (!modoExterno || !idDaLoja || telDig.length < 10) return;
     const temporizador = setTimeout(() => {
-      const nomeSalvo = nomeLembrado(loja.id, telDig);
+      const nomeSalvo = nomeLembrado(idDaLoja, telDig);
       if (nomeSalvo) setCliente(capitalizarNome(nomeSalvo));
     }, 500);
     return () => clearTimeout(temporizador);
-  }, [telDig, modoExterno, loja?.id]);
+  }, [telDig, modoExterno, idDaLoja]);
 
   // Fidelidade: busca o saldo de pontos do cliente identificado (leitura pública).
   // Só é exibido quando a RPC existe (migration 073) e há saldo. O débito de fato
   // ocorre no fechamento pelo caixa, pois a identidade aqui é apenas o telefone.
   useEffect(() => {
-    if (!loja) return;
+    if (!idDaLoja) return;
     let ativo = true;
     const temporizador = setTimeout(async () => {
       if (telDig.length < 10) { if (ativo) { setSaldoPontos(null); setUsarPontos(false); } return; }
-      const saldo = await rpcSaldoFidelidade({ lojaId: loja.id, telefone: telDig });
+      const saldo = await rpcSaldoFidelidade({ lojaId: idDaLoja, telefone: telDig });
       if (ativo) setSaldoPontos(saldo);
     }, 600);
     return () => { ativo = false; clearTimeout(temporizador); };
-  }, [telDig, loja?.id]);
+  }, [telDig, idDaLoja]);
 
   // Fidelidade: carrega a regra de pontos em vigor (ganho e resgate), via leitura
   // pública, para informar quantos pontos a compra rende. Se a RPC (migration 074)
   // não existir o valor fica null e o aviso de pontos a ganhar não é mostrado.
   useEffect(() => {
-    if (!loja) return;
+    if (!idDaLoja) return;
     let ativo = true;
-    rpcFidelidadeRegra({ lojaId: loja.id }).then((r) => { if (ativo) setFidRegraPub(r && r.ativo ? r : null); }).catch(() => {});
+    rpcFidelidadeRegra({ lojaId: idDaLoja }).then((r) => { if (ativo) setFidRegraPub(r && r.ativo ? r : null); }).catch(() => {});
     return () => { ativo = false; };
-  }, [loja?.id]);
+  }, [idDaLoja]);
 
   // Mantém a regra de pontos ATUALIZADA enquanto o cliente decide (carrinho/conta):
   // relê ao abrir a gaveta e depois a cada 60s. Como o cardápio anônimo não recebe
@@ -741,14 +745,14 @@ export default function CardapioPublico() {
   // Assim que NOME e TELEFONE são preenchidos, cadastra ou atualiza o cliente da
   // empresa (sem aguardar o pedido), alimentando o CRM.
   useEffect(() => {
-    if (!modoExterno || !loja || telDig.length < 10 || cliente.trim().length < 2) return;
+    if (!modoExterno || !idDaLoja || telDig.length < 10 || cliente.trim().length < 2) return;
     const temporizador = setTimeout(async () => {
-      lembrarNome(loja.id, telDig, cliente);
-      try { await (cardapioViaRpc() ? rpcUpsertClientePublico({ lojaId: loja.id, nome: cliente.trim(), telefone: telDig }) : upsertCliente({ nome: cliente.trim(), telefone: telDig, lojaId: loja.id })); }
+      lembrarNome(idDaLoja, telDig, cliente);
+      try { await (cardapioViaRpc() ? rpcUpsertClientePublico({ lojaId: idDaLoja, nome: cliente.trim(), telefone: telDig }) : upsertCliente({ nome: cliente.trim(), telefone: telDig, lojaId: idDaLoja })); }
       catch { /* falha aqui não impede o restante */ }
     }, 900);
     return () => clearTimeout(temporizador);
-  }, [telDig, cliente, modoExterno, loja?.id]);
+  }, [telDig, cliente, modoExterno, idDaLoja]);
 
   // Acessibilidade: a escala de texto é aplicada na raiz do documento (font-size em %),
   // de modo que os textos em rem acompanham. Ao desmontar, a escala é desfeita para
@@ -759,25 +763,6 @@ export default function CardapioPublico() {
     try { localStorage.setItem("pedidoPrime:a11yEscala", String(escalaA11y)); } catch { /* storage indisponível */ }
     return () => { elementoHtml.style.fontSize = ""; };
   }, [escalaA11y]);
-
-  const alternarEscalaTexto = () => {
-    setEscalaA11y((v) => {
-      const novaEscala = v >= 1.2 ? 1 : Math.round((v + 0.1) * 10) / 10;
-      setMsg({ t: "success", m: novaEscala > 1 ? `Texto ampliado (${Math.round(novaEscala * 100)}%) para facilitar a leitura.` : "Tamanho do texto normal." });
-      return novaEscala;
-    });
-  };
-
-  const alternarAvisosNotificacao = async () => {
-    if (typeof Notification === "undefined") { setMsg({ t: "error", m: "Seu navegador não suporta notificações." }); return; }
-    if (Notification.permission === "granted") { setNotifOn((v) => { setMsg({ t: "success", m: v ? "Notificações pausadas." : "Notificações ativadas — avisaremos quando seu pedido ficar pronto." }); return !v; }); return; }
-    if (Notification.permission === "denied") { setMsg({ t: "error", m: "Notificações bloqueadas nas configurações do navegador." }); return; }
-    try {
-      const resposta = await Notification.requestPermission();
-      if (resposta === "granted") { setNotifOn(true); setMsg({ t: "success", m: "Notificações ativadas — avisaremos quando seu pedido ficar pronto." }); }
-      else setMsg({ t: "error", m: "Sem permissão para notificar. Você pode ativar nas configurações." });
-    } catch { setMsg({ t: "error", m: "Não foi possível ativar as notificações agora." }); }
-  };
 
   const nomeMesaAtual = mesa ? `Mesa ${String(mesa).padStart(2, "0")}` : "";
   // Um pedido só sai do acompanhamento quando está CONCLUÍDO: pago E entregue/retirado.
@@ -828,7 +813,6 @@ export default function CardapioPublico() {
     }
     const pedidoAlvo = orders.find((pedido) => pesquisasPendentes.has(pedido.id) && !pesquisasConcluidas.has(pedido.id) && estaConcluido(pedido) && pesquisasPendentesVistasRef.current.has(pedido.id));
     if (pedidoAlvo) setSurvey({ pedidoId: pedidoAlvo.id, mesa: pedidoAlvo.table, origem: (pedidoAlvo.table === "Externo" || /^EXT-/.test(pedidoAlvo.command || "")) ? "externo" : "mesa" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders, survey, aba, detalhe]);
   const resumoMesa = resumoDosPedidos(pedidosDoCliente, taxaPct); // mesma conta do caixa
   const subtotal = resumoMesa.subtotal;

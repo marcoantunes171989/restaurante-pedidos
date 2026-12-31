@@ -12,6 +12,7 @@ export default function EmpresaConvenioForm({ empresa, outras = [], resumo, onSa
   const [f, setF] = useState(empresa);
   const [cnpjEstado, setCnpjEstado] = useState({ buscando: false, erro: "", aviso: "" });
   const [enderecoAberto, setEnderecoAberto] = useState(!empresa?.endereco?.xLgr);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- volta ao estado inicial quando a entrada muda; mover para a renderização mudaria a ordem das telas
   useEffect(() => { setF(empresa); setEnderecoAberto(!empresa?.endereco?.xLgr); }, [empresa]);
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
   const setEnd = (k, v) => setF((c) => ({ ...c, endereco: { ...(c.endereco || {}), [k]: v } }));

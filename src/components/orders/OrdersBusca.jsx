@@ -2,6 +2,7 @@ import { Search, X } from "lucide-react";
 import { ehBuscaPorNumero, normalizarBusca } from "../../lib/buscaPedido";
 
 // Atalhos de um toque: cada chip acrescenta (ou tira) a palavra na busca. Vários chips = todos precisam casar.
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export const CHIPS_BUSCA = [
   { rotulo: "Externo", termo: "externo" },
   { rotulo: "Interno", termo: "interno" },
@@ -17,11 +18,13 @@ const escapar = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const regexDoTermo = (termo) => new RegExp(`(^| )${escapar(termo)}( |$)`);
 
 /** O chip está ligado? (a palavra aparece inteira na busca) */
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export function chipAtivo(valor, termo) {
   return regexDoTermo(termo).test(normalizarBusca(valor));
 }
 
 /** Liga/desliga o chip no texto da busca. Se a busca é um número de pedido, o chip substitui o número. */
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export function alternarChip(valor, termo) {
   const atual = normalizarBusca(valor);
   if (chipAtivo(valor, termo)) return atual.replace(regexDoTermo(termo), " ").replace(/\s+/g, " ").trim();

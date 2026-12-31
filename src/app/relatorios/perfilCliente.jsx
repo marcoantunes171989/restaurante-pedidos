@@ -84,6 +84,7 @@ export function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTel
   const contatoRef = useRef(null);
   const historicoRef = useRef(null);
   const [verTodosPedidos, setVerTodosPedidos] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- volta ao estado inicial quando a entrada muda; mover para a renderização mudaria a ordem das telas
   useEffect(() => { if (!cliente) setVerTodosPedidos(false); }, [cliente]);
 
   if (!cliente) return null;

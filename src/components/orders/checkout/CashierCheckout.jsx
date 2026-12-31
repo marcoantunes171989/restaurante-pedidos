@@ -83,6 +83,7 @@ export default function CashierCheckout({
   // só quando há parcela de convênio — evita round-trip desnecessário no caixa comum.
   const [empresaBloqueada, setEmpresaBloqueada] = useState(false);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- limpa o bloqueio quando a conta deixa de usar convênio
     if (!temParcelaConvenio || !clienteConta?.empresaConvenioId) { setEmpresaBloqueada(false); return; }
     let vivo = true;
     empresaConvenioBloqueada(clienteConta.empresaConvenioId).then((b) => { if (vivo) setEmpresaBloqueada(b); }).catch(() => {});

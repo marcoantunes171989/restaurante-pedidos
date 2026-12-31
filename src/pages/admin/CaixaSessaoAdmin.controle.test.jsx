@@ -24,9 +24,6 @@ const digitar = async (input, valor) => act(async () => {
 });
 const botao = (texto) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim().includes(texto));
 const clicar = async (b) => act(async () => { b.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
-const campo = (rotulo) => [...document.querySelectorAll("label")].find((l) => l.textContent.includes(rotulo))?.querySelector("input,select")
-  || [...document.querySelectorAll("div")].find((d) => d.firstElementChild?.textContent?.includes(rotulo) && d.querySelector("input,select"))?.querySelector("input,select");
-
 const PDVS = [{ id: 1, lojaId: 1, codigo: "01", nome: "Caixa principal", ativo: true, padrao: true }, { id: 2, lojaId: 1, codigo: "02", nome: "Balcão", ativo: true, padrao: false }];
 const OPS = [{ id: 7, lojaId: 1, codigo: "007", nome: "Ana Souza", ativo: true, temSenha: true }];
 const mkApi = () => ({ abrir: vi.fn(async () => true), movimentar: vi.fn(async () => true), fechar: vi.fn(async () => true), conferir: vi.fn(async () => true), fetchMovimentos: vi.fn(async () => []) });

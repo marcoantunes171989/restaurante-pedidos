@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 const ler = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const sql = ler("supabase/migrations/212_travas_nas_funcoes.sql");
 const cliente = ler("src/lib/supabase.js");
-const app = ler("src/App.jsx");
 // Texto de uma função da migration (todas as versões com o mesmo nome).
 const funcoes = (nome) => sql.split("CREATE OR REPLACE FUNCTION public.").slice(1).filter((b) => b.startsWith(`${nome}(`)).map((b) => b.slice(0, b.indexOf("$function$;")));
 

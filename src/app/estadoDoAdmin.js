@@ -9,6 +9,7 @@ export function useMenuDoAdmin(secao) {
   const [gavetaAberta, setGavetaAberta] = useState(false);
   const botaoMenuRef = useRef(null);
   const prefMenu = usePreferenciasMenu();
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fecha a gaveta ao navegar
   useEffect(() => { setGavetaAberta(false); }, [secao]);
   return { menuMobileAberto: gavetaAberta, setMenuMobileAberto: setGavetaAberta, botaoMenuRef, prefMenu };
 }
@@ -20,11 +21,13 @@ export function useMenuDoAdmin(secao) {
 // { lojaId, fornecedor, situacao, periodo }, com o período para quando voltar.
 export function useDestaquesDaSecao(secaoAtual) {
   const [fiscalAba, setFiscalAba] = useState(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- volta ao estado inicial quando a entrada muda; mover para a renderização mudaria a ordem das telas
   useEffect(() => { if (secaoAtual !== "config-fiscal") setFiscalAba(null); }, [secaoAtual]);
   const [abaAtalhos, setAbaAtalhos] = useState(false);
   if (abaAtalhos && secaoAtual !== "config") setAbaAtalhos(false);
   const [fiscalFoco, setFiscalFoco] = useState(null);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- volta ao estado inicial quando a entrada muda; mover para a renderização mudaria a ordem das telas
     if (!SECOES_COM_FOCO_FISCAL.includes(secaoAtual)) setFiscalFoco(null);
   }, [secaoAtual]);
   const [contasDe, setContasDe] = useState(null);

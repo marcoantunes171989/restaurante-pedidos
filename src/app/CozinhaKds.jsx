@@ -163,6 +163,7 @@ export default function CozinhaKds({
 
   // "Filtrar cozinha" (vindo da tela de Setores) define o setor inicial.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- aplica o setor pedido por outra tela; depois o filtro é do usuário
     if (setorInicial != null) setSetorFiltroState(setorInicial);
   }, [setorInicial]);
   useEffect(() => {

@@ -39,7 +39,7 @@ function formatarCronometro(ms) {
 // segundo cheio (o primeiro tick espera o próximo segundo do relógio).
 function useRelogioDoPainel() {
   const [hora, setHora] = useState(() => horaAgora());
-  const [agora, setAgora] = useState(Date.now());
+  const [agora, setAgora] = useState(() => Date.now());
 
   useEffect(() => {
     const atualizar = () => {

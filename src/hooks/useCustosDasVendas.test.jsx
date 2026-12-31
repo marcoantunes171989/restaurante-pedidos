@@ -11,6 +11,7 @@ const venda = (id) => ({ id, paymentStatus: "paid", items: [{ name: "Pizza", qua
 let raiz; let rpc;
 const tela = {};
 const cliente = {};
+// eslint-disable-next-line react-hooks/immutability -- componente de teste: guarda o resultado fora para o teste conferir
 function TelaFixa(p) { tela.visto = useCustosDasVendas(cliente, p.pedidos, p.produtos, p.loja ?? 1, p.ativo ?? true); return null; }
 const mostrar = (p) => act(async () => { raiz.render(<TelaFixa {...p} />); });
 

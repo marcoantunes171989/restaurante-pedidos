@@ -90,11 +90,13 @@ export function CommandPalette({ open, onClose, sections = [], onNavigate, onSai
 
   useEffect(() => {
     if (!open) return undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cada abertura começa com a busca vazia
     setTexto("");
     setIndice(0);
     const espera = setTimeout(() => campoRef.current?.focus(), 20);
     return () => clearTimeout(espera);
   }, [open]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- a cada texto novo a seleção volta ao primeiro item
   useEffect(() => { setIndice(0); }, [texto]);
   useEffect(() => {
     listaRef.current?.querySelector('[data-on="1"]')?.scrollIntoView({ block: "nearest" });

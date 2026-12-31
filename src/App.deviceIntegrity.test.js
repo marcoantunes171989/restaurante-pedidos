@@ -133,7 +133,7 @@ describe('logout(): ordem segura e trava do heartbeat (estrutural, Gate 8.29)', 
   it('o efeito de heartbeat de tab_dispositivos também exige sessaoDispositivoPronta no guard externo e nas deps', () => {
     const posEfeito = appSource.indexOf(HEARTBEAT_GUARD)
     expect(posEfeito).toBeGreaterThan(-1)
-    const posDeps = appSource.indexOf('}, [dbReady, currentUser?.id, isSuperAdmin, lojaAtual, tableNumber, sessaoDispositivoPronta]);')
+    const posDeps = appSource.indexOf('}, [dbReady, currentUser?.id, isSuperAdmin, lojaAtual, tableNumber, sessaoDispositivoPronta, currentUserRef]);')
     expect(posDeps).toBeGreaterThan(posEfeito)
   })
 

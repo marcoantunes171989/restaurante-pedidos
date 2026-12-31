@@ -12,6 +12,8 @@
  * Retorna achados de alta confiança: texto ausente, cor≈fundo, branco sobre
  * laranja, petróleo sobre petróleo, só ponto/ícone sem rótulo.
  */
+// Formato UMD: `module` só é lido depois do typeof, para o mesmo arquivo servir no Node e colado no navegador.
+/* global module */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
     module.exports = factory();

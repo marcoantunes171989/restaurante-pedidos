@@ -93,7 +93,7 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
     setErroManual("");
     encerrar();
     onSucesso(texto);
-  }, [manual, prefixoLoja, lojaNome, onSucesso]);
+  }, [manual, prefixoLoja, lojaNome, onSucesso, encerrar]);
 
   // Modo login: só aceita o QR de login e rejeita QR de comanda.
   function lerModoLogin(bruto) {
@@ -194,6 +194,7 @@ function useLeitorDeQR({ onSucesso, onCancelar, prefixoLoja, lojaNome, ehLogin, 
       interrompido = true;
       encerrar();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a câmera só reabre em nova tentativa; as funções do leitor são recriadas a cada render e reabririam a câmera
   }, [numeroTentativa]);
 
   return {

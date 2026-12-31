@@ -23,6 +23,9 @@ export default defineConfig([
     // `const { campo, ...resto } = obj` é a forma usual de tirar um campo do objeto.
     rules: { 'no-unused-vars': ['error', { ignoreRestSiblings: true }] },
   },
+  // main.jsx é o ponto de entrada: declara os componentes carregados sob demanda e não exporta nada,
+  // então não há recarga a quente a preservar.
+  { files: ['src/main.jsx'], rules: { 'react-refresh/only-export-components': 'off' } },
   {
     files: [
       'api/**/*.js',

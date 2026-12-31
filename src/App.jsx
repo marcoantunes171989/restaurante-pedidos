@@ -19,7 +19,7 @@ import { // acesso a dados (Supabase)
   excluirFiscalNcmLote, atualizarFiscalNcmLoteAtivo,
   fetchHistoricoFiscalProduto, inserirFiscalLoteLog, marcarFiscalLoteLogRevertido, aplicarFiscalLoteSeguro, reverterFiscalLoteSeguro,
   // usuários
-  inserirUsuario, atualizarUsuario, atualizarUsuariosPorLoja, excluirUsuario,
+  atualizarUsuariosPorLoja, excluirUsuario,
   // acessos
   inserirAcesso, atualizarAcesso,
   // pedidos
@@ -90,7 +90,7 @@ import { // acesso a dados (Supabase)
   fetchEmpresasConvenio, escutarEmpresasConvenio,
   vincularClienteConvenio, criarClienteConvenio, salvarVinculoConvenio, bloquearClienteConvenio, definirPinClienteConvenio, fetchFechamentosConvenio, gerarFechamentoConvenio, darBaixaFechamentoConvenio, mesclarFechamentosConvenio,
   fetchPedidosDePagamentos, fetchComposicoesDePagamentos, vincularDocumentoFiscalFechamento, empresaConvenioBloqueada, emitirBoletoFechamento, boletoConvenioConfigurado,
-  fetchVinculosDoCliente, removerVinculoCliente, criarVinculoCliente,
+  
   supabase,
 } from "./lib/supabase.js";
 import { usandoSupabaseAuth } from "./lib/authMode";
@@ -169,6 +169,7 @@ import { ReautenticarAdminModal, TagsInput, SeletorCategoria } from "./app/campo
 import { promoResumoDesconto, promocaoVigente } from "./app/promocaoRegras.js";
 import { AcessosOperacionaisAdmin } from "./app/AcessosOperacionaisAdmin.jsx";
 import { qrMesaEnabled, externalOrderingEnabled } from "./app/modoDeUsoEmpresa.js";
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export { qrMesaEnabled, externalOrderingEnabled };
 import { RelatoriosAdmin } from "./app/RelatoriosAdmin.jsx";
 import { SecaoErrorBoundary } from "./app/SecaoErrorBoundary.jsx";
@@ -190,6 +191,7 @@ import OperadoresCaixaAdmin from "./pages/admin/OperadoresCaixaAdmin";
 import { criarAcoesFormasPagamento, criarAcoesCargos, criarAcoesMesas, criarAcoesOperadoresCaixa, MSG_SEM_PERMISSAO_ADMIN } from "./app/acoesCadastrosBasicos.js";
 import { rawParaMoeda, moedaDoNumero, moedaParaNum, numeroDaMoeda } from "./app/moedaDigitada.js";
 import EntradaReais from "./components/EntradaReais.jsx";
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export { promoResumoDesconto, promocaoVigente };
 import { montarMenuDoAdmin } from "./app/menuDoAdmin.jsx";
 import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto, totalComTaxa } from "./app/pedidoUtil";
@@ -353,16 +355,20 @@ const XmlsFiscais = preguicoso(() => import("./components/admin/fiscal/XmlsFisca
 const VendasSemNotaFiscal = preguicoso(() => import("./components/admin/fiscal/VendasSemNotaFiscal.jsx"));
 
 // Aparência dos status do pedido e rótulos do tablet: continuam exportados daqui.
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export { statusMap, STATUS_TABLET_LABEL, itemDetails };
 
 export {
+  // eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
   formatCurrency,
 };
 
 // Formatação de duração em minutos (42 → "42min", 2788 → "46h 28min"): veja lib/duracaoMin.js.
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export { formatarDuracaoMin };
 
 // A regra de formato da comanda vive em app/comanda.js; continua exportada daqui.
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export { isValidCommand };
 // Telas do painel que ainda moram neste arquivo: exportadas para os testes.
 export { AdminView, ConvenioAdmin, FinanceiroVisaoAdmin, LancamentosAdmin };
@@ -379,6 +385,7 @@ const obterDeviceId = () => obterDeviceIdEstavel();
 // que está vinculado a uma mesa: é preciso forçar nova seleção, em vez de seguir
 // como se ele fosse dono da mesa.
 const ERROS_DE_INTEGRIDADE_DA_MESA = /mesa_em_uso_outro_dispositivo|device_session_mismatch/;
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export function erroExigeNovaSelecaoMesa(mensagem) {
   const texto = mensagem ? String(mensagem) : "";
   return ERROS_DE_INTEGRIDADE_DA_MESA.test(texto);
@@ -423,6 +430,13 @@ function CartaoIndicador({ label, value }) {
   );
   return arvoreDaTela394;
 }
+
+// O menu segue uma ordem fixa, independente da ordem alfabética do banco
+const sequenciaDoMenu = ["tablet", "kitchen", "panel", "cashier", "admin"];
+const posicaoNoMenu = (idDaAba) => {
+  const pos = sequenciaDoMenu.indexOf(idDaAba);
+  return pos < 0 ? 99 : pos;
+};
 
 export default function RestaurantePedidoApp() { // componente raiz do app
   // Todos os estados começam VAZIOS: os dados sempre vêm do Supabase (ver estadoBaseDoApp).
@@ -513,7 +527,6 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   const { authResolved } = useSessaoDoApp({
     carregando: loading, usuario: currentUser, dbReady, usuarios: users, definirUsuarios: setUsers,
     // setMessage e aplicarLogin são declarados abaixo; o efeito só os usa depois da renderização.
-    // eslint-disable-next-line react-hooks/immutability
     dependenciasTardias: () => ({ setMessage, aplicarLogin }),
   });
 
@@ -521,7 +534,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   useEffect(() => {
     if (!dbReady || !currentUser?.id) return undefined;
     return escutarDispositivos(setDispositivos);
-  }, [currentUser?.id, dbReady]);
+  }, [currentUser?.id, dbReady, setDispositivos]);
 
   // ── Releitura de pedidos: cozinha, painel e PDV ──────────────
   // O Realtime (WebSocket) entrega na hora; a releitura é só a reserva e fica mais rápida
@@ -542,7 +555,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     }
     const parar = repetirLeitura(atualizar, (oculto) => intervaloPedidos({ oculto, conectado: conexaoOk }), { imediato: true });
     return () => { efeitoAtivo = false; parar(); };
-  }, [dbReady, activeTab, currentUser?.id, conexaoOk]);
+  }, [dbReady, activeTab, currentUser?.id, conexaoOk, setOrders]);
 
   // Produtos (estoque/disponibilidade) só chegavam por Realtime. Se a publicação Realtime de tab_produtos não
   // estiver ativa no ambiente, o PDV e o cardápio ficavam com o estoque antigo depois da venda. Releitura de
@@ -557,7 +570,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     }
     const parar = repetirLeitura(atualizarProdutos, () => 60000, { pausaOculto: true });
     return () => { ativo = false; parar(); };
-  }, [dbReady, activeTab, currentUser?.id]);
+  }, [dbReady, activeTab, currentUser?.id, setProducts]);
 
   const [customerName, setCustomerName] =
     useState("");
@@ -688,6 +701,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   const [lojaComNcmCompleto, setLojaComNcmCompleto] = useState(null);
   if (telaListaNcm && lojaAtual != null && lojaComNcmCompleto !== lojaAtual) setLojaComNcmCompleto(lojaAtual);
   const ncmCompleto = lojaAtual != null && lojaComNcmCompleto === lojaAtual;
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- o projeto não usa o React Compiler; o useMemo vale como está escrito
   const chaveNcm = useMemo(() => (ncmCompleto ? "" : chaveNcmDosProdutos(productsAll, lojaAtual)), [ncmCompleto, productsAll, lojaAtual]);
   useEffect(() => {
     if (!dbReady || !currentUser?.id || lojaAtual == null) return undefined;
@@ -698,7 +712,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     let parar = null;
     try { parar = escutarFiscalNcm(aplicar, lojaAtual, { ids }); } catch { /* migration 081 pendente */ }
     return () => { vivo = false; parar?.(); };
-  }, [dbReady, currentUser?.id, lojaAtual, ncmCompleto, chaveNcm]);
+  }, [dbReady, currentUser?.id, lojaAtual, ncmCompleto, chaveNcm, setFiscalNcm]);
   const carregandoNcm = dbReady && lojaAtual != null && ncmDaLoja !== lojaAtual;
   // Pontos vencidos viram lançamento ao entrar (o saldo do banco já os desconta mesmo antes disso).
   useEffect(() => { if (currentUser?.id && lojaAtual != null) registrarVencimentos(supabase, lojaAtual); }, [currentUser?.id, lojaAtual]);
@@ -759,6 +773,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // SaaS: assinatura e plano da empresa em foco (Fase 1 — somente exibição)
   const assinaturaAtual = lojaAtual != null ? (assinaturas.find((a) => a.lojaId === lojaAtual) || null) : null;
   const planoAtual = getCurrentCompanyPlan(assinaturaAtual, planos);
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- o projeto não usa o React Compiler; o useMemo vale como está escrito
   const liberacoesAtuais = useMemo(() => (lojaAtual != null ? liberacoes.filter((l) => l.lojaId === lojaAtual) : []), [liberacoes, lojaAtual]);
   const planoCtxCozinha = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes: liberacoesAtuais };
   const acessoCozinha = decidirAcessoCozinhaAdmin(currentUser, planoCtxCozinha); // libera ou bloqueia a Cozinha pelo plano
@@ -866,7 +881,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("focus", reportar);
     return () => { clearInterval(iv); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("focus", reportar); };
-  }, [dbReady, currentUser?.id, isSuperAdmin, lojaAtual, tableNumber, sessaoDispositivoPronta]);
+  }, [dbReady, currentUser?.id, isSuperAdmin, lojaAtual, tableNumber, sessaoDispositivoPronta, currentUserRef]);
 
   // Identificação do aparelho (CNPJ + referência) NÃO é mais obrigatória ao
   // entrar — não deve bloquear o login/uso (em nenhum dispositivo). A
@@ -924,12 +939,6 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   const categories = ["Todos", ...(rotulosCategorias.length ? rotulosCategorias : CATEGORIAS_PADRAO)];
 
   const currentTable = "Mesa " + tableNumber.padStart(2, "0");
-  // O menu segue uma ordem fixa, independente da ordem alfabética do banco
-  const sequenciaDoMenu = ["tablet", "kitchen", "panel", "cashier", "admin"];
-  const posicaoNoMenu = (idDaAba) => {
-    const pos = sequenciaDoMenu.indexOf(idDaAba);
-    return pos < 0 ? 99 : pos;
-  };
   const abasPermitidas = useMemo(() =>
     [...accesses]
       .filter((a) => podeAbrirTela(currentUser, a.id) && a.active)
@@ -940,6 +949,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   const activeProducts = products.filter((p) => p.active && p.visivelTablet !== false);
   const filteredItems = useMemo(
     () => activeProducts.filter((item) => selectedCategory === "Todos" || item.category === selectedCategory),
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- o projeto não usa o React Compiler; o useMemo vale como está escrito
     [activeProducts, selectedCategory],
   );
 
@@ -981,6 +991,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
 
     const doStatus = (status) => sortedOrders.filter((o) => o.status === status);
     return { received: doStatus("received"), preparing: doStatus("preparing"), ready: doStatus("ready") };
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- o projeto não usa o React Compiler; o useMemo vale como está escrito
   }, [orders]);
 
   function notify(type, text) {
@@ -1007,6 +1018,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
       ACCESS_EVENT, MSG_DISPOSITIVO_BLOQUEADO, MSG_SESSAO_ENCERRADA, mensagemErroAcesso, mensagemPorCodigoAuth,
     },
   });
+  // eslint-disable-next-line react-hooks/refs -- as funções só leem as refs quando o usuário sai, nunca na renderização
   logoutRef.current = logout; // os encerramentos automáticos abaixo chamam sempre o logout mais recente
   const sairSemErro = () => sairIgnorandoFalha(logoutRef);
 
@@ -1045,7 +1057,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
       document.removeEventListener("visibilitychange", revalidar);
       window.removeEventListener("focus", revalidar);
     };
-  }, [dbReady]);
+  }, [dbReady, setLojas]);
 
   // SaaS: somente o administrador geral cadastra empresas (sem trocar o usuário logado)
   async function criarEmpresa(dados) {
@@ -1059,6 +1071,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
       // O usuário gestor é cadastrado depois, na tela "Usuários" (este modal trata só dos dados da empresa)
       if (email) {
         // Fase 7.2: a lista de usuários não guarda senha (nem a recém-criada).
+        // eslint-disable-next-line react-hooks/purity -- roda no envio do cadastro, não na renderização
         const novoUser = { id: Date.now(), name: dados.nomeResponsavel, email, role: cargo?.nome || "Gestor", cargoId: cargo?.id || null, active: true, accessIds: ["tablet","kitchen","panel","cashier","admin"], lojaId: loja.id };
         setUsers((cur) => [...cur, novoUser]);
         notify("success", `Empresa "${loja.nome}" criada. Acesso do gestor: usuário "${String(email || "").split("@")[0].toLowerCase()}". Comandas: ${loja.prefixo}-000001.`);
@@ -1178,7 +1191,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   const cuponsLoja = filtrarCuponsDaLoja(cupons, lojaAtual);
   useEffect(
     () => carregarCuponsDaLoja({ dbReady, lojaAtual, fetchCupons, setCupons, setCuponsErro }),
-    [dbReady, lojaAtual],
+    [dbReady, lojaAtual, setCupons, setCuponsErro],
   );
   const { addCupom, editarCupomLoja, toggleCupom, removerCupom, validarCupomCaixa, consumirCupomCaixa } = criarAcoesCupom({
     currentUser, canAccess, notify, dbReady, lojaAtual, isSuperAdmin, cupons, cuponsLoja, setCupons,
@@ -1260,6 +1273,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // Fila de impressão das comandas — lógica em lib/appFilaImpressao.js (ctx remontado a cada render).
   // Pedidos já enfileirados (ou em envio) neste aparelho — evita comanda em dobro.
   const pedidosEnfileiradosRef = useRef(new Set());
+  // eslint-disable-next-line react-hooks/refs -- a ref só é lida ao enfileirar a impressão, nunca na renderização
   const { enfileirarImpressaoPedido, atualizarStatusImpressao, sincronizarFila } = criarAcoesFilaImpressao({
     dbReady, lojaAtual, orders, products, categoriasDb, setoresCozinha, impressoras, impressoesCozinha,
     filtraLoja, syncImpressaoRef: pedidosEnfileiradosRef, setImpressoesCozinha, montarFilasImpressaoPedido,
@@ -1267,6 +1281,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   });
 
   // Rede de segurança: pedidos recentes ainda sem fila (ex.: chegaram do cardápio antes de a estação abrir).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sincronizarFila é recriada a cada render; incluí-la faria o efeito rodar em todo render
   useEffect(() => { void sincronizarFila(); }, [dbReady, impressoesCozinha, orders]);
 
   // Estação de impressão automática: a mesma em todas as telas que a exibem.
@@ -2305,6 +2320,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
   const [erroAoSalvar, setErroAoSalvar] = useState(""); // aparece dentro da janela, que continua aberta com o que foi digitado
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marca o carregamento no mesmo ciclo em que a consulta começa
     let vivo = true; setCarregando(true); setFalhaAoLer(false);
     completarSeries(lojaId).then((n) => { if (vivo) setSeries(n); return fetchLancamentosCompletos(lojaId); }).then((l) => { if (vivo) { setLista(l.map((x) => ({ ...x, categoria: categoriaPadrao(x.categoria) }))); setCarregando(false); } }).catch(() => { if (vivo) { setLista([]); setCarregando(false); setFalhaAoLer(true); } });
     return () => { vivo = false; };
@@ -2593,16 +2609,17 @@ function lerFiltroRelatorioConvenioSalvo() {
 // limite no ciclo, validade, PIN, setor, autorizações) direto na mesma tela —
 // migration 283. `clienteEditando`: quando vindo da tabela, já populado; `null` =
 // painel em branco, pronto pra buscar/cadastrar um cliente novo.
+const VINCULO_VAZIO = { telefone: "", nome: "", documento: "", matriculaConvenio: "", limiteCicloConvenio: "", validadeVinculoConvenio: "", pin: "", setorConvenio: "", autorizouDescontoFolha: false, podeComprarDependentes: false };
 function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear, bloqueando }) {
-  const vazio = { telefone: "", nome: "", documento: "", matriculaConvenio: "", limiteCicloConvenio: "", validadeVinculoConvenio: "", pin: "", setorConvenio: "", autorizouDescontoFolha: false, podeComprarDependentes: false };
-  const [f, setF] = useState(() => clienteEditando ? { ...vazio, telefone: clienteEditando.telefone, nome: clienteEditando.nome, documento: clienteEditando.documento || "", matriculaConvenio: clienteEditando.matriculaConvenio || "", limiteCicloConvenio: clienteEditando.limiteCicloConvenio ?? "", validadeVinculoConvenio: clienteEditando.validadeVinculoConvenio || "", setorConvenio: clienteEditando.setorConvenio || "", autorizouDescontoFolha: clienteEditando.autorizouDescontoFolha, podeComprarDependentes: clienteEditando.podeComprarDependentes } : vazio);
+  const [f, setF] = useState(() => clienteEditando ? { ...VINCULO_VAZIO, telefone: clienteEditando.telefone, nome: clienteEditando.nome, documento: clienteEditando.documento || "", matriculaConvenio: clienteEditando.matriculaConvenio || "", limiteCicloConvenio: clienteEditando.limiteCicloConvenio ?? "", validadeVinculoConvenio: clienteEditando.validadeVinculoConvenio || "", setorConvenio: clienteEditando.setorConvenio || "", autorizouDescontoFolha: clienteEditando.autorizouDescontoFolha, podeComprarDependentes: clienteEditando.podeComprarDependentes } : VINCULO_VAZIO);
   const [clienteEncontrado, setClienteEncontrado] = useState(clienteEditando ? clienteEditando : undefined);
   const [buscando, setBuscando] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- volta ao estado inicial quando a entrada muda; mover para a renderização mudaria a ordem das telas
     setClienteEncontrado(clienteEditando ? clienteEditando : undefined);
-    setF(clienteEditando ? { ...vazio, telefone: clienteEditando.telefone, nome: clienteEditando.nome, documento: clienteEditando.documento || "", matriculaConvenio: clienteEditando.matriculaConvenio || "", limiteCicloConvenio: clienteEditando.limiteCicloConvenio ?? "", validadeVinculoConvenio: clienteEditando.validadeVinculoConvenio || "", setorConvenio: clienteEditando.setorConvenio || "", autorizouDescontoFolha: clienteEditando.autorizouDescontoFolha, podeComprarDependentes: clienteEditando.podeComprarDependentes } : vazio);
+    setF(clienteEditando ? { ...VINCULO_VAZIO, telefone: clienteEditando.telefone, nome: clienteEditando.nome, documento: clienteEditando.documento || "", matriculaConvenio: clienteEditando.matriculaConvenio || "", limiteCicloConvenio: clienteEditando.limiteCicloConvenio ?? "", validadeVinculoConvenio: clienteEditando.validadeVinculoConvenio || "", setorConvenio: clienteEditando.setorConvenio || "", autorizouDescontoFolha: clienteEditando.autorizouDescontoFolha, podeComprarDependentes: clienteEditando.podeComprarDependentes } : VINCULO_VAZIO);
     setErro("");
   }, [clienteEditando]);
   const set = (k, v) => setF((c) => ({ ...c, [k]: v }));
@@ -2712,6 +2729,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [msg, setMsg] = useState(null);
   const [clientesConv, setClientesConv] = useState([]); // p/ reimprimir 2ª via com o nome do cliente
   const [filtroCliente, setFiltroCliente] = useState(""); // setado pelo link "ver títulos" (aba Clientes vinculados)
+  // eslint-disable-next-line no-unused-vars -- o aviso de empresa bloqueada saiu da tela na reescrita da aba (8fd1426f); devolvê-lo muda a interface e está pendente de decisão
   const [bloqueada, setBloqueada] = useState(false); // empresa com lote vencido sem pagamento (259/371)
   const [vendaDetalhe, setVendaDetalhe] = useState(null); // venda aberta em "Ver venda"
   const [emitindoBoleto, setEmitindoBoleto] = useState(null); // id do fechamento com boleto em emissão
@@ -2754,6 +2772,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     setRelatorioSalvandoFiltro(false);
   }
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- o link "ver títulos" troca a visão para cliente; depois o usuário pode trocar de volta
   useEffect(() => { if (filtroCliente) setVerPorTitulos("cliente"); }, [filtroCliente]);
   useEffect(() => { fetchClientes().then(setClientesConv).catch(() => {}); }, []);
   useEffect(() => { boletoConvenioConfigurado().then(setBoletoAtivo).catch(() => {}); }, []);
@@ -2769,6 +2788,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   // `todosTitulos` chega assíncrono (depois do 1º render, com a lista ainda vazia) — sem
   // reagir ao tamanho dela aqui, a seleção "marca tudo" rodava cedo demais e ficava vazia.
   const relatorioEscopoChave = `${relatorioEmpresaId}|${relatorioIni}|${relatorioFim}|${relatorioStatusFiltro}|${todosTitulos.length}`;
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- remarca todos os títulos quando o escopo do relatório muda; depois a seleção é do usuário
   useEffect(() => { setRelatorioTitulosSelecionados(new Set(relatorioTitulosBase.map((t) => t.id))); }, [relatorioEscopoChave]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -2786,6 +2806,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   useEffect(() => { if (empresas.length > 0) recarregarTitulosEFechamentos(); }, [empresas.length, lojaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- volta ao estado inicial quando a entrada muda; mover para a renderização mudaria a ordem das telas
     setFechamentosSelecionados(new Set());
     if (!empresaSelecionada?.id) { setBloqueada(false); return; }
     let vivo = true;

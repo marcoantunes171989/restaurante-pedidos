@@ -6,7 +6,7 @@ describe("criarBufferLeitorCartao", () => {
     const { processarTecla } = criarBufferLeitorCartao();
     let t = 1000;
     for (const k of "AB12CD34") expect(processarTecla(k, (t += 5))).toBeNull();
-    expect(processarTecla("Enter", (t += 5))).toBe("AB12CD34");
+    expect(processarTecla("Enter", t + 5)).toBe("AB12CD34");
   });
 
   it("reinicia o buffer quando há uma pausa longa (digitação humana, não leitor)", () => {
@@ -17,7 +17,7 @@ describe("criarBufferLeitorCartao", () => {
     t += 500; // pausa longa
     processarTecla("3", t);
     processarTecla("4", (t += 5));
-    expect(processarTecla("Enter", (t += 5))).toBe("34");
+    expect(processarTecla("Enter", t + 5)).toBe("34");
   });
 
   it("ignora teclas de controle (Shift, Tab, Backspace) sem quebrar o buffer", () => {
@@ -28,7 +28,7 @@ describe("criarBufferLeitorCartao", () => {
     processarTecla("B", (t += 5));
     processarTecla("Tab", (t += 5));
     processarTecla("C", (t += 5));
-    expect(processarTecla("Enter", (t += 5))).toBe("ABC");
+    expect(processarTecla("Enter", t + 5)).toBe("ABC");
   });
 
   it("descarta códigos mais curtos que o mínimo", () => {
@@ -36,7 +36,7 @@ describe("criarBufferLeitorCartao", () => {
     let t = 1000;
     processarTecla("1", (t += 5));
     processarTecla("2", (t += 5));
-    expect(processarTecla("Enter", (t += 5))).toBeNull();
+    expect(processarTecla("Enter", t + 5)).toBeNull();
   });
 
   it("limpar() zera o buffer imediatamente", () => {
@@ -46,6 +46,6 @@ describe("criarBufferLeitorCartao", () => {
     processarTecla("2", (t += 5));
     limpar();
     processarTecla("3", (t += 5));
-    expect(processarTecla("Enter", (t += 5))).toBeNull(); // "3" só tem 1 char, < mínimo 4
+    expect(processarTecla("Enter", t + 5)).toBeNull(); // "3" só tem 1 char, < mínimo 4
   });
 });

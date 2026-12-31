@@ -334,7 +334,6 @@ export default function TabletCliente({
   const meuDeviceId = obterDeviceIdEstavel();
   const mesasOcupadas = useMemo(
     () => mesasEmUsoPorOutros(dispositivos, meuDeviceId),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [dispositivos, meuDeviceId],
   );
   const mesasComPedidoAberto = useMemo(() => mesasComPedidoEmAberto(orders), [orders]);
@@ -392,7 +391,7 @@ export default function TabletCliente({
       setVerConta(false);
       setCarrinhoAberto(false);
     }
-  }, [currentTableOrders.length, currentTableCancelled.length, tableNumber]);
+  }, [currentTableOrders.length, currentTableCancelled.length, tableNumber, setCommandCode, setCustomerName]);
 
   const totalCartItems = cart.reduce((soma, i) => soma + i.quantity, 0);
   const comandaValida = isValidCommand(commandCode);

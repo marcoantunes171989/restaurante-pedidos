@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classificarPedido, totalDoPedido, montarMensagemPedido } from "../../supabase/functions/notificacoes-push/mensagem.js";
 
-const norm = (s) => s.replace(/ /g, " ");
+const norm = (s) => s.replace(/\u00a0/g, " ");
 const itens = [{ price: 30, quantity: 2 }, { price: 10, quantity: 1 }];
 
 describe("classificarPedido", () => {

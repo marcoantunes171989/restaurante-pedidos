@@ -10,6 +10,7 @@ const dataHora = (v) => new Date(v).toLocaleString("pt-BR", { timeZone: "America
 const PAGINA = 200, MAX_PAGINAS = 10;
 
 /** As notas vêm da mais nova para a mais antiga: busca páginas até passar da maior janela de cancelamento (com 1 dia de folga). */
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export async function listarNotasDoPeriodo(supabase, lojaId, { uf, agora = new Date() } = {}) {
   const horas = Math.max(PRAZO_CANCELAMENTO_NFE_HORAS, prazoExtemporaneoNfeHoras(uf)) + 24;
   const corte = new Date(agora).getTime() - horas * 3600000;

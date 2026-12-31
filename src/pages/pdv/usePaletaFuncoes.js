@@ -18,6 +18,7 @@ export function usePaletaFuncoes({ aberta, funcoes, onAtalhoChange, onExecutar, 
   // Ao abrir: sai do modo de captura e leva o foco para o campo de busca.
   useEffect(() => {
     if (!aberta) return undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cada abertura sai do modo de captura
     setCapturandoAtalho(false);
     const focar = setTimeout(() => campoRef.current?.focus(), 0);
     return () => clearTimeout(focar);

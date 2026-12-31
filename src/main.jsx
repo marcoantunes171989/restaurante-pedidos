@@ -184,7 +184,7 @@ function useRegistroDoServiceWorker(ehCardapio) {
     if (!import.meta.env.PROD) return
     if (ehCardapio) return removerSwPresoDoCardapio()
     iniciarSW()
-  }, [])
+  }, [ehCardapio])
 }
 
 // Só guarda o evento do prompt nativo de instalação (beforeinstallprompt), sem diálogo

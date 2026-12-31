@@ -8,6 +8,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, el, resultado;
 afterEach(() => { act(() => root?.unmount()); el?.remove(); root = el = resultado = null; delete window.visualViewport; document.body.innerHTML = ""; });
 
+// eslint-disable-next-line react-hooks/globals -- componente de teste: guarda o resultado fora para o teste conferir
 function Sonda() { resultado = useJanelaNoCelular(); return null; }
 const montar = async () => { el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el); await act(async () => root.render(createElement(Sonda))); };
 const areaFalsa = (altura) => { const vv = new EventTarget(); Object.assign(vv, { height: altura, offsetTop: 0, scale: 1 }); window.visualViewport = vv; return vv; };

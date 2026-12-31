@@ -48,6 +48,7 @@ export default function LoginForm({
   // Mensagem do servidor (credencial inválida, licença etc.) encerra o "Validando…".
   useEffect(() => {
     if (message && message.text) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a resposta do servidor encerra o "Validando…" e libera novo envio
       setValidando(false);
       envioEmAndamento.current = false;
     }

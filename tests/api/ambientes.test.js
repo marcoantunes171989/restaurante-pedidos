@@ -763,8 +763,8 @@ describe('api/ambientes: health real: Frontend/API (HML + PROD)', () => {
 
   it('o cache de saúde usa namespace próprio (desligado sob VITEST, sempre refaz o probe)', async () => {
     const fetchFalso = simularFetch({ linhasOperador: [linhaSuperAdmin], rotaSaude: roteadorSaude() })
-    const respostaA = await consultarRecurso('health')
-    const respostaB = await consultarRecurso('health')
+    await consultarRecurso('health')
+    await consultarRecurso('health')
     const totalChamadasSaude = fetchFalso.mock.calls.filter(([url]) => String(url).includes('pedidoprime.com.br'))
     expect(totalChamadasSaude).toHaveLength(8)
   })
@@ -1090,8 +1090,8 @@ describe('api/ambientes: health real: Supabase (HML + PROD)', () => {
       saudeAuth: roteadorAuthSaude(),
       saudeRealtime: roteadorRealtimeSaude(),
     })
-    const respostaA = await consultarRecurso('health')
-    const respostaB = await consultarRecurso('health')
+    await consultarRecurso('health')
+    await consultarRecurso('health')
     const totalChamadasSupabase = fetchFalso.mock.calls.filter(([url]) => (
       String(url) === URL_PROBE_SUPABASE_HML || String(url) === URL_PROBE_SUPABASE_PROD
     ))
@@ -1108,7 +1108,7 @@ describe('api/ambientes: health real: Supabase (HML + PROD)', () => {
       saudeAuth: roteadorAuthSaude(),
       saudeRealtime: roteadorRealtimeSaude(),
     })
-    const resposta = await consultarRecurso('health')
+    await consultarRecurso('health')
     const chamadasSupabase = fetchFalso.mock.calls.filter(([url]) => (
       String(url) === URL_PROBE_SUPABASE_HML || String(url) === URL_PROBE_SUPABASE_PROD
     ))
@@ -1461,8 +1461,8 @@ describe('api/ambientes: health real: Auth (HML + PROD)', () => {
       saudeAuth: roteadorAuthSaude(),
       saudeRealtime: roteadorRealtimeSaude(),
     })
-    const respostaA = await consultarRecurso('health')
-    const respostaB = await consultarRecurso('health')
+    await consultarRecurso('health')
+    await consultarRecurso('health')
     const totalChamadasAuth = fetchFalso.mock.calls.filter(([url]) => (
       String(url) === URL_PROBE_AUTH_HML || String(url) === URL_PROBE_AUTH_PROD
     ))
@@ -1479,7 +1479,7 @@ describe('api/ambientes: health real: Auth (HML + PROD)', () => {
       saudeAuth: roteadorAuthSaude(),
       saudeRealtime: roteadorRealtimeSaude(),
     })
-    const resposta = await consultarRecurso('health')
+    await consultarRecurso('health')
     const chamadasSupabase = fetchFalso.mock.calls.filter(([url]) => (
       String(url) === URL_PROBE_SUPABASE_HML || String(url) === URL_PROBE_SUPABASE_PROD
     ))
@@ -1855,8 +1855,8 @@ describe('api/ambientes: health real: Realtime (HML + PROD)', () => {
     definirChaveSupabaseProd()
     const { requests } = simularHttpsRealtime(roteadorRealtimeSaude())
     simularFetch({ linhasOperador: [linhaSuperAdmin], rotaSaude: roteadorSaude(), saudeSupabase: roteadorSupabaseSaude(), saudeAuth: roteadorAuthSaude() })
-    const respostaA = await consultarRecurso('health')
-    const respostaB = await consultarRecurso('health')
+    await consultarRecurso('health')
+    await consultarRecurso('health')
 
     // Sem cache (VITEST=true) cada chamada ao handler refaz o handshake:
     // 2 hosts x 2 chamadas = 4.
@@ -2270,7 +2270,7 @@ describe('api/ambientes: Vercel: isolamento de tokens por ambiente', () => {
         producao: () => vercelRespostaOk([montarDeployment('d2')]),
       }),
     })
-    const resposta = await consultarRecurso('deployments')
+    await consultarRecurso('deployments')
     const chamadaProd = fetchFalso.mock.calls.find(([url]) => String(url).includes(`projectId=${ID_PROJETO_VERCEL_PROD}`))
     expect(chamadaProd[1]?.headers?.Authorization).toBe(`Bearer ${TOKEN_VERCEL_PROD}`)
   })
@@ -2284,7 +2284,7 @@ describe('api/ambientes: Vercel: isolamento de tokens por ambiente', () => {
         producao: () => vercelRespostaOk([montarDeployment('d2')]),
       }),
     })
-    const resposta = await consultarRecurso('deployments')
+    await consultarRecurso('deployments')
     const chamadaHml = fetchFalso.mock.calls.find(([url]) => String(url).includes(`projectId=${ID_PROJETO_VERCEL_HML}`))
     const chamadaProd = fetchFalso.mock.calls.find(([url]) => String(url).includes(`projectId=${ID_PROJETO_VERCEL_PROD}`))
     expect(chamadaHml[1]?.headers?.Authorization).not.toContain(TOKEN_VERCEL_PROD)
@@ -2314,7 +2314,7 @@ describe('api/ambientes: Vercel: isolamento de tokens por ambiente', () => {
         producao: () => vercelRespostaOk([]),
       }),
     })
-    const resposta = await consultarRecurso('deployments')
+    await consultarRecurso('deployments')
     const chamadasVercel = fetchFalso.mock.calls.filter(([url]) => String(url).includes('api.vercel.com'))
     expect(chamadasVercel.length).toBeGreaterThan(0)
     for (const [urlChamada] of chamadasVercel) {
@@ -2331,7 +2331,7 @@ describe('api/ambientes: Vercel: isolamento de tokens por ambiente', () => {
         producao: () => vercelRespostaOk([]),
       }),
     })
-    const resposta = await consultarRecurso('deployments')
+    await consultarRecurso('deployments')
     const chamadaHml = fetchFalso.mock.calls.find(([url]) => String(url).includes(`projectId=${ID_PROJETO_VERCEL_HML}`))
     const chamadaProd = fetchFalso.mock.calls.find(([url]) => String(url).includes(`projectId=${ID_PROJETO_VERCEL_PROD}`))
     expect(chamadaHml).toBeTruthy()
@@ -2347,7 +2347,7 @@ describe('api/ambientes: Vercel: isolamento de tokens por ambiente', () => {
         producao: () => vercelRespostaOk([]),
       }),
     })
-    const resposta = await consultarRecurso('deployments')
+    await consultarRecurso('deployments')
     const chamadaHml = fetchFalso.mock.calls.find(([url]) => String(url).includes(`projectId=${ID_PROJETO_VERCEL_HML}`))
     const chamadaProd = fetchFalso.mock.calls.find(([url]) => String(url).includes(`projectId=${ID_PROJETO_VERCEL_PROD}`))
     expect(String(chamadaHml[0])).toMatch(/branch=homologacao/)

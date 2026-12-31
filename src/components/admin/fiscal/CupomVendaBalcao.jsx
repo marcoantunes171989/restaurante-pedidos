@@ -10,6 +10,7 @@ export const AVISO_PREVIA = AVISO_CUPOM_NAO_FISCAL;
 const centavos = (v) => Math.round((Number(v) || 0) * 100);
 
 /** Itens e linhas de total da venda, como o caixa cobrou (venda sem registro: só os produtos e o subtotal). */
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export function dadosDoCupom(venda) {
   const itens = (venda?.pedidos || []).flatMap((o) => (o.items || []).map((it) => ({
     codigo: it.productId ?? it.produtoId ?? "", nome: it.name || "", quantidade: Number(it.quantity) || 0, unitario: Number(it.price) || 0,
@@ -25,6 +26,7 @@ export function dadosDoCupom(venda) {
 }
 
 /** Dados no formato do layout do cupom. */
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export function dadosDoLayout(venda, lojaInfo, emitente) {
   const d = dadosDoCupom(venda);
   const e = emitente || {};

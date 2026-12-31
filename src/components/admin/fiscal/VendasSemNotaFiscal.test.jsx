@@ -153,9 +153,8 @@ describe("Venda Balcão (tela)", () => {
     const { imprimirViaQz } = await import("../../../lib/fiscal/qzTray.js");
     imprimirViaQz.mockResolvedValue({ ok: true });
     const DANFE = { numero: 4, serie: 1, chave: "3".repeat(44), urlChave: "https://www.nfce.fazenda.sp.gov.br/consulta", dhEmi: agoraISO(), homologacao: true, qrCode: "https://qr", emitente: { cnpj: "44422195000133", nome: "Burger Station", endereco: "Rua A, 1" }, itens: [{ cProd: "45", xProd: "X-Salada", qCom: 2, uCom: "UN", vUnCom: 26.4, vProd: 52.8 }], totais: { qtdItens: 1, vProd: 52.8, vNF: 58.08 }, pagamentos: [{ tPag: "17", vPag: 58.08 }], troco: 0, protocolo: { nProt: "135", dhRecbto: agoraISO() }, consumidor: null };
-    let abertas = 0;
     const janela = { escritos: [], closed: false, document: { write(h) { janela.escritos.push(h); }, open() {}, close() {} }, close() { janela.closed = true; } };
-    vi.spyOn(window, "open").mockImplementation(() => { abertas += 1; return janela; });
+    vi.spyOn(window, "open").mockImplementation(() => janela);
     globalThis.fetch = vi.fn(async (url, init) => {
       const b = JSON.parse(init.body);
       if (b.acao === "danfe") return { status: 200, json: async () => ({ ok: true, modelo: 65, danfe: DANFE }) };

@@ -153,7 +153,7 @@ describe("tela — nome lembrado no aparelho", () => {
 
   it("o cardápio preenche o nome pelo aparelho, sem perguntar ao banco", () => {
     expect(cardapio).not.toMatch(/rpcBuscarClientePublico|buscarClientePorTelefone/);
-    expect(cardapio).toContain("nomeLembrado(loja.id, telDig)");
-    expect(cardapio.match(/lembrarNome\(loja\.id, telDig, cliente\)/g)).toHaveLength(2);
+    expect(cardapio).toContain("nomeLembrado(idDaLoja, telDig)");
+    expect(cardapio.match(/lembrarNome\((?:loja\.id|idDaLoja), telDig, cliente\)/g)).toHaveLength(2);
   });
 });

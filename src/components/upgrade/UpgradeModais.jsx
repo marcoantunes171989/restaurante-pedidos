@@ -191,6 +191,7 @@ export function PlanosModal({ onFechar, onEscolherPlano, onFalarConsultor }) {
 }
 
 // ── Hook reutilizável: abre/renderiza os modais de qualquer lugar ──
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export function useUpgradeModais(modulo = "Fidelidade") {
   const [aberto, setAberto] = useState(null);        // 'consultor' | 'planos' | null
   const [assunto, setAssunto] = useState("");

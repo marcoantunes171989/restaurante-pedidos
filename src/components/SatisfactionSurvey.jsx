@@ -12,6 +12,7 @@ import { CkIconEstrela, CkIconChevron } from "./cardapio/CkIcons.jsx";
 import { ETIQUETAS_AVALIACAO } from "../lib/etiquetasAvaliacao";
 import "../styles/cardapio-premium.css";
 
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export const PERGUNTAS_SATISFACAO = [
   { key: "exp_geral",     label: "Como você avalia sua experiência geral com o pedido?" },
   { key: "facilidade",    label: "Como você avalia a facilidade para fazer o pedido pelo celular/tablet?", curto: "Facilidade para pedir" },

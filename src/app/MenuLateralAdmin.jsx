@@ -12,6 +12,7 @@ import { abrirOperacaoMobile } from "../lib/operacaoMobileNav";
 import { relatorioVisivelNaLoja } from "../lib/relatoriosNav";
 import { useScrollLock } from "../lib/scrollLock";
 
+// eslint-disable-next-line react-refresh/only-export-components -- exportado junto do componente e importado por outros arquivos; só afeta a recarga a quente no DEV
 export const juntarClasses = (...classes) => classes.filter(Boolean).join(" ");
 
 const ELEMENTOS_FOCAVEIS = "button, a, input, select, [tabindex]:not([tabindex='-1'])";
@@ -214,8 +215,10 @@ export function MobileAdminDrawer({ open, onClose, triggerRef, children, titulo 
     document.addEventListener("keydown", aoTeclar);
     return () => {
       document.removeEventListener("keydown", aoTeclar);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- o foco deve voltar para o botão que existir no momento do fechamento
       triggerRef?.current?.focus(); // devolve o foco ao botão que abriu a gaveta
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reexecutar a cada render moveria o foco com a gaveta aberta
   }, [open]);
   if (!open) return null;
   return (

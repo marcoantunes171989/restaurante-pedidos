@@ -105,7 +105,7 @@ export function useDadosDoCardapioPublico({ prefixo, mesaURL, modoExterno, consu
     return () => {
       vivo = false;
     };
-  }, [prefixo]);
+  }, [prefixo, mesaURL]);
 
   // Preços e promoções de agora, lidos de novo antes do envio do pedido. Qualquer
   // falha sobe: quem chama decide usar o que já estava na tela.
@@ -145,12 +145,13 @@ export function useDadosDoCardapioPublico({ prefixo, mesaURL, modoExterno, consu
     };
   }, [prefixo]);
 
+  const idDaLoja = loja?.id;
   // Acompanhamento dos pedidos.
   //  - Modo legado: realtime direto.
   //  - Modo RPC (RLS estrita): polling por RPC security definer, por comanda
   //    (mesa) ou por telefone (externo).
   useEffect(() => {
-    if (!loja) return;
+    if (!idDaLoja) return;
 
     if (cardapioViaRpc()) {
       let vivo = true;
@@ -160,14 +161,14 @@ export function useDadosDoCardapioPublico({ prefixo, mesaURL, modoExterno, consu
         try {
           let lista;
           if (consultaComanda) {
-            lista = comanda ? await rpcPedidosComanda({ lojaId: loja.id, comanda }) : [];
+            lista = comanda ? await rpcPedidosComanda({ lojaId: idDaLoja, comanda }) : [];
           } else if (modoExterno) {
             lista =
               telefoneDigitos.length >= DIGITOS_MINIMOS_TELEFONE
-                ? await rpcPedidosCliente({ lojaId: loja.id, telefone: telefoneDigitos })
+                ? await rpcPedidosCliente({ lojaId: idDaLoja, telefone: telefoneDigitos })
                 : [];
           } else {
-            lista = comanda ? await rpcPedidosComanda({ lojaId: loja.id, comanda }) : [];
+            lista = comanda ? await rpcPedidosComanda({ lojaId: idDaLoja, comanda }) : [];
           }
           if (!vivo) return;
           setOrders(lista);
@@ -191,14 +192,14 @@ export function useDadosDoCardapioPublico({ prefixo, mesaURL, modoExterno, consu
 
     const cancelarEscuta = escutarPedidos(
       (todos) => {
-        setOrders(todos.filter((pedido) => pedido.lojaId === loja.id));
+        setOrders(todos.filter((pedido) => pedido.lojaId === idDaLoja));
         setPedidosOffline(false);
         setPedidosSync(true);
       },
       (status) => setPedidosOffline(status === "TIMED_OUT" || status === "CHANNEL_ERROR" || status === "CLOSED"),
     );
     return () => cancelarEscuta && cancelarEscuta();
-  }, [loja?.id, modoExterno, comanda, telefone]);
+  }, [idDaLoja, modoExterno, comanda, telefone, consultaComanda]);
 
   return {
     loja,
