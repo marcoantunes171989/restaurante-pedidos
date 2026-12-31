@@ -1,20 +1,19 @@
-import { Store } from "lucide-react";
+import { House, Menu, MessageCircle, Search, Store, Wallet } from "lucide-react";
 import { canAccessModule } from "../lib/plans";
-import { SidebarTrilho } from "../components/admin/MenuLateral";
+import { textoDoAviso } from "../lib/blocosDoMenu.js";
 import { CARTAO_ADMIN_FOLGADO, ICONE_VAZIO_EMPRESA } from "../lib/estilosAdmin.js";
-import { CompanySelector, SelectEmpresaFoco, CAMPO_MENU, CAMPO_MENU_ICONE } from "./SeletoresEmpresa.jsx";
+import { useLarguraMinima } from "../lib/useDetalheAoLado.js";
+import { IconMesas } from "../components/PrimeIcons";
+import { LogoPP } from "../components/BrandLogo";
+import { CompanySelector, SelectEmpresaFoco } from "./SeletoresEmpresa.jsx";
 import { AdminUserActions, MobileAdminDrawer, SidebarHeader, SidebarNavItems, juntarClasses } from "./MenuLateralAdmin.jsx";
+import "../styles/menuLateral.css";
 
-// Casca visual do painel admin: menu lateral (computador), gaveta (celular),
-// barra superior do celular e o aviso de "Empresa em foco". Só apresentação:
-// o estado e as regras de acesso continuam no AdminView.
+// Casca visual do painel admin: menu lateral (computador e tablet deitado), gaveta
+// (tablet em pé), tela "Menu" com barra inferior (celular) e o topo com busca, empresa
+// e conta. Só apresentação: o estado e as regras de acesso continuam no AdminView.
 
-const SEPARADOR_MENU = "border-b border-white/10 px-3 py-2";
-
-function subtituloDoMenu({ isSuperAdmin, lojaInfo }) {
-  if (isSuperAdmin) return "Administrador geral";
-  return lojaInfo ? lojaInfo.nome : "Painel gerencial";
-}
+const LARGURA_TABLET = 640; // abaixo disso é celular: barra inferior no lugar da gaveta
 
 // Tela mostrada quando o módulo precisa de uma empresa e nenhuma está em foco.
 export function AvisoSelecioneEmpresa({ isSuperAdmin, lojas, lojaContexto, setLojaContexto }) {
@@ -33,85 +32,125 @@ export function AvisoSelecioneEmpresa({ isSuperAdmin, lojas, lojaContexto, setLo
   );
 }
 
-function BuscaRapidaDoMenu({ aoAbrir }) {
+function BuscaDeTelas({ aoAbrir, className }) {
   return (
-    <div className={SEPARADOR_MENU}>
-      <button
-        onClick={aoAbrir}
-        aria-label="Abrir busca rápida (Ctrl K)"
-        className={`group ${CAMPO_MENU} border-white/[0.08] bg-white/[0.05] hover:bg-white/[0.08]`}
-      >
-        <span className={CAMPO_MENU_ICONE}><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg></span>
-        <span className="min-w-0 flex-1 pp-cabe text-[14px] font-medium text-white/80">Buscar telas</span>
-        <span className="pp-so-teclado hidden shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[12px] font-medium text-white/55 lg:inline">Ctrl K</span>
-      </button>
-    </div>
+    <button type="button" onClick={aoAbrir} aria-label="Abrir busca rápida (Ctrl K)"
+      className={juntarClasses("min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-3.5 text-left text-[14px] text-[var(--pp-text-muted)]", className)}>
+      <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">Buscar telas</span>
+      <span className="pp-so-teclado hidden shrink-0 text-[12px] lg:inline">Ctrl K</span>
+    </button>
   );
 }
 
-function EmpresaEmFocoDoMenu({ lojas, lojaContexto, setLojaContexto }) {
+// Administrador geral troca de empresa aqui; os demais só veem o nome da sua.
+function EmpresaDoTopo({ empresaFoco, comLogo }) {
+  const { isSuperAdmin, lojas, lojaContexto, setLojaContexto, lojaInfo } = empresaFoco;
+  const marca = comLogo ? <LogoPP size={36} /> : null;
+  if (isSuperAdmin) return <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} marca={marca} />;
   return (
-    <div className={SEPARADOR_MENU}>
-      <span className="sr-only">Empresa em foco</span>
-      <CompanySelector lojas={lojas} valor={lojaContexto} onChange={setLojaContexto} />
-    </div>
+    <p className="pp-topo-empresa flex min-h-11 min-w-0 items-center gap-2.5 text-[14px] font-semibold">
+      {marca || <Store className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />}
+      <span className="min-w-0 pp-cabe">{lojaInfo?.nome || "Painel gerencial"}</span>
+    </p>
   );
 }
 
-// `navegacao` reúne o que os itens do menu recebem nas três versões (trilho,
-// lateral aberto e gaveta): menu, seção ativa, plano e atalhos.
-export function MenuLateralDoAdmin({ recolhido, aoAlternarRecolhido, navegacao, relatorios, empresaFoco, aoBuscar }) {
-  const { isSuperAdmin, lojas, lojaContexto, setLojaContexto } = empresaFoco;
-  const subtitulo = subtituloDoMenu(empresaFoco);
+// `navegacao` reúne o que os itens do menu recebem nas três versões (lateral,
+// gaveta e tela do celular): menu, seção ativa, plano e atalhos.
+export function MenuLateralDoAdmin({ recolhido, aoAlternarRecolhido, navegacao, relatorios }) {
+  if (recolhido) return null;
   return (
-    <aside
-      className={juntarClasses("hidden lg:flex h-full shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)] transition-[width] duration-200", recolhido ? "w-[72px]" : "w-64")}
-      data-recolhido={recolhido ? "true" : "false"}
-    >
-      {recolhido ? (
-        <SidebarTrilho {...navegacao} canAccessModule={canAccessModule} onExpandir={aoAlternarRecolhido} onBuscar={aoBuscar} />
-      ) : (
-        <>
-          <SidebarHeader subtitulo={subtitulo} onRecolher={aoAlternarRecolhido} />
-          {isSuperAdmin && <EmpresaEmFocoDoMenu lojas={lojas} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} />}
-          <BuscaRapidaDoMenu aoAbrir={aoBuscar} />
-          <SidebarNavItems {...navegacao} canAccessModule={canAccessModule} {...relatorios} />
-        </>
-      )}
+    <aside className="hidden h-full w-[280px] shrink-0 flex-col overflow-hidden bg-[var(--pp-nav)] lg:flex">
+      <SidebarHeader onRecolher={aoAlternarRecolhido} />
+      <SidebarNavItems {...navegacao} canAccessModule={canAccessModule} {...relatorios} />
     </aside>
   );
 }
 
-export function GavetaMobileDoAdmin({ aberta, aoFechar, gatilhoRef, navegacao, relatorios, empresaFoco, aoBuscar }) {
-  const { isSuperAdmin, lojas, lojaContexto, setLojaContexto } = empresaFoco;
-  const subtitulo = subtituloDoMenu(empresaFoco);
+// Tablet em pé: a mesma barra abre por cima da tela. No celular quem abre é a TelaMenuDoCelular.
+export function GavetaMobileDoAdmin({ aberta, aoFechar, gatilhoRef, navegacao, relatorios }) {
+  const tablet = useLarguraMinima(LARGURA_TABLET);
   return (
-    <MobileAdminDrawer open={aberta} onClose={aoFechar} triggerRef={gatilhoRef} titulo="Menu Pedido Prime">
-      <SidebarHeader subtitulo={subtitulo} onClose={aoFechar} />
-      {isSuperAdmin && <EmpresaEmFocoDoMenu lojas={lojas} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} />}
-      <BuscaRapidaDoMenu aoAbrir={() => { aoBuscar(); aoFechar(); }} />
+    <MobileAdminDrawer open={aberta && tablet} onClose={aoFechar} triggerRef={gatilhoRef} titulo="Menu Pedido Prime">
+      <SidebarHeader onClose={aoFechar} />
       <SidebarNavItems {...navegacao} canAccessModule={canAccessModule} onNavigate={aoFechar} {...relatorios} />
     </MobileAdminDrawer>
   );
 }
 
-// Cabeçalho do celular/tablet: botão que abre a gaveta + ações do usuário.
-export function CabecalhoMobileAdmin({ gatilhoRef, menuAberto, aoAbrirMenu, currentUser, isSuperAdmin, lojaInfo, onSair }) {
+// Celular: o menu é uma tela inteira, acima da barra inferior.
+export function TelaMenuDoCelular({ aberta, aoFechar, navegacao, relatorios, aoBuscar }) {
+  const tablet = useLarguraMinima(LARGURA_TABLET);
+  if (!aberta || tablet) return null;
+  const aoTeclar = (e) => { if (e.key === "Escape") aoFechar(); };
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] bg-white px-3 py-2 sm:px-5" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)" }}>
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <button
-          ref={gatilhoRef}
-          onClick={aoAbrirMenu}
-          aria-label="Abrir menu de navegação"
-          aria-expanded={menuAberto}
-          aria-controls="drawer-admin-mobile"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[#F7F9FA] text-[#012E46] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)] lg:hidden"
-        >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg>
+    <section aria-label="Menu" onKeyDown={aoTeclar} className="absolute inset-0 z-[70] overflow-y-auto overscroll-contain bg-[#F4F7F8] px-4 pb-6" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
+      <h2 className="text-2xl font-semibold text-[#012E46]">Menu</h2>
+      <BuscaDeTelas aoAbrir={() => { aoBuscar(); aoFechar(); }} className="my-4 flex w-full bg-[#E6ECEF]" />
+      <SidebarNavItems {...navegacao} canAccessModule={canAccessModule} onNavigate={aoFechar} {...relatorios} claro />
+    </section>
+  );
+}
+
+// Atalhos da barra inferior: só entra o que o usuário tem no menu e no plano.
+const ATALHOS_DO_CELULAR = [
+  { id: "dashboard", rotulo: "Início", icone: <House size={21} strokeWidth={1.8} /> },
+  { id: "mesas", rotulo: "Mesas", icone: <IconMesas /> },
+  { id: "whatsapp", rotulo: "WhatsApp", icone: <MessageCircle size={21} strokeWidth={1.8} /> },
+  { id: "financeiro", rotulo: "Financeiro", icone: <Wallet size={21} strokeWidth={1.8} /> },
+];
+
+export function BarraInferiorDoAdmin({ gatilhoRef, menuAberto, aoAlternarMenu, aoFecharMenu, navegacao }) {
+  const tablet = useLarguraMinima(LARGURA_TABLET);
+  const { menu, ativo, setAdminSection, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes } = navegacao;
+  const contexto = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes };
+  const itens = menu.flatMap((g) => g.itens);
+  const atalhos = ATALHOS_DO_CELULAR.filter((a) => itens.some((i) => i.id === a.id) && canAccessModule(a.id, contexto));
+  const aviso = textoDoAviso(itens.filter((i) => i.id === "whatsapp"));
+  if (tablet) return null;
+  return (
+    <nav aria-label="Atalhos do painel" className="pp-barra-inferior flex shrink-0 px-2 pt-1.5" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 6px)" }}>
+      {atalhos.map((a) => (
+        <button key={a.id} type="button" className="pp-barra-item" aria-current={!menuAberto && ativo === a.id ? "page" : undefined}
+          onClick={() => { setAdminSection(a.id); aoFecharMenu(); }}>
+          <span className="pp-barra-icone" aria-hidden="true">{a.icone}</span>
+          {a.rotulo}
+          {a.id === "whatsapp" && aviso && <span className="pp-barra-ponto" role="img" aria-label={aviso} />}
         </button>
+      ))}
+      <button ref={gatilhoRef} type="button" className="pp-barra-item" aria-expanded={menuAberto} onClick={aoAlternarMenu}>
+        <span className="pp-barra-icone" aria-hidden="true"><Menu size={21} strokeWidth={1.8} /></span>
+        Menu
+      </button>
+    </nav>
+  );
+}
+
+// Topo do painel: botão do menu (tablet em pé, ou computador com o menu recolhido), busca, empresa e conta.
+export function TopoDoAdmin({ gatilhoRef, menuAberto, aoAbrirMenu, recolhido, aoAlternarRecolhido, aoBuscar, empresaFoco, currentUser, onSair }) {
+  const { isSuperAdmin, lojaInfo } = empresaFoco;
+  const celular = !useLarguraMinima(LARGURA_TABLET);
+  const botaoMenu = "min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[#012E46] pl-3 pr-4 text-[14px] font-semibold text-white";
+  return (
+    <header className="pp-topo relative z-20 flex shrink-0 items-center justify-between gap-3 px-4 py-2 sm:min-h-[72px] sm:px-6" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)" }}>
+      {!celular && (
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <button ref={gatilhoRef} type="button" onClick={aoAbrirMenu} aria-label="Abrir menu de navegação" aria-expanded={menuAberto} aria-controls="drawer-admin-mobile" className={`flex lg:hidden ${botaoMenu}`}>
+            <Menu className="h-5 w-5" aria-hidden="true" /> Menu
+          </button>
+          {recolhido && (
+            <button type="button" onClick={aoAlternarRecolhido} aria-label="Expandir menu lateral" title="Expandir menu" data-testid="menu-expandir" className={`hidden lg:flex ${botaoMenu}`}>
+              <Menu className="h-5 w-5" aria-hidden="true" /> Menu
+            </button>
+          )}
+          <BuscaDeTelas aoAbrir={aoBuscar} className="flex w-full max-w-[380px] bg-[#F4F7F8]" />
+        </div>
+      )}
+      <div className={juntarClasses("flex min-w-0 items-center gap-3", celular && "flex-1 justify-between")}>
+        <EmpresaDoTopo empresaFoco={empresaFoco} comLogo={celular} />
+        <AdminUserActions currentUser={currentUser} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} onSair={onSair} />
       </div>
-      <AdminUserActions currentUser={currentUser} isSuperAdmin={isSuperAdmin} lojaInfo={lojaInfo} onSair={onSair} />
-    </div>
+    </header>
   );
 }

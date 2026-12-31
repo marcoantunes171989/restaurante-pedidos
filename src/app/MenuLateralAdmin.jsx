@@ -1,10 +1,12 @@
-// Menu lateral do painel administrativo: cabeçalho, grupos, itens, subitens de
-// Relatórios, menu do usuário e a gaveta usada no celular. É o único lugar que
-// desenha itens de menu lateral; as cores saem dos tokens --pp-nav*.
+// Menu lateral do painel administrativo: cabeçalho, módulos, telas, subitens de
+// Relatórios, menu do usuário e a gaveta usada no tablet em pé. É o único lugar que
+// desenha itens de menu lateral; as cores saem de .pp-menu (src/styles/menuLateral.css),
+// que troca o tom quando o menu é a tela "Menu" do celular (.pp-menu-claro).
 import React, { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, LockKeyhole, LogOut, PanelLeftClose, X } from "lucide-react";
+import { ChevronDown, ChevronsLeft, LockKeyhole, LogOut, X } from "lucide-react";
 import { LogoPP } from "../components/BrandLogo";
 import { ADMIN_COZINHA_NAV } from "../lib/adminCozinhaNav.js";
+import { itensEmBlocos, textoDoAviso } from "../lib/blocosDoMenu.js";
 import { menuComConfiguracoesAgrupadas } from "../lib/centralConfiguracoes.js";
 import { abrirOperacaoMobile } from "../lib/operacaoMobileNav";
 import { relatorioVisivelNaLoja } from "../lib/relatoriosNav";
@@ -12,98 +14,72 @@ import { useScrollLock } from "../lib/scrollLock";
 
 export const juntarClasses = (...classes) => classes.filter(Boolean).join(" ");
 
-const FOCO_BRANCO = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80";
 const ELEMENTOS_FOCAVEIS = "button, a, input, select, [tabindex]:not([tabindex='-1'])";
 
-// Cabeçalho: marca + contexto. onRecolher mostra o botão de recolher o menu
-// no computador; onClose mostra o de fechar, usado só na gaveta do celular.
-export function SidebarHeader({ subtitulo, onClose, onRecolher }) {
+// Cabeçalho: a marca. onRecolher mostra o botão de recolher o menu no
+// computador; onClose mostra o de fechar, usado só na gaveta.
+export function SidebarHeader({ onClose, onRecolher }) {
+  const botao = "pp-menu-botao flex h-11 w-11 shrink-0 items-center justify-center rounded-xl";
   return (
-    <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-3">
-      <LogoPP size={34} />
-      <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-semibold leading-tight pp-cabe"><span className="text-white">PEDIDO</span> <span className="text-[var(--pp-primary)]">PRIME</span></p>
-        <p className="text-[12px] text-white/70 pp-cabe">{subtitulo}</p>
-      </div>
+    <div className="flex h-[72px] shrink-0 items-center gap-3 pl-5 pr-3">
+      <LogoPP size={40} />
+      <p className="min-w-0 flex-1 text-[16px] font-semibold leading-tight text-white">PEDIDO <span className="pp-marca text-[var(--pp-laranja)]">PRIME</span></p>
       {onRecolher && (
-        <button type="button" onClick={onRecolher} aria-label="Recolher menu lateral" title="Recolher menu (mostra só os ícones)" data-testid="menu-recolher"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/80">
-          <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+        <button type="button" onClick={onRecolher} aria-label="Recolher menu lateral" title="Recolher menu" data-testid="menu-recolher" className={botao}>
+          <ChevronsLeft className="h-5 w-5" aria-hidden="true" />
         </button>
       )}
       {onClose && (
-        <button onClick={onClose} aria-label="Fechar menu"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-nav-accent)]"><X size={18} aria-hidden="true" /></button>
+        <button type="button" onClick={onClose} aria-label="Fechar menu" className={botao}><X size={20} aria-hidden="true" /></button>
       )}
     </div>
   );
 }
 
-function mensagemDoContador(badge, tipo) {
-  return tipo === "espera" ? `${badge} conversa(s) esperando além da meta` : `${badge} mensagem(ns) não lida(s)`;
-}
-
-function ContadorDoMenu({ total, tipo }) {
-  return (
-    <span className={`ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white ${tipo === "espera" ? "bg-[#C81E4A]" : "bg-[#5E8C31]"}`} role="img" aria-label={mensagemDoContador(total, tipo)}>
-      {total > 99 ? "99+" : total}
-    </span>
-  );
-}
-
-// Item de navegação, recuado dentro do grupo e sem ícone (os ícones ficam no menu
-// recolhido). Na gaveta do celular a área de toque é de 44 px.
-export const SidebarItem = React.memo(function SidebarItem({ label, selected, blocked, title, onClick, ariaExpanded, badge = 0, badgeTipo }) {
-  const aparencia = selected ? "bg-white/[0.14] font-semibold text-white" : "font-normal text-white/85 hover:bg-white/[0.06] hover:text-white";
+// Tela dentro do módulo: só o nome, com o aviso por extenso quando houver.
+export const SidebarItem = React.memo(function SidebarItem({ label, selected, blocked, title, onClick, ariaExpanded, aviso = "", separa = false }) {
   const aria = ariaExpanded !== undefined ? { "aria-expanded": ariaExpanded } : {};
   return (
     <button type="button" onClick={onClick} title={title} aria-current={selected ? "page" : undefined} {...aria}
-      className={juntarClasses(
-        "flex min-h-11 w-full items-center gap-2.5 rounded-[10px] py-1.5 pl-6 pr-3 text-[14px] transition-colors duration-150 lg:min-h-9",
-        FOCO_BRANCO,
-        aparencia
-      )}>
-      <span className={juntarClasses("min-w-0 text-left leading-5", blocked && "opacity-60")}>{label}</span>
-      {!blocked && badge > 0 && <ContadorDoMenu total={badge} tipo={badgeTipo} />}
-      {blocked && <LockKeyhole className="ml-auto h-3.5 w-3.5 shrink-0 text-white/45" aria-label="Disponível em outro plano" />}
+      className={juntarClasses("pp-menu-tela", separa && "pp-menu-separa")}>
+      <span className={juntarClasses("min-w-0 flex-1", blocked && "opacity-60")}>{label}</span>
+      {!blocked && aviso && <span className="pp-menu-aviso">{aviso}</span>}
+      {blocked && <LockKeyhole className="h-3.5 w-3.5 shrink-0 opacity-60" aria-label="Disponível em outro plano" />}
     </button>
   );
 });
 
-// Subitem recuado do submenu (hoje só em "Relatórios"), na mesma linguagem do
-// SidebarItem em escala menor.
+// Subitem recuado do submenu (hoje só em "Relatórios").
 export const SidebarSubItem = React.memo(function SidebarSubItem({ label, selected, onClick }) {
-  const aparencia = selected ? "bg-white/[0.14] font-semibold text-white" : "font-medium text-white/60 hover:bg-white/[0.06] hover:text-white/90";
   return (
-    <button onClick={onClick} aria-current={selected ? "page" : undefined}
-      className={juntarClasses(
-        "flex min-h-[32px] w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[14px] tracking-[0.01em] transition-all duration-150 ease-out",
-        FOCO_BRANCO,
-        aparencia
-      )}>
-      <span className="min-w-0 leading-5">{label}</span>
+    <button type="button" onClick={onClick} aria-current={selected ? "page" : undefined} className="pp-menu-tela pp-menu-subtela">
+      <span className="min-w-0">{label}</span>
     </button>
   );
 });
 
-// Grupo do menu (Visão Geral, Operação…): abre e fecha pelo título. Fechado, mostra
-// a soma dos avisos dos itens, para nada ficar escondido.
-export function SidebarSection({ titulo, aberto, onAlternar, avisos = 0, tipoDosAvisos, children }) {
+// Grupo do menu (Visão Geral, Operação…): o título do módulo abre e fecha as telas dele.
+// Fechado, mostra o aviso somado das telas, para nada ficar escondido.
+export function SidebarSection({ titulo, aberto, onAlternar, aviso = "", children }) {
   const id = useId();
   return (
-    <section>
+    <section className="pp-menu-modulo" data-aberto={aberto || undefined}>
       <h3>
-        <button type="button" onClick={onAlternar} aria-expanded={aberto} aria-controls={id}
-          className={juntarClasses("flex min-h-11 w-full items-center gap-2 rounded-[10px] px-3 text-left text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-white/[0.06] lg:min-h-10", FOCO_BRANCO)}>
-          <span className="min-w-0 flex-1 leading-5">{titulo}</span>
-          {!aberto && avisos > 0 && <ContadorDoMenu total={avisos} tipo={tipoDosAvisos} />}
-          <ChevronRight className={juntarClasses("h-4 w-4 shrink-0 text-white/70 transition-transform duration-200 motion-reduce:transition-none", aberto && "rotate-90")} aria-hidden="true" />
+        <button type="button" onClick={onAlternar} aria-expanded={aberto} aria-controls={id} className="pp-menu-titulo">
+          <span className="min-w-0 flex-1">{titulo}</span>
+          {!aberto && aviso && <span className="pp-menu-aviso">{aviso}</span>}
+          <ChevronDown className="pp-menu-seta" aria-hidden="true" />
         </button>
       </h3>
-      <div id={id} hidden={!aberto} className="space-y-0.5 pb-2 pt-0.5">{children}</div>
+      <div id={id} hidden={!aberto} className="pp-menu-telas">{children}</div>
     </section>
   );
 }
+
+const iniciais = (nome) => {
+  const partes = nome.trim().split(/\s+/);
+  return ((partes[0]?.[0] || "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
+};
 
 // Usuário no topo: nome visível e, ao tocar, os dados da conta e a saída.
 export function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }) {
@@ -124,13 +100,9 @@ export function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }
   const sair = () => { setAberto(false); onSair(); };
   return (
     <div ref={raizRef} className="relative min-w-0 font-[inherit]">
-      <button ref={botaoRef} type="button" onClick={() => setAberto((v) => !v)} aria-haspopup="menu" aria-expanded={aberto} aria-label={`Conta de ${nome}`} data-testid="menu-usuario"
-        className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-[var(--pp-border)] bg-white py-1 pl-3 pr-2.5 text-left transition-colors duration-150 hover:bg-[#F7F9FA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38525]">
-        <span className="min-w-0">
-          <span className="block max-w-[10rem] pp-cabe text-[14px] font-semibold leading-4 text-[#012E46] sm:max-w-56">{nome}</span>
-          <span className="hidden max-w-56 pp-cabe text-[12px] leading-4 text-[#667085] sm:block">{lojaInfo?.nome || papel}</span>
-        </span>
-        <ChevronDown className={juntarClasses("h-4 w-4 shrink-0 text-[#667085] transition-transform duration-200", aberto && "rotate-180")} aria-hidden="true" />
+      <button ref={botaoRef} type="button" onClick={() => setAberto((v) => !v)} aria-haspopup="menu" aria-expanded={aberto} aria-label={`Conta de ${nome}`} title={nome} data-testid="menu-usuario"
+        className="pp-topo-conta flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold">
+        {iniciais(nome)}
       </button>
       {aberto && (
         <div role="menu" className="pp-menu absolute right-0 top-full z-[90] mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[var(--pp-border)] bg-white">
@@ -179,12 +151,12 @@ function useGrupoAberto(grupos, ativo) {
 
 // Menu de navegação: monta os grupos com SidebarSection + SidebarItem (nenhum
 // outro componente deve desenhar itens de menu).
-export function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {}, vendePorPeso = false, subitensRelatorios = [] }) {
+export function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, onNavigate, irParaCozinha, relatorioSub = "geral", onRelatorioSubChange = () => {}, vendePorPeso = false, subitensRelatorios = [], claro = false }) {
   const contextoDoPlano = { assinatura: assinaturaAtual, plano: planoAtual, planoModulos, isSuperAdmin, liberacoes };
   const grupos = menuComConfiguracoesAgrupadas(menu);
   const [grupoAberto, alternarGrupo] = useGrupoAberto(grupos, ativo);
-  // Só conta o aviso de tela liberada: a bloqueada também não mostra contador no item.
-  const comAviso = (g) => g.itens.filter((it) => it.badge > 0 && canAccessModule(it.id, contextoDoPlano));
+  // Só conta o aviso de tela liberada: a bloqueada também não mostra aviso no item.
+  const avisoDoGrupo = (g) => textoDoAviso(g.itens.filter((it) => canAccessModule(it.id, contextoDoPlano)));
   function aoClicar(it) {
     if (it.id === "operacaomobile") abrirOperacaoMobile();
     else if (it.id === ADMIN_COZINHA_NAV.id) irParaCozinha?.();
@@ -192,21 +164,20 @@ export function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule,
     onNavigate?.();
   }
   return (
-    <nav className="scrollbar-none flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-3" aria-label="Navegação principal">
+    <nav className={juntarClasses("pp-menu", claro ? "pp-menu-claro" : "scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 pt-2")} aria-label="Navegação principal">
       {grupos.map((g) => (
-        <SidebarSection key={g.grupo} titulo={g.grupo} aberto={grupoAberto === g.grupo} onAlternar={() => alternarGrupo(g.grupo)}
-          avisos={comAviso(g).reduce((soma, it) => soma + it.badge, 0)} tipoDosAvisos={comAviso(g).some((it) => it.badgeTipo === "espera") ? "espera" : undefined}>
-          {g.itens.map((it) => {
+        <SidebarSection key={g.grupo} titulo={g.grupo} aberto={grupoAberto === g.grupo} onAlternar={() => alternarGrupo(g.grupo)} aviso={avisoDoGrupo(g)}>
+          {itensEmBlocos(g.grupo, g.itens).map((it) => {
             const sel = itemEstaAtivo(it, ativo);
             const bloq = !canAccessModule(it.id, contextoDoPlano);
             const ehRelatorios = it.id === "relatorios";
             const expandido = ehRelatorios && sel;
             return (
               <React.Fragment key={it.id}>
-                <SidebarItem label={it.label} selected={sel} blocked={bloq} badge={it.badge || 0} badgeTipo={it.badgeTipo}
+                <SidebarItem label={it.label} selected={sel} blocked={bloq} aviso={textoDoAviso([it])} separa={it.separa}
                   title={dicaDoItem(it, bloq)} ariaExpanded={ehRelatorios ? expandido : undefined} onClick={() => aoClicar(it)} />
                 {expandido && (
-                  <div className="ml-7 mt-0.5 space-y-0.5 border-l border-white/10 pl-2.5" aria-label="Subseções de Relatórios">
+                  <div role="group" aria-label="Subseções de Relatórios">
                     {subitensRelatorios.filter((sub) => relatorioVisivelNaLoja(sub.id, { vendePorPeso })).map((sub) => (
                       <SidebarSubItem key={sub.id} label={sub.label} selected={relatorioSub === sub.id}
                         onClick={() => { onRelatorioSubChange(sub.id); onNavigate?.(); }} />
@@ -222,7 +193,7 @@ export function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule,
   );
 }
 
-// Gaveta do celular: foco preso dentro dela, Esc e clique no fundo fecham, e o
+// Gaveta do celular e tablet em pé: foco preso dentro dela, Esc e clique no fundo fecham, e o
 // foco volta ao botão que a abriu.
 export function MobileAdminDrawer({ open, onClose, triggerRef, children, titulo }) {
   useScrollLock(open);
@@ -250,7 +221,7 @@ export function MobileAdminDrawer({ open, onClose, triggerRef, children, titulo 
   return (
     <div id="drawer-admin-mobile" className="fixed inset-0 z-[70] flex lg:hidden" role="dialog" aria-modal="true" aria-label={titulo || "Menu de navegação"}>
       <div className="absolute inset-0 bg-black/50 animate-[pp-fade-in_220ms_ease-out_both]" onClick={onClose} aria-hidden="true" />
-      <div ref={panelRef} className="pp-anim-left relative flex h-full w-[280px] max-w-[85vw] flex-col overflow-hidden bg-[var(--pp-nav)]" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", animationDuration: "220ms" }}>
+      <div ref={panelRef} className="pp-anim-left relative flex h-full w-[300px] max-w-[85vw] flex-col overflow-hidden bg-[var(--pp-nav)]" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)", animationDuration: "220ms" }}>
         {children}
       </div>
     </div>

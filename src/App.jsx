@@ -169,7 +169,7 @@ import { regraDigitadaAoVivo } from "./app/fidelidadeAoVivo.js";
 import { useMesasDaLoja } from "./app/useMesasDaLoja.js";
 import { ModalBaixaFechamento } from "./app/ModalBaixaFechamento.jsx";
 import { NomeNaNotaFiscal } from "./app/NomeNaNotaFiscal.jsx";
-import { AvisoSelecioneEmpresa, CabecalhoMobileAdmin, GavetaMobileDoAdmin, MenuLateralDoAdmin } from "./app/ShellAdmin.jsx";
+import { AvisoSelecioneEmpresa, BarraInferiorDoAdmin, GavetaMobileDoAdmin, MenuLateralDoAdmin, TelaMenuDoCelular, TopoDoAdmin } from "./app/ShellAdmin.jsx";
 import { RELATORIOS_SUBMENU_ITENS } from "./app/relatoriosMenu.js";
 import { CommandPalette } from "./app/PaletaComandos.jsx";
 import { ReautenticarAdminModal, TagsInput, SeletorCategoria } from "./app/camposAdmin.jsx";
@@ -4336,15 +4336,13 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
 
       {pedidoRapido && <PedidoRapido pedido={pedidoRapido} onFechar={() => setPedidoRapido(null)} />}
 
-      {/* Menu lateral fixo no computador e gaveta no celular: mesma hierarquia
-          oficial (Logo → Usuário → Empresa → Menu → Rodapé → Sair). */}
+      {/* Menu lateral fixo no computador, gaveta no tablet em pé e tela "Menu" com
+          barra inferior no celular (docs/dev/menu-lateral.md). */}
       <MenuLateralDoAdmin
         recolhido={prefMenu.recolhido}
         aoAlternarRecolhido={prefMenu.alternarRecolhido}
         navegacao={navegacaoMenu}
         relatorios={atalhosRelatorios}
-        empresaFoco={empresaFoco}
-        aoBuscar={abrirBuscaRapida}
       />
       <GavetaMobileDoAdmin
         aberta={menuMobileAberto}
@@ -4352,19 +4350,27 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
         gatilhoRef={botaoMenuRef}
         navegacao={navegacaoMenu}
         relatorios={atalhosRelatorios}
-        empresaFoco={empresaFoco}
-        aoBuscar={abrirBuscaRapida}
       />
 
       {/* ── Área de conteúdo ───────────────────────────────────── */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <CabecalhoMobileAdmin
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <TelaMenuDoCelular
+          aberta={menuMobileAberto}
+          aoFechar={() => setMenuMobileAberto(false)}
+          navegacao={navegacaoMenu}
+          relatorios={atalhosRelatorios}
+          aoBuscar={abrirBuscaRapida}
+        />
+        <TopoDoAdmin
           gatilhoRef={botaoMenuRef}
           menuAberto={menuMobileAberto}
           aoAbrirMenu={() => setMenuMobileAberto(true)}
+          recolhido={prefMenu.recolhido}
+          aoAlternarRecolhido={prefMenu.alternarRecolhido}
+          aoBuscar={abrirBuscaRapida}
+          empresaFoco={empresaFoco}
           currentUser={currentUser}
-          isSuperAdmin={isSuperAdmin}
-          lojaInfo={lojaInfo}
           onSair={onSair}
         />
 
@@ -4625,6 +4631,14 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           )}
           </React.Suspense></SecaoErrorBoundary>)}
         </div>
+      </div>
+        <BarraInferiorDoAdmin
+          gatilhoRef={botaoMenuRef}
+          menuAberto={menuMobileAberto}
+          aoAlternarMenu={() => setMenuMobileAberto((aberto) => !aberto)}
+          aoFecharMenu={() => setMenuMobileAberto(false)}
+          navegacao={navegacaoMenu}
+        />
       </div>
     </div>
   );

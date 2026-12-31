@@ -257,10 +257,10 @@ describe('MICROGATE 04 — submenu lateral de Relatórios', () => {
     expect(corpoSub).toContain('aria-current={selected ? "page" : undefined}')
   })
 
-  it('15/16. desktop (aside fixo) e mobile (MobileAdminDrawer) usam o MESMO SidebarNavItems — nenhuma segunda definição do submenu', () => {
+  it('15/16. computador (aside), tablet (gaveta) e celular (tela Menu) usam o MESMO SidebarNavItems — nenhuma segunda definição do submenu', () => {
     const ocorrencias = [...shellAdminSource.matchAll(/<SidebarNavItems[\s\S]*?\/>/g)].map((m) => m[0])
-    expect(ocorrencias.length).toBe(2)
-    // Os dois recebem o mesmo pacote de atalhos ({...relatorios}), montado uma única vez no App.
+    expect(ocorrencias.length).toBe(3)
+    // Os três recebem o mesmo pacote de atalhos ({...relatorios}), montado uma única vez no App.
     for (const bloco of ocorrencias) {
       expect(bloco).toContain('{...relatorios}')
       expect(appSource).toContain('const atalhosRelatorios = { subitensRelatorios: RELATORIOS_SUBMENU_ITENS, relatorioSub, onRelatorioSubChange, vendePorPeso }')

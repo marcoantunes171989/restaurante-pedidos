@@ -1,0 +1,96 @@
+/* Menu lateral e topo do painel (docs/dev/menu-lateral.md). Uma barra só, sem ícones: título do módulo em
+   destaque e as telas embaixo. O módulo aberto vira um bloco de tom suave; a tela atual é o destaque forte.
+   .pp-menu-claro: a mesma lista na tela "Menu" do celular. */
+.pp-menu {
+  --mn-texto: #fff;
+  --mn-apoio: rgba(255, 255, 255, .86);
+  --mn-seta: rgba(255, 255, 255, .7);
+  --mn-linha: rgba(255, 255, 255, .12);
+  --mn-bloco: #113C53;
+  --mn-toque: rgba(255, 255, 255, .08);
+  --mn-atual: #fff;
+  --mn-atual-texto: var(--pp-petroleo);
+  --mn-foco: rgba(255, 255, 255, .8);
+}
+.pp-menu.pp-menu-claro {
+  --mn-texto: var(--pp-petroleo);
+  --mn-apoio: #22323D;
+  --mn-seta: var(--pp-text-muted);
+  --mn-linha: #E6EBEE;
+  --mn-bloco: #EDF2F4;
+  --mn-toque: rgba(1, 46, 70, .06);
+  --mn-atual: var(--pp-petroleo);
+  --mn-atual-texto: #fff;
+  --mn-foco: var(--pp-laranja);
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+}
+.pp-menu .pp-menu-modulo { padding: 5px 0; }
+.pp-menu .pp-menu-modulo + .pp-menu-modulo { border-top: 1px solid var(--mn-linha); }
+.pp-menu .pp-menu-modulo > h3 { margin: 0; font-size: inherit; }
+.pp-menu .pp-menu-modulo[data-aberto] > h3 { border-radius: 14px 14px 0 0; background: var(--mn-bloco); }
+.pp-menu .pp-menu-titulo {
+  display: flex; width: 100%; min-height: 46px; align-items: center; gap: 10px; padding: 4px 14px;
+  border-radius: 14px; color: var(--mn-texto); text-align: left;
+  font-size: 16px; font-weight: 700; line-height: 1.3; letter-spacing: -.005em;
+}
+.pp-menu .pp-menu-titulo:hover { background: var(--mn-toque); }
+.pp-menu .pp-menu-modulo[data-aberto] .pp-menu-titulo:hover { background: none; }
+.pp-menu .pp-menu-seta { width: 16px; height: 16px; flex: none; color: var(--mn-seta); transition: transform .2s; }
+.pp-menu [data-aberto] .pp-menu-seta { transform: rotate(180deg); color: var(--pp-laranja); }
+.pp-menu .pp-menu-telas:not([hidden]) { padding: 0 6px 8px; border-radius: 0 0 14px 14px; background: var(--mn-bloco); }
+.pp-menu .pp-menu-tela {
+  display: flex; width: 100%; min-height: 38px; align-items: center; gap: 10px; margin-top: 2px; padding: 6px 12px 6px 14px;
+  border-radius: 10px; color: var(--mn-apoio); text-align: left;
+  font-size: var(--pp-fs-menu); font-weight: 400; line-height: 1.4;
+}
+.pp-menu .pp-menu-tela.pp-menu-separa { margin-top: 14px; }
+.pp-menu .pp-menu-tela.pp-menu-subtela { padding-left: 30px; }
+.pp-menu .pp-menu-tela:hover { background: var(--mn-toque); }
+.pp-menu .pp-menu-tela[aria-current="page"] { background: var(--mn-atual); color: var(--mn-atual-texto); font-weight: 600; }
+/* Relatórios aberto: o destaque é o relatório escolhido, não o item pai. */
+.pp-menu .pp-menu-tela[aria-expanded="true"] { background: none; color: var(--mn-texto); }
+.pp-menu .pp-menu-aviso { flex: none; font-size: 13px; font-weight: 400; letter-spacing: 0; opacity: .82; }
+.pp-menu :is(.pp-menu-titulo, .pp-menu-tela):focus-visible { outline: 2px solid var(--mn-foco); outline-offset: -2px; }
+
+/* Celular: a lista encosta nas bordas do cartão branco e cresce para o dedo. */
+.pp-menu-claro .pp-menu-modulo { padding: 0; }
+.pp-menu.pp-menu-claro .pp-menu-modulo[data-aberto] > h3,
+.pp-menu.pp-menu-claro .pp-menu-telas:not([hidden]) { border-radius: 0; }
+.pp-menu.pp-menu-claro .pp-menu-titulo { min-height: 56px; padding: 6px 16px; border-radius: 0; font-size: 17px; }
+.pp-menu.pp-menu-claro .pp-menu-telas:not([hidden]) { padding: 0 8px 10px; }
+.pp-menu.pp-menu-claro .pp-menu-tela { min-height: 48px; border-radius: 12px; font-size: 16px; }
+
+.pp-menu-botao { color: rgba(255, 255, 255, .85); }
+.pp-menu-botao:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.pp-menu-botao:focus-visible { outline: 2px solid rgba(255, 255, 255, .8); }
+
+/* Topo: branco no computador e no tablet; petróleo, com os cantos de baixo arredondados, no celular. */
+.pp-topo { background: #fff; color: var(--pp-petroleo); border-bottom: 1px solid #E6EBEE; }
+.pp-topo-conta { background: var(--pp-petroleo); color: #fff; }
+.pp-topo :is(button):focus-visible { outline: 2px solid var(--pp-laranja); outline-offset: 2px; }
+.pp-topo-empresa:is(button):hover { background: #F4F7F8; }
+
+/* Barra inferior do celular. */
+.pp-barra-inferior { background: #fff; border-top: 1px solid #DDE3E8; }
+.pp-barra-inferior .pp-barra-item {
+  position: relative; display: flex; min-width: 0; min-height: 52px; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; color: var(--pp-text-muted); font-size: 13px; font-weight: 500; line-height: 16px;
+}
+.pp-barra-inferior .pp-barra-icone { display: flex; width: 52px; height: 30px; align-items: center; justify-content: center; border-radius: 15px; }
+.pp-barra-inferior .pp-barra-icone svg { width: 21px; height: 21px; }
+.pp-barra-inferior .pp-barra-item[aria-current="page"], .pp-barra-inferior .pp-barra-item[aria-expanded="true"] { color: var(--pp-petroleo); font-weight: 600; }
+.pp-barra-inferior :is([aria-current="page"], [aria-expanded="true"]) .pp-barra-icone { background: #DFE7EB; }
+.pp-barra-inferior .pp-barra-item:focus-visible { outline: 2px solid var(--pp-laranja); outline-offset: -2px; }
+.pp-barra-inferior .pp-barra-ponto { position: absolute; top: 4px; left: calc(50% + 9px); width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; background: var(--pp-laranja); }
+
+@media (max-width: 639px) {
+  .pp-topo { background: var(--pp-petroleo); color: #fff; border-bottom: 0; border-radius: 0 0 20px 20px; }
+  .pp-topo-conta { background: rgba(255, 255, 255, .14); }
+  .pp-topo-empresa:is(button):hover { background: rgba(255, 255, 255, .08); }
+  /* Quem fica preso ao rodapé da janela (barra de salvar) sobe acima da barra inferior. */
+  .pp-admin-module { --pp-barra-inferior: calc(65px + max(env(safe-area-inset-bottom), 6px)); }
+}
+@media (max-width: 359px) { .pp-barra-inferior .pp-barra-item { font-size: 12px; letter-spacing: -.03em; } }
+@media (prefers-reduced-motion: reduce) { .pp-menu .pp-menu-seta { transition: none; } }

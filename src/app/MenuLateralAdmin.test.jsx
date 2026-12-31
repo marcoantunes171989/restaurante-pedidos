@@ -46,13 +46,13 @@ describe('menu lateral com grupos', () => {
   })
   it('grupo fechado soma os avisos; aberto, o aviso fica no item', () => {
     mostrar(<Menu />)
-    expect(grupo('WhatsApp').querySelector('[role="img"]').textContent).toBe('5')
+    expect(grupo('WhatsApp').querySelector('.pp-menu-aviso').textContent).toBe('5 novas')
     clicar(grupo('WhatsApp'))
-    expect(grupo('WhatsApp').querySelector('[role="img"]')).toBeNull()
+    expect(grupo('WhatsApp').querySelector('.pp-menu-aviso')).toBeNull()
   })
   it('tela bloqueada pelo plano não soma aviso', () => {
     mostrar(<Menu canAccessModule={(id) => id !== 'whatsapp'} />)
-    expect(grupo('WhatsApp').querySelector('[role="img"]').textContent).toBe('3')
+    expect(grupo('WhatsApp').querySelector('.pp-menu-aviso').textContent).toBe('3 novas')
   })
   it('clicar no item abre a tela', () => {
     const abrir = vi.fn()
