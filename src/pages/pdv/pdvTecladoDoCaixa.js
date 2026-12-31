@@ -207,7 +207,11 @@ export function executarAtalhoFixo(combinacao, c) {
     return;
   }
 
-  if (combinacao === "F4") { c.abrirNovaVendaBalcao(); return; }
+  if (combinacao === "F4") {
+    // Com o recebimento ou o fechamento na tela, Nova venda tiraria o caixa da conta no meio do pagamento.
+    if (!(c.passo > 0 && c.contaAtual)) c.abrirNovaVendaBalcao();
+    return;
+  }
   if (combinacao === "F12") {
     const podeFechar = typeof c.fecharCaixa === "function" || typeof c.onAbrirFecharCaixa === "function";
     if (podeFechar) c.abrirFechamentoCaixa();

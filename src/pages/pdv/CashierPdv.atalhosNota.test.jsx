@@ -121,6 +121,23 @@ describe("PDV: fora do fechamento as mesmas teclas seguem como antes", () => {
     expect(q("passo-fechar")).toBeNull();
   });
 
+  it("no Pagamento, F4 não abre Nova venda nem sai do recebimento", async () => {
+    await abrirMesa();
+    await clicar(q("btn-finalizar-f12"));
+    await tecla("F4");
+    expect(q("receber-pagamento-valor")).not.toBeNull();
+    expect(document.querySelector('[data-testid="nova-venda-busca"]')).toBeNull();
+  });
+
+  it("no Pagamento, a tecla trocada para Nova venda também fica bloqueada", async () => {
+    salvarAtalhosPersonalizadosPdv(LOJA_ID, aplicarRemapeamento("novaVenda", "F7", {}).mapa);
+    await abrirMesa();
+    await clicar(q("btn-finalizar-f12"));
+    await tecla("F7");
+    expect(q("receber-pagamento-valor")).not.toBeNull();
+    expect(document.querySelector('[data-testid="nova-venda-busca"]')).toBeNull();
+  });
+
   it("trocar a tecla geral não muda a do fechamento, e vice-versa", async () => {
     salvarAtalhosPersonalizadosPdv(LOJA_ID, aplicarRemapeamento("buscar", "F6", {}).mapa);
     await montar(AS_DUAS);
