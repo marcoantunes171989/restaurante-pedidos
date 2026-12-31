@@ -257,7 +257,7 @@ export default function PdvVendaCentro({
           )}
           {typeof onVoltarMesas === "function" && (
             <button type="button" onClick={onVoltarMesas} data-testid="voltar-mesas" className={botao("secundario", "compacto", "shrink-0")}>
-              <X size={14} aria-hidden="true" /> Sair
+              <X size={14} aria-hidden="true" /> Sair <Tecla className="hidden sm:inline">Esc</Tecla>
             </button>
           )}
         </div>

@@ -10,7 +10,11 @@ const SELETOR_PADRAO = "button, [tabindex]";
 export function useEscapeEFoco({ ativo, aoFechar, gatilhoRef, painelRef, seletor = SELETOR_PADRAO, adiarFoco = false }) {
   useEffect(() => {
     if (!ativo) return undefined;
-    const fecharComEscape = (evento) => { if (evento.key === "Escape") aoFechar(); };
+    const fecharComEscape = (evento) => {
+      if (evento.key !== "Escape") return;
+      evento.preventDefault(); // marca o Esc como usado: a tela por baixo não age
+      aoFechar();
+    };
     document.addEventListener("keydown", fecharComEscape);
 
     const focarPainel = () => painelRef.current?.querySelector(seletor)?.focus();

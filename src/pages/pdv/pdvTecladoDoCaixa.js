@@ -109,6 +109,17 @@ function tratarTipoDaNota(e, c) {
   return true;
 }
 
+/**
+ * Esc na conta aberta volta à tela anterior, pelo mesmo caminho do botão "Sair".
+ * Com qualquer janela por cima não faz nada: o Esc é dela, e a conta não pode sair por baixo.
+ */
+function sairDaContaComEsc(c) {
+  if (!c.contaAtual || c.passo !== 0 || haJanelaSobreATela(c)) return;
+  // Diálogos fora do estado desta tela (emissão da nota, confirmações).
+  if (document.querySelector('[aria-modal="true"]')) return;
+  c.voltarAoMapaDeMesas();
+}
+
 /** Ouvinte único de keydown do caixa. */
 export function tratarTeclaDoCaixa(e, c) {
   // Assistente de abertura / aviso "Caixa aberto" (App) por cima: o PDV não reage a tecla nenhuma.
@@ -155,6 +166,11 @@ export function tratarTeclaDoCaixa(e, c) {
     return;
   }
   if (tratarItemEmFoco(e, combinacao, c)) return;
+  if (combinacao === "esc") {
+    // defaultPrevented: outra janela já usou este Esc. repeat: tecla segurada depois de fechar uma janela.
+    if (!e.defaultPrevented && !e.repeat) sairDaContaComEsc(c);
+    return;
+  }
   executarAtalhoFixo(combinacao, c);
 }
 
@@ -226,4 +242,5 @@ export function cliqueNoAtalhoDoRodape(tecla, c) {
   if (c.ajudaVisivel) c.definirAjudaVisivel(false);
   else if (c.itemParaExcluir) c.definirItemParaExcluir(null);
   else if (c.janelaAtual || c.vendaConcluida) { c.definirJanela(null); c.setSucesso(null); }
+  else sairDaContaComEsc(c);
 }

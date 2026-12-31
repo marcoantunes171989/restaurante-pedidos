@@ -2000,6 +2000,7 @@ function CashierPdv({
     selecionarForma, setItemFocoKey, setPasso, setSangriaModal, setSucesso, souAdmin, taxaPct: taxaPctDaConta, taxaRemovida,
     teclaDaPaleta, temProdutoPorPeso, ultimaNota, vendaConcluida, restanteDaConta, valorACobrar,
     atalhosNota, vendaEmAndamento,
+    voltarAoMapaDeMesas,
   };
   // As ações só leem os refs quando o operador aciona uma função, nunca durante o render.
   // eslint-disable-next-line react-hooks/refs
