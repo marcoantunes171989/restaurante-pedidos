@@ -23,6 +23,11 @@ let root, container;
 beforeEach(() => { window.localStorage.clear(); ctx.incompleto = false; Element.prototype.scrollIntoView = vi.fn(); });
 afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root = container = null; });
 const esperar = (ms = 0) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+// Espera a condição em vez de um tempo fixo: a tela encadeia temporizadores e a máquina carregada atrasa.
+const esperarAte = async (condicao, prazo = 3000) => {
+  const fim = Date.now() + prazo;
+  while (!condicao() && Date.now() < fim) await esperar(50);
+};
 const botao = (txt) => [...container.querySelectorAll("button")].find((b) => b.textContent.includes(txt));
 
 const LOJA = { id: 9, nome: "Burger Station", documento: "11222333000181" };
@@ -76,7 +81,7 @@ describe("Emissão: atalhos do assistente", () => {
   it("vindo do Painel (focoInicial): depois de carregar vai direto ao passo pendente e avisa que consumiu", async () => {
     const consumido = vi.fn();
     await montar({ focoInicial: "emissao-pag", onFocoConsumido: consumido });
-    await esperar(600);
+    await esperarAte(() => document.activeElement?.id === "emissao-tpag-2");
     expect(consumido).toHaveBeenCalledTimes(1);
     expect(document.activeElement?.id).toBe("emissao-tpag-2");
   });
