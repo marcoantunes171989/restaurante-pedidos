@@ -2077,7 +2077,8 @@ function CashierPdv({
       )}
       <div className={haContaAberta && !acoesAbertas ? "hidden shrink-0 md:block" : "shrink-0"} data-testid="acoes-e-turno">
       <PdvBarraAcoes
-        onNovaVenda={abrirNovaVendaBalcao}
+        // Por mesa/comanda a venda começa na escolha: o botão não teria o que fazer.
+        onNovaVenda={soPorEscolha ? undefined : abrirNovaVendaBalcao}
         // "Pesar prato" (na conta aberta) lança nela; aqui é a tela de um cliente atrás do outro.
         onPesagemComanda={temProdutoPorPeso && !layoutDedicado ? abrirPesagemComanda : undefined}
         onConsultarPreco={acoesPdv.consultarPreco}

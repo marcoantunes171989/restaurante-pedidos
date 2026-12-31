@@ -55,6 +55,7 @@ describe("PDV: layout completo", () => {
     expect(q("entrada-comanda")).toBeNull();
     expect(q("painel-conta")).not.toBeNull();
     expect(q("voltar-mesas")).not.toBeNull();
+    expect(q("acao-nova-venda")).not.toBeNull();
   });
 });
 
@@ -64,6 +65,7 @@ describe("PDV: controle por mesa", () => {
     await montar("mesa", { criarPedidoCaixa });
     expect(q("mapa-de-mesas")).not.toBeNull();
     expect(q("painel-conta")).toBeNull();
+    expect(q("acao-nova-venda")).toBeNull();
     await clicar(q("mapa-mesa-2"));
     expect(q("nova-venda-destino").textContent).toBe("Mesa 02");
     expect(q("nova-venda-comanda")).toBeNull();
@@ -80,6 +82,7 @@ describe("PDV: controle por mesa", () => {
     await montar("mesa", { orders: [pedido()] });
     expect(q("mapa-de-mesas")).not.toBeNull();
     await clicar(q("mapa-mesa-1"));
+    expect(q("acao-nova-venda")).toBeNull();
     expect(q("campo-produto-busca")).not.toBeNull();
     expect(q("painel-conta")).not.toBeNull();
     await clicar(q("voltar-mesas"));
@@ -91,6 +94,9 @@ describe("PDV: controle por mesa", () => {
     await clicar(q("ver-outras-contas"));
     expect(q("mapa-de-mesas")).toBeNull();
     expect(q("painel-conta")).not.toBeNull();
+    // Fora do mapa o botão continua: é o caminho de volta para as mesas.
+    await clicar(q("acao-nova-venda"));
+    expect(q("mapa-de-mesas")).not.toBeNull();
   });
 });
 
@@ -100,6 +106,7 @@ describe("PDV: controle por comanda", () => {
     await montar("comanda", { criarPedidoCaixa });
     expect(q("entrada-comanda")).not.toBeNull();
     expect(q("painel-conta")).toBeNull();
+    expect(q("acao-nova-venda")).toBeNull();
     await digitar(q("entrada-comanda-campo"), "BUR-999999");
     await clicar(q("entrada-comanda-confirmar"));
     expect(q("entrada-comanda-erro")).not.toBeNull();
