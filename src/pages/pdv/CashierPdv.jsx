@@ -155,7 +155,7 @@ import PdvFaixaTurno from "./PdvFaixaTurno.jsx";
 import PdvConsultaPreco from "./PdvConsultaPreco.jsx";
 import { situacaoComanda } from "../../lib/comandaCadastro.js";
 import { validarMesaCadastrada } from "./pdvValidacaoVenda.js";
-import { categoriaDaConta, chaveConta, ehPedidoExterno, formaPermiteTroco, formatCurrency, numeroMesaDe, produtoPorPeso, resumoCozinha, rotuloMesa, rotuloPedidosDaConta } from "./pdvHelpers.js";
+import { categoriaDaConta, chaveConta, ehMesaBalcao, ehPedidoExterno, formaPermiteTroco, formatCurrency, numeroMesaDe, produtoPorPeso, resumoCozinha, rotuloMesa, rotuloPedidosDaConta } from "./pdvHelpers.js";
 import {
   escolherConta,
   SEM_CONTA_EM_FOCO,
@@ -869,6 +869,10 @@ function CashierPdv({
   // "Lançar em" da pesagem: mesa/balcão + código da comanda (o operador confere com o cartão).
   const comandasDaConta = (contaAtual?.comandas || []).filter((c) => c && c !== contaAtual?.mesa && !ehComandaDaMesa(c));
   const tituloContaPesagem = [contaAtual?.mesa || "Conta", comandasDaConta.length ? `comanda ${comandasDaConta.join(", ")}` : ""].filter(Boolean).join(" · ");
+
+  // Controle por comanda: a conta sem mesa se chama pela comanda, não "Balcão".
+  const nomePelaComanda = atendimento === ATENDIMENTO_COMANDA && !contaAtual?.multiPagamento && ehMesaBalcao(contaAtual?.mesa) && comandasDaConta.length
+    ? `Comanda ${comandasDaConta.join(", ")}` : "";
 
   // Chamados de mesa (migration 044) pendentes desta loja — base do estado
   // "chamando garçom" da seção 3.3 da V3. Tempo real quando o supabase
@@ -2185,6 +2189,7 @@ function CashierPdv({
                 exigePin={pinSupervisorExigido}
                 agora={agora}
                 conta={contaAtual}
+                nomeDaConta={nomePelaComanda}
                 despacho={despachoConta.despachos}
                 // Linha única do endereço que o cliente informou no cardápio.
                 enderecoEntrega={enderecoEmLinha(enderecoInformado)}
@@ -2391,6 +2396,7 @@ function CashierPdv({
         />
       )}
       <PdvJanelasDaConta
+        nomeDaConta={nomePelaComanda}
         recusarNaDivisao={recusarNaDivisao}
         vincularClienteAoConvenio={vincularClienteAoConvenio}
         valorPorPonto={valorPorPonto}

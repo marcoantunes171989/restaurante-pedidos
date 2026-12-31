@@ -78,7 +78,7 @@ export default function PdvJanelasDaConta(props) {
         products={products}
         grupos={gruposOpcoes}
         opcoes={opcoes}
-        rotuloConta={contaAtual?.mesa || ""}
+        rotuloConta={props.nomeDaConta || contaAtual?.mesa || ""}
         permiteCozinha={aceitaCozinha}
         fidelidadeAtiva={fidelidadeLigada}
         clienteIdentificado={clienteIdentificado}

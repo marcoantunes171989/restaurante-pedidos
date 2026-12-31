@@ -119,5 +119,8 @@ describe("PDV: controle por comanda", () => {
     await clicar(q("entrada-comanda-confirmar"));
     expect(q("campo-produto-busca")).not.toBeNull();
     expect(q("painel-conta")).not.toBeNull();
+    // O título é a comanda (e não "Balcão"), na conta e na janela de inclusão.
+    expect(document.body.textContent).toContain("COMANDA BUR-000002");
+    expect(document.body.textContent).toContain("Lançamento em Comanda BUR-000002");
   });
 });

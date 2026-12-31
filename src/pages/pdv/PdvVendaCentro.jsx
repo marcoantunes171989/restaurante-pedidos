@@ -204,6 +204,8 @@ function listaDeDespachos(despacho) {
 export default function PdvVendaCentro({
   exigePin = true, // parâmetro "Exigir PIN de supervisor" (migration 357)
   conta,
+  // Nome que a tela quer no título no lugar da mesa (controle por comanda).
+  nomeDaConta = "",
   pedidos = [],
   agora,
   className = "",
@@ -236,7 +238,7 @@ export default function PdvVendaCentro({
   const grupos = pedidos.map((pedido) => gruposDoPedido(pedido, conta));
   const despachos = listaDeDespachos(despacho);
   const agrupar = conta.multiPagamento || pedidos.length > 1 ? true : false;
-  const titulo = tituloDaConta(conta, pedidos.length);
+  const titulo = nomeDaConta ? nomeDaConta.toUpperCase() : tituloDaConta(conta, pedidos.length);
   const subtitulo = subtituloDaConta(conta, pedidos, agora);
   const edicaoAtiva = !produtosBloqueados && typeof onAlterarQtd === "function";
 
