@@ -65,4 +65,13 @@ describe("na nota", () => {
     expect(await ler(null, null, c)).toBe(c);
     expect(await ler(null, t("B"), c)).toBe(c);
   });
+  it("automática em tolerância (418): a importada válida passa na frente; vencida ou incompleta, não", async () => {
+    const auto = t("B", "21069090"); auto.meta.toleradaAte = "31/12/2099";
+    const valida = t("C", "21069090");
+    const vencida = t("D", "21069090"); vencida.meta.vigenciaFim = "01/01/2020";
+    expect(await ler(null, auto, valida)).toBe(valida);
+    expect(await ler(null, auto, vencida)).toBe(auto);
+    expect(await ler(null, auto, t("E"))).toBe(auto);
+    expect(await ler(null, auto, null)).toBe(auto);
+  });
 });

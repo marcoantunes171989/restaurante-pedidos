@@ -65,7 +65,9 @@ export function tributosAproximados(itens = [], tabela = null, { agora = new Dat
   const vazio = { aplicavel: false, itens: [], semNcm: [], vencida: "", federal: 0, estadual: 0, municipal: 0, total: 0, percentual: 0, texto: "" };
   if (!tabela?.ncm || !itens.length) return vazio;
   // Tabela fora da vigência não é usada: os valores seriam de outro período.
-  if (situacaoTabelaIbpt(tabela.meta, agora).estado === "vencida") return { ...vazio, vencida: tabela.meta.vigenciaFim };
+  // Exceção: a tabela automática do estado vem marcada pelo banco com o prazo de tolerância (migration 418).
+  const tolerada = dataVigencia(tabela.meta?.toleradaAte)?.getTime() >= agora.getTime();
+  if (!tolerada && situacaoTabelaIbpt(tabela.meta, agora).estado === "vencida") return { ...vazio, vencida: tabela.meta.vigenciaFim };
   const semNcm = [];
   let fed = 0, est = 0, mun = 0, base = 0;
   const porItem = itens.map((it) => {

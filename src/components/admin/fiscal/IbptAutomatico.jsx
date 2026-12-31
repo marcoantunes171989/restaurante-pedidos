@@ -49,7 +49,7 @@ export default function IbptAutomatico({ supabase, lojaId, aoMudar }) {
   }
   const integrar = !!(api?.integrar ?? api?.ligado);
   const feito = (r) => (r.automatica
-    ? r.vencida ? `Tabela ${r.versao} conferida, mas ela venceu em ${r.vigenciaFim}. O sistema troca sozinho quando a nova sair.` : `Pronto: tabela ${r.versao} de ${r.uf}, válida até ${r.vigenciaFim}.`
+    ? r.vencida ? `Tabela ${r.versao} conferida, mas ela venceu em ${r.vigenciaFim}. ${r.toleradaAte ? `Ela continua em uso até ${r.toleradaAte}. ` : ""}O sistema troca sozinho quando a nova sair.` :`Pronto: tabela ${r.versao} de ${r.uf}, válida até ${r.vigenciaFim}.`
     : r.atualizados ? `Pronto: ${ncms(r.atualizados)} com as alíquotas em dia.` : "Conectado. As alíquotas entram quando os produtos tiverem NCM.");
   const conectar = (ev) => { ev.preventDefault(); executar("conectar", () => conectarIbpt(supabase, lojaId, token.trim()), feito); };
 
@@ -93,7 +93,7 @@ export default function IbptAutomatico({ supabase, lojaId, aoMudar }) {
       {auto && (
         <div className="mt-3 space-y-1 text-sm text-[var(--pp-text)]">
           {!auto.uf ? <p role="alert" className="font-semibold text-[#8A5200]">{ERROS.SEM_ESTADO}</p>
-            : auto.versao ? <p>Tabela {auto.versao} de {auto.uf}, {auto.vencida ? `vencida em ${auto.vigenciaFim}. O sistema troca sozinho quando a nova sair; até lá a nota sai sem os tributos aproximados.` : `válida até ${auto.vigenciaFim}.`}</p>
+            : auto.versao ? <p>Tabela {auto.versao} de {auto.uf}, {auto.vencida ? `vencida em ${auto.vigenciaFim}. O sistema troca sozinho quando a nova sair; ${auto.toleradaAte ? `enquanto isso, a nota continua usando esta tabela até ${auto.toleradaAte}.` : "até lá a nota sai sem os tributos aproximados."}` :`válida até ${auto.vigenciaFim}.`}</p>
               : <p>A tabela de {auto.uf} será buscada na próxima conferência. Para trazer agora, use Atualizar agora.</p>}
           {auto.versao && <p>{auto.emUso ? `${auto.emUso - (auto.faltando?.length || 0)} de ${ncms(auto.emUso)} dos seus produtos com alíquota.` : "Nenhum produto ativo tem NCM cadastrado."}</p>}
           {auto.consultadoEm && <p className="text-xs text-[var(--pp-text-muted)]">Última conferência: {quando(auto.consultadoEm)}. O sistema confere todo dia.</p>}

@@ -56,8 +56,10 @@ export function criarLeitorIbptDaLoja({ daLoja, automatica, daUf }) {
     if (cobre(loja)) return loja;
     let auto = null;
     try { auto = lojaId == null || !automatica ? null : await automatica(lojaId, ncms.map(soDigitos)); } catch { /* migration 413 pendente */ }
-    if (cobre(auto)) return auto;
+    if (cobre(auto) && !auto.meta?.toleradaAte) return auto;
     const estado = await daUf(uf);
+    // Automática vencida e ainda tolerada (418): uma tabela do estado válida que cubra a venda passa na frente.
+    if (cobre(auto)) return cobre(estado) && situacaoTabelaIbpt(estado.meta).estado !== "vencida" ? estado : auto;
     // Estado vencido e a outra incompleta: devolve a incompleta, e o aviso diz qual NCM falta.
     const parcial = loja?.ncm ? loja : auto?.ncm ? auto : null;
     return parcial && (!estado || situacaoTabelaIbpt(estado.meta).estado === "vencida") ? parcial : estado;

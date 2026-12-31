@@ -102,7 +102,7 @@ async function atualizarPeloEstado(lojaId, deps) {
     if (r.erro) return falha(r.erro === "INDISPONIVEL" ? r.erro : "TABELA_RECUSADA");
   }
   const n = s.recente ? s : await deps.situacaoDoEstado(lojaId);
-  return { status: 200, corpo: { ok: true, automatica: true, uf: n.uf, versao: n.versao, vigenciaFim: n.vigenciaFim, vencida: !!n.vencida } };
+  return { status: 200, corpo: { ok: true, automatica: true, uf: n.uf, versao: n.versao, vigenciaFim: n.vigenciaFim, vencida: !!n.vencida, ...(n.toleradaAte ? { toleradaAte: n.toleradaAte } : {}) } };
 }
 
 /**

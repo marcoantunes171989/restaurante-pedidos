@@ -64,6 +64,13 @@ describe("vigência da tabela", () => {
     expect(r.aplicavel).toBe(false);
     expect(r.vencida).toBe("30/09/2024");
   });
+  it("vencida com tolerância (418): calcula até o fim do prazo, depois não", () => {
+    const t = parseCsvIbpt(CSV.replaceAll("31/12/2099", "30/10/2026"), "SP");
+    const itens = [{ NCM: "21069090", base: 100 }];
+    const comPrazo = (toleradaAte) => ({ ...t, meta: { ...t.meta, toleradaAte } });
+    expect(tributosAproximados(itens, comPrazo("29/11/2026"), { agora: HOJE }).aplicavel).toBe(true);
+    expect(tributosAproximados(itens, comPrazo("18/11/2026"), { agora: HOJE }).vencida).toBe("30/10/2026");
+  });
   it("linha repetida do mesmo NCM: a primeira (sem exceção) vence", () => {
     const repetida = "21069090;0 ;0;Repetida (teste);99,00;99,00;99,00;0,00;01/07/2026;31/12/2099;ABC123;26.2.A;IBPT/empresometro.com.br";
     const csv = [CSV, repetida].join("\n");

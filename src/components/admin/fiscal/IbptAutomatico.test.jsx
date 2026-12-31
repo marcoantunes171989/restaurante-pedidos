@@ -76,6 +76,11 @@ describe("tabela do estado, sem token", () => {
     expect(pedidos).toEqual([{ p_loja_id: 9, p_integrar: true }, { acao: "ibpt_atualizar", lojaId: 9 }]);
     expect(el.textContent).toContain("Pronto: tabela 26.2.E de SP");
   });
+  it("vencida dentro da tolerância: diz até quando continua em uso", async () => {
+    await montar([dados({ ...NAO, integrar: true, automatica: { ...AUTO, vencida: true, vigenciaFim: "20/12/2026", toleradaAte: "19/01/2027" } })]);
+    expect(el.textContent).toContain("continua usando esta tabela até 19/01/2027");
+    expect(el.textContent).not.toContain("sem os tributos");
+  });
   it("vencida e sem estado: a tela diz o que acontece", async () => {
     await montar([dados({ ...NAO, integrar: true, automatica: { ...AUTO, vencida: true, vigenciaFim: "20/12/2026" } })]);
     expect(el.textContent).toContain("Tabela vencida");
