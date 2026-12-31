@@ -90,6 +90,8 @@ import { useParametrosCaixa } from "../../hooks/useParametrosCaixa";
 import { useExigirPinSupervisor } from "../../hooks/useExigirPinSupervisor";
 import { useModoComprovante } from "../../hooks/useModoComprovante";
 import { MODO_DIRETA } from "../../lib/comprovanteImpressaoParametro";
+import { useAtendimentoCaixa } from "../../hooks/useAtendimentoCaixa";
+import { ATENDIMENTO_COMANDA, ATENDIMENTO_COMPLETO, ATENDIMENTO_MESA, comandaDaMesa, ehComandaDaMesa } from "../../lib/atendimentoCaixa";
 import { despachoDaConta } from "../../lib/entregadoresApi";
 import { numeroPedido } from "../../lib/numeroPedido";
 
@@ -101,6 +103,8 @@ import PdvAvisoVendaSemNota from "./PdvAvisoVendaSemNota.jsx";
 import PdvJanelasDeAjuste from "./PdvJanelasDeAjuste.jsx";
 import PdvTelaRecebimento from "./PdvTelaRecebimento.jsx";
 import PdvListaUnica from "./PdvListaUnica";
+import PdvMapaDeMesas from "./PdvMapaDeMesas.jsx";
+import PdvEntradaComanda from "./PdvEntradaComanda.jsx";
 import PdvStatsBar from "./PdvStatsBar.jsx";
 import PdvMobileNav from "./PdvMobileNav.jsx";
 import PdvVendaConcluida from "./PdvVendaConcluida";
@@ -384,6 +388,14 @@ function CashierPdv({
   const pinSupervisorExigido = useExigirPinSupervisor(supabase, lojaInfo?.id ?? null);
   // Migration 360: "perguntar" (padrão) mostra a pergunta de imprimir; "direta" imprime o comprovante sem perguntar.
   const comprovanteDireto = useModoComprovante(supabase, lojaInfo?.id ?? null) === MODO_DIRETA;
+  // Migration 417: "completo" (tela de sempre), "mesa" ou "comanda" (a conta só abre depois da escolha).
+  const atendimento = useAtendimentoCaixa(supabase, lojaInfo?.id ?? null);
+  const layoutDedicado = atendimento !== ATENDIMENTO_COMPLETO;
+  // "Outras contas": volta à lista completa para atender balcão, delivery e o que não é mesa/comanda.
+  const [verOutrasContas, setVerOutrasContas] = useState(false);
+  // Mesa ou comanda já escolhida para a venda nova que vai ser montada.
+  const [destinoFixo, setDestinoFixo] = useState(null);
+  const soPorEscolha = layoutDedicado && !verOutrasContas;
   const SERVICE_FEE = parametrosCaixa.taxaServico;
   const cobraTaxaDeServico = SERVICE_FEE.enabled && SERVICE_FEE.chargingRule !== "nao_cobrar";
   const taxaPct = cobraTaxaDeServico ? SERVICE_FEE.percent : 0;
@@ -517,8 +529,10 @@ function CashierPdv({
   );
 
   const selecionadaEfetiva = useMemo(
-    () => escolherConta({ escolhida: chaveSelecionada, contas: contasAbertas, mesaLivreEmFoco: !!mesaLivreEmFoco, pagandoVarios: pagarVariosAtivo }),
-    [chaveSelecionada, contasAbertas, mesaLivreEmFoco, pagarVariosAtivo],
+    () => (soPorEscolha && !contasAbertas.some((c) => c.key === chaveSelecionada)
+      ? null // no layout por mesa/comanda nenhuma conta abre sozinha
+      : escolherConta({ escolhida: chaveSelecionada, contas: contasAbertas, mesaLivreEmFoco: !!mesaLivreEmFoco, pagandoVarios: pagarVariosAtivo })),
+    [chaveSelecionada, contasAbertas, mesaLivreEmFoco, pagarVariosAtivo, soPorEscolha],
   );
 
   const contaDaListaSimples = contasAbertas.find((conta) => conta.key === selecionadaEfetiva) || null;
@@ -853,7 +867,7 @@ function CashierPdv({
   // Loja de comida por quilo (algum produto "Vendido por peso"): é o que mostra o "Pesar prato".
   const temProdutoPorPeso = useMemo(() => (products || []).some((p) => p.active !== false && produtoPorPeso(p)), [products]);
   // "Lançar em" da pesagem: mesa/balcão + código da comanda (o operador confere com o cartão).
-  const comandasDaConta = (contaAtual?.comandas || []).filter((c) => c && c !== contaAtual?.mesa);
+  const comandasDaConta = (contaAtual?.comandas || []).filter((c) => c && c !== contaAtual?.mesa && !ehComandaDaMesa(c));
   const tituloContaPesagem = [contaAtual?.mesa || "Conta", comandasDaConta.length ? `comanda ${comandasDaConta.join(", ")}` : ""].filter(Boolean).join(" · ");
 
   // Chamados de mesa (migration 044) pendentes desta loja — base do estado
@@ -1110,6 +1124,7 @@ function CashierPdv({
 
   /** Sai da conta/lançamento e volta a ver todas as mesas (mapa). O que já foi salvo continua na mesa. */
   function voltarAoMapaDeMesas() {
+    setVerOutrasContas(false);
     definirChaveSelecionada(SEM_CONTA_EM_FOCO);
     definirMesaLivreEmFoco(null);
     definirIdsParaPagarJuntos([]);
@@ -1125,6 +1140,7 @@ function CashierPdv({
     limparEstadoDaConta(contaKey);
     definirChaveSelecionada(null);
     definirIdsParaPagarJuntos([]);
+    setVerOutrasContas(false);
     focarMesaLivre(numeroMesaDe(mesaFechada));
   }
 
@@ -1803,10 +1819,37 @@ function CashierPdv({
   // SEÇÃO 3.2 — "+ Venda balcão" e "+ Comanda" do cabeçalho.
   // ───────────────────────────────────────────────────────────────────────
   function abrirNovaVendaBalcao() {
+    // Layout por mesa/comanda: venda nova começa sempre pela escolha.
+    if (layoutDedicado) { voltarAoMapaDeMesas(); return; }
+    setDestinoFixo(null);
     definirJanela("novaVendaBalcao");
   }
 
+  /** Conta já aberta escolhida no mapa ou pela comanda: abre a conta e segue para os produtos. */
+  function atenderContaAberta(conta) {
+    selecionarConta(conta, { manterCanal: true });
+    // Quem já pediu a conta vai receber, não lançar.
+    if (!conta.solicitada) definirJanela("incluir");
+  }
+
+  function abrirVendaNoDestino(destino) {
+    setDestinoFixo(destino);
+    definirJanela("novaVendaBalcao");
+  }
+
+  function atenderMesa(mesa) {
+    if (mesa.conta) atenderContaAberta(mesa.conta);
+    else abrirVendaNoDestino({ canal: "mesa", mesa: mesa.numero, comanda: comandaDaMesa(mesa.numero), comandaAutomatica: true });
+  }
+
+  function atenderComanda(codigo) {
+    const conta = contasAbertas.find((c) => c.key === codigo || (c.comandas || []).includes(codigo));
+    if (conta) atenderContaAberta(conta);
+    else abrirVendaNoDestino({ canal: "balcao", comanda: codigo });
+  }
+
   function abrirPesagemComanda() {
+    if (atendimento === ATENDIMENTO_MESA) return; // controle por mesa: o prato é pesado dentro da mesa
     if (!temProdutoPorPeso) { notify("error", AVISO_SEM_PRODUTO_POR_PESO); return; }
     definirJanela("pesagemComanda");
   }
@@ -1845,7 +1888,7 @@ function CashierPdv({
       if (!vm.ok) { notify("error", vm.motivo); return; }
     }
     const sc = situacaoComanda(String(command || "").trim().toUpperCase(), { comandas: comandasRegistradas, lojaId: lojaInfo?.id, prefixoLoja: lojaInfo?.prefixo || "" });
-    if (!sc.ok) { notify("error", sc.texto || "Informe a comanda da venda."); return; }
+    if (!sc.ok && !(destinoFixo?.comandaAutomatica && command === destinoFixo.comanda)) { notify("error", sc.texto || "Informe a comanda da venda."); return; }
     await comAcaoEmAndamento(async () => {
       const criado = await criarPedidoCaixa({ table, command: command || undefined, customer, clienteTelefone, items: itensComObservacao(items, observacao) });
       if (!criado) return;
@@ -1868,6 +1911,7 @@ function CashierPdv({
   }
 
   function abrirNovaComanda() {
+    if (layoutDedicado) { voltarAoMapaDeMesas(); return; }
     setComandaNovaVenda("");
     definirJanela("novaVenda");
   }
@@ -1988,6 +2032,12 @@ function CashierPdv({
   // do caixa, como o status aberto/fechado, num branco opaco só em produção; o preview local
   // não mostrava isso porque não monta o mesmo wrapper. O `.pdv-tema` já tem o próprio teto de
   // peso 600, então nada se perde.
+  // Mapa de mesas ou entrada da comanda em tela cheia, no lugar da lista e da conta.
+  const telaDeEscolha = soPorEscolha && !contaAtual;
+  const semLista = configPdv.modoBalcao || soPorEscolha;
+  const outrasContas = atendimento === ATENDIMENTO_MESA
+    ? contasAbertas.filter((c) => !mesasDoPainel.some((m) => m.conta?.key === c.key)).length
+    : contasAbertas.length;
   const arvoreDoCaixa = (
     <div className={CLASSE_RAIZ_PDV} style={ESTILO_RAIZ_PDV} data-theme="light">
       {versaoApp.desatualizada && (
@@ -2018,7 +2068,7 @@ function CashierPdv({
       <PdvBarraAcoes
         onNovaVenda={abrirNovaVendaBalcao}
         // "Pesar prato" (na conta aberta) lança nela; aqui é a tela de um cliente atrás do outro.
-        onPesagemComanda={temProdutoPorPeso ? abrirPesagemComanda : undefined}
+        onPesagemComanda={temProdutoPorPeso && !layoutDedicado ? abrirPesagemComanda : undefined}
         onConsultarPreco={acoesPdv.consultarPreco}
         onSangria={semControleDeCaixa(politicaCaixa) ? undefined : acoesPdv.sangria}
         onFecharCaixa={semControleDeCaixa(politicaCaixa) ? undefined : abrirFechamentoCaixa}
@@ -2026,7 +2076,7 @@ function CashierPdv({
         nomeDoCaixa={caixaDoPc?.varios ? caixaDoPc.curto : ""}
         onMais={() => definirPaletaVisivel(true)}
       />
-      {caixaAberto && !semControleDeCaixa(politicaCaixa) && (
+      {caixaAberto && !semControleDeCaixa(politicaCaixa) && !telaDeEscolha && (
         <PdvTurnoFinanceiro
           resumo={resumoCaixaSangria}
           valorAbertura={caixaAberto.valorAbertura || 0}
@@ -2072,7 +2122,7 @@ function CashierPdv({
         </div>
       )}
 
-      {!configPdv.modoBalcao && (
+      {!semLista && (
         <PdvMobileNav onChange={definirPainelCelular}
           totalLabel={haContaAberta ? formatCurrency(totalRecebido > 0 ? restanteDaConta : totalDaConta) : ""}
           temConta={haContaAberta}
@@ -2080,12 +2130,20 @@ function CashierPdv({
         />
       )}
 
+      {telaDeEscolha && atendimento === ATENDIMENTO_MESA && (
+        <PdvMapaDeMesas mesas={mesasDoPainel} agora={agora} outrasContas={outrasContas} onAbrir={atenderMesa} onVerOutras={() => setVerOutrasContas(true)} />
+      )}
+      {telaDeEscolha && atendimento === ATENDIMENTO_COMANDA && (
+        <PdvEntradaComanda comandasRegistradas={comandasRegistradas} lojaId={lojaInfo?.id} prefixoLoja={prefixoDaLoja}
+          outrasContas={outrasContas} onIdentificar={atenderComanda} onVerOutras={() => setVerOutrasContas(true)} />
+      )}
+      {!telaDeEscolha && (
       <div className={CLASSE_AREA_PRINCIPAL_PDV}>
         {/* Coluna esquerda: lista única de pedidos em aberto (mockup de 04/12/2026), no lugar da
             central de atendimento em abas (Mesas/Delivery/Comandas/Em aberto/Clientes) das
             etapas anteriores. No modo balcão (seção 10 da V3) fica escondida e a grade de itens
             ocupa a tela toda, como no layout da V2. */}
-        <main className={configPdv.modoBalcao ? "hidden" : `${painelCelular === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[220px] md:flex-none md:p-2.5 lg:w-[320px]`}>
+        <main className={semLista ? "hidden" : `${painelCelular === "salao" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--pp-surface)] p-2 sm:p-2.5 md:flex md:w-[220px] md:flex-none md:p-2.5 lg:w-[320px]`}>
           <PdvListaUnica
             onToggleDeliveryMulti={toggleDeliveryMulti}
             onSelecionarDelivery={selecionarDelivery}
@@ -2117,7 +2175,7 @@ function CashierPdv({
         <div
           data-testid="painel-conta"
           aria-label="Conta"
-          className={configPdv.modoBalcao
+          className={semLista
             ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--pp-surface)] md:overflow-hidden md:flex-row"
             : `${painelCelular === "salao" ? "hidden" : "flex min-h-0 flex-1"} min-w-0 flex-col overflow-y-auto border-t border-[var(--pp-border)] bg-[var(--pp-surface)] md:flex md:overflow-hidden md:border-l md:border-t-0 md:flex-row`}
         >
@@ -2185,6 +2243,7 @@ function CashierPdv({
           )}
         </div>
       </div>
+      )}
 
       {passo > 0 && haContaAberta && (
         <PdvTelaRecebimento
@@ -2255,11 +2314,13 @@ function CashierPdv({
         />
       )}
 
+      {!telaDeEscolha && (
       <PdvRodapeAtalhos
         ocultas={["F3", "F4", "F11", "F12"]}
         onAtalho={onCliqueAtalhoFixo}
         desabilitadas={{ F5: !haContaAberta, F6: !haContaAberta, F7: !haContaAberta, F8: !haContaAberta || restanteDaConta <= 0.001, F9: !haContaAberta, F10: !haContaAberta, F12: semControleDeCaixa(politicaCaixa) || (!fecharCaixa && !onAbrirFecharCaixa) }}
       />
+      )}
       {/* Não há rodapé de conexão: o aviso só aparece quando a conexão cai. */}
       {!conexaoOk && (
         <p role="status" className="fixed left-1/2 top-3 z-[90] -translate-x-1/2 rounded-full border border-[#F38525] bg-white px-4 py-2 text-xs font-semibold text-[var(--pp-laranja)]">
@@ -2375,6 +2436,7 @@ function CashierPdv({
         despachoConta={despachoConta}
         demonstrativoAtual={demonstrativoAtual}
         definirJanela={definirJanela}
+        destinoFixo={destinoFixo}
         definirItemParaExcluir={definirItemParaExcluir}
         definirAjudaVisivel={definirAjudaVisivel}
         criarVendaAvulsa={criarVendaAvulsa}

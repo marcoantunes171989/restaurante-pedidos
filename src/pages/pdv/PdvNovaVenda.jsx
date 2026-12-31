@@ -84,13 +84,16 @@ export default function PdvNovaVenda({
   comandasRegistradas = [],
   // Mesas cadastradas (ativas): a mesa informada no canal Mesa precisa existir.
   mesas = [],
+  // Layout por mesa/comanda (migration 417): a mesa ou a comanda já foi escolhida antes dos produtos.
+  // { canal: "mesa"|"balcao", mesa, comanda, comandaAutomatica }
+  destinoFixo = null,
 }) {
-  const [canal, setCanal] = useState("balcao");
-  const [mesaNumero, setMesaNumero] = useState("");
+  const [canal, setCanal] = useState(destinoFixo?.canal || "balcao");
+  const [mesaNumero, setMesaNumero] = useState(destinoFixo?.mesa ? String(destinoFixo.mesa) : "");
   const [cliente, setCliente] = useState("");
   // Comanda do cliente (cartão): obrigatória ANTES de qualquer produto; depois de conferida, só dá para trocar.
-  const [comandaDigitada, setComandaDigitada] = useState("");
-  const [comandaConferida, setComandaConferida] = useState(false); // Enter/saída do campo/câmera: mostra o erro
+  const [comandaDigitada, setComandaDigitada] = useState(destinoFixo?.comanda || "");
+  const [comandaConferida, setComandaConferida] = useState(!!destinoFixo); // Enter/saída do campo/câmera: mostra o erro
   const [cameraAberta, setCameraAberta] = useState(false);
   const comandaRef = useRef(null);
   const [categoriaAtiva, setCategoriaAtiva] = useState("");
@@ -222,9 +225,11 @@ export default function PdvNovaVenda({
   const nomeCliente = cliente.replace(/[\d()\-.\s]/g, "").trim() || cliente.trim();
   const precisaCliente = canal === "delivery";
   // Toda venda (balcão, delivery e mesa) exige uma comanda cadastrada.
-  const comanda = normalizarComanda(comandaDigitada, prefixoLoja, { comandas: comandasRegistradas, lojaId });
+  const comandaAutomatica = !!destinoFixo?.comandaAutomatica;
+  const comanda = comandaAutomatica ? destinoFixo.comanda : normalizarComanda(comandaDigitada, prefixoLoja, { comandas: comandasRegistradas, lojaId });
   const situacaoCmd = situacaoComanda(comanda, { comandas: comandasRegistradas, lojaId, prefixoLoja });
-  const comandaOk = !!comanda && situacaoCmd.ok;
+  const comandaOk = comandaAutomatica || (!!comanda && situacaoCmd.ok);
+  const rotuloDoDestino = destinoFixo?.canal === "mesa" ? `Mesa ${String(destinoFixo.mesa).padStart(2, "0")}` : `Comanda ${comanda}`;
   function usarComanda(texto) {
     const cod = extrairCodigoComanda(texto, prefixoLoja);
     setComandaDigitada(cod);
@@ -282,6 +287,7 @@ export default function PdvNovaVenda({
       if (comCtrl("k")) { evento.preventDefault(); clienteRef.current?.focus(); return; }
       if (comCtrl("m")) {
         evento.preventDefault();
+        if (destinoFixo) return;
         if (comandaTravada) trocarComanda();
         else setTimeout(() => comandaRef.current?.focus(), 0);
         return;
@@ -320,7 +326,7 @@ export default function PdvNovaVenda({
           </button>
         )}
         <button type="button" onClick={onAbrirPedidosAbertos} className={BOTAO_BARRA}>
-          ← Pedidos abertos <Tecla clara>F2</Tecla>
+          ← {destinoFixo ? (destinoFixo.canal === "mesa" ? "Mesas" : "Comandas") : "Pedidos abertos"} <Tecla clara>F2</Tecla>
         </button>
       </BarraDeTela>
 
@@ -418,10 +424,11 @@ export default function PdvNovaVenda({
 
         <div className="flex w-full shrink-0 flex-col border-t border-[#E5E7EB] bg-white p-4 lg:w-[400px] lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0">
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-[var(--pp-text)]">Nova venda</h2>
-            <kbd className="hidden rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-xs font-semibold text-white sm:inline">F4</kbd>
+            <h2 className="text-base font-semibold text-[var(--pp-text)]">{destinoFixo ? <span data-testid="nova-venda-destino">{rotuloDoDestino}</span> : "Nova venda"}</h2>
+            {!destinoFixo && <kbd className="hidden rounded-md bg-[var(--pp-primary-text)] px-2 py-0.5 text-xs font-semibold text-white sm:inline">F4</kbd>}
           </div>
 
+          {!destinoFixo && (<>
           <div className="mt-3 grid grid-cols-3 gap-1.5">
             {CANAIS.map((c) => (
               <button
@@ -514,6 +521,8 @@ export default function PdvNovaVenda({
             </div>
           </div>
 
+          </>)}
+
           <label className="relative mt-2 block">
             <input
               ref={clienteRef}
@@ -545,7 +554,7 @@ export default function PdvNovaVenda({
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatarKg(l.prato.pesoLiquidoKg)}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{l.produto.name}</span>
-                        <span className="block pp-cabe text-xs font-semibold text-[#012E46]" data-testid="prato-comanda">Comanda {comanda}</span>
+                        <span className="block pp-cabe text-xs font-semibold text-[#012E46]" data-testid="prato-comanda">{destinoFixo ? rotuloDoDestino : `Comanda ${comanda}`}</span>
                       </span>
                       <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(l.prato.total)}</span>
                     </li>
@@ -651,7 +660,7 @@ export default function PdvNovaVenda({
       )}
       {pesando && (
         <PdvPesarPrato
-          contaTitulo={`Nova venda · comanda ${comanda}`}
+          contaTitulo={destinoFixo ? rotuloDoDestino : `Nova venda · comanda ${comanda}`}
           lojaId={lojaId}
           products={products}
           produtoFixo={pesando}

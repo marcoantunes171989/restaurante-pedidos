@@ -8,6 +8,7 @@ import AuditoriaMesmaPessoa from "./AuditoriaMesmaPessoa";
 import ExigirPinSupervisor from "./ExigirPinSupervisor";
 import RegrasDaTesouraria from "./RegrasDaTesouraria";
 import ImpressaoComprovante from "./ImpressaoComprovante";
+import LayoutDoCaixa from "./LayoutDoCaixa";
 import { GrupoConfig, LinhaConfig } from "./LayoutConfig";
 import { CarregandoTexto } from "../Estados.jsx";
 
@@ -115,6 +116,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
     <div className="space-y-6">
       <GrupoConfig titulo="Operação do caixa">
         {financeiro}
+        <LayoutDoCaixa supabase={supabase} lojaId={lojaId} />
         <ExigirPinSupervisor supabase={supabase} lojaId={lojaId} />
         <AuditoriaMesmaPessoa supabase={supabase} lojaId={lojaId} />
         <RegrasDaTesouraria supabase={supabase} lojaId={lojaId} />

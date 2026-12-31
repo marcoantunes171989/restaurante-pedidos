@@ -36,6 +36,7 @@ export default function PdvJanelasDaConta(props) {
     definirAjudaVisivel,
     definirItemParaExcluir,
     definirJanela,
+    destinoFixo,
     despachoConta,
     edicaoBloqueada,
     empresasConvenio,
@@ -121,7 +122,8 @@ export default function PdvJanelasDaConta(props) {
       <PdvNovaVenda
         onFechar={fecharModal}
         onCriar={criarNovaVendaCompleta}
-        onAbrirPesagemComanda={temProdutoPorPeso ? () => definirJanela("pesagemComanda") : undefined}
+        onAbrirPesagemComanda={temProdutoPorPeso && !destinoFixo ? () => definirJanela("pesagemComanda") : undefined}
+        destinoFixo={destinoFixo}
         onAbrirPedidosAbertos={() => definirJanela(null)}
         onAbrirAtalhos={() => definirAjudaVisivel(true)}
         products={products}
