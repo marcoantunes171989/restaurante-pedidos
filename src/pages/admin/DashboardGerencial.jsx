@@ -12,8 +12,8 @@ const SEM_LOJA_FINANCEIRO = { situacao: "ok", lancamentos: [] };
 const SEM_LOJA_FISCAL = { situacao: "ok", notas: [], ambiente: "producao" };
 const SEM_LOJA_METAS = { situacao: "ok", valores: [] };
 
-// Dashboard da loja em abas: resumo, vendas, dinheiro e notas fiscais. Aqui ficam o período e a leitura dos dados.
-export default function DashboardGerencial({ orders = [], products = [], supabase = null, lojaId = null, temFinanceiro = true, temFiscal = true }) {
+// Dashboard da loja em uma tela só. Aqui ficam o período e a leitura dos dados; `telaLiberada` e `irPara` são do menu.
+export default function DashboardGerencial({ orders = [], products = [], supabase = null, lojaId = null, temFinanceiro = true, temFiscal = true, telaLiberada = () => false, irPara, irParaRelatorio }) {
   const filtro = useFiltroDePeriodo("30");
   const { periodo, ini, fim } = filtro;
   const dados = useDadosVendas();
@@ -49,15 +49,17 @@ export default function DashboardGerencial({ orders = [], products = [], supabas
     [orders, products, periodo, ini, fim, financeiro, fiscal, metas, atualizadoEm, minuto],
   );
   const carregando = dados.carregando && orders.length === 0;
-  const abas = ["geral", "vendas", temFinanceiro && "financeiro", temFiscal && "fiscal"].filter(Boolean);
+  // Loja sem o módulo financeiro não vê contas nem quanto sobrou.
+  const visivel = temFinanceiro ? resumo : { ...resumo, alertas: resumo.alertas.filter((a) => a.aba !== "financeiro") };
+  const abrir = (destino) => { const [tela, sub] = destino.split(":"); if (sub) irParaRelatorio(sub); else irPara(tela); };
 
   return (
     <div className="-m-4 min-h-full sm:-m-5 lg:-m-6">
-      <DashboardPainel dados={temFinanceiro ? resumo : { ...resumo, indicadores: { ...resumo.indicadores, resultado: null } }} filtro={filtro} abas={abas}
+      <DashboardPainel dados={visivel} filtro={filtro} comFinanceiro={temFinanceiro} podeAbrir={(destino) => telaLiberada(destino.split(":")[0])} abrir={abrir}
         carregando={carregando && <Carregando />}
         abaixoDoTopo={(
           <>
-            {periodo === "periodo" && !!ini && !!fim && ini > fim && <p className="dp-datas dp-ruim" role="alert">A data inicial está depois da data final.</p>}
+            {periodo === "periodo" && !!ini && !!fim && ini > fim && <p className="dp-aviso-periodo dp-ruim" role="alert">A data inicial está depois da data final.</p>}
             {dados.erro && <div className="dp-aviso-erro"><AvisoErro mensagem={dados.erro} onTentar={dados.atualizar} /></div>}
           </>
         )} />

@@ -1,5 +1,8 @@
-// Render estático: basta o texto que cada tela mostra ao abrir.
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+// Texto que cada tela mostra ao abrir e, no Dashboard, o destaque fixo dos gráficos.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import DashboardGerencial from "./DashboardGerencial.jsx";
 import DashboardPainel from "./dashboard/DashboardPainel.jsx";
@@ -8,44 +11,70 @@ import AnaliseGerencial from "./AnaliseGerencial.jsx";
 import { montarMenuDoAdmin } from "../../app/menuDoAdmin.jsx";
 import { telaLiberadaNaEmpresa } from "../../lib/plans.js";
 
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("Dashboard e Análise Gerencial", () => {
-  it("o Dashboard abre no resumo, com as abas, e não inventa número sem dados", () => {
+  const agora = new Date(2026, 11, 23, 22);
+  const venda = (dia, total, extra = {}) => ({ id: `${dia}-${total}`, createdAtISO: new Date(2026, 11, dia, 12).toISOString(), paymentStatus: "paid", table: "Balcão", items: [{ name: "X", price: total, quantity: 1 }], cobrado: { total, taxa: 0 }, ...extra });
+  const montar = (extra) => montarDadosDoDashboard({ periodo: "7", agora, ...extra });
+
+  it("o Dashboard abre em uma tela só, sem abas, e não inventa número sem dados", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial />);
-    for (const trecho of ["Resumo", "Vendas", "Dinheiro", "Notas fiscais", "Você vendeu", "Média por pedido", "Sobrou (estimado)", "Vendas por", "Meta não cadastrada.", "O que precisa da sua atenção", "Mais vendidos", "Por onde você vendeu", "Como o cliente pagou"]) {
+    for (const trecho of ["Este período", "Ainda não há histórico completo para comparar", "Média por pedido", "Sobrou (estimado)", "Meta não cadastrada.", "Vendas por dia", "Vendas por horário", "Média por dia da semana", "Mais vendidos", "Por onde você vendeu", "Precisa de você", "Contas dos próximos 7 dias"]) {
       expect(texto).toContain(trecho);
     }
-    expect(texto).not.toMatch(/NaN|undefined|O que fazer agora|Repor estoque/);
+    expect(texto).not.toMatch(/NaN|undefined|Período anterior|Notas fiscais/);
   });
 
-  it.each([["vendas", "Vendas por horário"], ["financeiro", "Das vendas ao que sobrou"], ["fiscal", "Situação das notas"]])("a aba %s abre vazia sem erro", (aba, trecho) => {
-    const dados = montarDadosDoDashboard({});
-    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} abaInicial={aba} />);
-    expect(texto).toContain(trecho);
-    expect(texto).not.toMatch(/NaN|undefined/);
+  it("os gráficos vêm antes do que precisa de atenção", () => {
+    const texto = renderToStaticMarkup(<DashboardPainel dados={montar({ orders: [venda(22, 100)] })} />);
+    expect(texto.indexOf("Por onde você vendeu")).toBeLessThan(texto.indexOf("Precisa de você"));
   });
 
-  it("canal em queda mostra em Vendas quanto vendeu agora e antes, na mesma linha", () => {
-    const venda = (dia, total) => ({ id: dia, createdAtISO: new Date(2026, 11, dia, 12).toISOString(), paymentStatus: "paid", table: "Balcão", items: [{ name: "X", price: total, quantity: 1 }], cobrado: { total, taxa: 0 } });
-    const dados = montarDadosDoDashboard({ periodo: "7", agora: new Date(2026, 11, 23, 22), orders: [venda(10, 300), venda(22, 100)] });
-    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} abaInicial="vendas" />);
-    const canais = texto.slice(texto.indexOf("Canais comparados com antes"), texto.indexOf("Clientes novos"));
-    for (const trecho of ["Vendeu", "Antes", "R$ 100,00", "R$ 300,00", "66,7%"]) expect(canais).toContain(trecho);
-    expect(canais).not.toContain('class="dp-some"');
+  it("mostra os dois períodos e, em cada número, quanto era antes", () => {
+    const texto = renderToStaticMarkup(<DashboardPainel dados={montar({ orders: [venda(10, 300), venda(22, 100)] })} />);
+    for (const trecho of ["17/12 a 23/12", "10/12 a 16/12", "7 dias em cada período", "até esta mesma hora", "R$ 100,00", "R$ 300,00", "66,7%", "R$ 200,00 a menos"]) expect(texto).toContain(trecho);
   });
 
-  it("o tempo de preparo não é distorcido por um pedido esquecido", () => {
-    const venda = (id, minutos) => ({ id, createdAtISO: new Date(2026, 11, 22, 12).toISOString(), paymentStatus: "paid", table: "Balcão", items: [], preparoEmISO: new Date(2026, 11, 22, 12).toISOString(), prontoEmISO: new Date(2026, 11, 22, 12, minutos).toISOString() });
-    const dados = montarDadosDoDashboard({ periodo: "7", agora: new Date(2026, 11, 23, 22), orders: [venda(1, 8), venda(2, 8), venda(3, 500)] });
-    const texto = renderToStaticMarkup(<DashboardPainel dados={dados} abaInicial="vendas" />);
-    expect(texto).toContain("Tempo típico de preparo");
-    expect(texto).toContain("8 min");
-    expect(texto).not.toContain("Tempo médio");
+  it("o destaque começa na maior barra e só muda com clique ou tecla, não com o mouse", async () => {
+    const alvo = document.createElement("div");
+    document.body.append(alvo);
+    const raiz = createRoot(alvo);
+    await act(async () => raiz.render(<DashboardPainel dados={montar({ orders: [venda(20, 500), venda(22, 100)] })} />));
+    const grafico = alvo.querySelector('[role="slider"][aria-label="Vendas por dia"]');
+    grafico.getBoundingClientRect = () => ({ left: 0, width: 700, top: 0, height: 100 });
+    const lido = () => grafico.getAttribute("aria-valuetext");
+    const mouse = (tipo, clientX) => act(async () => { const e = new MouseEvent(tipo, { bubbles: true, clientX }); Object.defineProperty(e, "pointerType", { value: "mouse" }); grafico.dispatchEvent(e); });
+    expect(lido()).toContain("R$ 500,00");
+    await mouse("pointermove", 550); // sexta coluna: dia 22
+    expect(alvo.querySelector(".dp-balao").textContent).toContain("R$ 100,00");
+    expect(lido()).toContain("R$ 500,00");
+    await mouse("pointerout", 550);
+    expect(alvo.querySelector(".dp-balao")).toBeNull();
+    await mouse("click", 550);
+    expect(lido()).toContain("R$ 100,00");
+    await act(async () => grafico.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })));
+    expect(lido()).toMatch(/^Qui 17\/12/);
+    await act(async () => raiz.unmount());
+    alvo.remove();
   });
 
-  it("loja sem módulo fiscal ou financeiro não vê a aba nem o resultado", () => {
+  it("o botão do aviso abre a primeira tela liberada; sem nenhuma, não há botão", async () => {
+    const lancamentos = [{ tipo: "despesa", status: "pendente", categoria: "Aluguel", valor: 640, vencimento: "2026-12-20", data: "2026-12-20" }];
+    const dados = montar({ financeiro: { situacao: "ok", lancamentos } });
+    expect(renderToStaticMarkup(<DashboardPainel dados={dados} />)).not.toContain(">Pagar<");
+    const alvo = document.createElement("div");
+    const raiz = createRoot(alvo);
+    const abrir = vi.fn();
+    await act(async () => raiz.render(<DashboardPainel dados={dados} podeAbrir={(d) => d === "lancamentos"} abrir={abrir} />));
+    await act(async () => alvo.querySelector(".dp-alertas button").click());
+    expect(abrir).toHaveBeenCalledWith("lancamentos");
+    await act(async () => raiz.unmount());
+  });
+
+  it("loja sem módulo fiscal ou financeiro não vê contas nem quanto sobrou", () => {
     const texto = renderToStaticMarkup(<DashboardGerencial temFinanceiro={false} temFiscal={false} />);
-    expect(texto).not.toMatch(/>Dinheiro<|Notas fiscais|Sobrou/);
+    expect(texto).not.toMatch(/Contas dos próximos|Sobrou/);
   });
 
   it("a Análise Gerencial traz só comparativos", () => {
