@@ -7,20 +7,21 @@ export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
-      // text-xs e text-sm seguem a escala de src/styles/tipografia.css (12 e 14 px no computador) e
+      // text-xs e text-sm seguem a escala de src/styles/tipografia.css (12 e 13 px no computador) e
       // crescem no tablet e no celular (src/styles/conforto.css). A entrelinha acompanha: 16 e 20 px.
       fontSize: {
         xs: ['var(--pp-fs-secundario, 12px)', { lineHeight: 'calc(var(--pp-fs-secundario, 12px) * 4 / 3)' }],
-        sm: ['var(--pp-fs-texto, 14px)', { lineHeight: 'calc(var(--pp-fs-texto, 14px) * 10 / 7)' }],
+        sm: ['var(--pp-fs-texto, 13px)', { lineHeight: 'calc(var(--pp-fs-texto, 13px) * 10 / 7)' }],
+        base: ['var(--pp-fs-item, 14px)', { lineHeight: '1.5' }],
+        lg: ['var(--pp-fs-subtitulo, 16px)', { lineHeight: 'calc(14 / 9)' }],
       },
       fontFamily: {
-        // Tipografia ÚNICA do projeto: Inter em tudo (sans, display e data).
-        // Poppins/Manrope/Space Grotesk foram aposentadas na padronização 2026.
+        // Duas fontes: Manrope (display: títulos e números grandes) e Inter (o resto).
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
-        display: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+        display: ['var(--pp-fonte-titulo)', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
         data: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         // Códigos/comandas/atalhos (font-mono) também em Inter — legibilidade de
-        // código via tracking-widest + tabular-nums. Fonte única do projeto.
+        // código via tracking-widest + tabular-nums.
         mono: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
       },
       colors: {

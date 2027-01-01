@@ -46,4 +46,4 @@ Tela `src/pages/admin/DashboardGerencial.jsx`. Ordem: Vendas (valor, comparaçã
 - Grava administrador/gestor; lê usuário ativo da loja. Banco sem a 367: o cartão mostra "Meta não cadastrada."
 
 ## Fontes e tamanhos de tela
-Segue a fonte global (`src/styles/tipografia.css`). Única medida fora da escala: o valor de Vendas, até 46px. Pela largura do conteúdo: 1000px ou mais, 12 colunas; de 700 a 999px, quadros em pares; abaixo de 700px, um quadro por linha.
+Segue a fonte global (`src/styles/tipografia.css`). Única medida fora da escala: o valor de Vendas, até 34px. Pela largura do conteúdo: 1000px ou mais, 12 colunas; de 700 a 999px, quadros em pares; abaixo de 700px, um quadro por linha.

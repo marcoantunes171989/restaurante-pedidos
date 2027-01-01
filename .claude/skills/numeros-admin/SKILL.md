@@ -1,21 +1,21 @@
 ---
 name: numeros-admin
-description: Tamanho PADRÃO dos NÚMEROS do painel administrativo do restaurante-pedidos (Pedido Prime) — IGUAL em todas as telas. Todo número grande (KPI, total, faturamento, ticket, contagem, %, valor de card) do admin usa 24px (cartão estreito encolhe até 18px). Use SEMPRE que criar/alterar cards de indicador, KPIs, resumos, totais ou qualquer número em destaque no painel administrativo, ou quando pedirem "tamanho da fonte dos números", "padronizar números", "número menor", "número maior", "KPI grande demais". Trabalha com escala-de-fontes, tipografia-clean e identidade-visual.
+description: Tamanho PADRÃO dos NÚMEROS do painel administrativo do restaurante-pedidos (Pedido Prime) — IGUAL em todas as telas. Todo número grande (KPI, total, faturamento, ticket, contagem, %, valor de card) do admin usa 20px (cartão estreito encolhe até 16px). Use SEMPRE que criar/alterar cards de indicador, KPIs, resumos, totais ou qualquer número em destaque no painel administrativo, ou quando pedirem "tamanho da fonte dos números", "padronizar números", "número menor", "número maior", "KPI grande demais". Trabalha com escala-de-fontes, tipografia-clean e identidade-visual.
 ---
 
-# Números do painel administrativo = 24px
+# Números do painel administrativo = 20px
 
 No painel administrativo (`.pp-admin-module`), **todo número em destaque** — KPI,
 faturamento, ticket médio, total, contagem, porcentagem, valor de card — usa um
-**único tamanho: 24px**, peso 600, **igual em todas as telas**. É o mesmo tamanho
+**único tamanho: 20px**, peso 600, **igual em todas as telas**. É o mesmo tamanho
 do título da tela. Escala completa: `docs/dev/tipografia-admin.md`.
 
 ## Regra
 
 | Papel | Tamanho | Peso |
 |---|---|---|
-| **Número em destaque** (KPI, total, %, contagem) | **24px** | 600 |
-| Número em cartão estreito (celular ou muitos por linha) | 18 a 24px, pela largura do cartão | 600 |
+| **Número em destaque** (KPI, total, %, contagem) | **20px** | 600 |
+| Número em cartão estreito (celular ou muitos por linha) | 16 a 20px, pela largura do cartão | 600 |
 | Rótulo do número (uppercase acima) | 12px | 600 |
 | Legenda do número (abaixo) | 12px | 400–500 |
 
@@ -30,10 +30,10 @@ do título da tela. Escala completa: `docs/dev/tipografia-admin.md`.
 Em `src/index.css`:
 
 - `.pp-admin-module .tema-claro-area :is(.text-xl, .text-\[20px\],
-  .text-\[22px\], .text-2xl, .text-3xl)` → **24px**.
+  .text-\[22px\], .text-2xl, .text-3xl)` → **20px**.
 - `.pp-cartao-valor` (no cartão) + `.pp-valor-cartao` (no número) →
-  `clamp(18px, 14cqi, 24px)`: 24px quando cabe, encolhe em cartão estreito.
-- A classe utilitária `.pp-kpi` também é 24px.
+  `clamp(16px, 14cqi, 20px)`: 20px quando cabe, encolhe em cartão estreito.
+- A classe utilitária `.pp-kpi` também é 20px.
 
 Escopo: **não** afeta cardápio do cliente, tablet, PDV, cozinha, tela de login
 nem o splash de carregamento. O projeto usa Tailwind 3: a classe `@container`

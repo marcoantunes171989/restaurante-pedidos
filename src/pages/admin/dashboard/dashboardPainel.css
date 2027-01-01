@@ -7,7 +7,8 @@
 .dp :is(button,[role=slider]):focus-visible{outline:2px solid var(--pp-laranja);outline-offset:3px}
 .dp-cabeca{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;margin-bottom:18px}
 .dp h1{margin:0;color:var(--pp-petroleo);letter-spacing:-.015em}
-.dp h2{color:var(--pp-petroleo)}
+.dp .dp-cartao h2{color:var(--pp-petroleo);font-family:var(--pp-fonte-titulo)}
+.dp :is(.dp-total,.dp-numero,.dp-valor){font-family:var(--pp-fonte-titulo);font-variant-numeric:proportional-nums}
 .dp .dp-apoio{font-size:var(--pp-fs-texto);line-height:20px;color:var(--pp-cinza-texto)}
 .dp .dp-detalhe{display:block;font-size:var(--pp-fs-label);line-height:20px;color:var(--pp-cinza-texto)}
 .dp-aviso-periodo{margin:0 0 12px;text-align:right}
@@ -20,7 +21,7 @@
 /* Quadros: brancos, sem borda, sobre fundo claro */
 .dp-cartao{display:flex;flex-direction:column;min-width:0;padding:24px;border-radius:18px;background:#fff}
 .dp .dp-vazio{margin:auto;padding:28px 12px;text-align:center;color:var(--pp-cinza-texto)}
-.dp .dp-numero{margin-top:12px;font-size:var(--pp-fs-metrica);line-height:30px;font-weight:var(--pp-fw-metrica);letter-spacing:-.025em;color:var(--pp-petroleo);white-space:nowrap}
+.dp .dp-numero{margin-top:12px;font-size:var(--pp-fs-metrica);line-height:28px;font-weight:var(--pp-fw-metrica);letter-spacing:-.025em;color:var(--pp-petroleo);white-space:nowrap}
 .dp-linha{display:flex;justify-content:space-between;gap:12px;line-height:20px}
 .dp-linha{align-items:flex-end}
 .dp-linha>span{min-width:0;overflow-wrap:anywhere}
@@ -34,12 +35,12 @@
 /* Vendas */
 .dp-vendas{padding:28px 32px}
 .dp-topo{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:24px 40px}
-/* Única medida fora da escala: a venda é o número que a tela existe para mostrar (aprovado em 31/12/2026). */
-.dp .dp-total{margin:4px 0 6px;font-size:clamp(28px,10cqi,46px);line-height:1.15;font-weight:var(--pp-fw-metrica);letter-spacing:-.035em;color:var(--pp-petroleo);white-space:nowrap}
+/* Única medida fora da escala: a venda é o número que a tela existe para mostrar (aprovado em 01/01/2027). */
+.dp .dp-total{margin:4px 0 6px;font-size:clamp(26px,7.7cqi,34px);line-height:1.2;font-weight:var(--pp-fw-metrica);letter-spacing:-.035em;color:var(--pp-petroleo);white-space:nowrap}
 .dp-numeros{display:flex;flex-wrap:wrap;gap:20px 40px}
-.dp .dp-valor{margin-top:4px;font-size:var(--pp-fs-subtitulo);line-height:28px;font-weight:600;letter-spacing:-.02em;color:var(--pp-petroleo);white-space:nowrap}
+.dp .dp-valor{margin-top:4px;font-size:var(--pp-fs-subtitulo);line-height:24px;font-weight:600;letter-spacing:-.02em;color:var(--pp-petroleo);white-space:nowrap}
 .dp-leitura{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;margin-top:28px!important;color:var(--pp-cinza-texto)}
-.dp-leitura b{font-size:var(--pp-fs-item);line-height:24px;white-space:nowrap}
+.dp-leitura b{font-size:var(--pp-fs-item);line-height:22px;white-space:nowrap}
 
 /* Barras */
 .dp-barras{flex:1;display:flex;flex-direction:column;margin-top:22px;border-radius:6px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}

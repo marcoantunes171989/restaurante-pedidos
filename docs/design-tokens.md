@@ -15,7 +15,7 @@ Não criar outra lista de cores (nem no `tailwind.config.js`).
 | Texto principal | `--pp-text`, `--pp-text-body`, `--pp-graphite` | `#111111` |
 | Texto auxiliar | `--pp-text-muted` | `#5B6577` (ver abaixo) |
 | Borda | `--pp-border` | `#D1D5DB` |
-| Fonte e tamanhos | `--pp-fonte`, `--pp-fs-*`, `--pp-fw-*` | Inter, 12 a 24px (30px em total) |
+| Fontes e tamanhos | `--pp-fonte`, `--pp-fonte-titulo`, `--pp-fs-*`, `--pp-fw-*` | Inter e Manrope, 12 a 20px (30px em total) |
 | Raio 6 / 8 / 12px | `rounded-md` / `rounded-lg` / `rounded-xl` | Tailwind |
 | Espaço 4 a 32px | `1` `2` `3` `4` `5` `6` `8` (`p-4`, `gap-3`...) | Tailwind |
 

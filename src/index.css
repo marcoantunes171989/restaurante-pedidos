@@ -453,9 +453,9 @@ body.pp-scroll-locked {
   --client-text-secondary: #596877;
   --client-topline: #F38525;
 
-  /* Uma só família (Inter) em todo o projeto. */
-  --client-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --client-font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* As duas fontes do projeto (docs/dev/tipografia.md). */
+  --client-font-body: var(--pp-fonte);
+  --client-font-display: var(--pp-fonte-titulo);
 }
 
 /* Modo escuro: valores propostos, NÃO ativados (o projeto ainda não tem
@@ -1160,13 +1160,11 @@ html.pp-login-travada .pp-login-main::-webkit-scrollbar {
    celular. Inter em textos, menus, tabelas e formulários. */
 body {
   background-color: var(--prime-bg-dark);
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-family: var(--pp-fonte);
   margin: 0;
 }
 
-/* Tipografia única: Inter em todas as telas (títulos, marca, KPIs,
-   cabeçalhos e display). Poppins, Manrope e Space Grotesk foram
-   aposentadas; qualquer referência restante cai em Inter pelo fallback. */
+/* Títulos em Manrope (docs/dev/tipografia.md); o resto em Inter. */
 .pp-admin-module .font-display,
 .pp-admin-module .page-title,
 .pp-admin-module h3,
@@ -1177,11 +1175,11 @@ body {
 h3,
 h2,
 h1 {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-family: var(--pp-fonte-titulo);
 }
 
 .pp-admin-module .pp-text {
-  font-size: 14px;
+  font-size: var(--pp-fs-texto);
   font-weight: 400;
   line-height: 1.5;
 }
@@ -1190,7 +1188,7 @@ h1 {
    entre telas antigas e novas sem mexer em componentes funcionais. */
 .pp-admin-module .pp-admin-content {
   color: var(--pp-text-body);
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--pp-fonte);
   line-height: 1.5;
 }
 
@@ -1199,7 +1197,7 @@ h1 {
   border-color: rgb(1 46 70 / .14) !important;
   color: #012e46 !important;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--pp-fs-campo);
   transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
 }
 

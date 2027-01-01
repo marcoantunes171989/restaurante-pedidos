@@ -1,11 +1,11 @@
 /* Menu lateral e topo do painel (docs/dev/menu-lateral.md). Uma barra só, sem ícones: título do módulo em
    destaque e as telas embaixo. O módulo aberto vira um bloco de tom suave; a tela atual é o destaque forte.
-   .pp-menu-claro: a mesma lista na tela "Menu" do celular. */
+   Entre um módulo e outro, só espaço. .pp-menu-claro: a mesma lista na tela "Menu" do celular. */
 .pp-menu {
+  font-family: var(--pp-fonte);
   --mn-texto: #fff;
   --mn-apoio: rgba(255, 255, 255, .86);
   --mn-seta: rgba(255, 255, 255, .7);
-  --mn-linha: rgba(255, 255, 255, .12);
   --mn-bloco: #113C53;
   --mn-toque: rgba(255, 255, 255, .08);
   --mn-atual: #fff;
@@ -26,12 +26,11 @@
   border-radius: 18px;
   background: #fff;
 }
-.pp-menu .pp-menu-modulo { padding: 3px 0; }
-.pp-menu .pp-menu-modulo + .pp-menu-modulo { border-top: 1px solid var(--mn-linha); }
-.pp-menu .pp-menu-modulo > h3 { margin: 0; font-size: inherit; }
-.pp-menu .pp-menu-modulo[data-aberto] > h3 { border-radius: 14px 14px 0 0; background: var(--mn-bloco); }
+.pp-menu .pp-menu-modulo + .pp-menu-modulo { margin-top: 16px; }
+.pp-menu .pp-menu-modulo > h3 { margin: 0; font-family: inherit; font-size: inherit; }
+.pp-menu .pp-menu-modulo[data-aberto] { border-radius: 14px; background: var(--mn-bloco); }
 .pp-menu .pp-menu-titulo {
-  display: flex; width: 100%; min-height: 38px; align-items: center; gap: 10px; padding: 4px 12px;
+  display: flex; width: 100%; min-height: 36px; align-items: center; gap: 10px; padding: 4px 12px;
   border-radius: 14px; color: var(--mn-texto); text-align: left;
   font-size: var(--pp-fs-menu); font-weight: 600; line-height: 1.4;
 }
@@ -39,9 +38,9 @@
 .pp-menu .pp-menu-modulo[data-aberto] .pp-menu-titulo:hover { background: none; }
 .pp-menu .pp-menu-seta { width: 16px; height: 16px; flex: none; color: var(--mn-seta); transition: transform .2s; }
 .pp-menu [data-aberto] .pp-menu-seta { transform: rotate(180deg); color: var(--pp-laranja); }
-.pp-menu .pp-menu-telas:not([hidden]) { padding: 0 6px 8px; border-radius: 0 0 14px 14px; background: var(--mn-bloco); }
+.pp-menu .pp-menu-telas:not([hidden]) { padding: 0 6px 8px; }
 .pp-menu .pp-menu-tela {
-  display: flex; width: 100%; min-height: 34px; align-items: center; gap: 10px; margin-top: 1px; padding: 5px 10px 5px 12px;
+  display: flex; width: 100%; min-height: 32px; align-items: center; gap: 10px; margin-top: 1px; padding: 5px 10px 5px 12px;
   border-radius: 10px; color: var(--mn-apoio); text-align: left;
   font-size: var(--pp-fs-menu); font-weight: 400; line-height: 1.4;
 }
@@ -55,9 +54,8 @@
 .pp-menu :is(.pp-menu-titulo, .pp-menu-tela):focus-visible { outline: 2px solid var(--mn-foco); outline-offset: -2px; }
 
 /* Celular: a lista encosta nas bordas do cartão branco e cresce para o dedo. */
-.pp-menu-claro .pp-menu-modulo { padding: 0; }
-.pp-menu.pp-menu-claro .pp-menu-modulo[data-aberto] > h3,
-.pp-menu.pp-menu-claro .pp-menu-telas:not([hidden]) { border-radius: 0; }
+.pp-menu.pp-menu-claro .pp-menu-modulo + .pp-menu-modulo { margin-top: 0; border-top: 1px solid var(--mn-linha); }
+.pp-menu.pp-menu-claro .pp-menu-modulo[data-aberto] { border-radius: 0; }
 .pp-menu.pp-menu-claro .pp-menu-titulo { min-height: 50px; padding: 6px 16px; border-radius: 0; }
 .pp-menu.pp-menu-claro .pp-menu-telas:not([hidden]) { padding: 0 8px 10px; }
 .pp-menu.pp-menu-claro .pp-menu-tela { min-height: 44px; border-radius: 12px; }

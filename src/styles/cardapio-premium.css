@@ -16,7 +16,7 @@
   font-weight: 600;
   letter-spacing: 0;
 }
-/* Padrão do projeto: uma só família (Inter) e peso máximo 600 — inclusive em <b>/<strong>. */
+/* Padrão do projeto: peso máximo 600 — inclusive em <b>/<strong>. */
 .cx b, .cx strong { font-weight: 600; }
 .cx .cx-noscroll { scrollbar-width: none; }
 .cx .cx-noscroll::-webkit-scrollbar { display: none; }

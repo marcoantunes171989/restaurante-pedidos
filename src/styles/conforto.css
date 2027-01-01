@@ -6,22 +6,28 @@
    Para desfazer, retire o import em src/main.jsx.
 
                        computador   tablet   celular
-     texto e tabela       14          15        15
+     texto e tabela       13          14        14
      apoio (mínimo)       12          13        13
-     rótulo               13          14        14
-     botão e menu         14          15        15
-     campo                14          16        16   (menos de 16 dá zoom no iPhone e iPad)
-     título da página     24          24        22
+     rótulo               12          13        13
+     botão e menu         13          14        14
+     campo                13          16        16   (menos de 16 dá zoom no iPhone e iPad)
+     títulos e números    cada um 1 px maior no toque
      área de toque         -          44        44
    ===================================================================== */
 @media screen and (pointer: coarse) {
   :root {
-    --pp-fs-texto: 15px;
+    --pp-fs-titulo: 21px;
+    --pp-fs-subtitulo: 17px;
+    --pp-fs-secao: 15px;
+    --pp-fs-item: 15px;
+    --pp-fs-metrica: 21px;
+    --pp-fs-texto: 14px;
     --pp-fs-campo: 16px;
-    --pp-fs-label: 14px;
-    --pp-fs-botao: 15px;
-    --pp-fs-menu: 15px;
-    --pp-fs-tabela: 15px;
+    --pp-fs-label: 13px;
+    --pp-fs-botao: 14px;
+    --pp-fs-menu: 14px;
+    --pp-fs-tabela: 14px;
+    --pp-fs-tabela-cab: 13px;
     --pp-fs-secundario: 13px;
     --pp-ctrl-altura-compacta: 2.75rem;
   }
@@ -88,18 +94,5 @@
     inset: 50% 0 auto;
     height: 2.75rem;
     transform: translateY(-50%);
-  }
-}
-
-@media screen and (pointer: coarse) and (max-width: 640px) {
-  :root {
-    --pp-fs-titulo: 22px;
-  }
-}
-
-/* Celular estreito: três abas lado a lado só cabem com folga em 14 px. */
-@media screen and (pointer: coarse) and (max-width: 400px) {
-  body .grid-cols-3 > button[role="tab"] {
-    font-size: 14px;
   }
 }

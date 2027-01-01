@@ -12,21 +12,22 @@ número de destaque (700).
 ## Escala (papel → tamanho → peso)
 
 Fonte única: `src/styles/tipografia.css` (tabela completa em `docs/dev/tipografia.md`).
-Família: **Inter** em todo o sistema.
+Duas famílias: **Manrope** em título (`h1` a `h3`) e número de destaque; **Inter** no resto.
+No toque (tablet e celular) cada tamanho cresce 1px.
 
 | Papel | Tamanho | Peso | Como usar |
 |---|---|---|---|
-| Título da página | 24px | 700 | `h1` |
-| Subtítulo | 20px | 600 | `h2` |
-| Título de seção | 18px | 600 | `h3` |
-| Subseção | 16px | 600 | `h4` |
-| Nome de item (produto, pedido, coluna) | 16px | 600 | classe `pp-titulo-item` |
-| Texto padrão e campo | 14px (campo 16px no celular) | 400 | `text-sm` |
-| Rótulo de campo | 13px | 500 | `label` |
-| Botão | 14px (compacto 12px) | 600 | `button` |
-| Tabela | 14px (cabeçalho 13px) | 400 (cabeçalho 600) | `td` / `th` |
+| Título da página | 20px | 700 | `h1` |
+| Subtítulo | 16px | 600 | `h2` |
+| Título de seção | 14px | 600 | `h3` |
+| Subseção | 14px | 600 | `h4` |
+| Nome de item (produto, pedido, coluna) | 14px | 600 | classe `pp-titulo-item` |
+| Texto padrão e campo | 13px (campo 16px no toque) | 400 | `text-sm` |
+| Rótulo de campo | 12px | 500 | `label` |
+| Botão | 13px (compacto 12px) | 600 | `button` |
+| Tabela | 13px (cabeçalho 12px) | 400 (cabeçalho 600) | `td` / `th` |
 | Apoio, legenda, chip | 12px | 400–600 | `text-xs` |
-| Número de destaque | 24px a 30px | 700 | `text-2xl` / `text-3xl` |
+| Número de destaque | 20px (30px no total do caixa) | 700 | `text-2xl` / `text-3xl` |
 
 Regras:
 - **Nada abaixo de 12px na tela.** Não escreva `text-[9px]`, `text-[10px]` nem `text-[11px]`.

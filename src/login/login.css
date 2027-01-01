@@ -6,15 +6,15 @@
 .lg-foto:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(1,46,70,.6),rgba(1,46,70,.88))}
 .lg-etapa-2 .lg-foto{height:max(150px,min(212px,25dvh))}
 .lg-foto>*{position:relative}
-.lg-marca{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.lg-marca{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
 .lg-marca img{flex:none;border-radius:50%;background:#fff}
 .lg-marca span span{color:#F38525}
-.lg-frase{max-width:440px;font-size:28px;font-weight:700;line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+.lg-frase{max-width:400px;font-family:var(--pp-fonte-titulo);font-size:25px;font-weight:700;line-height:1.16;letter-spacing:-.025em;text-wrap:balance}
 .lg-area{position:relative;flex:1 0 auto;box-sizing:border-box;margin-top:-30px;padding:32px 24px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;align-items:center;border-radius:28px 28px 0 0;background:#fff}
 .lg-coluna{width:100%;max-width:400px;color:#4F5A6B}
 
 /* Peças do formulário */
-.pp-login-shell h1.lg-titulo{font-size:28px;font-weight:700;line-height:36px;letter-spacing:-.03em;color:#012E46}
+.pp-login-shell h1.lg-titulo{font-size:24px;font-weight:700;line-height:32px;letter-spacing:-.02em;color:#012E46}
 .lg-sub{margin-top:6px}
 .lg-empresa{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:6px}
 .lg-empresa span{min-width:0;overflow-wrap:anywhere}
@@ -34,17 +34,17 @@
 .lg-caixa>svg{position:absolute;right:16px;top:17px;color:#2F9E52;pointer-events:none}
 .lg-olho{position:absolute;right:5px;top:5px;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:#5B6577}
 .lg-olho:hover{background:#F0F4F6;color:#012E46}
-.lg-nota{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;line-height:20px}
+.lg-nota{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;line-height:20px}
 .lg-nota svg{flex:none}
 .lg-nota.lg-erro{font-weight:500;color:var(--login-error)}
-.lg-dica{margin-top:10px;padding:12px 14px;border-radius:12px;background:#F0F4F6;font-size:14px;color:#22323D}
+.lg-dica{margin-top:10px;padding:12px 14px;border-radius:12px;background:#F0F4F6;font-size:13px;color:#22323D}
 .pp-login-shell .lg-lembrar{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:12px;font-weight:400;color:#4F5A6B;cursor:pointer;user-select:none}
 .lg-lembrar input{flex:none;width:20px;height:20px;accent-color:#012E46}
-.lg-link{min-height:44px;font-size:14px;font-weight:500;color:#012E46;white-space:nowrap}
+.lg-link{min-height:44px;font-size:13px;font-weight:500;color:#012E46;white-space:nowrap}
 .lg-link:hover{text-decoration:underline;text-underline-offset:4px}
-.lg-link.lg-forte{font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.lg-link.lg-forte{font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
 .lg-acoes{display:grid;gap:10px;margin-top:14px}
-.lg-bt{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:0 20px;border-radius:14px;background:#EEF3F6;color:#012E46;font-size:16px;font-weight:600;transition:background-color .15s}
+.lg-bt{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:0 20px;border-radius:14px;background:#EEF3F6;color:#012E46;font-size:15px;font-weight:600;transition:background-color .15s}
 .lg-bt:hover{background:#DFE8ED}
 .lg-bt.lg-principal{background:#012E46;color:#fff}
 .lg-bt.lg-principal:hover{background:#0B4463}
@@ -54,7 +54,7 @@
 .pp-login-shell :is(button,a,input[type=checkbox]):focus-visible{outline:2px solid #F38525;outline-offset:2px}
 
 /* Avisos (senha errada, sessão encerrada, sem conexão) */
-.lg-aviso{display:flex;align-items:flex-start;gap:12px;margin-top:14px;padding:14px;border-radius:14px;background:#F0F4F6;color:#012E46;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.lg-aviso{display:flex;align-items:flex-start;gap:12px;margin-top:14px;padding:14px;border-radius:14px;background:#F0F4F6;color:#012E46;font-size:13px;line-height:20px;overflow-wrap:anywhere}
 .lg-aviso svg{flex:none;margin-top:1px}
 .lg-aviso b{display:block}
 .lg-aviso.lg-ruim{background:#FFF1F0;color:var(--login-error);font-weight:500}
@@ -64,14 +64,14 @@
   .lg-foto{height:min(600px,48dvh);padding:calc(env(safe-area-inset-top) + 36px) 40px 84px;background-position:80% 40%}
   .lg-etapa-2 .lg-foto{height:min(600px,38dvh)}
   .lg-foto:before{background:linear-gradient(180deg,rgba(1,46,70,.45),rgba(1,46,70,.9))}
-  .lg-frase{font-size:40px}
+  .lg-frase{font-size:34px}
   .lg-area{margin-top:-40px;padding:64px 32px calc(env(safe-area-inset-bottom) + 40px);border-radius:32px 32px 0 0}
 }
 @media (min-width:1100px),(min-width:640px) and (orientation:landscape){
   .pp-login-main{flex-direction:row}
   .pp-login-main .lg-foto{position:sticky;top:16px;flex:0 0 46%;height:calc(100dvh - 32px);margin:16px 0 16px 16px;padding:36px;justify-content:space-between;border-radius:28px;background-position:72% center}
   .lg-foto:before{background:linear-gradient(180deg,rgba(1,46,70,.35),rgba(1,46,70,.25) 40%,rgba(1,46,70,.92))}
-  .lg-frase{font-size:clamp(26px,3.1vw,44px)}
+  .lg-frase{font-size:clamp(24px,2.5vw,36px)}
   .lg-area{flex:1;min-width:0;min-height:100%;height:max-content;margin:0;padding:32px;justify-content:center;border-radius:0}
 }
 @media (orientation:landscape) and (max-height:480px){.pp-login-main .lg-foto{padding:20px}.lg-area{padding:20px 24px}}
