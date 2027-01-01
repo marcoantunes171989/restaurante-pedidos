@@ -2828,12 +2828,38 @@ export async function marcarAuditoriaAnalisada(id) {
     return !error
   } catch { return false }
 }
-export async function fetchAuditoria(lojaId, limite = 500) {
+export async function fetchAuditoria(lojaId, limite = LIMITE_AUDITORIA) {
   let q = supabase.from('tab_auditoria').select('*').order('criado_em', { ascending: false }).limit(limite)
   if (lojaId != null) q = q.eq('loja_id', lojaId)
   const { data, error } = await q
+  // Só a leitura geral serve de ponto de partida para buscar depois apenas o que é novo.
+  if (lojaId == null) {
+    ultimoIdDaAuditoria = error || !data?.length ? null : maiorId(data)
+    sessaoDaAuditoria = sessaoDaAba()
+  }
   if (error || !data) return []
   return data.map(dbParaAuditoria)
+}
+const LIMITE_AUDITORIA = 500
+// Folga para um registro de id menor que foi confirmado depois de um maior.
+const FOLGA_ID_AUDITORIA = 20
+let ultimoIdDaAuditoria = null
+// Outra pessoa entrou na mesma aba: a lista é relida inteira, sem aproveitar a de quem saiu.
+let sessaoDaAuditoria = null
+const sessaoDaAba = () => { try { return sessionStorage.getItem(ACCESS_SESSION_KEY) } catch { return null } }
+const maiorId = (linhas) => linhas.reduce((maior, l) => Math.max(maior, Number(l.id) || 0), 0)
+/** Junta os registros novos aos que já estão na tela, do mais recente para o mais antigo. */
+export function juntarAuditoria(novos, atuais, limite = LIMITE_AUDITORIA) {
+  const ids = new Set(novos.map((n) => n.id))
+  return [...novos, ...(atuais || []).filter((a) => !ids.has(a.id))]
+    .sort((a, b) => new Date(b.criadoEmISO) - new Date(a.criadoEmISO)).slice(0, limite)
+}
+async function fetchAuditoriaNova() {
+  const { data, error } = await supabase.from('tab_auditoria').select('*').gt('id', ultimoIdDaAuditoria - FOLGA_ID_AUDITORIA)
+    .order('id', { ascending: false }).limit(LIMITE_AUDITORIA)
+  if (error) throw error
+  ultimoIdDaAuditoria = Math.max(ultimoIdDaAuditoria ?? 0, maiorId(data || []))
+  return (data || []).map(dbParaAuditoria)
 }
 export async function registrarAuditoria(a) {
   try {
@@ -2855,7 +2881,14 @@ export async function registrarAuditoria(a) {
   } catch (err) { console.error('Falha ao gravar auditoria:', err); return null }
 }
 export function escutarAuditoria(onMudanca) {
-  const reload = recarregarSempre(() => fetchAuditoria(null), onMudanca)
+  // A cada registro novo baixa só o que falta, não as 500 linhas outra vez (economia de tráfego).
+  const reload = async () => {
+    try {
+      if (ultimoIdDaAuditoria == null || sessaoDaAuditoria !== sessaoDaAba()) { onMudanca(await fetchAuditoria(null)); return }
+      const novos = await fetchAuditoriaNova()
+      onMudanca((atuais) => juntarAuditoria(novos, atuais))
+    } catch { /* ignora: o próximo evento recarrega */ }
+  }
   return assinarTabela('ch_auditoria_', 'tab_auditoria', reload, { eventos: ['INSERT'] })
 }
 

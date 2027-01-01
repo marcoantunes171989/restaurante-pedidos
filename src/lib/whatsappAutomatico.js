@@ -20,9 +20,23 @@ import { contarConversasForaDaMeta } from "./alertaEspera";
 const CACHE_STATUS_TTL_MS = 15 * 1000;
 const cacheStatusPorLoja = new Map(); // lojaId → { em, promessa }
 
+// Meta de resposta e horário quase nunca mudam, e o alerta do menu os usa a cada 30 s: ficam guardados por
+// 5 minutos (economia de tráfego). Salvar qualquer configuração nesta aba descarta o que está guardado.
+const CACHE_META_TTL_MS = 5 * 60 * 1000;
+const cacheMetaPorLoja = new Map(); // lojaId → { em, respostas }
+async function lerMetaEHorario(lojaId) {
+  const guardado = cacheMetaPorLoja.get(lojaId);
+  if (guardado && Date.now() - guardado.em < CACHE_META_TTL_MS) return guardado.respostas;
+  const ler = (campos) => supabase.from("tab_whatsapp_config").select(campos).eq("loja_id", lojaId).maybeSingle();
+  const respostas = await Promise.all([ler("sla_resposta_min, numero_conectado"), ler("horario_ativo, horario_semana")]);
+  if (!respostas.some((r) => r.error)) cacheMetaPorLoja.set(lojaId, { em: Date.now(), respostas });
+  return respostas;
+}
+
 async function chamar(acao, lojaId, extra = {}) {
   if (acao !== "status") cacheStatusPorLoja.delete(lojaId);
   const { data, error } = await supabase.functions.invoke("whatsapp-evolution", { body: { acao, loja_id: lojaId, ...extra } });
+  if (acao !== "status") cacheMetaPorLoja.delete(lojaId); // depois de salvar: a próxima leitura já traz o valor novo
   if (error) {
     let msg = error.message || "Falha ao falar com o servidor do WhatsApp.";
     try { const corpo = await error.context?.json?.(); if (corpo?.error) msg = corpo.error; } catch { /* corpo não é JSON */ }
@@ -153,8 +167,7 @@ export const whatsappAutomaticoApi = {
   notaRemover: (lojaId, id) => chamar("nota_remover", lojaId, { id }),
   // ── Alerta ao vivo: conversas esperando resposta além da meta (312 + 313) ──
   contarForaDaMeta: async (lojaId) => {
-    const ler = (campos) => supabase.from("tab_whatsapp_config").select(campos).eq("loja_id", lojaId).maybeSingle();
-    const [configBase, hor] = await Promise.all([ler("sla_resposta_min, numero_conectado"), ler("horario_ativo, horario_semana")]);
+    const [configBase, hor] = await lerMetaEHorario(lojaId);
     const sla = Number(configBase.data?.sla_resposta_min) || 10;
     // Fora do expediente ninguém está atrasado: sem alerta.
     if (!hor.error && hor.data?.horario_ativo === true && !estaAberto(hor.data.horario_semana, new Date())) return { qtd: 0, maisAntigaMin: 0, sla };
