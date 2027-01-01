@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { impressoraDoProduto } from "../../../lib/impressaoCozinha.js";
 import { inteiro } from "../dashboard/formatos.js";
 import { plural } from "../resultados/formatos.js";
 import { Aviso } from "../whatsapp/Pagina.jsx";
@@ -8,21 +9,21 @@ const PRODUTO = ["produto", "produtos"];
 const mesmoTexto = (a, b) => (a || "").trim().toLowerCase() === b.trim().toLowerCase();
 const ativo = (s) => s.ativo !== false;
 
-/** O que falta e por onde passa cada setor: produtos, pedidos em preparo e impressoras (do produto ou da categoria dele). */
+/** O que falta e por onde passa cada setor: produtos, pedidos em preparo e impressora (regra em lib/impressaoCozinha.js). */
 function montarSetores(setores, produtos, orders, categorias, impressoras) {
-  const daCategoria = new Map(categorias.map((c) => [c.nome, c.impressoraId]));
-  const nomeDaImpressora = new Map(impressoras.filter((i) => i.ativo !== false).map((i) => [String(i.id), i.nome]));
+  const cadastro = { setores, categories: categorias, impressoras };
   const setorDoItem = new Map(produtos.filter((p) => p.setorId).map((p) => [p.name, p.setorId]));
   return [...setores].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0)).map((s) => {
     const dele = produtos.filter((p) => p.setorId === s.id);
-    const imprime = dele.map((p) => nomeDaImpressora.get(String(p.impressoraId ?? daCategoria.get(p.category) ?? "")));
-    return { ...s, quantos: dele.length, emPreparo: orders.filter((o) => o.status === "preparing" && (o.items || []).some((i) => setorDoItem.get(i.name) === s.id)).length, impressoras: [...new Set(imprime.filter(Boolean))], semImpressora: imprime.filter((i) => !i).length };
+    const imprime = dele.map((p) => impressoraDoProduto(p, cadastro)?.nome);
+    const propria = impressoras.find((i) => ativo(i) && String(i.id) === String(s.impressoraId))?.nome || "";
+    return { ...s, quantos: dele.length, emPreparo: orders.filter((o) => o.status === "preparing" && (o.items || []).some((i) => setorDoItem.get(i.name) === s.id)).length, impressoras: [...new Set(imprime.filter(Boolean))], semImpressora: imprime.filter((i) => !i).length, propria, emOutra: imprime.filter((i) => i && i !== propria).length };
   });
 }
-const sobreImpressora = (s) => (!s.quantos ? "Nenhum produto ainda" : !s.impressoras.length ? "Sem impressora" : `Sai na impressora ${s.impressoras.join(" e ")}${s.semImpressora ? `. ${plural(s.semImpressora, PRODUTO)} sem impressora` : ""}`);
+const sobreImpressora = (s) => (s.propria ? `Sai na impressora ${s.propria}${s.emOutra ? `. ${plural(s.emOutra, ["produto sai", "produtos saem"])} em outra` : ""}` : !s.quantos ? "Nenhum produto ainda" : !s.impressoras.length ? "Sem impressora" : `Sai na impressora ${s.impressoras.join(" e ")}${s.semImpressora ? `. ${plural(s.semImpressora, PRODUTO)} sem impressora` : ""}`);
 
-function Cadastro({ setor, gravar, fechar }) {
-  const [f, setF] = useState({ nome: setor?.nome || "", descricao: setor?.descricao || "", ativo: setor ? ativo(setor) : true });
+function Cadastro({ setor, impressoras, gravar, fechar }) {
+  const [f, setF] = useState({ nome: setor?.nome || "", descricao: setor?.descricao || "", impressora: String(setor?.impressoraId ?? ""), ativo: setor ? ativo(setor) : true });
   const [estado, setEstado] = useState({ salvando: false, aviso: null });
   async function salvar(e) {
     e.preventDefault();
@@ -35,17 +36,18 @@ function Cadastro({ setor, gravar, fechar }) {
       <form className="op-campos" onSubmit={salvar}>
         <Campo rotulo="Nome do setor" value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Chapa, bar, pizzaria" autoFocus={!setor} />
         <Campo rotulo="Descrição" linhas={2} maxLength={120} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="O que é preparado aqui" />
+        <Campo rotulo="Impressora do setor" value={f.impressora} onChange={(e) => setF({ ...f, impressora: e.target.value })} ajuda="Produto com impressora própria sai na dele."
+          opcoes={[["", "Usar a da categoria"], ...impressoras.filter((i) => ativo(i) || String(i.id) === f.impressora).map((i) => [String(i.id), ativo(i) ? i.nome : `${i.nome} (inativa)`])]} />
         <Chave rotulo={f.ativo ? "Ativo" : "Inativo, só no histórico"} ligada={f.ativo} mudar={(v) => setF({ ...f, ativo: v })} />
         <Aviso aviso={estado.aviso} />
         <button type="submit" className="rs-bt rs-principal" disabled={estado.salvando}>{estado.salvando ? "Salvando" : "Salvar setor"}</button>
       </form>
-      <p className="dp-detalhe">A impressora é escolhida na categoria, em Gestão, Categorias, ou no próprio produto.</p>
     </Detalhe>
   );
 }
 
 // Um produto fica em um setor só: marcar aqui o tira do setor em que estava.
-function Produtos({ setor, setores, produtos, salvar, fechar }) {
+function Produtos({ setor, setores, produtos, impressoras, salvar, fechar }) {
   const [marcados, setMarcados] = useState(() => new Set(produtos.filter((p) => p.setorId === setor.id).map((p) => p.id)));
   const [busca, setBusca] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -61,10 +63,11 @@ function Produtos({ setor, setores, produtos, salvar, fechar }) {
     setSalvando(false);
   }
   const onde = (p) => (p.active === false ? "inativo" : !p.setorId ? "sem setor" : p.setorId === setor.id ? "" : setores.find((s) => s.id === p.setorId)?.nome || "outro setor");
+  const propria = (p) => { const i = p.impressoraId != null && impressoras.find((x) => String(x.id) === String(p.impressoraId)); return i ? `impressora ${i.nome}` : ""; };
   return (
     <Detalhe titulo={`Produtos de ${setor.nome}`} sub={`Marque o que é feito neste setor. ${plural(marcados.size, ["marcado", "marcados"])}.`} fechar={fechar}>
       <input type="search" className="wz-campo pp-controle-livre" aria-label="Buscar produto" placeholder="Nome ou categoria" value={busca} onChange={(e) => setBusca(e.target.value)} />
-      {lista.length ? <ul className="op-marcas op-rolagem">{lista.map((p) => <li key={p.id}><label><input type="checkbox" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} /><span>{p.name}</span><span className="dp-detalhe">{onde(p)}</span></label></li>)}</ul> : <Vazio>Nenhum produto encontrado.</Vazio>}
+      {lista.length ? <ul className="op-marcas op-rolagem">{lista.map((p) => <li key={p.id}><label><input type="checkbox" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} /><span>{p.name}</span><span className="dp-detalhe">{[onde(p), propria(p)].filter(Boolean).join(", ")}</span></label></li>)}</ul> : <Vazio>Nenhum produto encontrado.</Vazio>}
       <Botao disabled={salvando} onClick={gravar}>{salvando ? "Salvando" : "Salvar produtos"}</Botao>
     </Detalhe>
   );
@@ -92,6 +95,9 @@ export default function Setores({ setores = [], produtos = [], orders = [], cate
     if (!nome) return "Informe o nome do setor.";
     if (setores.some((s) => s.id !== setor?.id && mesmoTexto(s.nome, nome))) return "Já existe um setor com esse nome.";
     const dados = { nome, descricao: f.descricao.trim(), ativo: f.ativo, ordem: setor ? setor.ordem ?? 0 : setores.length };
+    // A impressora só vai quando muda: nada é regravado à toa.
+    const impressoraId = f.impressora ? Number(f.impressora) : null;
+    if (impressoraId !== (setor?.impressoraId ?? null)) dados.impressoraId = impressoraId;
     try { await (setor ? api?.editar(setor.id, dados) : api?.add(dados)); } catch { return "Não foi possível salvar o setor."; }
     setVista(null); setAviso({ tipo: "ok", texto: setor ? "Setor atualizado." : "Setor criado. Agora marque os produtos dele." });
     return "";
@@ -131,8 +137,8 @@ export default function Setores({ setores = [], produtos = [], orders = [], cate
           </ul>
           {!lista.length && (todos.length ? <Vazio>Nenhum setor aqui. Mude a busca ou o filtro.</Vazio> : <Vazio titulo="Nenhum setor cadastrado ainda.">Crie setores como chapa, bar e pizzaria para separar a fila da cozinha.</Vazio>)}
         </Quadro>
-        {vista?.novo && <Cadastro key="novo" gravar={gravar} fechar={fechar} />}
-        {setor && (vista.editar ? <Cadastro key={`e${setor.id}`} setor={setor} gravar={gravar} fechar={fechar} /> : <Produtos key={setor.id} setor={setor} setores={setores} produtos={produtos} salvar={vincular} fechar={fechar} />)}
+        {vista?.novo && <Cadastro key="novo" impressoras={impressoras} gravar={gravar} fechar={fechar} />}
+        {setor && (vista.editar ? <Cadastro key={`e${setor.id}`} setor={setor} impressoras={impressoras} gravar={gravar} fechar={fechar} /> : <Produtos key={setor.id} setor={setor} setores={setores} produtos={produtos} impressoras={impressoras} salvar={vincular} fechar={fechar} />)}
       </div>
     </Tela>
   );

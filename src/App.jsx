@@ -281,7 +281,7 @@ import { TELA_DA_TESOURARIA } from "./lib/historicoNavegacao.js";
 import { obterDeviceIdEstavel } from "./lib/accessControl/deviceInfo.js";
 import { liberarMesaDispositivoNoLogout, infoAparelhoAtual } from "./lib/deviceLifecycle";
 import EstacaoImpressaoAuto from "./components/EstacaoImpressaoAuto.jsx";
-import { montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
+import { impressoraDoProduto, montarFilasImpressaoPedido } from "./lib/impressaoCozinha.js";
 import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupomValidacao";
 import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
 import {
@@ -3993,7 +3993,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           ))}
           {ativo === "config-fiscal" && (precisaEmpresa ? avisoEmpresa : <LojaFiscalConfig key={fiscalAba || "padrao"} abaInicial={fiscalAba} onIrTela={setAdminSection} importadas={lojaFiscalRegras} regras={fiscalRegras} versoes={fiscalRegraVersoes} api={lojaFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} produtos={products} ctxFiscal={ctxFiscalAdmin} emitenteFiscalApi={emitenteFiscalApi} lojaInfo={lojaInfo} />)}
           {ativo === "setores" && (precisaEmpresa ? avisoEmpresa : <Setores key={lojaInfo?.id} {...daOperacao} setores={setores} produtos={products} orders={filtraLoja(orders)} categorias={categoriasDb} impressoras={impressoras} api={setoresApi} vincularProduto={vincularProdutoSetor} irParaCozinha={irParaCozinha} />)}
-          {ativo === "setor-impressoras" && (precisaEmpresa ? avisoEmpresa : <Impressoras key={lojaInfo?.id} {...daOperacao} impressoras={impressoras} categorias={categoriasDb} produtos={products} impressoes={impressoesCozinha} api={impressorasApi} lojaInfo={lojaInfo} notify={notify} irParaCategorias={() => setAdminSection("categorias")} />)}
+          {ativo === "setor-impressoras" && (precisaEmpresa ? avisoEmpresa : <Impressoras key={lojaInfo?.id} {...daOperacao} impressoras={impressoras} setores={setores} categorias={categoriasDb} produtos={products} impressoes={impressoesCozinha} api={impressorasApi} lojaInfo={lojaInfo} notify={notify} irParaCategorias={() => setAdminSection("categorias")} />)}
           {ativo === "impressoes" && (precisaEmpresa ? avisoEmpresa : <FilaDeImpressao key={lojaInfo?.id} {...daOperacao} impressoes={impressoesCozinha} impressoras={impressoras} lojaInfo={lojaInfo} onAtualizarStatus={onAtualizarImpressao} onRecarregar={onRecarregarImpressoes} />)}
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} impressoras={impressoras} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
@@ -4764,6 +4764,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   const estoqueN = Number(f.estoque) || 0;
   const estoqueMinN = Number(f.estoqueMinimo) || 0;
   const estoqueSaudavel = !f.controlaEstoque || estoqueN > estoqueMinN;
+  const impressoraPadrao = impressoraDoProduto({ id: 0, setorId: f.setorId || null, categoriaId: f.categoriaId, category: f.category }, { setores, categories: categoriasAtivas, impressoras });
   const catNome = categoriasAtivas.find((c) => c.id === f.categoriaId)?.nome || f.category || "Sem categoria";
   const opcoesTempo = TEMPOS_PREPARO.includes(f.time) || !f.time ? TEMPOS_PREPARO : [f.time, ...TEMPOS_PREPARO];
   const fiscalPreparado = !!(lojaFiscalRegraId || fis.sku || fis.ncm || fis.cfopInterno);
@@ -5049,12 +5050,12 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               {linha("Produto em destaque", f.isFeatured, () => set("isFeatured", !f.isFeatured))}
               {f.isFeatured && (<div className="mt-3"><p className={PP_LBL}>Etiqueta do destaque</p><div className="flex flex-wrap gap-2">{["Mais vendido", "Sugestão do chef", "Novo", "Especial da casa", "Promoção", "Destaque"].map((lab) => <FilterChip key={lab} size="sm" selected={f.featuredLabel === lab} label={lab} onClick={() => set("featuredLabel", lab)} />)}</div></div>)}
             </>)}
-            {mais("Cozinha e atendimento", "Setor, impressora, prioridade e regras. Vazio segue a categoria.", <>
+            {mais("Cozinha e atendimento", "Setor, impressora, prioridade e regras.", <>
               <div
                 className="grid gap-3 sm:grid-cols-3"
               >
                 <div><label htmlFor="app-setor-de-preparo" className={PP_LBL}>Setor de preparo</label><select id="app-setor-de-preparo" value={f.setorId} onChange={(e) => set("setorId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{setores.filter((s) => s.ativo !== false).map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></div>
-                <div><label htmlFor="app-impressora" className={PP_LBL}>Impressora</label><select id="app-impressora" value={f.impressoraId} onChange={(e) => set("impressoraId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">— da categoria —</option>{impressoras.filter((i) => i.ativo !== false).map((i) => <option key={i.id} value={i.id}>{i.nome}</option>)}</select></div>
+                <div><label htmlFor="app-impressora" className={PP_LBL}>Impressora</label><select id="app-impressora" value={f.impressoraId} onChange={(e) => set("impressoraId", e.target.value ? Number(e.target.value) : "")} className={PP_INP}><option value="">{impressoraPadrao ? `Seguir ${impressoraPadrao.origem === "setor" ? "o setor" : "a categoria"} (${impressoraPadrao.nome})` : "Seguir o setor"}</option>{impressoras.filter((i) => i.ativo !== false).map((i) => <option key={i.id} value={i.id}>{i.nome}</option>)}</select><p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">A escolhida aqui tem prioridade sobre a do setor.</p></div>
                 <div><label htmlFor="app-prioridade-de-producao" className={PP_LBL}>Prioridade de produção</label><select id="app-prioridade-de-producao" value={f.prioridade} onChange={(e) => set("prioridade", e.target.value)} className={PP_INP}>{["Baixa", "Normal", "Alta"].map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
               </div>
               {linha("Exibir no painel de preparo", f.exibirNoPainel, () => set("exibirNoPainel", !f.exibirNoPainel))}

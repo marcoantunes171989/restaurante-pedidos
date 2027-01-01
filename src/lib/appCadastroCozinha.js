@@ -24,7 +24,8 @@ export function criarAcoesCadastroCozinha(ctx) {
         const s = await ctx.servicos.inserirSetorCozinha({ ...dados, lojaId: ctx.lojaAtual });
         ctx.setSetoresCozinha((cur) => [...cur, s]);
       } catch (e) {
-        return ctx.notify("error", "Erro ao criar setor: " + textoDoErro(e));
+        ctx.notify("error", "Erro ao criar setor: " + textoDoErro(e));
+        throw e;
       }
     } else {
       ctx.setSetoresCozinha((cur) => [...cur, { ...dados, lojaId: ctx.lojaAtual, id: Date.now() }]);
@@ -32,14 +33,20 @@ export function criarAcoesCadastroCozinha(ctx) {
     ctx.notify("success", "Setor criado.");
   }
 
-  // Edição e exclusão são otimistas e NÃO desfazem se o banco recusar (só avisam).
+  // Se o banco recusar, desfaz e relança: o formulário não pode dizer que salvou.
   async function editarSetorCozinha(id, dados) {
-    ctx.setSetoresCozinha(trocarPorId(id, (s) => ({ ...s, ...dados })));
+    let anterior;
+    ctx.setSetoresCozinha(trocarPorId(id, (s) => { anterior = s; return { ...s, ...dados }; }));
     if (!ctx.dbReady) return;
     try { await ctx.servicos.atualizarSetorCozinha(id, dados); }
-    catch (e) { ctx.notify("error", "Erro ao salvar setor: " + textoDoErro(e)); }
+    catch (e) {
+      if (anterior) ctx.setSetoresCozinha(trocarPorId(id, () => anterior));
+      ctx.notify("error", "Erro ao salvar setor: " + textoDoErro(e));
+      throw e;
+    }
   }
 
+  // Exclusão otimista: se o banco recusar, só avisa.
   async function removerSetorCozinha(id) {
     ctx.setSetoresCozinha(semId(id));
     if (!ctx.dbReady) return;

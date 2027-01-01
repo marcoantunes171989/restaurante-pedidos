@@ -53,6 +53,19 @@ grupo('impressão da cozinha: roteamento por setor e impressora', () => {
       esperar(destino.impressora.nome).toBe('Imp Bar')
     })
 
+    caso('produto, depois setor, depois categoria; inativa passa para a próxima', () => {
+      const comSetor = (impressoraId, impressoras = IMPRESSORAS_DA_LOJA) => ({ ...CADASTRO, impressoras, setores: SETORES_DA_LOJA.map((s) => (s.id === 2 ? { ...s, impressoraId } : s)) })
+      const de = (name, ctx) => { const r = impressoraDoItem({ name }, ctx); return [r.impressoraId, r.origemImpressora] }
+      esperar(de('Suco', comSetor(203))).toEqual([203, 'setor'])
+      esperar(de('Drink Especial', comSetor(203))).toEqual([201, 'produto'])
+      esperar(de('Suco', comSetor(null))).toEqual([202, 'categoria'])
+      const inativar = (id) => IMPRESSORAS_DA_LOJA.map((i) => (i.id === id ? { ...i, ativo: false } : i))
+      esperar(de('Drink Especial', comSetor(203, inativar(201)))).toEqual([203, 'setor'])
+      esperar(de('Suco', comSetor(203, inativar(203)))).toEqual([202, 'categoria'])
+      const { filas } = montarFilas({ id: 1, items: [{ name: 'Suco', quantity: 1 }, { name: 'Drink Especial', quantity: 1 }] }, comSetor(203))
+      esperar(filas.map((f) => [f.setorNome, f.impressoraId, f.itens.map((i) => i.name)])).toEqual([['Bar', 201, ['Drink Especial']], ['Bar', 203, ['Suco']]])
+    })
+
     caso('a impressora do produto tem prioridade sobre a da categoria', () => {
       const destino = impressoraDoItem({ name: 'Drink Especial' }, CADASTRO)
 

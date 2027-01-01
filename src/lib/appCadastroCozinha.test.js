@@ -8,13 +8,14 @@ function antigo(ctx) {
   async function addSetorCozinha(dados) {
     if (!canAccess(currentUser, "admin")) return notify("error", "Sem permissão.");
     if (!dados.nome?.trim()) return notify("error", "Informe o nome do setor.");
-    if (dbReady) { try { const s = await inserirSetorCozinha({ ...dados, lojaId: lojaAtual }); setSetoresCozinha((cur) => [...cur, s]); } catch (e) { return notify("error", "Erro ao criar setor: " + (e.message || e)); } }
+    if (dbReady) { try { const s = await inserirSetorCozinha({ ...dados, lojaId: lojaAtual }); setSetoresCozinha((cur) => [...cur, s]); } catch (e) { notify("error", "Erro ao criar setor: " + (e.message || e)); throw e; } }
     else setSetoresCozinha((cur) => [...cur, { ...dados, lojaId: lojaAtual, id: Date.now() }]);
     notify("success", "Setor criado.");
   }
   async function editarSetorCozinha(id, dados) {
-    setSetoresCozinha((cur) => cur.map((s) => s.id === id ? { ...s, ...dados } : s));
-    if (dbReady) try { await atualizarSetorCozinha(id, dados); } catch (e) { notify("error", "Erro ao salvar setor: " + (e.message || e)); }
+    let antes; // desfaz e relança quando o banco recusa
+    setSetoresCozinha((cur) => cur.map((s) => { if (s.id !== id) return s; antes = s; return { ...s, ...dados }; }));
+    if (dbReady) try { await atualizarSetorCozinha(id, dados); } catch (e) { if (antes) setSetoresCozinha((cur) => cur.map((s) => s.id === id ? antes : s)); notify("error", "Erro ao salvar setor: " + (e.message || e)); throw e; }
   }
   async function removerSetorCozinha(id) {
     setSetoresCozinha((cur) => cur.filter((s) => s.id !== id));

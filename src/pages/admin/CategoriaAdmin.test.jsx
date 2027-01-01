@@ -404,7 +404,7 @@ function CategoriaEditModal({ categoria, produtos, impressoras = [], setores = [
                 ))}
               </select>
             )}
-            <p className='mt-1 text-[11px] text-[var(--pp-text-muted)]'>Obrigatória. Os produtos usam esta impressora como destino padrão, salvo configuração específica no produto.</p>
+            <p className='mt-1 text-[11px] text-[var(--pp-text-muted)]'>Obrigatória. Usada quando nem o produto nem o setor têm impressora.</p>
           </div>
 
           <div>
@@ -523,7 +523,7 @@ function CategoriaCadastroModal({ impressoras = [], setores = [], onSalvar, onFe
               ))}
             </select>
           </div>
-          <div className='rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-3 text-[12px] leading-5 text-[var(--pp-text-body)]'><b className='text-[#012E46]'>Como funciona:</b> a impressora direciona a comanda para o ponto certo; o setor organiza a fila no painel da cozinha.</div>
+          <div className='rounded-2xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-3 text-[12px] leading-5 text-[var(--pp-text-body)]'><b className='text-[#012E46]'>Como funciona:</b> a comanda sai na impressora do produto; sem ela, na do setor; sem as duas, na da categoria.</div>
         </div>
         <div className='flex shrink-0 gap-3 border-t border-[var(--pp-border)] bg-white px-5 py-4 sm:px-6'>
           <button onClick={onFechar} className={`flex-1 justify-center ${CAT_BTN_LEVE}`}>Cancelar</button>

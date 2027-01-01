@@ -9,11 +9,11 @@
   },
   "fetchSetoresCozinha": {
     "n": 72,
-    "hash": "85255d512ca297d0e32dd5f415ebd6c472ef2cab"
+    "hash": "bd3d0995995ec29a29672926c6d67490f0bdbba8"
   },
   "fetchSetoresLoja": {
     "n": 72,
-    "hash": "43127a11698e17cb675af6d76bb5b13eae2e5052"
+    "hash": "0bd19d5ed7b74a12737d212378ca8032b766a82e"
   },
   "rpcSetoresPublico": {
     "n": 72,
@@ -93,11 +93,11 @@
   },
   "inserirSetorCozinha": {
     "n": 70,
-    "hash": "dd40aaa7bd2b925fdac9f99ef6d606c873e24d19"
+    "hash": "f82c05966875282bd3d2587758da6b24c67a46d9"
   },
   "atualizarSetorCozinha": {
     "n": 70,
-    "hash": "bb3d971ad52dde239ccdcfcd905704e6e1b0a8fc"
+    "hash": "1e260331d99a3950b62bc1293002101499b3b3c6"
   },
   "inserirImpressora": {
     "n": 70,

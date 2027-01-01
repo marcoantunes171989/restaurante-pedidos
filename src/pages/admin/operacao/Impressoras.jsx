@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PrimeButton, PrimeModal } from "../../../components/Prime";
 import { imprimirViaAcbr } from "../../../lib/fiscal/acbrEscPos";
 import { listarImpressorasDoSistema } from "../../../lib/fiscal/qzTray";
-import { TIPOS_IMPRESSORA, htmlTesteImpressora, rotuloTipoImpressora } from "../../../lib/impressaoCozinha";
+import { TIPOS_IMPRESSORA, htmlTesteImpressora, impressoraDoProduto, rotuloTipoImpressora } from "../../../lib/impressaoCozinha";
 import { abrirCupomTermico } from "../../pdv/pdvCuponsTermicos";
 import { inteiro } from "../dashboard/formatos.js";
 import { plural } from "../resultados/formatos.js";
@@ -28,13 +28,13 @@ const ativa = (i) => i.ativo !== false;
 const juntar = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l.at(-1)}`);
 
 /** O que cada impressora recebe e como foram as últimas impressões dela. */
-function montar(imp, categorias, produtos, impressoes, agora) {
+function montar(imp, setores, categorias, produtos, impressoes, agora) {
   const meus = (l) => l.filter((x) => String(x.impressoraId) === String(imp.id));
   const filas = impressoes.filter((f) => (f.impressoraId != null ? String(f.impressoraId) === String(imp.id) : f.impressoraNome === imp.nome));
   const erros = filas.filter((f) => f.status === "erro").length;
   const ultima = filas.map((f) => f.impressoEmISO).filter(Boolean).sort().at(-1);
   const soNela = meus(produtos).length;
-  const recebe = [...meus(categorias).map((c) => c.nome), ...(soNela ? [`${plural(soNela, ["produto", "produtos"])} só nela`] : []), ...DOCUMENTOS.filter(([campo]) => imp[campo]).map(([, nome]) => nome)];
+  const recebe = [...meus(setores).map((s) => `setor ${s.nome}`), ...meus(categorias).map((c) => c.nome), ...(soNela ? [`${plural(soNela, ["produto", "produtos"])} só nela`] : []), ...DOCUMENTOS.filter(([campo]) => imp[campo]).map(([, nome]) => nome)];
   return { ...imp, erros, recebe, ultima: ultima ? `Imprimiu há ${tempo(Math.max(0, Math.round((agora - new Date(ultima)) / 60000)))}` : "" };
 }
 
@@ -69,7 +69,7 @@ function Formulario({ impressora, gravar, testar, fechar }) {
 }
 
 /** Operação › Impressoras: onde cada pedido sai no papel e o que o caixa imprime sozinho. */
-export default function Impressoras({ impressoras = [], categorias = [], produtos = [], impressoes = [], api = null, lojaInfo = null, notify = () => {}, irParaCategorias, telas, irPara }) {
+export default function Impressoras({ impressoras = [], setores = [], categorias = [], produtos = [], impressoes = [], api = null, lojaInfo = null, notify = () => {}, irParaCategorias, telas, irPara }) {
   const [faixa, setFaixa] = useState("todas");
   const [busca, setBusca] = useState("");
   const [vista, setVista] = useState(null); // { nova } | { id }
@@ -78,12 +78,15 @@ export default function Impressoras({ impressoras = [], categorias = [], produto
   const avisarOk = (texto) => notify("success", texto);
   const avisarErro = (texto) => notify("error", texto);
 
-  const todas = [...impressoras].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0) || String(a.nome).localeCompare(String(b.nome), "pt-BR")).map((i) => montar(i, categorias, produtos, impressoes, new Date()));
+  const todas = [...impressoras].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0) || String(a.nome).localeCompare(String(b.nome), "pt-BR")).map((i) => montar(i, setores, categorias, produtos, impressoes, new Date()));
   const passa = { todas: () => true, ativas: ativa, erro: (i) => i.erros > 0 };
   const quantas = (f) => todas.filter(passa[f]).length;
   const termo = busca.trim().toLowerCase();
   const lista = todas.filter(passa[faixa]).filter((i) => !termo || `${i.nome} ${i.destino} ${rotuloTipoImpressora(i.tipo)} ${i.observacao || ""}`.toLowerCase().includes(termo));
-  const semImpressora = categorias.filter((c) => !c.impressoraId && c.active !== false).map((c) => c.nome);
+  // Categoria sem impressora só é problema se algum produto dela não sair por outro caminho (produto ou setor).
+  const cadastro = { setores, categories: categorias, impressoras };
+  const semPapel = (c) => { const dela = produtos.filter((p) => p.active !== false && (String(p.categoriaId ?? "") === String(c.id) || p.category === c.nome)); return !dela.length || dela.some((p) => !impressoraDoProduto(p, cadastro)); };
+  const semImpressora = categorias.filter((c) => !c.impressoraId && c.active !== false && semPapel(c)).map((c) => c.nome);
   const editando = vista?.id != null && impressoras.find((i) => i.id === vista.id);
 
   async function gravar(f) {
@@ -128,7 +131,7 @@ export default function Impressoras({ impressoras = [], categorias = [], produto
       ]} />}
       {semImpressora.length > 0 && (
         <Alerta titulo={semImpressora.length === 1 ? `A categoria ${semImpressora[0]} está sem impressora` : `${semImpressora.length} categorias sem impressora`} acao={irParaCategorias && "Escolher impressora"} ir={irParaCategorias}>
-          {semImpressora.length > 1 && `${semImpressora.slice(0, 3).join(", ")}${semImpressora.length > 3 ? ` e mais ${semImpressora.length - 3}` : ""}. `}Os pedidos não saem no papel. A escolha é feita em Gestão, Categorias.
+          {semImpressora.length > 1 && `${semImpressora.slice(0, 3).join(", ")}${semImpressora.length > 3 ? ` e mais ${semImpressora.length - 3}` : ""}. `}Os pedidos não saem no papel. Escolha no setor, no produto ou na categoria.
         </Alerta>
       )}
       <div className="rs-corpo">
@@ -164,13 +167,13 @@ export default function Impressoras({ impressoras = [], categorias = [], produto
         <summary>Como configurar</summary>
         <ol>
           <li>Instale ou compartilhe a impressora no computador.</li><li>Cadastre aqui o nome e o endereço e toque em Testar.</li>
-          <li>Escolha a impressora de cada categoria em Gestão, Categorias. Se precisar, também no produto.</li><li>Acompanhe o que saiu em Fila de impressão.</li>
+          <li>Escolha a impressora de cada setor em Setores de Produtos. Se um item sai em outra, escolha no cadastro do produto: ela tem prioridade.</li><li>Acompanhe o que saiu em Fila de impressão.</li>
         </ol>
       </details>
       {paraInativar && (
         <PrimeModal titulo={`Inativar ${paraInativar.nome}?`} onFechar={() => setParaInativar(null)} maxWidth="max-w-md"
           footer={<><PrimeButton onClick={() => setParaInativar(null)} variante="ghost">Cancelar</PrimeButton><PrimeButton onClick={() => mudarSituacao(paraInativar, false)} variante="danger">Confirmar</PrimeButton></>}>
-          <p className="text-sm text-[var(--pp-text-body)]">Ela deixa de receber pedidos e some da escolha de categorias e produtos. O histórico de impressão continua guardado.</p>
+          <p className="text-sm text-[var(--pp-text-body)]">Ela deixa de receber pedidos e some da escolha de setores, categorias e produtos. O histórico de impressão continua guardado.</p>
         </PrimeModal>
       )}
     </Tela>

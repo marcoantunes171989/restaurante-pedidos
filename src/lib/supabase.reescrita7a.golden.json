@@ -33,15 +33,15 @@
   },
   "fetchSetoresCozinha()": {
     "n": 64,
-    "hash": "1bc71afdcc29a5dd6a10d3acd06ff8cd7e563ca5"
+    "hash": "0c8ba4c327c51384a95f1c7d37a798f9fb7ebc8b"
   },
   "fetchSetoresCozinha(3)": {
     "n": 64,
-    "hash": "c5d812eb1d570dde22ca206e8e412563dc20b607"
+    "hash": "b9f8070c619d32b0a338d599c65b23e73f4bd69a"
   },
   "fetchSetoresCozinha(9)": {
     "n": 64,
-    "hash": "d39fffa8c79887c0766b37d9815d870c97605cf9"
+    "hash": "48cd5289b4973cd33fe447bba61b30f51dc81437"
   },
   "inserir": {
     "n": 72,
@@ -65,7 +65,7 @@
   },
   "setor": {
     "n": 44,
-    "hash": "d307a3518d38cbf6b03e39be2057ceb27383afb5"
+    "hash": "948b208747a9288dd6efee07fad269f04791d565"
   },
   "impressora": {
     "n": 44,
@@ -93,7 +93,7 @@
   },
   "setores": {
     "n": 8,
-    "hash": "0d63faf8acf1b55762d739529f4735729f0cf913"
+    "hash": "336a4c6a819b0216d4387ba4239cf6a4994f3bd5"
   },
   "formas": {
     "n": 8,

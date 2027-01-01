@@ -1,7 +1,7 @@
 // Para onde vai cada item de um pedido na produção.
 //  - Setor (painel da cozinha e comanda por área): vale o do produto; se faltar, o da categoria.
-//  - Impressora: vale a do produto; se faltar, a da categoria; se nenhuma estiver no
-//    cadastro, usa-se a que ainda estiver escrita no próprio setor (legado da migration 077).
+//  - Impressora: vale a do produto; se faltar, a do setor (migration 421); se faltar, a da categoria.
+//    Se nenhuma estiver no cadastro, usa-se a que ainda estiver escrita no setor (legado da migration 077).
 // Cada comanda gera uma linha em `tab_impressoes_cozinha`, que o painel administrativo acompanha.
 import { rotuloNumeroPedido, numeroPedidoDigitos } from "./numeroPedido";
 
@@ -26,7 +26,7 @@ function localizarCategoria(produto, item, categories = []) {
   return categories.find((c) => (id != null && mesmoId(c.id, id)) || (nome && c.nome === nome)) || null;
 }
 
-// Vínculo (setor ou impressora) e de onde veio. A categoria só é consultada
+// Vínculo do item e de onde veio. A categoria só é consultada
 // quando o produto não decide.
 function escolherVinculo(campo, produto, item, obterCategoria) {
   const direto = produto?.[campo] ?? item?.[campo] ?? null;
@@ -49,6 +49,12 @@ export function resolverSetorDoItem(item, contexto = {}) {
   return { setorId: vinculo.id, setor, origem: vinculo.origem, produto };
 }
 
+/** Impressora cadastrada e ativa em que o produto sai hoje, e de onde veio: { nome, origem }. null = não sai no papel. */
+export function impressoraDoProduto(produto, ctx) {
+  const { impressora, origemImpressora } = resolverImpressoraDoItem({ productId: produto.id }, { ...ctx, products: [produto] });
+  return impressora?.id != null && impressora.ativo !== false ? { id: impressora.id, nome: impressora.nome, origem: origemImpressora } : null;
+}
+
 // Impressora ainda apontada no próprio setor (de antes do cadastro dedicado).
 function impressoraLegada(setor) {
   if (!(setor?.impressoraNome || "").trim()) return null;
@@ -61,13 +67,20 @@ function impressoraLegada(setor) {
   };
 }
 
-// Impressora do item: produto, depois categoria, depois o legado do setor.
+// Impressora do item: produto, depois setor, depois categoria, depois o legado do setor.
 // O setor resolvido também é devolvido, para a montagem da comanda.
 export function resolverImpressoraDoItem(item, ctx = {}) {
   const { categories = [], impressoras = [] } = ctx;
   const doSetor = resolverSetorDoItem(item, ctx);
   const categoria = localizarCategoria(doSetor.produto, item, categories);
-  const vinculo = escolherVinculo("impressoraId", doSetor.produto, item, () => categoria);
+  const candidatas = [
+    { id: doSetor.produto?.impressoraId ?? item?.impressoraId ?? null, origem: "produto" },
+    { id: doSetor.setor?.impressoraId ?? null, origem: "setor" },
+    { id: categoria?.impressoraId ?? null, origem: "categoria" },
+  ].filter((v) => v.id != null);
+  // Inativada ou excluída não recebe: passa para a próxima. Sem nenhuma ativa, fica a primeira, como registro do destino.
+  const ativa = (v) => { const i = porId(impressoras, v.id); return !!i && i.ativo !== false; };
+  const vinculo = candidatas.find(ativa) || candidatas[0] || { id: null, origem: null };
 
   const cadastrada = vinculo.id == null ? null : porId(impressoras, vinculo.id);
   const legada = cadastrada ? null : impressoraLegada(doSetor.setor);

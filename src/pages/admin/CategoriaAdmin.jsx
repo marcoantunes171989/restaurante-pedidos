@@ -98,7 +98,7 @@ function CategoriaEditModal({ categoria, produtos, setores = [], impressoras = [
 
       <CampoImpressora impressoras={ativos(impressoras)} valor={impressoraId} onChange={setImpressoraId}
         avisoVazio={<>Cadastre impressoras em {LINK_SETOR_IMPRESSORAS} antes de vincular.</>}
-        dica="Obrigatória. Os produtos usam esta impressora como destino padrão, salvo configuração específica no produto." />
+        dica="Obrigatória. Usada quando nem o produto nem o setor têm impressora." />
 
       <CampoSetor setores={ativos(setores)} valor={setorId} onChange={setSetorId}
         rotulo="Setor de produção (cozinha)" semSetor="Sem setor (usa o do produto)"
@@ -171,7 +171,7 @@ function CategoriaCadastroModal({ setores = [], impressoras = [], onSalvar, onFe
         avisoVazio={<>Nenhuma impressora ativa. Cadastre em {LINK_SETOR_IMPRESSORAS}.</>} />
       <CampoSetor setores={ativos(setores)} valor={setorId} onChange={setSetorId}
         rotulo="Setor de produção" semSetor="Sem setor (definir depois)" />
-      <div className="rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-3 text-xs leading-5 text-[var(--pp-text-body)]"><b className="text-[#012E46]">Como funciona:</b> a impressora direciona a comanda para o ponto certo; o setor organiza a fila no painel da cozinha.</div>
+      <div className="rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.04)] p-3 text-xs leading-5 text-[var(--pp-text-body)]"><b className="text-[#012E46]">Como funciona:</b> a comanda sai na impressora do produto; sem ela, na do setor; sem as duas, na da categoria.</div>
     </CascaModal>
   );
 }

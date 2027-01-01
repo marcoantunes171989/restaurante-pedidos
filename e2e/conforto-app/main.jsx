@@ -33,7 +33,7 @@ const accesses = [
   { id: "tablet", label: "Tablet", desc: "Pedido na mesa", type: "Operacional", active: false },
 ];
 const categoriasDb = [{ id: 1, nome: "Lanches", active: true, lojaId: 9 }, { id: 2, nome: "Bebidas", active: true, lojaId: 9 }];
-const setores = [{ id: 1, nome: "Cozinha", ativo: true, lojaId: 9 }, { id: 2, nome: "Bar", ativo: true, lojaId: 9 }];
+const setores = [{ id: 1, nome: "Cozinha", ativo: true, lojaId: 9 }, { id: 2, nome: "Bar", ativo: true, lojaId: 9, impressoraId: 2 }];
 const products = [
   { id: 1, name: "X-Burger da casa com bacon e queijo", category: "Lanches", categoriaId: 1, price: 32.9, cost: 14, active: true, lojaId: 9, setorId: 1, ingredients: [] },
   { id: 2, name: "Suco natural 500 ml", category: "Bebidas", categoriaId: 2, price: 12, cost: 4, active: true, lojaId: 9, setorId: 2, ingredients: [] },

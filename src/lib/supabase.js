@@ -1388,6 +1388,7 @@ const CAMPOS_SETOR = [
   ['descricao', 'descricao', conv.ou('')],
   ['ordem', 'ordem', conv.ou(0)],
   ['ativo', 'ativo', conv.naoFalso],
+  ['impressoraId', 'impressora_id', conv.ouNulo], // migration 421
   ['impressoraNome', 'impressora_nome', conv.ou('')],
   ['impressoraDestino', 'impressora_destino', conv.ou('')],
   ['impressaoAuto', 'impressao_auto', conv.naoFalso],
@@ -1438,7 +1439,9 @@ const CAMPOS_SETOR_DB = [
   ['impressaoAuto', 'impressao_auto', conv.naoFalso],
 ]
 export async function inserirSetorCozinha(s) {
-  const { data, error } = await supabase.from('tab_setores_cozinha').insert([paraBanco(s, CAMPOS_SETOR_DB)]).select().single()
+  // Só envia a impressora escolhida: sem ela, o cadastro funciona também em banco sem a migration 421.
+  const linha = { ...paraBanco(s, CAMPOS_SETOR_DB), ...(s.impressoraId ? { impressora_id: s.impressoraId } : {}) }
+  const { data, error } = await supabase.from('tab_setores_cozinha').insert([linha]).select().single()
   if (error) throw error
   return dbParaSetor(data)
 }
@@ -1449,6 +1452,7 @@ const REGRAS_SETOR = [
   ['descricao', 'descricao', (v) => v || null],
   ['ativo', 'ativo', (v) => v !== false],
   ['ordem', 'ordem', (v) => v ?? 0],
+  ['impressoraId', 'impressora_id', (v) => v || null],
   ['impressoraNome', 'impressora_nome', (v) => v || null],
   ['impressoraDestino', 'impressora_destino', (v) => v || null],
   ['impressaoAuto', 'impressao_auto', (v) => v !== false],

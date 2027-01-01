@@ -54,6 +54,21 @@ describe("Setores de Produtos", () => {
     expect(vincular.mock.calls).toEqual([[10, null], [11, 1], [12, 1]]);
   });
 
+  it("escolhe a impressora do setor; o produto com a própria aparece à parte", async () => {
+    const api = { editar: vi.fn(async () => {}) };
+    const impressoras = [{ id: 5, nome: "Chapa 80" }, { id: 6, nome: "Bar 58" }, { id: 7, nome: "Velha", ativo: false }];
+    const seus = [...produtos, { id: 13, name: "Café", category: "Bebidas", setorId: 2, impressoraId: 5 }];
+    await abrir(tela({ api, impressoras, produtos: seus, setores: [setores[0], { ...setores[1], impressoraId: 6 }] }));
+    expect(el.querySelector('[data-setor="Bar"]').textContent).toContain("Sai na impressora Bar 58. 1 produto sai em outra");
+    await clicar(botoes("Produtos")[0]);
+    expect([...el.querySelectorAll(".op-marcas label")].map((l) => l.textContent)).toContain("Caféimpressora Chapa 80");
+    await clicar(botoes("Editar")[1]);
+    expect([...campo("Impressora do setor").options].map((o) => o.textContent)).toEqual(["Usar a da categoria", "Chapa 80", "Bar 58"]);
+    await act(async () => { const s = campo("Impressora do setor"); s.value = "6"; s.dispatchEvent(new Event("change", { bubbles: true })); });
+    await clicar(botao("Salvar setor"));
+    expect(api.editar).toHaveBeenCalledWith(1, { nome: "Cozinha", descricao: "", ativo: true, ordem: 1, impressoraId: 6 });
+  });
+
   it("valida o nome, cria e edita; a falha fica no formulário", async () => {
     const api = { add: vi.fn(async () => {}), editar: vi.fn(async () => { throw new Error("x"); }) };
     await abrir(tela({ api }));

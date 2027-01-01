@@ -1,6 +1,6 @@
 # Operação: as telas (layout aprovado em 01/01/2027)
 
-Servidor, migrations e permissões não mudaram. A Cozinha (KDS) ficou de fora e será revista à parte.
+Permissões não mudaram. Única migration: 421 (impressora do setor), aplicada antes de publicar a tela. A Cozinha (KDS) ficou de fora e será revista à parte.
 
 | Menu | Id | Arquivo |
 |---|---|---|
@@ -19,7 +19,7 @@ Tudo em `src/pages/admin/operacao/`. Peças comuns: `Pecas.jsx`. Busca, exporta�
 - **Números do topo filtram** a lista logo abaixo.
 - **Detalhe ao lado** no computador; em tela estreita ocupa o lugar da lista, com Fechar.
 - **Excel e PDF** levam o que está filtrado na tela.
-- **Setor não guarda impressora**: a tela mostra a impressora do produto ou da categoria. A escolha é feita em Gestão, Categorias.
+- **Impressora de cada item**: a do produto tem prioridade; sem ela, a do setor (migration 421); sem as duas, a da categoria. Regra única em `src/lib/impressaoCozinha.js`.
 - **Fila de impressão** conta como impressas as 80 mais recentes carregadas.
 - **Uma tela chama a outra** por `irCom(id, pedido)` no `App.jsx` (mesa abre a comanda, WhatsApp abre o pedido).
 
