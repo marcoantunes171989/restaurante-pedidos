@@ -8,8 +8,6 @@ const ARQUIVOS = [
   "src/lib/estilosAdmin.js",
   "src/pages/admin/operacao/FilaDeImpressao.jsx",
   "src/pages/admin/operacao/Setores.jsx",
-  "src/pages/admin/CategoriaAdmin.jsx",
-  "src/pages/admin/CuponsAdmin.jsx",
   "src/pages/OperacaoMobileView.jsx",
   "src/pages/pdv/CashierPdv.jsx",
   "src/pages/pdv/PdvAjuda.jsx",

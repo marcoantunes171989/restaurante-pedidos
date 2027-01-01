@@ -1,6 +1,6 @@
 # CRM — Clientes (`/admin/crm`)
 
-Tela em `src/pages/admin/CrmClientesAdmin.jsx` (saiu do `App.jsx` em 14/12/2026). Não confundir com o CRM do WhatsApp (`whatsapp-crm`).
+Tela em `src/pages/admin/gestao/Clientes.jsx` (ver `gestao-telas.md`). Não confundir com o CRM do WhatsApp (`whatsapp-crm`).
 
 Organização:
 - Cabeçalho: Configurar, Exportar, Criar campanha.

@@ -11,6 +11,8 @@ Branch `feat/admin-entregadores-relatorio` (a partir de `origin/homologacao` 9f3
 - A busca "Buscar telas" é montada do próprio menu, então os dois itens somem dela também.
 
 ## 2. Tela Entregadores (Gestão → Entregadores)
+Layout novo em 01/01/2027: ver `gestao-telas.md`. As contas abaixo não mudaram.
+
 Tudo calculado dos pedidos já carregados no admin (`orders`), em `src/lib/relatorios/analiseEntregas.js`:
 - **Em rota agora**: despachados, sem código confirmado, não cancelados nem marcados entregues pelo caixa, últimas 24 h. Agrupado por entregador; (+) de cada entrega abre os produtos. "Na rua há 45 min ou mais" fica em laranja.
 - **Desempenho por entregador**: filtro de período padrão do sistema + comparativo com o período anterior. Entregas, confirmadas, pedido→saída, rota média, total médio, valor. (+) do entregador abre os produtos somados e a lista das entregas (cada uma com o seu (+)). Exporta CSV.

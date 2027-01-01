@@ -7,11 +7,11 @@
  */
 import { Children, useState, useId, useEffect } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, Minus, RefreshCw, Table2 } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, Minus, RefreshCw } from "lucide-react";
 import { EmptyState } from "../Estados.jsx";
 import Paginacao from "../Paginacao.jsx";
 import { CORES } from "./cores.js";
-import { caminhoSuave, compacto, degrauDeCor, indicesDeRotulo, ticks } from "./escala.js";
+import { caminhoSuave, compacto, indicesDeRotulo, ticks } from "./escala.js";
 
 const moeda = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -195,131 +195,6 @@ export function SituacaoDados({ dados }) {
 }
 
 // ── Gráfico de tendência (área + período anterior) ────────────
-export function GraficoTendencia({ pontos = [], temAnterior = false, formatar = moeda, rotuloAtual = "Período atual", rotuloAnterior = "Período anterior", descricaoQtd = "pedido(s)", titulo = "Faturamento no tempo", rotuloColunaQtd = "Ped." }) {
-  const [ref, largura] = useLargura();
-  const [ativo, setAtivo] = useState(null);
-  const [tabela, setTabela] = useState(false);
-  const semMovimento = useReducedMotion();
-  const gid = useId();
-
-  if (!pontos.length) return <Vazio titulo="Nenhuma venda no período." />;
-
-  const altura = largura && largura < 480 ? 200 : 260;
-  const margem = { e: 56, d: 10, t: 10, b: 24 };
-  const w = Math.max(0, largura - margem.e - margem.d);
-  const h = altura - margem.t - margem.b;
-  const marcas = ticks(Math.max(...pontos.map((p) => Math.max(p.valor, p.anterior || 0))));
-  const topo = marcas.at(-1);
-  const n = pontos.length;
-  const x = (i) => margem.e + (n > 1 ? (i / (n - 1)) * w : w / 2);
-  const y = (v) => margem.t + h - (v / topo) * h;
-  const linha = caminhoSuave(pontos.map((p, i) => [x(i), y(p.valor)]));
-  const linhaAnt = temAnterior ? caminhoSuave(pontos.map((p, i) => [x(i), y(p.anterior || 0)])) : "";
-  const sel = ativo != null && ativo < n ? pontos[ativo] : null;
-
-  function apontar(e) {
-    const caixa = e.currentTarget.getBoundingClientRect();
-    const pos = (e.clientX - caixa.left - margem.e) / (w || 1);
-    setAtivo(Math.max(0, Math.min(n - 1, Math.round(pos * (n - 1)))));
-  }
-  function teclas(e) {
-    if (e.key === "ArrowRight") { e.preventDefault(); setAtivo((a) => Math.min(n - 1, a == null ? 0 : a + 1)); }
-    if (e.key === "ArrowLeft") { e.preventDefault(); setAtivo((a) => Math.max(0, a == null ? n - 1 : a - 1)); }
-    if (e.key === "Escape") setAtivo(null);
-  }
-
-  return (
-    <div>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-[var(--pp-text-muted)]">
-          {temAnterior && (
-            <>
-              <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded" style={{ background: CORES.petroleo }} />{rotuloAtual}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed" style={{ borderColor: CORES.neutro }} />{rotuloAnterior}</span>
-            </>
-          )}
-        </div>
-        <button type="button" onClick={() => setTabela((t) => !t)} aria-pressed={tabela}
-          className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-semibold text-[#012E46] hover:bg-[#F8FAFC]">
-          <Table2 className="h-3.5 w-3.5" aria-hidden="true" />{tabela ? "Ver gráfico" : "Ver tabela"}
-        </button>
-      </div>
-
-      {tabela ? (
-        <div className="max-h-[260px] overflow-auto rounded-xl border border-[var(--pp-border)]">
-          <table className="w-full min-w-[360px] table-fixed border-collapse text-xs">
-            <thead className="sticky top-0 bg-[#F8FAFC] text-xs text-[var(--pp-text-muted)]">
-              <tr>
-                <th className="px-2 py-2 text-left">Quando</th>
-                <th className="px-2 py-2 text-right">Atual</th>
-                {temAnterior && <th className="px-2 py-2 text-right">Anterior</th>}
-                <th className="w-16 px-2 py-2 text-right">{rotuloColunaQtd}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pontos.map((p) => (
-                <tr key={p.chave} className="border-t border-[#F1F4F6] tabular-nums text-[#344054]">
-                  <td className="px-2 py-1.5 font-semibold">{p.rotulo}</td>
-                  <td className="px-2 py-1.5 text-right">{formatar(p.valor)}</td>
-                  {temAnterior && <td className="px-2 py-1.5 text-right text-[var(--pp-text-muted)]">{formatar(p.anterior || 0)}</td>}
-                  <td className="px-2 py-1.5 text-right">{p.qtd}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div ref={ref} className="relative w-full" style={{ height: altura }}>
-          {largura > 0 && (
-            <svg width={largura} height={altura} role="img" tabIndex={0}
-              aria-label={`${titulo}, ${n} ponto(s). Use as setas para percorrer.`}
-              className="block touch-pan-y outline-none focus-visible:rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
-              onPointerMove={apontar} onPointerDown={apontar}
-              onPointerLeave={(e) => { if (e.pointerType === "mouse") setAtivo(null); }}
-              onKeyDown={teclas} onBlur={() => setAtivo(null)}>
-              <defs>
-                <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={CORES.petroleo} stopOpacity="0.20" />
-                  <stop offset="100%" stopColor={CORES.petroleo} stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              {marcas.map((m) => (
-                <g key={m}>
-                  <line x1={margem.e} x2={margem.e + w} y1={y(m)} y2={y(m)} stroke={CORES.grade} />
-                  <text x={margem.e - 6} y={y(m) + 3} textAnchor="end" fontSize="12" fill={CORES.eixo}>{compacto(m)}</text>
-                </g>
-              ))}
-              {indicesDeRotulo(n, w).map((i) => (
-                <text key={i} x={x(i)} y={altura - 7} textAnchor={n === 1 ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize="12" fill={CORES.eixo}>{pontos[i].rotulo}</text>
-              ))}
-              {n > 1 && <path d={`${linha} L${x(n - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#${gid})`} />}
-              {linhaAnt && <path d={linhaAnt} fill="none" stroke={CORES.neutro} strokeWidth="2" strokeDasharray="5 4" />}
-              <motion.path key={`${n}-${pontos[0].chave}`} d={linha} fill="none" stroke={CORES.petroleo} strokeWidth="2.5" strokeLinecap="round"
-                initial={semMovimento ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, ease: "easeOut" }} />
-              {n <= 16 && pontos.map((p, i) => <circle key={p.chave} cx={x(i)} cy={y(p.valor)} r="4" fill={CORES.petroleo} stroke="#FFFFFF" strokeWidth="2" />)}
-              {sel && (
-                <g pointerEvents="none">
-                  <line x1={x(ativo)} x2={x(ativo)} y1={margem.t} y2={margem.t + h} stroke={CORES.petroleo} strokeOpacity="0.35" />
-                  <circle cx={x(ativo)} cy={y(sel.valor)} r="5.5" fill={CORES.laranja} stroke="#FFFFFF" strokeWidth="2" />
-                </g>
-              )}
-            </svg>
-          )}
-          {sel && largura > 0 && (
-            <div role="status" className="pointer-events-none absolute top-1 z-10 w-40 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-xs"
-              style={{ left: Math.max(0, Math.min(largura - 160, x(ativo) > largura / 2 ? x(ativo) - 172 : x(ativo) + 12)) }}>
-              <p className="font-semibold text-[var(--pp-text-muted)]">{sel.rotulo}</p>
-              <p className="text-sm font-semibold text-[#012E46]">{formatar(sel.valor)}</p>
-              <p className="text-[var(--pp-text-muted)]">{sel.qtd} {descricaoQtd}</p>
-              {temAnterior && <p className="mt-0.5 text-[var(--pp-text-muted)]">Anterior: {formatar(sel.anterior || 0)}</p>}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ── Colunas (horas, dias da semana, faixas) ───────────────────
 export function GraficoColunas({ dados = [], formatar = moeda, formatarEixo = compacto, detalhe = null, destacarMaior = true, rotuloMaior = "Maior", altura = 190 }) {
   const [ref, largura] = useLargura();
@@ -437,114 +312,7 @@ export function Ranking({ itens = [], formatar = moeda, numerar = true, destacar
 }
 
 // ── Composição (parte do todo) ────────────────────────────────
-/** partes: [{ rotulo, valor, cor, detalhe? }] — substitui gráficos de rosca. */
-export function Composicao({ partes = [], formatar = moeda, vazio = "Sem dados no período." }) {
-  const [ativo, setAtivo] = useState(null);
-  const semMovimento = useReducedMotion();
-  const total = partes.reduce((s, p) => s + p.valor, 0);
-  if (!(total > 0)) return <Vazio titulo={vazio} dica="" compactoAltura />;
-  const pct = (v) => {
-    const p = (v / total) * 100;
-    return p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`;
-  };
-  const visiveis = partes.filter((p) => p.valor > 0);
-  return (
-    <div>
-      <motion.div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden="true"
-        initial={semMovimento ? false : { opacity: 0, scaleX: 0.6 }} animate={{ opacity: 1, scaleX: 1 }} style={{ originX: 0 }}>
-        {visiveis.map((p) => (
-          <span key={p.rotulo} className="block h-full transition-opacity" onPointerEnter={() => setAtivo(p.rotulo)} onPointerLeave={() => setAtivo(null)}
-            style={{ flexGrow: p.valor, flexBasis: 0, minWidth: 6, background: p.cor, opacity: ativo && ativo !== p.rotulo ? 0.35 : 1 }} />
-        ))}
-      </motion.div>
-      <ul className="mt-3 space-y-1">
-        {partes.map((p) => (
-          <li key={p.rotulo} onPointerEnter={() => setAtivo(p.rotulo)} onPointerLeave={() => setAtivo(null)}
-            className={cx("flex items-start justify-between gap-3 rounded-lg px-1.5 py-1", ativo === p.rotulo && "bg-[#F8FAFC]")}>
-            <span className="flex min-w-0 items-start gap-2">
-              <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.cor }} />
-              <span className="min-w-0">
-                <span className="block text-[13px] font-semibold leading-snug text-[var(--pp-text)]">{p.rotulo}</span>
-                {p.detalhe && <span className="block text-xs text-[var(--pp-text-muted)]">{p.detalhe}</span>}
-              </span>
-            </span>
-            <span className="shrink-0 text-right tabular-nums">
-              <span className="block text-[13px] font-semibold text-[#012E46]">{formatar(p.valor)}</span>
-              <span className="block text-xs text-[var(--pp-text-muted)]">{pct(p.valor)}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 // ── Mapa de calor (dia da semana × hora) ──────────────────────
-export function MapaCalor({ dados, formatar = moeda }) {
-  const [ref, largura] = useLargura();
-  const [ativo, setAtivo] = useState(null);
-  const { dias, horas, celulas, max, melhor } = dados;
-
-  if (!horas.length) return <Vazio />;
-
-  // Em telas estreitas as horas viram linhas: sete colunas cabem sem rolagem.
-  const emPe = largura > 0 && largura < 40 + horas.length * 30;
-  const colunas = emPe ? dias : horas;
-  const linhas = emPe ? horas : dias;
-  const celula = (l, c) => (emPe ? { di: c, hi: l } : { di: l, hi: c });
-  const rotulos = new Set(indicesDeRotulo(colunas.length, largura - 40, 30));
-  const sel = ativo && celulas[ativo.di]?.[ativo.hi] ? ativo : null;
-
-  return (
-    <div ref={ref} className="w-full">
-      <div className="grid gap-0.5" style={{ gridTemplateColumns: `34px repeat(${colunas.length}, minmax(0, 1fr))` }}>
-        <span />
-        {colunas.map((c, i) => (
-          <span key={c} className="overflow-visible whitespace-nowrap text-center text-xs text-[var(--pp-text-muted)]">{rotulos.has(i) ? c : ""}</span>
-        ))}
-        {linhas.map((rotuloLinha, l) => (
-          <div key={rotuloLinha} className="contents">
-            <span className="flex items-center text-xs text-[var(--pp-text-muted)]">{rotuloLinha}</span>
-            {colunas.map((_, c) => {
-              const { di, hi } = celula(l, c);
-              const v = celulas[di][hi];
-              const grau = degrauDeCor(v.valor, max);
-              const marcado = sel && sel.di === di && sel.hi === hi;
-              return (
-                <button key={c} type="button"
-                  aria-label={`${dias[di]} ${horas[hi]}: ${v.qtd ? `${formatar(v.valor)}, ${v.qtd} pedido(s)` : "sem vendas"}`}
-                  onPointerEnter={() => setAtivo({ di, hi })} onFocus={() => setAtivo({ di, hi })} onClick={() => setAtivo({ di, hi })}
-                  onPointerLeave={(e) => { if (e.pointerType === "mouse") setAtivo(null); }}
-                  className="pp-toque-livre block w-full rounded-[4px] p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]"
-                  style={{
-                    height: emPe ? 22 : 28,
-                    minHeight: 0,
-                    background: grau < 0 ? CORES.vazio : CORES.rampa[grau],
-                    boxShadow: marcado ? `0 0 0 2px ${CORES.laranja}` : "none",
-                  }} />
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--pp-text-muted)]">
-        <p aria-live="polite" className="text-xs text-[var(--pp-text-muted)]">
-          {sel ? (
-            <><span className="font-semibold text-[#012E46]">{dias[sel.di]} · {horas[sel.hi]}</span> — {formatar(celulas[sel.di][sel.hi].valor)} · {celulas[sel.di][sel.hi].qtd} pedido(s)</>
-          ) : melhor ? (
-            <>Mais forte: <span className="font-semibold text-[#012E46]">{melhor.dia} · {melhor.hora}</span> — {formatar(melhor.valor)} · {melhor.qtd} pedido(s)</>
-          ) : null}
-        </p>
-        <span className="inline-flex items-center gap-1" aria-hidden="true">
-          menos
-          {CORES.rampa.map((c) => <span key={c} className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} />)}
-          mais
-        </span>
-      </div>
-    </div>
-  );
-}
-
 // ── Listas e tabelas ──────────────────────────────────────────
 /** Paginação das listas: a mesma do sistema, calculando o total de páginas. */
 export function Paginador({ total, porPagina, ...resto }) {

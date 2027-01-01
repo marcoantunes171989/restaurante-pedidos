@@ -1,0 +1,31 @@
+/* Gestão (docs/dev/gestao-telas.md): usa a base de Operação (op-) e só acrescenta o que é dela. */
+.ge-foto{display:flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:#D3E0E7;color:var(--pp-petroleo);font-weight:600;object-fit:cover}
+.rs-quem{display:flex;align-items:center;gap:12px}.rs-quem>span:last-child{min-width:0}.rs-quem .dp-detalhe{display:block;font-weight:400}
+.ge-aviso{margin-bottom:16px}
+.ge-duas{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}.ge-duas>*{min-width:0}
+.ge-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px!important}
+.ge-chips li{display:flex;align-items:center;gap:4px;min-height:36px;padding:0 4px 0 12px;border-radius:12px;background:#F0F4F6;color:var(--pp-petroleo);font-weight:500}
+.dp .ge-chips button{min-width:36px;min-height:36px;border:0;background:none;color:#B4234D;font-weight:600;cursor:pointer}
+.dp .ge-linha{display:flex;flex-wrap:wrap;gap:8px}.ge-linha>.wz-campo{flex:1 1 140px}
+.ge-ajuste{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;border-top:1px solid #EDF1F3}
+.ge-ajuste>div:first-child{flex:1 1 220px;min-width:0}.ge-ajuste b{display:block}
+.ge-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.ge-campos>.ge-inteiro{grid-column:1/-1}
+.ge-chaves{margin-top:10px}.ge-chaves .wz-chave{width:100%;border-top:1px solid #EDF1F3}
+.ge-mesas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px!important}
+.ge-mesas li{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;border-radius:16px;background:#F0F4F6;text-align:center}
+.ge-mesas img,.ge-semqr{width:120px;height:120px;border-radius:8px;background:#fff}
+.ge-qr{display:flex;flex-direction:column;align-items:center;box-sizing:border-box;width:212px;padding:20px 16px;border-radius:10px;background:#fff;text-align:center}
+.ge-qr img{width:160px;height:160px;margin:10px 0}
+.op-valor{font-weight:600;color:var(--pp-petroleo);white-space:nowrap}
+.dp .ge-so-chave .wz-chave{width:auto;padding:0}.ge-so-chave .wz-chave>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ge-itens{margin-top:4px!important}.dp .ge-itens>li{flex-wrap:wrap;align-items:baseline;overflow-wrap:anywhere}.ge-itens>li>span:first-child{flex:1 1 0;min-width:0}
+@container (max-width:999px){.ge-duas{grid-template-columns:minmax(0,1fr) 320px}}
+@container (max-width:859px){.ge-duas{grid-template-columns:minmax(0,1fr)}}
+.rs-cartao>.ge-foto+span{flex:1;min-width:0;text-align:left}.op-tres .op-pares dd{white-space:nowrap}
+@container (max-width:699px){.op-linha:has(>.op-valor)>.op-texto{flex-basis:110px}.op-acoes:has(>.rs-bt:nth-child(4))>.rs-bt{flex:1 1 40%}.op-curta .op-acoes:has(>select){flex:1 1 100%;flex-wrap:nowrap;justify-content:space-between}.op-curta .op-acoes>select{flex:1;min-width:0}
+  .ge-linha:has(>a)>.wz-campo{flex-basis:100%}.ge-linha:has(>a)>.rs-bt{flex:1}.ge-campos{grid-template-columns:minmax(0,1fr)}.ge-campos>.ge-inteiro{grid-column:auto}}
+.ge-aberta{padding:0 0 16px;overflow-wrap:anywhere}.dp .ge-aberta>p+*{margin-top:8px}
+.ge-vinculo{display:block}.ge-vinculo select{margin-top:6px}
+.ge-trajeto{flex:1 1 100%;min-width:0;margin-top:4px}.ge-trajeto>*+*{margin-top:10px}
+@container (min-width:700px){.op-abaixo .op-botoes .rs-bt,.ge-duas form .op-botoes .rs-bt,form.op-quadro .op-botoes .rs-bt{flex:0 0 auto}}

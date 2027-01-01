@@ -55,7 +55,7 @@ export default function CampanhaAutomatica({ lojaId, mensagem, telefones, segmen
     await carregar();
   });
 
-  const titulo = <h3 className="text-sm font-semibold text-[#012E46]">2. Enviar pelo WhatsApp da loja</h3>;
+  const titulo = <h3 className="text-sm font-semibold text-[#012E46]">Enviar pelo WhatsApp da loja</h3>;
   const caixa = (filhos) => <section aria-label="Envio automático">{titulo}<div className={CAIXA}>{filhos}</div></section>;
 
   if (!lojaId) return caixa(<p className={APOIO}>Escolha uma empresa para usar o envio automático.</p>);

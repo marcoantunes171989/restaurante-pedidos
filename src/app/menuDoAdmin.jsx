@@ -119,7 +119,7 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, naoLidasFunil, foraDaMetaW
     entrada("categorias", <IconCategorias />, "Categorias"),
     entrada("promocoes", <IconPromocao />, "Promoções"),
     entrada("cupons", <IconPromocao />, "Cupons"),
-    entrada("crm", <IconCrm />, "Clientes / CRM"),
+    entrada("crm", <IconCrm />, "Clientes"),
     entrada("fidelidade", <IconLicencas />, "Fidelidade"),
     entrada("cardapioqr", <IconQr />, "Cardápio QR"),
     entrada("cardapioext", <IconCardapio />, "Cardápio Externo"),

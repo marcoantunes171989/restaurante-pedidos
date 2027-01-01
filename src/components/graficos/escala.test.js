@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caminhoSuave, compacto, degrauDeCor, indicesDeRotulo, ticks } from "./escala.js";
+import { caminhoSuave, compacto, indicesDeRotulo, ticks } from "./escala.js";
 
 describe("escala dos gráficos", () => {
   it("gera marcas redondas que cobrem o máximo", () => {
@@ -25,11 +25,5 @@ describe("escala dos gráficos", () => {
     const ys = [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => Number(m[2]));
     expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...ys)).toBeLessThanOrEqual(100);
-  });
-
-  it("escolhe o degrau de cor proporcional ao máximo", () => {
-    expect(degrauDeCor(0, 10)).toBe(-1);
-    expect(degrauDeCor(1, 10)).toBe(0);
-    expect(degrauDeCor(10, 10)).toBe(4);
   });
 });

@@ -2,8 +2,6 @@
 // sem GPS e entrega confirmada longe do endereço (esta, com a chave do Google).
 // Lê app_entregas_mapa (306) e app_entrega_trajeto (308); não grava nada.
 import { useEffect, useMemo, useState } from "react";
-import { BellRing, MapPinOff, SatelliteDish, TriangleAlert } from "lucide-react";
-import { Cartao } from "../../../components/graficos/Graficos.jsx";
 import { funcaoAusente, mapaEntregas, trajetoDaEntrega } from "../../../lib/entregadoresApi";
 import { alertaDaConfirmacao, alertasGpsParado, confirmadasHoje, MINUTOS_GPS_PARADO } from "../../../lib/alertasEntrega";
 import { enderecoEmLinha } from "../../../lib/enderecoEntrega";
@@ -13,18 +11,14 @@ import { hora } from "../../../lib/relatorios/analiseEntregas.js";
 
 const trajetos = new Map(); // pedido confirmado → trajeto (não muda depois da confirmação)
 
-const ESTILO = {
-  gps_parado: { Icone: SatelliteDish, cor: "#C81E4A", fundo: "#FDF2F5" },
-  gps_sem_sinal: { Icone: SatelliteDish, cor: "#F38525", fundo: "rgba(243,133,37,0.10)" },
-  sem_gps: { Icone: MapPinOff, cor: "#F38525", fundo: "rgba(243,133,37,0.10)" },
-  longe: { Icone: TriangleAlert, cor: "#C81E4A", fundo: "#FDF2F5" },
-};
-
+const entregas = (n) => (n === 1 ? "1 entrega" : `${n} entregas`);
+/** [título, explicação, é grave]. */
 function textoDoAlerta(a) {
-  if (a.tipo === "gps_parado") return `GPS de ${a.nome} parado há ${a.minutos} min, com ${a.faltam} entrega(s) na rua. Peça para ele abrir "Entregas" no celular.`;
-  if (a.tipo === "gps_sem_sinal") return `${a.nome} saiu há ${a.minutos} min e o GPS ainda não ligou (${a.faltam} entrega(s) na rua).`;
-  if (a.tipo === "sem_gps") return `Pedido #${a.numero ?? String(a.pedidoId).slice(-4)} (${a.cliente || "cliente"}) confirmado às ${hora(a.em)} sem GPS${a.entregador ? ` por ${a.entregador}` : ""}.`;
-  return `Pedido #${a.numero ?? String(a.pedidoId).slice(-4)} (${a.cliente || "cliente"}) confirmado a ${formatarDistancia(a.distancia)} do endereço${a.entregador ? ` por ${a.entregador}` : ""}. Confira com o cliente.`;
+  if (a.tipo === "gps_parado") return [`GPS de ${a.nome} parado há ${a.minutos} min`, `${entregas(a.faltam)} na rua. Peça para abrir Entregas no celular.`, true];
+  if (a.tipo === "gps_sem_sinal") return [`O GPS de ${a.nome} ainda não ligou`, `Saiu há ${a.minutos} min com ${entregas(a.faltam)}.`];
+  const pedido = `Pedido ${a.numero ?? String(a.pedidoId).slice(-4)}, ${a.cliente || "cliente"}`, por = a.entregador ? ` por ${a.entregador}` : "";
+  if (a.tipo === "sem_gps") return [`${pedido}, confirmado sem GPS`, `Às ${hora(a.em)}${por}.`];
+  return [`${pedido}, confirmado longe do endereço`, `A ${formatarDistancia(a.distancia)}${por}. Confira com o cliente.`, true];
 }
 
 export default function AlertasEntregas({ lojaId = null, orders = [], intervaloMs = 30000, carregarMapa = mapaEntregas, carregarTrajeto = trajetoDaEntrega }) {
@@ -69,21 +63,12 @@ export default function AlertasEntregas({ lojaId = null, orders = [], intervaloM
   if (semBanco || alertas.length === 0) return null;
 
   return (
-    <Cartao titulo="Alertas das entregas" descricao={`GPS parado há ${MINUTOS_GPS_PARADO} min ou mais e confirmações de hoje sem GPS${temChaveGoogleMaps() ? " ou longe do endereço" : ""}.`}
-      acao={<span className="inline-flex items-center gap-1 rounded-full bg-[#C81E4A] px-2.5 py-1 text-xs font-semibold text-white"><BellRing className="h-3.5 w-3.5" aria-hidden="true" />{alertas.length}</span>}>
-      <div data-testid="alertas-entregas">
-          <ul className="space-y-1.5">
-            {alertas.map((a) => {
-              const e = ESTILO[a.tipo];
-              return (
-                <li key={a.chave} className="flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold" style={{ background: e.fundo, color: e.cor }} data-testid="alerta-entrega">
-                  <e.Icone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{textoDoAlerta(a)}</span>
-                </li>
-              );
-            })}
-          </ul>
-      </div>
-    </Cartao>
+    <section className="dp-cartao op-quadro ge-aviso" aria-label="Alertas das entregas" data-testid="alertas-entregas">
+      <h2 className="pp-titulo-item">Precisa de atenção</h2>
+      <p className="dp-detalhe">GPS parado há {MINUTOS_GPS_PARADO} min ou mais e entregas de hoje confirmadas sem GPS{temChaveGoogleMaps() ? " ou longe do endereço" : ""}</p>
+      <ul className="op-linhas">
+        {alertas.map((a) => { const [titulo, texto, grave] = textoDoAlerta(a); return <li key={a.chave} className="op-linha" data-testid="alerta-entrega"><div className="op-texto"><p className="op-titulo"><b className={grave ? "dp-ruim" : undefined}>{titulo}</b></p><p>{texto}</p></div></li>; })}
+      </ul>
+    </section>
   );
 }

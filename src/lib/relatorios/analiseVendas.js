@@ -167,14 +167,6 @@ export function pedidosNoIntervalo(orders, intervalo) {
   });
 }
 
-export function rotuloComparacao(periodo) {
-  if (periodo === "hoje") return "ontem até esta hora";
-  if (periodo === "ontem") return "anteontem";
-  if (periodo === "7" || periodo === "15" || periodo === "30") return `${periodo} dias anteriores, até esta hora`;
-  if (periodo === "mes") return "período anterior, até esta hora";
-  return "período anterior";
-}
-
 // ── Resumo ────────────────────────────────────────────────────
 export function mapaDeProdutos(products) {
   const mapa = new Map();

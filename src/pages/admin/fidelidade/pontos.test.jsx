@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buscarPontos, comSinal, diaDoRelatorio, linhaCsvDosPontos, registrarVencimentos, rotuloDoLancamento } from "../../../lib/relatorios/pontos.js";
+import { buscarPontos, comSinal, diaDoRelatorio, registrarVencimentos, rotuloDoLancamento } from "../../../lib/relatorios/pontos.js";
 import PontosUsadosVencidos from "./PontosUsadosVencidos.jsx";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -29,12 +29,6 @@ describe("textos dos pontos", () => {
     expect([comSinal(5), comSinal(-1200), comSinal(0)]).toEqual(["+5", "−1.200", "0"]);
     expect(diaDoRelatorio("2026-11-27")).toBe("27/11/2026");
   });
-  it("exportação leva nota, cupom e valor", () => {
-    const csv = linhaCsvDosPontos(LINHA);
-    expect(csv).toContain("NFC-e 12 · autorizada");
-    expect(csv).toContain("DEZ");
-    expect(csv).toContain(-300);
-  });
   it("registrar vencimentos nunca atrapalha a tela", async () => {
     expect(await registrarVencimentos(null, 1)).toBeNull();
     expect(await registrarVencimentos({ rpc: async () => ({ data: null, error: { code: "PGRST202" } }) }, 1)).toBeNull();
@@ -52,9 +46,9 @@ describe("pontos usados e vencidos", () => {
     await montar(<PontosUsadosVencidos supabase={supabase} lojaId={9} />);
     expect(supabase.rpc.mock.calls.map((c) => c[0])).toEqual(["app_pontos_expirar", "app_pontos_relatorio"]);
     expect(supabase.rpc.mock.calls[1][1]).toMatchObject({ p_loja_id: 9, p_pagina: 1, p_tipo: null });
-    expect(texto()).toContain("R$ 3,00 em pagamentos");
-    expect(texto()).toContain("Pontos vencidos");
-    expect(texto()).toContain("PED-9 · NFC-e 12 · autorizada");
+    expect(texto()).toContain("Em pagamentosR$ 3,00");
+    expect(texto()).toContain("Vencidos80");
+    expect(texto()).toContain("PED-9, NFC-e 12 · autorizada, cupom DEZ");
     expect(texto()).toContain("27/11/2026");
     await act(async () => document.querySelector('[data-testid="ponto-9"]').click());
     expect(supabase.rpc).toHaveBeenLastCalledWith("app_pontos_cliente", { p_loja_id: 9, p_cliente_id: 4 });
@@ -69,7 +63,7 @@ describe("pontos usados e vencidos", () => {
     expect(vazio.rpc).not.toHaveBeenCalled();
     act(() => root.unmount());
     await montar(<PontosUsadosVencidos supabase={{ rpc: vi.fn(async () => ({ data: null, error: { code: "PGRST202" } })) }} lojaId={9} />);
-    expect(texto()).toContain("ainda não disponíveis");
+    expect(texto()).toContain("Ainda não disponível");
   });
 });
 

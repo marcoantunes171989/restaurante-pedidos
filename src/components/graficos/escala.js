@@ -66,9 +66,3 @@ export function caminhoSuave(pontos) {
   }
   return d;
 }
-
-/** Degrau (0 a 4) da rampa de cor para um valor em relação ao máximo. */
-export function degrauDeCor(valor, max, degraus = 5) {
-  if (!(valor > 0) || !(max > 0)) return -1;
-  return Math.min(degraus - 1, Math.ceil((valor / max) * degraus) - 1);
-}

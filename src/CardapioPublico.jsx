@@ -342,7 +342,7 @@ export default function CardapioPublico() {
   // QR por mesa (recurso local: Interno ou Ambos) e link/pedido externo
   // (Externo ou Ambos) são regras INDEPENDENTES: o QR de mesa nunca depende de
   // o cardápio externo estar habilitado. A regra é centralizada em App.jsx e
-  // usada também pelo admin (CardapioExternoAdmin) e pelo backend
+  // usada também pelo admin (Cardápio Externo) e pelo backend
   // (pub_validar_pedido_mesa, migration 065).
   const mesaHabilitada = loja && qrMesaEnabled(loja.modoUso);
   const pedidoExternoHabilitado = loja && externalOrderingEnabled(loja.modoUso);

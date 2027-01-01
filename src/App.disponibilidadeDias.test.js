@@ -38,7 +38,7 @@ describe("App.jsx — disponibilidade de produto por dia da semana (Migration 25
     expect(acoesProdutos).toContain("await servicos.atualizarDisponibilidadeDiasProduto(salvo.id, novo.diasDisponibilidade);");
   });
 
-  it("PromocaoModal foi migrado para o SeletorDiasSemana compartilhado (elimina a 3ª cópia do array de dias)", () => {
-    expect(readFileSync("src/app/PromocoesAdmin.jsx", "utf8")).toContain("<SeletorDiasSemana selecionados={f.diasSemana} onToggle={alternarDia} />");
+  it("Promoções usa o SeletorDiasSemana compartilhado (elimina a 3ª cópia do array de dias)", () => {
+    expect(readFileSync("src/pages/admin/gestao/Promocoes.jsx", "utf8")).toContain("<SeletorDiasSemana selecionados={f.diasSemana} onToggle=");
   });
 });

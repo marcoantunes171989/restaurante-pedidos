@@ -29,7 +29,7 @@ export const MODULOS_CATALOGO = [
   { id: "delivery", nome: "Delivery", descricao: "Cardápio externo, entregadores e iFood.",
     telas: [tela("cardapioext", "Cardápio Externo"), tela("entregadores", "Entregadores"), tela("ifood", "iFood")] },
   { id: "clientes", nome: "Clientes e promoções", descricao: "CRM, fidelidade, promoções e cupons.",
-    telas: [tela("crm", "Clientes / CRM"), tela("fidelidade", "Fidelidade"), tela("promocoes", "Promoções"), tela("cupons", "Cupons")] },
+    telas: [tela("crm", "Clientes"), tela("fidelidade", "Fidelidade"), tela("promocoes", "Promoções"), tela("cupons", "Cupons")] },
   { id: "financeiro", nome: "Financeiro", descricao: "Lançamentos, contas e convênio.",
     telas: [tela("financeiro", "Visão Financeira"), tela("lancamentos", "Lançamentos"), tela("contas-receber", "Contas a Receber"), tela("contas-pagar", "Contas a Pagar"), tela("convenio", "Convênio")] },
   { id: "fiscal", nome: "Fiscal", descricao: "NF-e, NFC-e e tributação.",

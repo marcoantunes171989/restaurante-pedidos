@@ -9,7 +9,7 @@ import PdvFechamentoCaixa from "../pages/pdv/PdvFechamentoCaixa.jsx";
 import PdvReceberDividido from "../pages/pdv/PdvReceberDividido.jsx";
 import { PagamentoNoCard } from "../components/orders/conta/PagamentoNoCard.jsx";
 import { usePagamentoConta } from "../components/orders/checkout/usePagamentoConta.js";
-import CuponsAdmin from "../pages/admin/CuponsAdmin.jsx";
+import Cupons from "../pages/admin/gestao/Cupons.jsx";
 import { moedaDoNumero, moedaParaNum, normalizaMoedaReais, numeroDaMoeda } from "./moedaDigitada.js";
 
 afterEach(cleanup);
@@ -68,9 +68,9 @@ it("cardápio externo guarda 1500 com milhar e relê o mesmo valor", () => expec
 // Antes, a tela lia "12.5" como 125% e não deixava salvar de novo um cupom de 12,5%.
 it("cupom de 12.5% reabre e salva", async () => {
   const editarCupom = vi.fn(async () => ({ ok: true }));
-  render(<CuponsAdmin cupons={[{ id: 3, codigo: "LIVRE", tipo: "percentual", valor: 12.5, ativo: true }]} editarCupom={editarCupom} />);
-  clicar(botao("Editar")); await act(async () => botao("Salvar").click());
-  expect(editarCupom).toHaveBeenCalledTimes(1);
+  render(<Cupons cupons={[{ id: 3, codigo: "LIVRE", tipo: "percentual", valor: 12.5, ativo: true }]} editarCupom={editarCupom} />);
+  clicar(botao("Editar")); await act(async () => botao("Salvar cupom").click());
+  expect(editarCupom).toHaveBeenCalledWith(3, expect.objectContaining({ valor: "12.5" }));
 });
 it("fechamento: escolher a forma leva o cursor ao valor", () => {
   render(<PdvFechamentoCaixa formasPagamento={[{ nome: "Pix" }, { nome: "Dinheiro" }]} />);

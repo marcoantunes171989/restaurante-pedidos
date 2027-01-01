@@ -18,7 +18,7 @@ const TOM = {
   neutro: { cor: "#344054", fundo: "#F1F4F6", Icone: MapPinned },
 };
 
-/** Desenho do caminho em SVG (sem mapa de fundo) — funciona sem chave. */
+/** Desenho do caminho em SVG (sem mapa de fundo), funciona sem chave. */
 function DesenhoTrajeto({ pontos, comprovante, destino }) {
   const todos = [...pontos, ...(comprovante ? [comprovante] : []), ...(destino ? [destino] : [])];
   if (!todos.length) return null;
@@ -35,9 +35,9 @@ function DesenhoTrajeto({ pontos, comprovante, destino }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-[180px] w-full rounded-xl bg-[#F7F9FA]" role="img" aria-label="Desenho do trajeto da entrega" data-testid="desenho-trajeto">
       {pontos.length > 1 && <polyline points={linha} fill="none" stroke="#012E46" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
-      {pontos.length > 0 && <g><circle cx={sx} cy={sy} r="6" fill="#FFFFFF" stroke="#012E46" strokeWidth="3" /><text x={sx + 9} y={sy + 4} fontSize="10" fill="#475467">saída</text></g>}
-      {destino && (() => { const [x, y] = p2(destino); return <g><rect x={x - 5} y={y - 5} width="10" height="10" fill="#FFFFFF" stroke="#F38525" strokeWidth="3" /><text x={x + 9} y={y + 4} fontSize="10" fill="#475467">endereço</text></g>; })()}
-      {comprovante && (() => { const [x, y] = p2(comprovante); return <g><circle cx={x} cy={y} r="7" fill="#1F7A3D" stroke="#FFFFFF" strokeWidth="2" /><text x={x + 10} y={y - 6} fontSize="10" fill="#1F7A3D">código</text></g>; })()}
+      {pontos.length > 0 && <g><circle cx={sx} cy={sy} r="6" fill="#FFFFFF" stroke="#012E46" strokeWidth="3" /><text x={sx + 9} y={sy + 4} fontSize="14" fill="#475467">saída</text></g>}
+      {destino && (() => { const [x, y] = p2(destino); return <g><rect x={x - 5} y={y - 5} width="10" height="10" fill="#FFFFFF" stroke="#F38525" strokeWidth="3" /><text x={x + 9} y={y + 4} fontSize="14" fill="#475467">endereço</text></g>; })()}
+      {comprovante && (() => { const [x, y] = p2(comprovante); return <g><circle cx={x} cy={y} r="7" fill="#1F7A3D" stroke="#FFFFFF" strokeWidth="2" /><text x={x + 10} y={y - 6} fontSize="14" fill="#1F7A3D">código</text></g>; })()}
     </svg>
   );
 }
@@ -76,7 +76,7 @@ export default function TrajetoEntrega({ pedidoId, carregar = trajetoDaEntrega }
     let vivo = true;
     carregar(pedidoId)
       .then((r) => { if (vivo) setDados(r || { ok: false }); })
-      .catch((e) => { if (vivo) setErro(funcaoAusente(e) ? "O trajeto precisa da migration 308 aplicada no banco deste ambiente." : mensagemDeErroEntrega(e)); });
+      .catch((e) => { if (vivo) setErro(funcaoAusente(e) ? "O trajeto aparece depois da atualização do banco de dados." : mensagemDeErroEntrega(e)); });
     return () => { vivo = false; };
   }, [pedidoId, carregar]);
 
@@ -92,7 +92,7 @@ export default function TrajetoEntrega({ pedidoId, carregar = trajetoDaEntrega }
   const comprovante = dados?.comprovante || null;
   const falhaMapa = useMemo(() => () => setSemMapa(true), []);
 
-  if (erro) return <p className="text-xs font-semibold text-[#667085]">{erro}</p>;
+  if (erro) return <p className="text-[13px] font-semibold text-[#667085]">{erro}</p>;
   if (!dados) return <CarregandoTexto rotulo="Carregando o trajeto…" />;
   if (!dados.ok) return null;
 
@@ -105,35 +105,35 @@ export default function TrajetoEntrega({ pedidoId, carregar = trajetoDaEntrega }
   let comprovanteTexto;
   if (!dados.entregueEm) comprovanteTexto = "Ainda na rua: o caminho vai até agora.";
   else if (!comprovante) comprovanteTexto = `Código confirmado às ${hora(dados.entregueEm)}, mas o celular não mandou o GPS nesse momento.`;
-  else if (distancia != null) comprovanteTexto = `Código confirmado a ${formatarDistancia(distancia)} do endereço${situacao === "longe" ? " — longe do endereço do cliente" : situacao === "atencao" ? " — confira com o cliente" : ""}.`;
+  else if (distancia != null) comprovanteTexto = `Código confirmado a ${formatarDistancia(distancia)} do endereço${situacao === "longe" ? ", longe do endereço do cliente" : situacao === "atencao" ? ", confira com o cliente" : ""}.`;
   else comprovanteTexto = `Código confirmado às ${hora(dados.entregueEm)} neste ponto (precisão de ${Math.round(comprovante.precisao ?? 0)} m).`;
 
   return (
     <div className="space-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-3" data-testid="trajeto-entrega">
-      <p className="flex items-start gap-2 rounded-lg px-2.5 py-2 text-[12.5px] font-semibold" style={{ background: tom.fundo, color: tom.cor }} data-testid="comprovante-entrega">
+      <p className="flex items-start gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold" style={{ background: tom.fundo, color: tom.cor }} data-testid="comprovante-entrega">
         <tom.Icone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{comprovanteTexto}</span>
       </p>
       {pontos.length === 0 && !comprovante ? (
-        <p className="text-xs text-[#667085]">Sem pontos de GPS nesta entrega (o celular do entregador estava com a localização desligada).</p>
+        <p className="text-[13px] text-[#667085]">Sem pontos de GPS nesta entrega (o celular do entregador estava com a localização desligada).</p>
       ) : semMapa ? (
         <DesenhoTrajeto pontos={pontos} comprovante={comprovante} destino={destino} />
       ) : (
         <MapaTrajetoGoogle pontos={pontos} comprovante={comprovante} destino={destino} onFalha={falhaMapa} />
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#667085]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#667085]">
         <span className="inline-flex items-center gap-1"><Route className="h-3 w-3" aria-hidden="true" />{formatarDistancia(percorrido)} percorridos</span>
         {duracaoMin != null && <span>{formatarMinutos(duracaoMin)} da saída ao código</span>}
-        <span>{pontos.length} ponto(s) de GPS</span>
+        <span>{pontos.length} {pontos.length === 1 ? "ponto" : "pontos"} de GPS</span>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {pontos.length > 1 && (
-          <a href={linkTrajetoGoogleMaps(pontos)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#012E46] hover:underline">
+          <a href={linkTrajetoGoogleMaps(pontos)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#012E46] hover:underline">
             <ExternalLink className="h-3 w-3" aria-hidden="true" /> Abrir o trajeto no Google Maps
           </a>
         )}
         {comprovante && (
-          <a href={texto ? linkRotaGoogleMaps(comprovante, texto) : linkGoogleMaps(comprovante)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#012E46] hover:underline">
+          <a href={texto ? linkRotaGoogleMaps(comprovante, texto) : linkGoogleMaps(comprovante)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#012E46] hover:underline">
             <MapPinned className="h-3 w-3" aria-hidden="true" /> {texto ? "Distância do ponto até o endereço no Google Maps" : "Ver o ponto da confirmação"}
           </a>
         )}

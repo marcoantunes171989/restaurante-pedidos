@@ -3390,7 +3390,7 @@ async function excluirCategoria(id) {
   if (!falha) return
   // Migration 068: categoria_id tem FK "on delete restrict" e a RPC traduz a
   // violação (23503) em 'categoria_possui_produtos'. A tela já bloqueia isso
-  // antes de chamar aqui (ver CategoriaAdmin), mas a mensagem cobre a corrida
+  // antes de chamar aqui (ver gestao/Categorias.jsx), mas a mensagem cobre a corrida
   // rara de outro aparelho vincular um produto entre a abertura da confirmação
   // e o clique em excluir.
   if (/categoria_possui_produtos/.test(falha.message || '')) {

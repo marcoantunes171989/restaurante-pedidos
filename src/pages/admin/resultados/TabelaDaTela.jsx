@@ -36,7 +36,7 @@ export default function TabelaDaTela({ tabela, filtroInicial, aba, sobre, abas, 
         apoio={t.pesquisando ? `${plural(t.achadas.length, tabela.unidade)} na sua pesquisa` : `${plural(tabela.linhas.length, tabela.unidade)}${tabela.semPeriodo ? ", situação de agora" : ""}${tabela.aviso ? `. ${tabela.aviso}` : ""}`}
         busca={t.busca} buscar={tabela.linhas.length > 1 ? t.buscar : undefined} dicaDaBusca={tabela.busca} filtros={t.listaDeFiltros} limpar={t.pesquisando ? t.limpar : undefined}
         ordem={t.ordem} ordenarPor={t.ordenarPor} abrir={tabela.abre ? abrirLinha : undefined} podeAbrir={tabela.podeAbrir} aberta={aberta} noCelular={tabela.noCelular}
-        vazio={tabela.linhas.length ? undefined : "Nada no período escolhido."} mostrando={`${t.visiveis.length} de ${t.achadas.length}`} verMais={t.faltam ? t.verMais : undefined} />
+        vazio={tabela.linhas.length ? undefined : tabela.vazio || "Nada no período escolhido."} mostrando={`${t.visiveis.length} de ${t.achadas.length}`} verMais={t.faltam ? t.verMais : undefined} />
     </div>
   );
 }

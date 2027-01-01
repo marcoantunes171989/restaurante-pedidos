@@ -41,16 +41,18 @@ export function Quadro({ titulo, apoio, busca, buscar, dica, acoes, exportacao, 
 
 export const Vazio = ({ titulo, children }) => <p className="dp-vazio">{titulo && <b className="op-vazio">{titulo}</b>}{children}</p>;
 
-/** Linha de uma lista com ações. `lado`: [número, unidade, ruim]. `tom`: bom, atencao, ruim ou nada. */
-export function Linha({ titulo, situacao, tom = "", texto, extra, lado, children }) {
+/** Linha de uma lista com ações. `lado`: [número, unidade, ruim]. `foto`: o que vai antes do nome. `valor`: destaque antes das ações. `tom`: bom, atencao, ruim ou nada. */
+export function Linha({ titulo, situacao, tom = "", texto, extra, lado, foto, valor, children, ...props }) {
   return (
-    <li className="op-linha">
+    <li className="op-linha" {...props}>
+      {foto}
       {lado && <span className={`op-lado${lado[2] ? " dp-ruim" : ""}`}><b>{lado[0]}</b><span className="dp-detalhe">{lado[1]}</span></span>}
       <div className="op-texto">
         <p className="op-titulo"><b>{titulo}</b>{situacao && <span className={`dp-detalhe op-${tom || "neutro"}`}>{situacao}</span>}</p>
         {texto && <p>{texto}</p>}
         {extra && <p className="dp-detalhe">{extra}</p>}
       </div>
+      {valor && <b className="op-valor">{valor}</b>}
       {children && <div className="op-acoes">{children}</div>}
     </li>
   );

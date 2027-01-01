@@ -36,7 +36,7 @@ const LABELS_ADMIN = Object.fromEntries([
   ["caixa-pdvs", "Cadastro de PDV"],
   ["caixa-operadores", "Cadastro de Operador"],
   ["pagamento", "Formas de Pagamento"],
-  ["crm", "Clientes / CRM"],
+  ["crm", "Clientes"],
   ["fidelidade", "Fidelidade"],
   ["promocoes", "Promoções"],
   ["cupons", "Cupons"],

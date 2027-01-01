@@ -2,7 +2,7 @@
 //  Pontos usados e vencidos (migration 228). O banco calcula validade, vencimento e totais;
 //  aqui só pedimos, formatamos e exportamos. Só quem administra a empresa consulta.
 // ════════════════════════════════════════════════════════════
-import { POR_PAGINA, dataHora, semFuncao, textoDaNota } from "./historicos.js";
+import { POR_PAGINA, semFuncao } from "./historicos.js";
 
 export const GRUPOS_DE_PONTOS = { usado: "Usados", vencido: "Vencidos" };
 
@@ -46,8 +46,3 @@ export function rotuloDoLancamento({ tipo, pontos }) {
 export const rotuloDaLinha = (l) => rotuloDoLancamento({ tipo: l.grupo === "vencido" ? "expire" : "redeem", pontos: l.pontos });
 export const comSinal = (n) => `${Number(n) > 0 ? "+" : Number(n) < 0 ? "−" : ""}${Math.abs(Number(n) || 0).toLocaleString("pt-BR")}`;
 
-export const CABECALHO_PONTOS = ["Data", "Situação", "Cliente", "Telefone", "Pontos", "Valor em R$", "Pedidos", "Nota fiscal", "Cupom de desconto", "Descrição"];
-export const linhaCsvDosPontos = (l) => [
-  l.grupo === "vencido" ? dia(l.quando) : dataHora(l.quando), rotuloDaLinha(l), l.cliente || "", l.telefone || "", Number(l.pontos) || 0,
-  l.valor == null ? "" : Number(l.valor), (l.pedidos || []).join(", "), l.vendaId ? textoDaNota(l.notas?.[0]) : "", l.cupom || "", l.descricao || "",
-];

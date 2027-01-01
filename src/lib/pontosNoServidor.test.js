@@ -88,7 +88,6 @@ describe("telas e banco", () => {
   const ler = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
   it("o caixa não grava pontos quando o banco já gravou", () => {
     expect(ler("src/app/acoesComandas.js")).toContain("if (ctx.fidRegraAtual && !pontosNoServidor)");
-    expect(ler("src/pages/admin/CrmClientesAdmin.jsx")).toContain("`Resgate: ${r.nome}`, r.id)");
   });
   it("a 222 deixa uma só versão do fechamento e fecha as funções ao visitante", () => {
     const sql = ler("supabase/migrations/222_pontos_de_fidelidade_no_servidor.sql");

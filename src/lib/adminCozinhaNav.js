@@ -58,7 +58,7 @@ export const ADMIN_GESTAO_ITENS = itensDoMenu([
   ["categorias", "Categorias"],
   ["promocoes", "Promoções"],
   ["cupons", "Cupons"],
-  ["crm", "Clientes / CRM"],
+  ["crm", "Clientes"],
   ["fidelidade", "Fidelidade"],
   ["cardapioqr", "Cardápio QR"],
   ["cardapioext", "Cardápio Externo"],

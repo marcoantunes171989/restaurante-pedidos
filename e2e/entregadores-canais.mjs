@@ -2,7 +2,7 @@
 //  E2E — tela Entregadores e relatório "Canais", no Chromium de verdade.
 //
 //  Monta as telas REAIS com pedidos de exemplo (e2e/entregas-app, banco falso) e confere:
-//  em rota agora, (+) que abre os produtos, desempenho por entregador com período,
+//  na rua agora com os itens, desempenho por entregador com o trajeto,
 //  confirmação com o código e o controle por canal com CSV/PDF. Em celular, tablet e computador.
 //
 //  Uso: node e2e/entregadores-canais.mjs   ·   Prints: E2E_PRINTS=pasta node e2e/entregadores-canais.mjs
@@ -56,34 +56,28 @@ try {
     const erros = [];
     p.on("pageerror", (e) => erros.push(e.message));
     await p.goto(`${base}?tela=entregadores`);
-    await p.waitForSelector("[data-testid=grupo-em-rota]");
-    ok((await p.$$("[data-testid=grupo-em-rota]")).length === 2, "em rota agora: 2 entregadores na rua");
-    ok(/Carlos Moto/.test(await p.textContent("[data-testid=grupo-em-rota]")), "Carlos aparece com as entregas dele");
+    await p.waitForSelector("[data-testid=linha-entrega]");
+    ok((await p.$$("[data-testid=linha-entrega]")).length === 3, "na rua agora: 3 entregas");
+    ok(/João Pereira.*Carlos Moto/.test(await p.textContent("[data-testid=linha-entrega]")), "quem saiu primeiro vem antes, com o entregador");
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sem rolagem para o lado");
-    // (+) de uma entrega em rota → produtos
-    await p.click("[data-testid=grupo-em-rota] [data-testid=linha-entrega] button[aria-expanded=false]");
-    ok(/X-Burger da casa|X-Bacon duplo/.test(await p.textContent("[data-testid=grupo-em-rota]")), "(+) da entrega mostra os produtos");
-    // (+) de um entregador no desempenho → produtos somados + entregas
-    await p.click("[data-testid=linha-entregador] button[aria-expanded=false]");
-    const linha = await p.textContent("[data-testid=linha-entregador]");
-    ok(/Produtos entregues \(somados\)/.test(linha) && /Entregas \(\d+\)/.test(linha), "(+) do entregador mostra produtos somados e as entregas");
-    ok((await p.$$("[data-testid=linha-entregador]")).length === 2, "desempenho: uma linha por entregador");
+    await p.click("[data-testid=linha-entrega] button[aria-expanded=false]");
+    ok(/X-Bacon duplo/.test(await p.textContent("ul[aria-label='Entregas na rua']")), "Ver itens mostra os produtos");
     await p.waitForSelector("[data-testid=entregador-mapa]");
     ok((await p.$$("[data-testid=entregador-mapa]")).length === 2, "mapa ao vivo: 2 entregadores com GPS");
     ok((await p.$$("[data-testid=ordem-entrega]")).length === 4, "mapa ao vivo: ordem das entregas (entregue, próxima, falta)");
     ok(/próxima/.test(await p.textContent("[data-testid=mapa-ao-vivo]")) && /entregue/.test(await p.textContent("[data-testid=mapa-ao-vivo]")), "mostra o que já foi entregue e a próxima");
     ok(!!(await p.$("[data-testid=mapa-embutido]")), "mapa do Google (embutido, sem chave) na posição do entregador");
-    ok(!!(await p.$("[data-testid=graficos-entregadores]")), "gráficos por entregador aparecem");
-    await p.waitForSelector("[data-testid=alertas-entregas]");
-    ok(/Tudo certo/.test(await p.textContent("[data-testid=alertas-entregas]")), "alertas: nenhum GPS parado nem confirmação sem GPS");
-    // (+) de uma entrega já feita → trajeto e comprovante da confirmação
-    await p.click("[data-testid=linha-entregador] [data-testid=linha-entrega] button[aria-expanded=false]");
+    ok(!(await p.$("[data-testid=alertas-entregas]")), "sem alerta quando está tudo certo");
+    await print(p, `entregadores-${nome}`);
+    await p.click("button[aria-label^='Desempenho:']");
+    await p.locator("button:has-text('Carlos Moto'):visible").first().click();
+    // uma entrega já feita → itens, trajeto e comprovante da confirmação
+    await p.click("[data-testid=linha-entrega] button[aria-expanded=false]");
     await p.waitForSelector("[data-testid=trajeto-entrega]");
     ok(/Código confirmado às .* neste ponto \(precisão de 9 m\)/.test(await p.textContent("[data-testid=comprovante-entrega]")), "comprovante: ponto e precisão de onde o código foi digitado");
     ok(!!(await p.$("[data-testid=desenho-trajeto] polyline")), "trajeto desenhado (sem chave do Google)");
     ok(/percorridos/.test(await p.textContent("[data-testid=trajeto-entrega]")), "distância percorrida e tempo da entrega");
-    if (PRINTS) await p.locator("[data-testid=linha-entregador] [data-testid=linha-entrega]").first().screenshot({ path: join(PRINTS, `trajeto-${nome}.png`) }).catch(() => {});
-    await print(p, `entregadores-${nome}`);
+    await print(p, `desempenho-${nome}`);
     ok(erros.length === 0, `sem erro de tela${erros.length ? `: ${erros[0]}` : ""}`);
     await p.context().close();
   }

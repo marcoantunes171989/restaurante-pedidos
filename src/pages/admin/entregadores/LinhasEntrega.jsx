@@ -1,102 +1,52 @@
-// Peças compartilhadas da tela Entregadores: botão (+), linha de uma entrega
-// que expande para os produtos e o resumo de produtos agrupados.
+// Uma entrega da tela Entregadores, que abre para os produtos e o trajeto.
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
 import { formatarMinutos } from "../../../lib/entregadoresApi";
 import { formatarQuantidade, hora, itensDoPedido, numeroDoPedido, produtosAgrupados, temposDaEntrega, valorDaEntrega } from "../../../lib/relatorios/analiseEntregas.js";
-import { formatCurrency } from "../../pdv/pdvHelpers.js";
+import { reais } from "../dashboard/formatos.js";
+import { Botao, Itens, Linha } from "../operacao/Pecas.jsx";
 import TrajetoEntrega from "./TrajetoEntrega.jsx";
 
-const dataCurta = (iso) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "");
+const dataCurta = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+const pagamentoDaEntrega = (o) => (o.paymentStatus === "paid" ? "Pago" : o.pagamentoForma ? `Cobrar em ${o.pagamentoForma}` : "Cobrar na entrega");
+const itensDe = (o) => itensDoPedido(o).map((i) => [`${formatarQuantidade(i.quantidade)} ${i.nome}`, reais(i.valor), i.obs]);
 
-/** Botão redondo (+)/(−) que abre e fecha uma linha. Petróleo, como as ações do admin. */
-export function BotaoExpandir({ aberto, onClick, rotulo, controla }) {
-  const Icone = aberto ? Minus : Plus;
+/** Pedido que está com o entregador agora. Passou de 45 minutos, o tempo fica vermelho. */
+export function EntregaNaRua({ pedido: o, agora }) {
+  const [aberta, setAberta] = useState(false);
+  const min = temposDaEntrega(o, agora).emRotaHa ?? 0;
   return (
-    <button type="button" onClick={onClick} aria-expanded={aberto} aria-controls={controla} aria-label={`${aberto ? "Fechar" : "Abrir"} ${rotulo}`}
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] ${aberto ? "border-[#012E46] bg-[#012E46] text-white" : "border-[#012E46]/30 bg-white text-[#012E46] hover:border-[#012E46]"}`}>
-      <Icone className="h-4 w-4" aria-hidden="true" />
-    </button>
+    <>
+      <Linha data-testid="linha-entrega" lado={[Math.round(min), Math.round(min) === 1 ? "minuto" : "minutos", min >= 45]} titulo={`${o.customer || "Cliente"}, pedido ${numeroDoPedido(o)}`} situacao={o.entregadorNome || "Sem entregador"} texto={`Saiu às ${hora(o.saiuEntregaEmISO)}. ${pagamentoDaEntrega(o)}`} valor={reais(valorDaEntrega(o))}>
+        <Botao variante="ghost" aria-expanded={aberta} aria-label={`${aberta ? "Fechar" : "Ver"} itens do pedido ${numeroDoPedido(o)}`} onClick={() => setAberta(!aberta)}>{aberta ? "Fechar" : "Ver itens"}</Botao>
+      </Linha>
+      {aberta && <li className="ge-aberta"><Itens itens={itensDe(o)} /></li>}
+    </>
   );
 }
 
-/** Lista de produtos de uma entrega (ou de várias, já somados). */
-export function ListaProdutos({ itens = [], id }) {
-  if (!itens.length) return <p id={id} className="text-xs text-[#667085]">Sem itens neste pedido.</p>;
+/** As entregas de um entregador no período: cada uma abre os itens e o caminho percorrido (migration 308). */
+export function EntregasDoPeriodo({ entregas }) {
+  const [aberta, setAberta] = useState(null);
+  const [quantas, setQuantas] = useState(8);
+  const somados = produtosAgrupados(entregas).slice(0, 8);
   return (
-    <ul id={id} className="divide-y divide-[#EEF2F4] rounded-xl border border-[var(--pp-border)] bg-white">
-      {itens.map((it, i) => (
-        <li key={`${it.nome}-${i}`} className="flex items-start justify-between gap-3 px-3 py-2 text-[13px]">
-          <span className="min-w-0">
-            <span className="font-semibold text-[#012E46] tabular-nums">{formatarQuantidade(it.quantidade)}x</span>{" "}
-            <span className="text-[#1F2933]">{it.nome}</span>
-            {it.obs && <span className="block text-[11px] text-[#667085]">{it.obs}</span>}
-          </span>
-          <span className="shrink-0 tabular-nums text-[#475467]">{formatCurrency(it.valor)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Produtos somados de um conjunto de entregas, como chips ("3x X-Burger"). */
-export function ProdutosAgrupados({ entregas = [], maximo = 12 }) {
-  const lista = produtosAgrupados(entregas);
-  if (!lista.length) return null;
-  const visiveis = lista.slice(0, maximo);
-  return (
-    <div>
-      <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#667085]">Produtos entregues (somados)</p>
-      <ul className="flex flex-wrap gap-1.5">
-        {visiveis.map((p) => (
-          <li key={p.nome} className="rounded-full border border-[var(--pp-border)] bg-white px-2.5 py-1 text-[12px] text-[#344054]">
-            <span className="font-semibold text-[#012E46] tabular-nums">{formatarQuantidade(p.quantidade)}x</span> {p.nome}
-          </li>
-        ))}
-        {lista.length > maximo && <li className="px-1 py-1 text-[12px] text-[#667085]">+{lista.length - maximo} outro(s)</li>}
-      </ul>
-    </div>
-  );
-}
-
-/**
- * Uma entrega: número, cliente, horários e valor. O (+) abre os produtos.
- * `emRota` mostra há quanto tempo está na rua; senão mostra rota e confirmação.
- */
-export function LinhaEntrega({ pedido, emRota = false, agora = new Date(), mostrarData = false }) {
-  const [aberto, setAberto] = useState(false);
-  const t = temposDaEntrega(pedido, agora);
-  const idProdutos = `produtos-${pedido.id}`;
-  const atrasado = emRota && t.emRotaHa != null && t.emRotaHa >= 45;
-  const confirmada = !!pedido.entregueClienteEmISO;
-  return (
-    <li className="py-2" data-testid="linha-entrega">
-      <div className="flex items-center gap-3">
-        <BotaoExpandir aberto={aberto} onClick={() => setAberto((v) => !v)} rotulo={`produtos do pedido ${numeroDoPedido(pedido)}`} controla={idProdutos} />
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-2 text-[13px] font-semibold text-[#1F2933]">
-            Pedido #{numeroDoPedido(pedido)}
-            <span className="font-normal text-[#667085]">{pedido.customer || "Cliente"}</span>
-          </p>
-          <p className="text-[11px] text-[#667085]">
-            {mostrarData && `${dataCurta(pedido.saiuEntregaEmISO)} · `}Saiu {hora(pedido.saiuEntregaEmISO)}
-            {emRota
-              ? <> · <span className={atrasado ? "font-semibold text-[var(--pp-warning-text)]" : ""}>na rua há {formatarMinutos(t.emRotaHa)}</span></>
-              : confirmada ? ` · entregue ${hora(pedido.entregueClienteEmISO)} · rota ${formatarMinutos(t.rota)}` : " · sem confirmação do código"}
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-[13px] font-semibold tabular-nums text-[#012E46]">{formatCurrency(valorDaEntrega(pedido))}</p>
-          <p className={`text-[11px] ${pedido.paymentStatus === "paid" ? "text-[#1F7A3D]" : "text-[#667085]"}`}>{pedido.paymentStatus === "paid" ? "Pago" : `Cobrar${pedido.pagamentoForma ? `: ${pedido.pagamentoForma}` : " na entrega"}`}</p>
-        </div>
+    <>
+      <div><h3>Entregas</h3>
+        <ul className="op-itens ge-itens">
+          {entregas.slice(0, quantas).map((o) => {
+            const n = numeroDoPedido(o), t = temposDaEntrega(o), abriu = aberta === o.id;
+            return (
+              <li key={o.id} data-testid="linha-entrega">
+                <span><button type="button" className="rs-link" aria-expanded={abriu} aria-label={`Pedido ${n}, ${o.customer || "cliente"}`} onClick={() => setAberta(abriu ? null : o.id)}>Pedido {n}</button><span className="dp-detalhe">{o.customer || "Cliente"}. {dataCurta(o.saiuEntregaEmISO)}, saiu às {hora(o.saiuEntregaEmISO)}{o.entregueClienteEmISO ? ` e chegou em ${formatarMinutos(t.rota)}` : ", sem o código do cliente"}</span></span>
+                <span>{reais(valorDaEntrega(o))}</span>
+                {abriu && <div className="ge-trajeto"><Itens itens={itensDe(o)} /><TrajetoEntrega pedidoId={o.id} /></div>}
+              </li>
+            );
+          })}
+        </ul>
+        {entregas.length > quantas && <Botao variante="ghost" onClick={() => setQuantas(quantas + 20)}>Ver mais</Botao>}
       </div>
-      {aberto && (
-        <div className="mt-2 space-y-2 pl-12">
-          <ListaProdutos id={idProdutos} itens={itensDoPedido(pedido)} />
-          {/* Entrega do histórico: o caminho percorrido e onde o código foi confirmado (migration 308). */}
-          {!emRota && <TrajetoEntrega pedidoId={pedido.id} />}
-        </div>
-      )}
-    </li>
+      {somados.length > 0 && <Itens itens={somados.map((p) => [p.nome, formatarQuantidade(p.quantidade)])} />}
+    </>
   );
 }

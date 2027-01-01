@@ -12,6 +12,8 @@ import TabletCliente from "../../src/app/TabletCliente.jsx";
 import CozinhaKds from "../../src/app/CozinhaKds.jsx";
 import PainelPedidos from "../../src/app/PainelPedidos.jsx";
 import CardapioPublico from "../../src/CardapioPublico.jsx";
+import { supabase } from "../../src/lib/supabase.js";
+import * as gestao from "../gestao-exemplo.mjs";
 import * as operacao from "../operacao-exemplo.js";
 
 const params = new URLSearchParams(location.search);
@@ -58,6 +60,9 @@ const comandasRegistradas = Array.from({ length: 12 }, (_, i) => ({ codigo: `HAM
 
 const naOperacao = ["mesas", "comandas-gestao", "comandas", "chamados", "setores", "setor-impressoras", "impressoes"].includes(params.get("tela"));
 const daOperacao = naOperacao ? { orders: [...operacao.orders, ...orders.filter((o) => o.paymentStatus === "paid" || o.status === "cancelled")], mesas: operacao.mesas, chamados: operacao.chamados, impressoras: operacao.impressoras, impressoesCozinha: operacao.impressoes, categoriasDb: categoriasDb.map((c) => ({ ...c, impressoraId: operacao.categoriasComImpressora[c.id] ?? null })) } : {};
+const NA_GESTAO = ["products", "categorias", "promocoes", "cupons", "crm", "fidelidade", "cardapioqr", "cardapioext", "entregadores", "ifood"];
+const daGestao = NA_GESTAO.includes(params.get("tela")) ? { ...gestao, impressoras: operacao.impressoras, impressorasApi: {} } : {};
+if (params.get("tela") === "ifood") supabase.auth.getSession = async () => ({ data: { session: { access_token: "teste" } } });
 
 function Painel() {
   const [secao, setSecao] = useState(params.get("tela") || "dashboard");
@@ -65,15 +70,14 @@ function Painel() {
   const [loja, setLoja] = useState(9);
   const [formUsuario, setFormUsuario] = useState({ name: "", email: "", password: "", role: "", cargoId: "", lojaId: "" });
   const [formAcesso, setFormAcesso] = useState({ id: "", label: "", desc: "", type: "Operacional" });
-  const [formProduto, setFormProduto] = useState({ name: "", category: "", price: "" });
   return (
     <AdminView currentUser={users[0]} isSuperAdmin lojas={lojas} lojaInfo={lojas.find((l) => l.id === loja)} lojaContexto={loja} setLojaContexto={setLoja}
       adminSection={secao} setAdminSection={setSecao} relatorioSub={sub} onRelatorioSubChange={setSub}
-      products={products} categories={["Lanches", "Bebidas"]} categoriasDb={categoriasDb} users={users} usersLoja={users} accesses={accesses} cargos={cargos}
-      userForm={formUsuario} setUserForm={setFormUsuario} accessForm={formAcesso} setAccessForm={setFormAcesso} adminForm={formProduto} setAdminForm={setFormProduto}
+      products={products} categoriasDb={categoriasDb} users={users} usersLoja={users} accesses={accesses} cargos={cargos}
+      userForm={formUsuario} setUserForm={setFormUsuario} accessForm={formAcesso} setAccessForm={setFormAcesso}
       orders={orders} mesas={mesas} promocoes={promocoes} cupons={cupons} clientes={clientes} chamados={chamados} auditoria={auditoria} setores={setores}
       formasPagamento={formasPagamento} pdvsCaixa={pdvsCaixa} caixasLoja={caixasLoja} comandasRegistradas={comandasRegistradas} caixaPolitica={{ controla: true }}
-      caixaApi={{}} pdvApi={{}} operadoresCaixaApi={{}} impressorasApi={{}} setoresApi={{}} opcoesApi={{}} fidApi={{}} fiscalApi={{}} lojaFiscalApi={{}} centralFiscalApi={{}} onSair={() => {}} {...daOperacao} />
+      caixaApi={{}} pdvApi={{}} operadoresCaixaApi={{}} impressorasApi={{}} setoresApi={{}} opcoesApi={{}} fidApi={{}} fiscalApi={{}} lojaFiscalApi={{}} centralFiscalApi={{}} onSair={() => {}} {...daOperacao} {...daGestao} />
   );
 }
 

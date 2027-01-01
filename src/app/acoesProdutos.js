@@ -62,6 +62,13 @@ function montarPatchDoProduto(dados, patchVinculosFiscais) {
   };
 }
 
+const numero = (v) => Number(v) || 0;
+const COLUNAS_DO_AJUSTE = {
+  price: ["preco", numero], cost: ["custo", numero], estoque: ["estoque", numero], active: ["ativo", Boolean],
+  setorId: ["setor_id", (v) => v || null], impressoraId: ["impressora_id", (v) => v || null],
+  visivelTablet: ["visivel_tablet", Boolean], visivelQr: ["visivel_qr", Boolean], visivelExterno: ["visivel_externo", Boolean],
+};
+
 export function criarAcoesProdutos(ctx) {
   const { servicos } = ctx;
   const semPermissao = () => !ctx.canAccess(ctx.currentUser, "admin");
@@ -194,6 +201,24 @@ export function criarAcoesProdutos(ctx) {
     }
   }
 
+  // Ajuste rápido da tela Produtos: grava só o que mudou. O estoque nunca vai junto sem ter sido alterado,
+  // para não apagar uma baixa feita por uma venda no mesmo instante. Devolve true quando gravou.
+  async function ajustarProduto(pid, campos) {
+    if (semPermissao()) { negar(); return false; }
+    const colunas = {};
+    for (const [campo, [coluna, ler]] of Object.entries(COLUNAS_DO_AJUSTE)) if (campos[campo] !== undefined) colunas[coluna] = ler(campos[campo]);
+    if (!Object.keys(colunas).length) return true;
+    try {
+      if (ctx.dbReady) await servicos.atualizarProduto(pid, colunas);
+    } catch (e) {
+      ctx.notify("error", "Erro ao salvar: " + mensagemDe(e));
+      return false;
+    }
+    ctx.setProducts((lista) => lista.map((p) => (p.id === pid ? { ...p, ...campos } : p)));
+    ctx.auditar("editar", "produto", pid, { nome: ctx.products.find((p) => p.id === pid)?.name });
+    return true;
+  }
+
   // Salva os campos QR do produto (visibilidade no QR, setor, ordem) sem exigir os
   // demais — usado pela tela "Cardápio QR". Reaproveita colunas existentes.
   async function salvarProdutoQr(pid, campos) {
@@ -228,5 +253,5 @@ export function criarAcoesProdutos(ctx) {
     ctx.notify("success", "Produto excluído.");
   }
 
-  return { addProduct, toggleProduct, editarProduto, aplicarCreditoSimples, vincularProdutoSetor, salvarProdutoQr, removerProduto };
+  return { addProduct, toggleProduct, editarProduto, aplicarCreditoSimples, vincularProdutoSetor, ajustarProduto, salvarProdutoQr, removerProduto };
 }

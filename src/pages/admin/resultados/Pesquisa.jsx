@@ -63,7 +63,10 @@ function Tabela({ colunas, linhas, total, ordem, ordenarPor, abrir, podeAbrir, a
           {linhas.map((l) => (
             <tr key={idDe(l)} className={aberta != null && aberta === idDe(l) ? "rs-aberta" : undefined}>
               {colunas.map((c, i) => {
-                if (!i) return <th key={c.id} scope="row" className={c.largo ? "rs-largo" : undefined}>{abrir && podeAbrir(l) ? <button type="button" className="rs-link" data-testid={prefixo && `${prefixo}${idDe(l)}`} onClick={() => abrir(l)}>{nomeDaLinha(colunas, l)}</button> : nomeDaLinha(colunas, l)}</th>;
+                if (!i) {
+                  const nome = abrir && podeAbrir(l) ? <button type="button" className="rs-link" data-testid={prefixo && `${prefixo}${idDe(l)}`} onClick={() => abrir(l)}>{nomeDaLinha(colunas, l)}</button> : nomeDaLinha(colunas, l);
+                  return <th key={c.id} scope="row" className={c.largo ? "rs-largo" : undefined}>{c.sub || c.foto ? <span className="rs-quem">{c.foto?.(l)}<span>{nome}<span className="dp-detalhe">{c.sub?.(l)}</span></span></span> : nome}</th>;
+                }
                 const { z, tom } = tipoDe(c);
                 const classe = [z && "rs-n", c.forte && "rs-forte", !z && "rs-apoio", c.ruim?.(l) ? "dp-ruim" : tom?.(valorDe(c, l))].filter(Boolean).join(" ");
                 return <td key={c.id} className={classe}>{textoDe(c, l)}</td>;
@@ -88,7 +91,7 @@ function ListaNoCelular({ colunas, linhas, total, abrir, podeAbrir, noCelular, i
           return (
             <li key={idDe(l)}>
               <Linha {...(Linha === "button" && { type: "button", onClick: () => abrir(l) })} className="rs-cartao">
-                <span><span className="rs-nome">{x.nome || nomeDaLinha(colunas, l)}</span><span className={`dp-detalhe${x.ruim ? " dp-ruim" : ""}`}>{x.detalhe}</span></span>
+                {x.foto}<span><span className="rs-nome">{x.nome || nomeDaLinha(colunas, l)}</span><span className={`dp-detalhe${x.ruim ? " dp-ruim" : ""}`}>{x.detalhe}</span></span>
                 <b>{x.valor || (forte && textoDe(forte, l))}</b>
               </Linha>
             </li>
