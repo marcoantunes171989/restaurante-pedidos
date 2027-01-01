@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 // Caixa Operacional (/operacional/caixa): quando existe uma impressora marcada como "imprime sozinho"
-// para NFC-e (cadastro em Setor Impressoras, mesma trava do PDV principal), o cupom da nota sai
+// para NFC-e (cadastro em Impressoras, mesma trava do PDV principal), o cupom da nota sai
 // na hora em que a SEFAZ autoriza, sem exigir novo clique do operador.
 import { act } from "react"
 import { createRoot } from "react-dom/client"

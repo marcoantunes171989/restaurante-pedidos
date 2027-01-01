@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { ROTULO_ORIGEM } from "../../../lib/whatsappAutomatico";
 import { Aviso, Botao } from "./Pagina.jsx";
-import { comDias, concluida, hora, nomeDe } from "./conversas.js";
+import { comDias, concluida, hora, nomeDe, tempoDaConversa } from "./conversas.js";
 
 function Balao({ m }) {
   if (m.dia) return <p className="dp-detalhe wz-dia">{m.dia}</p>;
@@ -12,19 +12,18 @@ function Balao({ m }) {
   return <div className={`wz-balao${nosso ? " wz-nosso" : ""}`}>{m.texto}<span className="dp-detalhe">{quem}{hora(m.criado_em)}</span></div>;
 }
 
-function Topo({ c, assumiu, ocupado, voltar, verCliente, origem, acoes, podeConcluir }) {
-  const quem = concluida(c) ? "Conversa concluída" : assumiu ? `${c.responsavel_nome || "A equipe"} atende até ${hora(c.humano_ate)}` : "O robô está respondendo";
+function Topo({ c, assumiu, ocupado, voltar, verCliente, origem, acoes, podeConcluir, meta, agora, eu }) {
+  const tempo = tempoDaConversa(c, meta, agora);
+  const atende = c.responsavel_nome && c.responsavel_nome !== eu ? c.responsavel_nome : "Você";
+  const quem = concluida(c) ? "Conversa concluída" : assumiu ? (atende === "Você" ? "Você está atendendo" : `${atende} está atendendo`) : tempo.tom ? "Ninguém assumiu" : "O robô está respondendo";
   const aparelho = [origem?.aparelho?.rotulo, origem?.regiao?.uf].filter(Boolean).join(", ");
   return (
     <header className="wz-topo">
       <Botao variante="ghost" className="wz-so-celular" onClick={voltar} aria-label="Voltar para as conversas"><ArrowLeft size={18} aria-hidden="true" /></Botao>
-      <div className="wz-quem"><h2 className="pp-titulo-item">{nomeDe(c)}</h2><p className="dp-detalhe">{quem}{aparelho && <span data-testid="origem-resumo">{`. ${aparelho}`}</span>}</p></div>
+      <div className="wz-quem"><h2 className="pp-titulo-item">{nomeDe(c)}</h2><p className={`dp-detalhe${tempo.tom === "passou" ? " wz-passou" : ""}`}>{[quem, tempo.tom && tempo.texto].filter(Boolean).join(", ")}{aparelho && <span data-testid="origem-resumo">{`. ${aparelho}`}</span>}</p></div>
       <Botao variante="ghost" className="wz-ver-cliente" onClick={verCliente}>Cliente</Botao>
       <div className="wz-topo-acoes">
-        <div role="group" aria-label="Quem responde" className="rs-abas">
-          <button type="button" aria-pressed={!assumiu} disabled={!!ocupado} onClick={() => { if (assumiu) acoes.devolver(); }}>Robô</button>
-          <button type="button" aria-pressed={assumiu} disabled={!!ocupado} onClick={() => { if (!assumiu) acoes.assumir(); }}>Eu atendo</button>
-        </div>
+        {!concluida(c) && (assumiu ? <Botao variante="ghost" disabled={!!ocupado} onClick={acoes.devolver}>Devolver ao robô</Botao> : <Botao disabled={!!ocupado} onClick={acoes.assumir}>Atender</Botao>)}
         {podeConcluir && <Botao variante="ghost" disabled={!!ocupado} onClick={concluida(c) ? acoes.reabrir : acoes.concluir}>{concluida(c) ? "Reabrir" : "Concluir"}</Botao>}
       </div>
     </header>
@@ -44,7 +43,7 @@ function TopoDaNova({ nova, mudar, voltar }) {
 }
 
 /** A conversa aberta (ou a nova): mensagens, respostas prontas e o campo de escrever. */
-export default function Conversa({ c, nova, mudarNova, mensagens, prontas, texto, escrever, enviar, ocupado, aviso, voltar, ...topo }) {
+export default function Conversa({ c, nova, mudarNova, mensagens, prontas, criarProntas, sugestao, texto, escrever, enviar, ocupado, aviso, voltar, ...topo }) {
   const area = useRef(null);
   const campo = useRef(null);
   // Mensagem nova ou outra conversa: mostra o fim, sem mexer na rolagem da página.
@@ -67,7 +66,9 @@ export default function Conversa({ c, nova, mudarNova, mensagens, prontas, texto
       </div>
       <div className="wz-responder">
         <Aviso aviso={aviso} />
+        {sugestao && !texto && <div className="wz-sugestao"><p><span className="dp-detalhe">Resposta sugerida</span>{sugestao}</p><Botao variante="ghost" onClick={() => { escrever(sugestao); campo.current?.focus(); }}>Usar</Botao></div>}
         {prontas.length > 0 && <div className="wz-prontas" role="group" aria-label="Respostas prontas">{prontas.map((r, i) => <button key={`${r.titulo}-${i}`} type="button" title={r.texto} onClick={() => escrever(texto ? `${texto}\n${r.texto}` : r.texto)}>{r.titulo}</button>)}</div>}
+        {!prontas.length && criarProntas && <button type="button" className="wz-criar" onClick={criarProntas}>Criar respostas prontas</button>}
         <div className="wz-escrever">
           <textarea ref={campo} rows={1} className="wz-campo pp-controle-livre" aria-label="Mensagem" placeholder="Escreva a resposta" value={texto} onChange={(e) => escrever(e.target.value.slice(0, 4000))}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); } }} />

@@ -111,8 +111,8 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, naoLidasFunil, foraDaMetaW
     entrada("chamados", <IconMesas />, "Chamados"),
     entrada(ADMIN_COZINHA_NAV.id, <IconCozinha />, ADMIN_COZINHA_NAV.label),
     entrada("setores", <IconCategorias />, "Setores de Produtos"),
-    entrada("setor-impressoras", <IconImpressora />, "Setor Impressoras"),
-    entrada("impressoes", <IconImpressora />, "Impressões Setores"),
+    entrada("setor-impressoras", <IconImpressora />, "Impressoras"),
+    entrada("impressoes", <IconImpressora />, "Fila de impressão"),
   ];
   const gestao = [
     entrada("products", <IconProdutos />, "Produtos"),

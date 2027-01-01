@@ -820,7 +820,7 @@ function CashierPdv({
   const lojaEmiteNfe = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
   // NFC-e de entrega a domicílio: exige que a loja tenha ligado em Parâmetros › Emissão (migration 206).
   const entregaNaLoja = lojaEmiteNfce && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
-  // Impressoras marcadas em Setor Impressoras (migration 241, aceita mais de uma por finalidade).
+  // Impressoras marcadas em Impressoras (migration 241, aceita mais de uma por finalidade).
   // Venda Balcão não fala com a SEFAZ: imprime sozinha, uma cópia por impressora marcada, ao fechar a conta.
   const {
     vendaBalcao: impressorasVendaBalcao, comprovante: impressorasComprovante, nfce: impressorasNfce, nfe: impressorasNfe,
@@ -828,7 +828,7 @@ function CashierPdv({
   // Comprovante de pagamento (mesa/comanda), pelo botão ou pelas teclas P e C da tela "Pagamento
   // concluído", passa pelo QZ Tray quando há impressora marcada; sem isso abre a janela com o
   // diálogo do sistema. NFC-e/NF-e nunca abrem janela sozinhas: o modal de emissão pergunta se o
-  // operador quer visualizar. Com impressora "imprime sozinho" com Destino em Setor Impressoras, a
+  // operador quer visualizar. Com impressora "imprime sozinho" com Destino em Impressoras, a
   // nota sai direto nela pelo QZ Tray (uma cópia por impressora) assim que a SEFAZ autoriza.
   // Endereço que o cliente informou no cardápio; no pagamento de várias entregas juntas não vale (são clientes diferentes).
   const enderecoInformado = useEnderecoDoPedido(supabase, contaAtual?.multiPagamento ? [] : pedidosDaConta);
@@ -1352,7 +1352,7 @@ function CashierPdv({
     setSucesso(dadosSucesso);
     // Guarda o cupom no aparelho para "Recuperar cupom" (Alt+R); só venda realmente gravada.
     if (vendaGravada) guardarCupomRecente(lojaInfo?.id, dadosSucesso);
-    // Venda Balcão com impressora marcada (Setor Impressoras): imprime o cupom do cliente sozinho,
+    // Venda Balcão com impressora marcada (Impressoras): imprime o cupom do cliente sozinho,
     // na janela já aberta no clique — abrir uma nova aqui seria bloqueada.
     if (balcao && vendaGravada && janelasBalcao.some(Boolean)) {
       sessao.balcaoEmUso = true;
@@ -1631,7 +1631,7 @@ function CashierPdv({
   }
 
   // Chamado pelo botão ou pelas teclas P e C da tela "Pagamento concluído". Havendo impressora
-  // marcada em Setor Impressoras → "Comprovante (mesa/comanda)", abre as janelas JÁ no clique (o
+  // marcada em Impressoras → "Comprovante (mesa/comanda)", abre as janelas JÁ no clique (o
   // QZ Tray só responde depois de um await e o navegador bloquearia o pop-up) e tenta o QZ Tray
   // primeiro. Sem nenhuma marcada, segue o caminho de sempre: janela com o diálogo do sistema.
   function imprimirComprovanteAuto(dadosDoComprovante, variante) {
@@ -1642,12 +1642,12 @@ function CashierPdv({
 
   /** Ctrl+G (seção 6): abre a gaveta de dinheiro via QZ Tray — achado testando em homologação, o
    * atalho não fazia nada. Usa a(s) mesma(s) impressora(s) marcada(s) "Comprovante (mesa/comanda)"
-   * em Setor Impressoras (já é a impressora física do caixa), já que o projeto não tem um
+   * em Impressoras (já é a impressora física do caixa), já que o projeto não tem um
    * cadastro separado de "impressora com gaveta". Sem nenhuma configurada, avisa em vez de fingir. */
   async function abrirGaveta() {
     const destinos = impressorasComprovante.map((i) => i.destino).filter(Boolean);
     if (!destinos.length) {
-      notify("error", "Nenhuma impressora de comprovante configurada em Setor Impressoras — não há como abrir a gaveta.");
+      notify("error", "Nenhuma impressora de comprovante configurada em Operação, Impressoras — não há como abrir a gaveta.");
       return;
     }
     const resultados = await Promise.all(destinos.map((d) => abrirGavetaViaAcbr({ destino: d })));

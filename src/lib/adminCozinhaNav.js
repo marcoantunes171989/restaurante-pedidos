@@ -34,8 +34,8 @@ export const ADMIN_OPERACAO_ITENS = itensDoMenu([
   ["chamados", "Chamados"],
   [ADMIN_COZINHA_NAV.id, ADMIN_COZINHA_NAV.label],
   ["setores", "Setores de Produtos"],
-  ["setor-impressoras", "Setor Impressoras"],
-  ["impressoes", "Impressões Setores"],
+  ["setor-impressoras", "Impressoras"],
+  ["impressoes", "Fila de impressão"],
 ]);
 
 export const ADMIN_VISAO_GERAL_ITENS = itensDoMenu([

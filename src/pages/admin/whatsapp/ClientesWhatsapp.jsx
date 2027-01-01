@@ -19,7 +19,6 @@ export default function ClientesWhatsapp({ lojaId, nomeLoja = "", pedidos = SEM_
   const [erro, setErro] = useState("");
   const [tentativa, setTentativa] = useState(0);
   const [aberto, setAberto] = useState(null); // telefone
-  const [lista, setLista] = useState({ vez: 0 }); // veio de um aviso: a tabela reabre já filtrada
 
   useEffect(() => {
     let vivo = true;
@@ -38,9 +37,9 @@ export default function ClientesWhatsapp({ lojaId, nomeLoja = "", pedidos = SEM_
       apoio={`${base.datas}${base.datasDeAntes ? ` comparado com ${base.datasDeAntes}` : ""}`} acoes={<FiltroPeriodo {...filtro} />}>
       {erro ? <AvisoErro mensagem={erro} onTentar={() => { setErro(""); setTentativa((n) => n + 1); }} /> : !brutos ? <Carregando rotulo="Carregando os clientes…" /> : (
         <>
-          <Painel dados={tela} semBase={base.semBase} chave={chave} podeAbrir={() => true} abrir={(a) => { setAberto(null); setLista({ vez: lista.vez + 1, filtro: a.filtro }); }} />
+          <Painel dados={tela} semBase={base.semBase} chave={chave} podeAbrir={() => true} abrir={(a) => setAberto(a.contato)} />
           <div className="rs-corpo">
-            <TabelaDaTela key={lista.vez} aba="clientes" tabela={tela.tabela} filtroInicial={lista.filtro} sobre={sobre(base.datas, nomeLoja)} abrirLinha={(c) => setAberto(c.telefone)} aberta={contato?.telefone} />
+            <TabelaDaTela aba="clientes" tabela={tela.tabela} sobre={sobre(base.datas, nomeLoja)} abrirLinha={(c) => setAberto(c.telefone)} aberta={contato?.telefone} />
             {contato && <FichaDoContato key={contato.telefone} c={contato} nomeLoja={nomeLoja} lojaId={lojaId} api={api} funilApi={funilApi} abrirConversa={abrirConversa} criarOportunidade={criarOportunidade} fechar={() => setAberto(null)}
               salvo={(novo) => setBrutos((bs) => bs.map((b) => (b.telefone === novo.telefone ? { ...b, ...novo } : b)))} />}
           </div>

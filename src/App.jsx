@@ -108,10 +108,9 @@ import { filtrarPorLojaEstrita, resolverLojaAtual } from "./lib/lojaScope";
 import { persistirLojaContextoSePronto, podeMontarPainelCozinha } from "./lib/lojaContextoStorage.js";
 import { nomeDaTela } from "./lib/modulos.js";
 import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueadaPorAjuste, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
-import { pedidoCombinaBuscaCompleta } from "./lib/buscaPedido";
 import PedidoRapido from "./components/admin/PedidoRapido";
 import { pedidosRealtimeGuard } from "./lib/pedidosRealtimeGuard";
-import { comandaVisivel, rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "./lib/numeroPedido";
+import { comandaVisivel, rotuloMesa, rotuloNumeroPedidoDia } from "./lib/numeroPedido";
 import BlocoDoIfood from "./components/ifood/BlocoDoIfood.jsx";
 import EscolhaDoCaixa from "./components/caixa/EscolhaDoCaixa.jsx";
 import { useCaixaDoComputador } from "./hooks/useCaixaDoComputador.js";
@@ -121,7 +120,6 @@ import { ehDominioProducao } from "./lib/ehDominioProducao.js";
 import { formatarDuracaoMin } from "./lib/duracaoMin.js";
 import CategoriaAdmin from "./pages/admin/CategoriaAdmin.jsx";
 import CuponsAdmin from "./pages/admin/CuponsAdmin.jsx";
-import SetoresCozinhaAdmin from "./pages/admin/SetoresCozinhaAdmin.jsx";
 import ControleAcessosSecao from "./pages/admin/ControleAcessosSecao.jsx";
 import OperacaoMobileView from "./pages/OperacaoMobileView.jsx";
 import { ADMIN_COZINHA_NAV, ACESSO_COZINHA, decidirAcessoCozinhaAdmin, montarSecoesBuscaAdmin } from "./lib/adminCozinhaNav";
@@ -159,7 +157,6 @@ import LoginPage from "./login/LoginPage.jsx";
 import PainelPedidos from "./app/PainelPedidos";
 import CozinhaKds from "./app/CozinhaKds";
 import { executarAutoTestes } from "./app/autoTestes";
-import { MesaAdmin } from "./app/MesaAdmin.jsx";
 import { useEstadoBaseDoApp } from "./app/estadoBaseDoApp.js";
 import { useAtalhoDaPaleta, useDestaquesDaSecao, useMenuDoAdmin } from "./app/estadoDoAdmin.js";
 import { useSessaoDoApp } from "./app/useSessaoDoApp.js";
@@ -226,7 +223,7 @@ import { isValidCommand } from "./app/comanda";
 import TelaManutencao from "./components/TelaManutencao";
 import { useStatusSistema } from "./hooks/useStatusSistema";
 import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
-import { IconProdutos, IconBusca, IconCarteira, IconRecibo, IconImpressora } from "./components/PrimeIcons";
+import { IconProdutos } from "./components/PrimeIcons";
 import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, CampoSelect, PrimeModal, Segmentado, BotaoIcone } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import HistoricoCaixasAdmin from "./pages/admin/HistoricoCaixasAdmin";
@@ -273,7 +270,6 @@ import { CampoDataDaCompra, DataDaCompraDaParcela } from "./components/admin/for
 import ListaDeLancamentos from "./pages/admin/financeiro/ListaDeLancamentos.jsx";
 import FiltroPeriodo from "./components/FiltroPeriodo.jsx";
 import { emDias, hojeISO as hojeLocal } from "./lib/periodos.js";
-import { inicioDaTendencia } from "./lib/chamadosTendencia.js";
 import { useUserSessionHeartbeat } from "./hooks/useUserSessionHeartbeat.js";
 import { useSessaoAuthPerdida } from "./hooks/useSessaoAuthPerdida";
 import { MSG_SESSAO_ENCERRADA } from "./lib/sessaoAuth";
@@ -290,7 +286,7 @@ import { normalizarRespostaCupom, validarCupomLocal } from "./pages/pdv/pdvCupom
 import { imprimirComprovanteConvenio } from "./pages/pdv/pdvCuponsTermicos";
 import {
   // estilos e cores compartilhados do painel
-  AVISO_EMPRESA_CAIXA, AVISO_SEM_CADASTRO, BARRA_PETROLEO, BRANCO_CSS, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, ICONE_PETROLEO_7, LARANJA, LINHA_ETAPA_PETROLEO, LINHA_ITEM_BRANCA, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PETROLEO, PONTO_PETROLEO_6, PONTO_PETROLEO_8, SELO_ATENCAO, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_SUAVE, SELO_OBRIGATORIO, SELO_PETROLEO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TEXTO_PETROLEO, TITULO_PETROLEO,
+  AVISO_EMPRESA_CAIXA, AVISO_SEM_CADASTRO, BARRA_PETROLEO, CAIXA_ESTOQUE_BAIXO, CAIXA_ESTOQUE_BASE, CAIXA_ESTOQUE_OK, CAIXA_INFO_LARANJA, CAIXA_INFO_PETROLEO, CARTAO_ADMIN, CARTAO_PRODUTO_TOPO, CATEGORIA_LINHA, CHIP_NEUTRO, ICONE_PETROLEO_7, LINHA_ITEM_BRANCA, MOLDURA_FOTO_64, MOLDURA_FOTO_80, PONTO_PETROLEO_6, SELO_FISCAL_BASE, SELO_FISCAL_PRONTO, SELO_OBRIGATORIO, TEXTO_AVISO_CINZA, TEXTO_MUTED_11, TITULO_PETROLEO,
 } from "./lib/estilosAdmin.js";
 import { useCargaInicialDoApp } from "./app/cargaInicialDoApp";
 import { sessaoEntreAbas } from "./lib/sessaoEntreAbas.js";
@@ -298,20 +294,24 @@ import preguicoso from "./components/preguicoso.jsx";
 import { sefazAvisoApi } from "./lib/sefazAvisoWhatsapp";
 import FallbackPainel from "./components/FallbackPainel.jsx";
 import SeletorDiasSemana from "./components/common/SeletorDiasSemana.jsx";
-import { Activity, AlertTriangle, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Clock, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X, EllipsisVertical } from "lucide-react";
+import { Activity, AlertTriangle, CircleHelp, ClipboardList, TrendingUp, CheckCircle2, Hourglass, Receipt, SearchX, ChevronRight, Store, Download, LockKeyhole, Clock, Plus, Check, ChevronDown, CircleX, FileText, FolderOpen, Globe, Image as ImageIcone, Info, Leaf, Link2, MessageSquare, Package, Pencil, Printer, QrCode, Scale, ShieldCheck, Sparkles, Star, Tablet, Tag, Trash2, Upload, X } from "lucide-react";
 import { somaDosItens } from "./lib/valorDoItem.js";
 import { CarregandoTexto } from "./components/Estados.jsx";
 import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CampoBusca, CLASSE_LINHA, CLASSE_LISTA, FiltroContado, MaisFiltros, Numeros, Situacao } from "./components/Lista.jsx";
-import ModalCentral from "./components/ModalCentral.jsx";
-import Paginacao from "./components/Paginacao.jsx";
 
 // Metadados VISUAIS do submenu lateral de Relatórios (Microgate 04): os rótulos
 // aparecem no menu e no título contextual da tela. Ids, paths e slugs vêm
 // exclusivamente de src/lib/relatoriosNav.js (RELATORIOS_IDS) e nunca são
 // repetidos neste arquivo.
 // Telas do painel baixadas só quando abertas (o login e a operação carregam mais rápido).
-const ImpressoesCozinhaAdmin = React.lazy(() => import("./pages/admin/ImpressoesCozinhaAdmin"));
-const SetorImpressorasAdmin = React.lazy(() => import("./pages/admin/SetorImpressorasAdmin"));
+// Operação (docs/dev/operacao-telas.md)
+const Mesas = React.lazy(() => import("./pages/admin/operacao/Mesas.jsx"));
+const Comandas = React.lazy(() => import("./pages/admin/operacao/Comandas.jsx"));
+const ComandasQr = React.lazy(() => import("./pages/admin/operacao/ComandasQr.jsx"));
+const Chamados = React.lazy(() => import("./pages/admin/operacao/Chamados.jsx"));
+const Setores = React.lazy(() => import("./pages/admin/operacao/Setores.jsx"));
+const Impressoras = React.lazy(() => import("./pages/admin/operacao/Impressoras.jsx"));
+const FilaDeImpressao = React.lazy(() => import("./pages/admin/operacao/FilaDeImpressao.jsx"));
 const AuditoriaRecebimentosAdmin = React.lazy(() => import("./pages/admin/AuditoriaRecebimentosAdmin"));
 const FiscalCaixaAdmin = React.lazy(() => import("./pages/admin/FiscalCaixaAdmin"));
 const DocumentacaoMelhoriasAdmin = React.lazy(() => import("./pages/admin/DocumentacaoMelhoriasAdmin"));
@@ -354,7 +354,6 @@ const CancelamentoNfce = preguicoso(() => import("./components/admin/fiscal/Canc
 const CancelamentoNfe = preguicoso(() => import("./components/admin/fiscal/CancelamentoNfe.jsx"));
 const XmlsFiscais = preguicoso(() => import("./components/admin/fiscal/XmlsFiscais.jsx"));
 const VendasSemNotaFiscal = preguicoso(() => import("./components/admin/fiscal/VendasSemNotaFiscal.jsx"));
-const GeradorComandas = preguicoso(() => import("./components/QRComandas").then((m) => ({ default: m.GeradorComandas })));
 
 // Aparência dos status do pedido e rótulos do tablet: continuam exportados daqui.
 export { statusMap, STATUS_TABLET_LABEL, itemDetails };
@@ -369,7 +368,7 @@ export { formatarDuracaoMin };
 // A regra de formato da comanda vive em app/comanda.js; continua exportada daqui.
 export { isValidCommand };
 // Telas do painel que ainda moram neste arquivo: exportadas para os testes.
-export { AdminView, ChamadosPainel, ComandasGestaoAdmin, ConvenioAdmin, FidelidadeAdmin, FinanceiroVisaoAdmin, LancamentosAdmin };
+export { AdminView, ConvenioAdmin, FidelidadeAdmin, FinanceiroVisaoAdmin, LancamentosAdmin };
 
 // Documento (CNPJ/CPF) — utilitários
 function docValido(s) { const d = soDigitos(s); return d.length === 11 || d.length === 14; }
@@ -1582,7 +1581,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
   // original da migration: permission denied virava "Nenhuma mesa cadastrada" no
   // TabletTableAccess).
   useMesasDaLoja({ dbReady, lojaAtual, notify, aplicarMesas: setMesas, aplicarErro: setMesasErro });
-  const { addMesa, editarMesa, toggleMesa, removerMesa } = criarAcoesMesas({
+  const { addMesa, editarMesa, toggleMesa } = criarAcoesMesas({
     currentUser, canAccess, notify, dbReady, lojaAtual, mesas, setMesas,
     servicos: { inserirMesa, atualizarMesa, excluirMesa },
   });
@@ -1991,7 +1990,7 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           atualizadoEm: vendasMudaramEm,
           // Sem servidor, o app está em dados locais: só recarregar a página resolve.
           atualizar: falhaBackend ? () => window.location.reload() : atualizarDadosVendas,
-        }}><AdminView setAuditoria={setAuditoria} confirmarRetirada={confirmarRetirada} onAbrirTelaExterna={abrirTelaExterna} fiscalVendaPdv={fiscalVendaPdv} currentUser={currentUser} products={products} categories={categories} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} users={users} accesses={accesses} userForm={userForm} setUserForm={setUserForm} addUser={addUser} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleUserAccess={toggleUserAccess} definirAcessos={definirAcessos} definirAcoesUsuario={definirAcoesUsuario} toggleUserStatus={toggleUserStatus} toggleAccessStatus={toggleAccessStatus} usersLoja={filtraLoja(users)} adminSection={adminSection} setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }} relatorioSub={relatorioSub} onRelatorioSubChange={(id) => setRelatorioSub(ehIdRelatorioValido(id) ? id : "geral")} formasPagamento={formasPagamentoLoja} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} editarProduto={editarProduto} removerProduto={removerProduto} editarUsuario={editarUsuario} removerUsuario={removerUsuario} categoriasDb={categoriasDbLoja} addCategoria={addCategoria} toggleCategoria={toggleCategoria} removerCategoria={removerCategoria} renomearCategoria={renomearCategoria} lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} lojaInfo={lojaInfo} orders={orders} onSair={logout} isSuperAdmin={isSuperAdmin} filtraLoja={filtraLoja} pesquisas={pesquisas} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} cancelarPedido={cancelarPedido} criarEmpresa={criarEmpresa} cargos={cargos} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} registrarComandas={registrarComandas} comandasRegistradas={filtraLoja(comandas)} excluirComandaFn={excluirComandaFn} renomearComandaFn={renomearComandaFn} toggleComandaFn={toggleComandaFn} salvarLogoEmpresa={salvarLogoEmpresa} salvarConfigExterno={salvarConfigExterno} salvarConfigCrm={salvarConfigCrm} clientes={filtraLoja(clientes)} mesas={filtraLoja(mesas)} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} definirAssinatura={definirAssinatura} assinaturas={assinaturas} liberacoes={liberacoesAtuais} definirLiberacao={definirLiberacao} promocoes={filtraLoja(promocoes)} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} cupons={cuponsLoja} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupomLoja} toggleCupom={toggleCupom} removerCupom={removerCupom} opcoesApi={{ grupos: filtraLoja(gruposOpcoes), opcoes: filtraLoja(opcoes), addGrupo: addGrupoOpcoes, editarGrupo: editarGrupoOpcoes, removerGrupo: removerGrupoOpcoes, addOpcao, editarOpcao, removerOpcao }} fiscalIcms={filtraLoja(fiscalIcms)} fiscalNcm={filtraLoja(fiscalNcm)} carregandoNcm={carregandoNcm} fiscalCfop={filtraLoja(fiscalCfop)} fiscalPis={filtraLoja(fiscalPis)} fiscalCofins={filtraLoja(fiscalCofins)} fiscalIpi={filtraLoja(fiscalIpi)} fiscalCest={filtraLoja(fiscalCest)} fiscalApi={{ addIcms: addFiscalIcms, editarIcms: editarFiscalIcms, removerIcms: removerFiscalIcms, addNcm: addFiscalNcm, editarNcm: editarFiscalNcm, removerNcm: removerFiscalNcm, importarNcm: importarFiscalNcmLote, addCfop: hCfop.add, editarCfop: hCfop.editar, removerCfop: hCfop.remover, addPis: hPis.add, editarPis: hPis.editar, removerPis: hPis.remover, addCofins: hCofins.add, editarCofins: hCofins.editar, removerCofins: hCofins.remover, addIpi: hIpi.add, editarIpi: hIpi.editar, removerIpi: hIpi.remover, addCest: hCest.add, editarCest: hCest.editar, removerCest: hCest.remover, aplicarLote: aplicarFiscalLote, reverterLote: reverterFiscalLote, preverReversao: preverReversaoFiscal, excluirNcmLote: excluirFiscalNcmEmLote, inativarNcmLote: inativarFiscalNcmEmLote }} fiscalLoteLog={filtraLoja(fiscalLoteLog)} centralFiscal={{ ncm: catNcm, cest: catCest, cfop: catCfop, cstIcms: catCstIcms, csosn: catCsosn, cstPis: catCstPis, cstCofins: catCstCofins }} centralFiscalApi={centralFiscalApi} fiscalRegras={fiscalRegras} fiscalRegraVersoes={fiscalRegraVersoes} regrasFiscalApi={regrasFiscalApi} lojaFiscalRegras={filtraLoja(lojaFiscalRegras)} lojaFiscalApi={lojaFiscalApi} fiscalTemplates={fiscalTemplates} fiscalTemplateRegras={fiscalTemplateRegras} templatesFiscalApi={templatesFiscalApi} impressoras={filtraLoja(impressoras)} impressorasApi={{ add: addImpressoraCadastro, editar: editarImpressoraCadastro, remover: removerImpressoraCadastro }} setores={filtraLoja(setoresCozinha)} setoresApi={{ add: addSetorCozinha, editar: editarSetorCozinha, remover: removerSetorCozinha }} vincularProdutoSetor={vincularProdutoSetor} salvarProdutoQr={salvarProdutoQr} irParaCozinha={irParaCozinha} forcarBloqueioCozinha={cozinhaBloqueadaPlano} caixaAberto={caixaDoPainel} caixasAbertos={caixasAbertos} onEscolherCaixa={setCaixaDoPainelId} caixasLoja={filtraLoja(caixas)} caixaApi={caixaApiDoPainel} operadoresCaixa={filtraLoja(operadoresCaixa)} operadoresCaixaApi={{ criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn }} operadorCaixaAtual={operadorCaixaAtual} caixaPolitica={caixaPolitica} pdvsCaixa={pdvs} pdvApi={{ criar: criarPdvFn, editar: editarPdvFn, remover: removerPdvFn, definirPadrao: definirPdvPadraoFn, avisar: avisarPdv }} salvarPoliticaCaixa={salvarPoliticaCaixaFn} avisarCaixa={avisarPdv} onAbrirCaixa={abrirAssistenteCaixa} fidRegra={fidRegraAtual} fidRecompensas={filtraLoja(fidRecompensas)} fidTransacoes={filtraLoja(fidTransacoes)} fidApi={{ salvarRegra: salvarRegraFid, addRecompensa: addRecompensaFid, removerRecompensa: removerRecompensaFid, editarRecompensa: editarRecompensaFid, lancarPontos }} fidCaixa={fidCaixa} chamados={filtraLoja(chamados)} atenderChamado={atenderChamadoFn} assumirChamado={assumirChamadoFn} auditoria={filtraLoja(auditoria)} impressoesCozinha={filtraLoja(impressoesCozinha)} onAtualizarImpressao={atualizarStatusImpressao} onRecarregarImpressoes={async () => { try { setImpressoesCozinha(await fetchImpressoesCozinha(lojaAtual)); } catch { /* falha aqui não impede o restante */ } }} editarCategoriaCampos={editarCategoriaCampos} empresasConvenio={filtraLoja(empresasConvenioGlobal)} notify={notify} /></ContextoDadosVendas.Provider>}
+        }}><AdminView setAuditoria={setAuditoria} confirmarRetirada={confirmarRetirada} onAbrirTelaExterna={abrirTelaExterna} fiscalVendaPdv={fiscalVendaPdv} currentUser={currentUser} products={products} categories={categories} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} users={users} accesses={accesses} userForm={userForm} setUserForm={setUserForm} addUser={addUser} accessForm={accessForm} setAccessForm={setAccessForm} addAccess={addAccess} toggleUserAccess={toggleUserAccess} definirAcessos={definirAcessos} definirAcoesUsuario={definirAcoesUsuario} toggleUserStatus={toggleUserStatus} toggleAccessStatus={toggleAccessStatus} usersLoja={filtraLoja(users)} adminSection={adminSection} setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }} relatorioSub={relatorioSub} onRelatorioSubChange={(id) => setRelatorioSub(ehIdRelatorioValido(id) ? id : "geral")} formasPagamento={formasPagamentoLoja} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} editarProduto={editarProduto} removerProduto={removerProduto} editarUsuario={editarUsuario} removerUsuario={removerUsuario} categoriasDb={categoriasDbLoja} addCategoria={addCategoria} toggleCategoria={toggleCategoria} removerCategoria={removerCategoria} renomearCategoria={renomearCategoria} lojas={lojas} toggleLoja={toggleLoja} editarLoja={editarLoja} emitenteFiscalApi={emitenteFiscalApi} setLicencaEmpresa={setLicencaEmpresa} setValidadeLicenca={setValidadeLicenca} lojaInfo={lojaInfo} orders={orders} onSair={logout} isSuperAdmin={isSuperAdmin} filtraLoja={filtraLoja} pesquisas={pesquisas} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} cancelarPedido={cancelarPedido} criarEmpresa={criarEmpresa} cargos={cargos} addCargo={addCargo} editarCargo={editarCargo} toggleCargo={toggleCargo} removerCargo={removerCargo} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} registrarComandas={registrarComandas} comandasRegistradas={filtraLoja(comandas)} excluirComandaFn={excluirComandaFn} renomearComandaFn={renomearComandaFn} toggleComandaFn={toggleComandaFn} salvarLogoEmpresa={salvarLogoEmpresa} salvarConfigExterno={salvarConfigExterno} salvarConfigCrm={salvarConfigCrm} clientes={filtraLoja(clientes)} mesas={filtraLoja(mesas)} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} planoAtual={planoAtual} assinaturaAtual={assinaturaAtual} planos={planos} planoModulos={planoModulos} definirAssinatura={definirAssinatura} assinaturas={assinaturas} liberacoes={liberacoesAtuais} definirLiberacao={definirLiberacao} promocoes={filtraLoja(promocoes)} addPromocao={addPromocao} editarPromocao={editarPromocao} togglePromocao={togglePromocao} removerPromocao={removerPromocao} cupons={cuponsLoja} cuponsErro={cuponsErro} addCupom={addCupom} editarCupom={editarCupomLoja} toggleCupom={toggleCupom} removerCupom={removerCupom} opcoesApi={{ grupos: filtraLoja(gruposOpcoes), opcoes: filtraLoja(opcoes), addGrupo: addGrupoOpcoes, editarGrupo: editarGrupoOpcoes, removerGrupo: removerGrupoOpcoes, addOpcao, editarOpcao, removerOpcao }} fiscalIcms={filtraLoja(fiscalIcms)} fiscalNcm={filtraLoja(fiscalNcm)} carregandoNcm={carregandoNcm} fiscalCfop={filtraLoja(fiscalCfop)} fiscalPis={filtraLoja(fiscalPis)} fiscalCofins={filtraLoja(fiscalCofins)} fiscalIpi={filtraLoja(fiscalIpi)} fiscalCest={filtraLoja(fiscalCest)} fiscalApi={{ addIcms: addFiscalIcms, editarIcms: editarFiscalIcms, removerIcms: removerFiscalIcms, addNcm: addFiscalNcm, editarNcm: editarFiscalNcm, removerNcm: removerFiscalNcm, importarNcm: importarFiscalNcmLote, addCfop: hCfop.add, editarCfop: hCfop.editar, removerCfop: hCfop.remover, addPis: hPis.add, editarPis: hPis.editar, removerPis: hPis.remover, addCofins: hCofins.add, editarCofins: hCofins.editar, removerCofins: hCofins.remover, addIpi: hIpi.add, editarIpi: hIpi.editar, removerIpi: hIpi.remover, addCest: hCest.add, editarCest: hCest.editar, removerCest: hCest.remover, aplicarLote: aplicarFiscalLote, reverterLote: reverterFiscalLote, preverReversao: preverReversaoFiscal, excluirNcmLote: excluirFiscalNcmEmLote, inativarNcmLote: inativarFiscalNcmEmLote }} fiscalLoteLog={filtraLoja(fiscalLoteLog)} centralFiscal={{ ncm: catNcm, cest: catCest, cfop: catCfop, cstIcms: catCstIcms, csosn: catCsosn, cstPis: catCstPis, cstCofins: catCstCofins }} centralFiscalApi={centralFiscalApi} fiscalRegras={fiscalRegras} fiscalRegraVersoes={fiscalRegraVersoes} regrasFiscalApi={regrasFiscalApi} lojaFiscalRegras={filtraLoja(lojaFiscalRegras)} lojaFiscalApi={lojaFiscalApi} fiscalTemplates={fiscalTemplates} fiscalTemplateRegras={fiscalTemplateRegras} templatesFiscalApi={templatesFiscalApi} impressoras={filtraLoja(impressoras)} impressorasApi={{ add: addImpressoraCadastro, editar: editarImpressoraCadastro, remover: removerImpressoraCadastro }} setores={filtraLoja(setoresCozinha)} setoresApi={{ add: addSetorCozinha, editar: editarSetorCozinha, remover: removerSetorCozinha }} vincularProdutoSetor={vincularProdutoSetor} salvarProdutoQr={salvarProdutoQr} irParaCozinha={irParaCozinha} forcarBloqueioCozinha={cozinhaBloqueadaPlano} caixaAberto={caixaDoPainel} caixasAbertos={caixasAbertos} onEscolherCaixa={setCaixaDoPainelId} caixasLoja={filtraLoja(caixas)} caixaApi={caixaApiDoPainel} operadoresCaixa={filtraLoja(operadoresCaixa)} operadoresCaixaApi={{ criar: criarOperadorCaixaFn, editar: editarOperadorCaixaFn, remover: removerOperadorCaixaFn }} operadorCaixaAtual={operadorCaixaAtual} caixaPolitica={caixaPolitica} pdvsCaixa={pdvs} pdvApi={{ criar: criarPdvFn, editar: editarPdvFn, remover: removerPdvFn, definirPadrao: definirPdvPadraoFn, avisar: avisarPdv }} salvarPoliticaCaixa={salvarPoliticaCaixaFn} avisarCaixa={avisarPdv} onAbrirCaixa={abrirAssistenteCaixa} fidRegra={fidRegraAtual} fidRecompensas={filtraLoja(fidRecompensas)} fidTransacoes={filtraLoja(fidTransacoes)} fidApi={{ salvarRegra: salvarRegraFid, addRecompensa: addRecompensaFid, removerRecompensa: removerRecompensaFid, editarRecompensa: editarRecompensaFid, lancarPontos }} fidCaixa={fidCaixa} chamados={filtraLoja(chamados)} atenderChamado={atenderChamadoFn} assumirChamado={assumirChamadoFn} auditoria={filtraLoja(auditoria)} impressoesCozinha={filtraLoja(impressoesCozinha)} onAtualizarImpressao={atualizarStatusImpressao} onRecarregarImpressoes={async () => { try { setImpressoesCozinha(await fetchImpressoesCozinha(lojaAtual)); } catch { /* falha aqui não impede o restante */ } }} editarCategoriaCampos={editarCategoriaCampos} empresasConvenio={filtraLoja(empresasConvenioGlobal)} notify={notify} /></ContextoDadosVendas.Provider>}
 
       </div>
       )}
@@ -3744,538 +3743,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   return arvoreDaTela3373;
 }
 
-// ── Controle de Comandas (visão gerencial · SOMENTE LEITURA) ──
-// Agrupa os pedidos por comanda e mostra situação, valor e tempo em aberto.
-// Não altera dados: apenas lista/filtra/busca (ações ficam no Caixa/Operacional).
-// Selos de situação — tema CLARO do painel, paleta oficial (laranja de ação,
-// azul petróleo institucional, verde de sucesso, âmbar semântico, vermelho erro).
-const SIT_COMANDA = {
-  aberta:               { label: "Aberta",            nome: "Aberta",               tom: "neutro",   cls: SELO_SUAVE },
-  em_preparo:           { label: "Em preparo",        nome: "Em preparo",           tom: "acao",     cls: SELO_PETROLEO },
-  pronta:               { label: "Pronta",            nome: "Pronta",               tom: "ok",       cls: "border-[rgba(94,140,49,0.35)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
-  aguardando_pagamento: { label: "Aguard. pagamento", nome: "Aguardando pagamento", tom: "destaque", cls: SELO_ATENCAO },
-  finalizada:           { label: "Finalizada",        nome: "Finalizada",           tom: "ok",       cls: "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.1)] text-[#3F6420]" },
-  cancelada:            { label: "Cancelada",         nome: "Cancelada",            tom: "erro",     cls: "border-[rgba(200,30,74,0.35)] bg-[rgba(200,30,74,0.1)] text-[#C81E4A]" },
-};
-// Formatação de horário / tempo relativo / duração para a tabela de comandas.
-function fmtHoraComanda(iso) {
-  if (!iso) return "—";
-  const d = new Date(iso); if (isNaN(d.getTime())) return "—";
-  const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
-  const hoje = d.toDateString() === new Date().toDateString();
-  return hoje ? `Hoje, ${hh}:${mm}` : `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}, ${hh}:${mm}`;
-}
-// Na tela, a partir de dois dias o tempo aparece em dias (o arquivo exportado segue em horas).
-const fmtTempoNaTela = (min) => (min >= 2880 ? `${Math.floor(min / 1440)} dias` : fmtDuracaoComanda(min));
-function fmtDuracaoComanda(min) {
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60), r = min % 60;
-  return `${String(h).padStart(2, "0")}h ${String(r).padStart(2, "0")}min`;
-}
-// Chave (YYYY-MM-DD) e rótulo legível do DIA de um pedido — base para separar
-// a lista por data (independentemente da comanda). Usa a data de criação.
-function diaChaveComanda(iso) {
-  if (!iso) return "sem-data";
-  const d = new Date(iso); if (isNaN(d.getTime())) return "sem-data";
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-function fmtDiaComanda(iso) {
-  if (!iso) return "Sem data";
-  const d = new Date(iso); if (isNaN(d.getTime())) return "Sem data";
-  const hoje = new Date(); const ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
-  const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
-  const longo = d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
-  const rotulo = longo.charAt(0).toUpperCase() + longo.slice(1);
-  if (mesmoDia(d, hoje)) return `Hoje · ${rotulo}`;
-  if (mesmoDia(d, ontem)) return `Ontem · ${rotulo}`;
-  return rotulo;
-}
-// Tempo (min) entre as etapas do fluxo da comanda: recebido→preparo→pronto→fim.
-function temposEtapaComanda(g) {
-  const ms = (iso) => (iso ? new Date(iso).getTime() : null);
-  const iniMs = ms(g.iso);
-  const prepISO = g.pedidos.map((o) => o.preparoEmISO).filter(Boolean).sort()[0] || null;
-  const pronISO = g.pedidos.map((o) => o.prontoEmISO).filter(Boolean).sort()[0] || null;
-  const prepMs = ms(prepISO), pronMs = ms(pronISO), fimMs = ms(g.ultima);
-  const delta = (a, b) => (a != null && b != null && b >= a ? Math.round((b - a) / 60000) : null);
-  const marcos = {
-    prepISO, pronISO,
-    recebidoPreparo: delta(iniMs, prepMs),
-    preparoPronto: delta(prepMs, pronMs),
-    prontoFim: delta(pronMs, fimMs),
-  };
-  return marcos;
-}
-// Documento imprimível (A4) da comanda — visão gerencial, com a marca Pedido
-// Prime na paleta oficial. Abre a caixa de impressão (o usuário salva em PDF).
-// opts.catDe: mapa nome do item → categoria (para o resumo por categoria).
-// opts.prefixoLoja / opts.origin: montam o QR de consulta pública por comanda.
-async function abrirPDFComanda(g, opts = {}) {
-  const { catDe = {}, prefixoLoja = "", origin = "" } = opts;
-  const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-  // Abre a janela AGORA (dentro do clique) para não cair no bloqueador de pop-up;
-  // o QR é gerado logo depois, de forma assíncrona, antes de escrever o conteúdo.
-  const j = window.open("", "_blank", "width=820,height=1040");
-  if (!j) return;
-  const sit = SIT_COMANDA[g.sit] || SIT_COMANDA.aberta;
-  const t = temposEtapaComanda(g);
-  const taxaPDF = g.taxa || 0;
-  const totalComTaxaPDF = g.totalComTaxa ?? (g.total + taxaPDF);
-  const fin = g.sit === "finalizada" ? `Pago${g.forma ? ` · ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pagamento pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto";
-  const kpi = (l, v) => `<div class="kpi"><span class="kl">${l}</span><span class="kv">${v}</span></div>`;
-  const etapa = (l, v) => (v == null ? "" : `<div class="et"><span class="el">${l}</span><span class="ev">${v} min</span></div>`);
-  const passo = (l, iso) => (!iso ? "" : `<div class="ts"><span class="td"></span><span class="tl">${l}</span><span class="tv">${fmtHoraComanda(iso)}</span></div>`);
-
-  // ── Mini-resumo: itens mais pedidos (por quantidade) e valor por categoria ──
-  const porItem = {}, porCat = {};
-  g.pedidos.forEach((o) => (o.items || []).forEach((it) => {
-    const q = it.quantity || 0, v = (it.price || 0) * q;
-    if (!porItem[it.name]) porItem[it.name] = { nome: it.name, qtd: 0, valor: 0 };
-    porItem[it.name].qtd += q; porItem[it.name].valor += v;
-    const categoria = catDe[it.name] || "Outros";
-    if (!porCat[categoria]) porCat[categoria] = { nome: categoria, qtd: 0, valor: 0 };
-    porCat[categoria].qtd += q; porCat[categoria].valor += v;
-  }));
-  const topItens = Object.values(porItem).sort((a, b) => b.qtd - a.qtd || b.valor - a.valor).slice(0, 6);
-  const cats = Object.values(porCat).sort((a, b) => b.valor - a.valor).slice(0, 6);
-  const maxQtd = Math.max(1, ...topItens.map((i) => i.qtd));
-  const maxVal = Math.max(1, ...cats.map((c) => c.valor));
-  const larguraBarra = (v, max) => Math.max(6, Math.round((v / max) * 100));
-  const barItem = (i) => `<div class="rb"><div class="rbh"><span class="rbl">${esc(i.nome)}</span><span class="rbv">${i.qtd} un · ${formatCurrency(i.valor)}</span></div><div class="rbt"><div class="rbf rbf-o" style="width:${larguraBarra(i.qtd, maxQtd)}%"></div></div></div>`;
-  const barCat = (c) => `<div class="rb"><div class="rbh"><span class="rbl">${esc(c.nome)}</span><span class="rbv">${formatCurrency(c.valor)} · ${c.qtd} un</span></div><div class="rbt"><div class="rbf rbf-p" style="width:${larguraBarra(c.valor, maxVal)}%"></div></div></div>`;
-  const resumoHTML = topItens.length ? `<h3>Resumo da comanda</h3><div class="resumo">
-      <div class="rcard"><h4>Itens mais pedidos</h4>${topItens.map(barItem).join("")}</div>
-      <div class="rcard"><h4>Valor por categoria</h4>${cats.map(barCat).join("")}</div>
-    </div>` : "";
-
-  // ── QR Code de consulta pública por comanda (/cardapio?e=PREFIXO&c=COMANDA) ──
-  let qrHTML = "";
-  try {
-    const pref = (prefixoLoja || String(g.comanda || "").split("-")[0] || "").toUpperCase();
-    const base = origin || (typeof window !== "undefined" ? window.location.origin : "");
-    if (comandaVisivel(g.comanda) && pref && base) {
-      const url = `${base}/cardapio?e=${encodeURIComponent(pref)}&c=${encodeURIComponent(g.comanda)}&consulta=1`;
-      const { default: QRCode } = await import("qrcode");
-      const qrData = await QRCode.toDataURL(url, { width: 320, margin: 1, color: { dark: PETROLEO, light: "#ffffff" }, errorCorrectionLevel: "H" });
-      qrHTML = `<div class="qr"><img src="${qrData}" alt="QR de consulta da comanda ${esc(g.comanda)}"/><span>Consultar comanda</span></div>`;
-    }
-  } catch { /* sem QR se a geração falhar — o documento continua válido */ }
-
-  const pedidos = g.pedidos.map((o, idx) => `
-    <div class="ped">
-      <div class="ph"><b>${esc(rotuloNumeroPedidoDia(o) || `Pedido ${idx + 1}`)}</b><span>${fmtHoraComanda(o.createdAtISO)}</span></div>
-      ${o.items.map((it) => `<div class="it"><span><b>${it.quantity}×</b> ${esc(it.name)}${it.observation ? ` <i>— ${esc(it.observation)}</i>` : ""}</span><span>${formatCurrency((it.price || 0) * (it.quantity || 0))}</span></div>`).join("")}
-    </div>`).join("");
-  const htmlDaComanda = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Comanda ${esc(comandaVisivel(g.comanda) || g.mesa || "")}</title>
-  <style>
-    @page { size: A4; margin: 14mm; }
-    * { box-sizing: border-box; }
-    body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#2B2320; margin:0; }
-    .top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid ${LARANJA}; padding-bottom:12px; }
-    .brand { font-size:20px; font-weight:800; } .brand b{ color:${LARANJA}; }
-    .brand .sub{ display:block; font-size:11px; font-weight:600; color:#8A7D73; margin-top:2px; }
-    .cod { text-align:right; } .cod .c{ font-family:'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size:16px; font-weight:800; }
-    .badge{ display:inline-block; margin-top:4px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:800; border:1px solid ${PETROLEO}; color:${PETROLEO}; }
-    .meta{ margin:10px 0 16px; font-size:12px; color:#8A7D73; }
-    .kpis{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
-    .kpi{ border:1px solid #EAE0D6; border-radius:10px; padding:8px 10px; }
-    .kl{ display:block; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:#8A7D73; }
-    .kv{ display:block; font-size:16px; font-weight:800; margin-top:2px; }
-    h3{ font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#8A7D73; margin:0 0 8px; }
-    .resumo{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
-    .rcard{ border:1px solid #EAE0D6; border-radius:10px; padding:10px 12px; }
-    .rcard h4{ font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:#8A7D73; margin:0 0 8px; font-weight:800; }
-    .rb{ margin-bottom:7px; } .rb:last-child{ margin-bottom:0; }
-    .rbh{ display:flex; justify-content:space-between; gap:10px; font-size:11px; margin-bottom:3px; }
-    .rbl{ font-weight:700; color:#2B2320; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .rbv{ color:#8A7D73; white-space:nowrap; font-weight:700; }
-    .rbt{ height:7px; border-radius:999px; background:#F1E9E0; overflow:hidden; }
-    .rbf{ height:100%; border-radius:999px; } .rbf-o{ background:${LARANJA}; } .rbf-p{ background:${PETROLEO}; }
-    .qr{ margin-top:10px; display:flex; flex-direction:column; align-items:flex-end; }
-    .qr img{ width:88px; height:88px; border:1px solid #EAE0D6; border-radius:8px; padding:3px; background:#fff; }
-    .qr span{ font-size:8.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:#8A7D73; margin-top:3px; }
-    .etapas{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
-    .et{ border:1px solid #EAE0D6; border-left:3px solid ${PETROLEO}; border-radius:8px; padding:6px 10px; }
-    .el{ font-size:11px; font-weight:700; color:#2B2320; } .ev{ display:block; font-size:14px; font-weight:800; color:${PETROLEO}; }
-    .tl-wrap{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
-    .ts{ display:flex; align-items:center; gap:6px; border:1px solid #EAE0D6; border-radius:8px; padding:5px 10px; font-size:12px; }
-    .td{ width:8px; height:8px; border-radius:50%; background:${LARANJA}; display:inline-block; } .tv{ color:#8A7D73; }
-    .fin{ display:flex; justify-content:space-between; align-items:center; border:1px solid #EAE0D6; background:${BRANCO_CSS}; border-radius:10px; padding:10px 12px; margin-bottom:16px; }
-    .fin .fl{ font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:#8A7D73; } .fin .fs{ font-weight:700; } .fin .ft{ font-size:20px; font-weight:800; }
-    .ped{ border:1px solid #EAE0D6; border-radius:10px; padding:10px; margin-bottom:8px; }
-    .ph{ display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; color:#2B2320; } .ph span{ color:#8A7D73; }
-    .it{ display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:2px 0; } .it i{ color:#8A7D73; font-style:italic; }
-    .foot{ margin-top:18px; border-top:1px solid #EAE0D6; padding-top:8px; font-size:10px; color:#8A7D73; text-align:center; }
-  </style></head><body>
-    <div class="top">
-      <div class="brand">PEDIDO <b>PRIME</b><span class="sub">Controle de Comandas · Relatório da comanda</span></div>
-      <div class="cod"><div class="c">${esc(comandaVisivel(g.comanda) ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`))}</div><span class="badge">${sit.label}</span>${qrHTML}</div>
-    </div>
-    <div class="meta">${esc(g.mesa || "Externo")}${g.cliente ? ` · ${esc(g.cliente)}` : ""} · ${g.externo ? "Externo" : "Atendimento local"} — aberta em ${fmtHoraComanda(g.iso)}</div>
-    <div class="kpis">
-      ${kpi("Pedidos", g.pedidos.length)}${kpi("Itens", g.itens)}${kpi("Subtotal", formatCurrency(g.total))}
-      ${kpi("Taxa de serviço", formatCurrency(taxaPDF))}${kpi("Total c/ taxa", formatCurrency(totalComTaxaPDF))}${kpi(g.finalizado ? "Duração total" : "Aberta há", fmtDuracaoComanda(g.finalizado ? g.duracao : g.mins))}
-    </div>
-    ${resumoHTML}
-    ${(t.recebidoPreparo != null || t.preparoPronto != null || t.prontoFim != null) ? `<h3>Tempo de preparo por etapa</h3><div class="etapas">${etapa("Recebido → Preparo", t.recebidoPreparo)}${etapa("Preparo → Pronto", t.preparoPronto)}${etapa("Pronto → Finalização", t.prontoFim)}</div>` : ""}
-    <h3>Linha do tempo</h3><div class="tl-wrap">${passo("Abertura", g.iso)}${passo("Início do preparo", t.prepISO)}${passo("Pronto", t.pronISO)}${passo("Última movimentação", g.ultima)}</div>
-    <div class="fin"><div><div class="fl">Financeiro</div><div class="fs">${fin}${taxaPDF > 0 ? ` · Subtotal ${formatCurrency(g.total)} + Taxa ${formatCurrency(taxaPDF)}` : ""}</div></div><div class="ft">${formatCurrency(totalComTaxaPDF)}</div></div>
-    <h3>Pedidos e itens</h3>${pedidos}
-    <div class="foot">Gerado por Pedido Prime em ${new Date().toLocaleString("pt-BR")}</div>
-    <script>window.onload=function(){window.print();}</script>
-  </body></html>`;
-  const documentoDaJanela = j.document;
-  documentoDaJanela.write(htmlDaComanda);
-  documentoDaJanela.close();
-}
-function situacaoComanda(pedidos) {
-  if (!pedidos.length) return "aberta";
-  const ativos = pedidos.filter((o) => o.status !== "cancelled");
-  if (!ativos.length) return "cancelada";
-  if (ativos.some((o) => o.paymentStatus === "requested")) return "aguardando_pagamento";
-  if (ativos.every((o) => o.paymentStatus === "paid")) return "finalizada";
-  if (ativos.some((o) => o.status === "preparing")) return "em_preparo";
-  if (ativos.every((o) => o.status === "ready" || o.status === "delivered")) return "pronta";
-  return "aberta";
-}
-const ABERTAS_KEYS = ["aberta", "em_preparo", "pronta", "aguardando_pagamento"];
-const ehComandaExterna = (o) => o.table === "Externo" || /^EXT-/.test(o.command || "");
-function ComandasGestaoAdmin({ orders = [], products = [], lojaPrefixo = "", lojaId = null }) {
-  // Mapa nome do item → categoria do produto, para o resumo por categoria do PDF.
-  const catDe = useMemo(() => {
-    const m = {};
-    (products || []).forEach((p) => { if (p?.name) m[p.name] = p.category || "Outros"; });
-    return m;
-  }, [products]);
-  const origemPublica = (typeof window !== "undefined") ? window.location.origin : "";
-  const pdfOpts = { catDe, prefixoLoja: lojaPrefixo, origin: origemPublica };
-  const [busca, setBusca] =
-    useState("");
-  const [filtro, setFiltro] = useState("em_andamento");
-  const [periodo, setPeriodo] = useState("hoje");
-  const [periodoIni, setPeriodoIni] = useState(""); // data inicial (modo "período")
-  const [periodoFim, setPeriodoFim] = useState(""); // data final (modo "período")
-  const [origem, setOrigem] = useState("todas");
-  const [ordenacao, setOrdenacao] = useState("recentes");
-  const [porPagina, setPorPagina] = useState(20);
-  const [pagina, setPagina] = useState(1);
-  const [atualizadoEm, setAtualizadoEm] = useState(() => Date.now());
-  const [menu, setMenu] = useState(null);       // { chave, top, left } — menu de Ações posicionado
-  const [detalhe, setDetalhe] = useState(null); // comanda aberta no modal de detalhes
-  const [copiado, setCopiado] = useState(null);
-  const agora = Date.now();
-
-  // Reinicia a paginação quando qualquer filtro muda.
-  const comReset = (setter) => (v) => { setter(v); setPagina(1); };
-
-  // Taxa de serviço da empresa — a mesma que o Caixa aplica e o servidor confere no
-  // fechamento (cobrança desligada, "não cobrar", retirada e entrega externas: zero).
-  const { parametros: parametrosCaixa } = useParametrosCaixa(supabase, lojaId);
-  const taxaServico = parametrosCaixa.taxaServico;
-
-  // Uma linha por PEDIDO (sem agrupar por comanda). Cada linha mantém o formato
-  // de "grupo" (pedidos: [o]) para reaproveitar detalhes/PDF/CSV, mas representa
-  // um único pedido — a separação por DIA é feita ao renderizar a tabela.
-  const grupos = useMemo(() => {
-    return orders.map((o) => {
-      const iso = o.createdAtISO;
-      const ultima = o.updatedAtISO || o.prontoEmISO || o.preparoEmISO || o.createdAtISO;
-      const total = orderTotal(o);
-      const taxa = o.cobrado ? o.cobrado.taxa : valorDaTaxa(total, taxaDaMesa(taxaServico, o.table));
-      const totalComTaxa = o.cobrado ? o.cobrado.total : total + taxa;
-      const itens = (o.items || []).reduce((a, it) => a + (it.quantity || 0), 0);
-      const mins = iso ? Math.max(0, Math.round((agora - new Date(iso).getTime()) / 60000)) : 0;
-      const sit = situacaoComanda([o]);
-      const finalizado = sit === "finalizada" || sit === "cancelada";
-      const duracao = finalizado && iso && ultima ? Math.max(0, Math.round((new Date(ultima).getTime() - new Date(iso).getTime()) / 60000)) : mins;
-      const movMs = ultima ? agora - new Date(ultima).getTime() : agora - new Date(iso || agora).getTime();
-      return {
-        chave: String(o.id), comanda: o.command, mesa: o.table, cliente: o.customer,
-        telefone: o.clienteTelefone, pedidos: [o], iso, ultima, diaKey: diaChaveComanda(iso),
-        forma: o.pagamentoForma || null, externo: ehComandaExterna(o),
-        total, taxa, totalComTaxa, itens, mins, sit, finalizado, duracao, movMs,
-      };
-    });
-  }, [orders, agora, taxaServico]);
-
-  const abertos = grupos.filter((g) => ABERTAS_KEYS.includes(g.sit));
-  const mediaMin = abertos.length ? abertos.reduce((s, g) => s + g.mins, 0) / abertos.length : 0;
-  const kValor = abertos.reduce((s, g) => s + g.totalComTaxa, 0);
-  const kTempo = abertos.length ? Math.round(mediaMin) : 0;
-
-  const q = busca.trim().toLowerCase();
-  // Reutiliza o mesmo helper de período dos relatórios (hoje/ontem/7/15/30 e
-  // intervalo personalizado data inicial→final).
-  const [periodoIniData, periodoFimData] = intervaloPeriodo(periodo, periodoIni, periodoFim);
-  const dentroPeriodo = (g) => {
-    if (!g.iso) return true;
-    const d = new Date(g.iso);
-    return d >= periodoIniData && d <= periodoFimData;
-  };
-  const casaStatus = (g, situacao = filtro) => situacao === "todas" ? true : situacao === "em_andamento" ? ABERTAS_KEYS.includes(g.sit) : g.sit === situacao;
-  const casaOrigem = (g) => origem === "todas" ? true : origem === "externo" ? g.externo : !g.externo;
-  // Ordena SEMPRE pelo dia primeiro (para manter cada data em um bloco contíguo)
-  // e, dentro do dia, pela ordenação escolhida. Dias mais recentes no topo —
-  // exceto quando o usuário pede "Mais antigas".
-  const ORDENADORES = {
-    recentes: (a, b) => new Date(b.ultima || b.iso || 0) - new Date(a.ultima || a.iso || 0),
-    antigas: (a, b) => new Date(a.ultima || a.iso || 0) - new Date(b.ultima || b.iso || 0),
-    maior: (a, b) => b.totalComTaxa - a.totalComTaxa,
-    menor: (a, b) => a.totalComTaxa - b.totalComTaxa,
-  };
-  const diaDir = ordenacao === "antigas" ? 1 : -1;
-  // As quantidades do filtro de situação contam o mesmo recorte da lista (período, origem e busca).
-  const recorte = grupos.filter((g) => casaOrigem(g) && dentroPeriodo(g) && (!q || pedidoCombinaBuscaCompleta(g.pedidos[0], busca)));
-  const filtradas = recorte
-    .filter((g) => casaStatus(g))
-    .sort((a, b) => diaDir * a.diaKey.localeCompare(b.diaKey) || (ORDENADORES[ordenacao] || ORDENADORES.recentes)(a, b));
-
-  // Totais por dia (sobre o conjunto filtrado, não só a página) — alimentam o
-  // cabeçalho de cada seção de data, já com a taxa de serviço somada.
-  const totaisPorDia = {};
-  for (const l of filtradas) {
-    const k = l.diaKey;
-    if (!totaisPorDia[k]) totaisPorDia[k] = { count: 0, subtotal: 0, taxa: 0, total: 0 };
-    totaisPorDia[k].count += 1;
-    totaisPorDia[k].subtotal += l.total;
-    totaisPorDia[k].taxa += l.taxa;
-    totaisPorDia[k].total += l.totalComTaxa;
-  }
-
-  const totalItens = filtradas.length;
-  const totalPaginas = Math.max(1, Math.ceil(totalItens / porPagina));
-  const pgAtual = Math.min(pagina, totalPaginas);
-  const inicio = (pgAtual - 1) * porPagina;
-  // Um bloco por dia, na ordem da lista.
-  const dias = [];
-  filtradas.slice(inicio, inicio + porPagina).forEach((g) => {
-    const ultimo = dias[dias.length - 1];
-    if (ultimo?.dia === g.diaKey) ultimo.linhas.push(g);
-    else dias.push({ dia: g.diaKey, linhas: [g] });
-  });
-  function limparFiltros() { setOrigem("todas"); setOrdenacao("recentes"); setPorPagina(20); setPagina(1); }
-  function atualizar() { setAtualizadoEm(Date.now()); }
-  function exportar() {
-    const dataCurta = (iso) => { const d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? d.toLocaleDateString("pt-BR") : ""; };
-    const cab = ["Data", "Comanda", "Mesa", "Cliente", "Origem", "Status", "Itens", "Horario", "Pagamento", "Subtotal", "Taxa", "Total"];
-    const linhas = filtradas.map((g) => [
-      dataCurta(g.iso), g.comanda || "", g.mesa || "", g.cliente || "", g.externo ? "Externo" : "Local", SIT_COMANDA[g.sit]?.label || "",
-      g.itens, fmtHoraComanda(g.iso), g.forma || "",
-      (g.total || 0).toFixed(2).replace(".", ","), (g.taxa || 0).toFixed(2).replace(".", ","), (g.totalComTaxa || 0).toFixed(2).replace(".", ","),
-    ]);
-    const csv = [cab, ...linhas].map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "pedidos.csv"; a.click(); URL.revokeObjectURL(url);
-  }
-  function exportarUma(g) {
-    const cab = ["Pedido", "Item", "Qtd", "Preco", "Subtotal", "Observacao"];
-    const linhas = g.pedidos.flatMap((o) => o.items.map((it) => [
-      o.id || "", it.name || "", it.quantity || 0, (it.price || 0).toFixed(2).replace(".", ","),
-      ((it.price || 0) * (it.quantity || 0)).toFixed(2).replace(".", ","), it.observation || "",
-    ]));
-    const csv = [cab, ...linhas].map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `comanda-${g.comanda || g.mesa || g.chave}.csv`; a.click(); URL.revokeObjectURL(url);
-    setMenu(null);
-  }
-  function copiarCodigo(g) {
-    const txt = g.comanda || `Mesa ${g.mesa || ""}`.trim();
-    try { navigator.clipboard?.writeText(txt); } catch { /* clipboard indisponível */ }
-    setCopiado(g.chave); setMenu(null); setTimeout(() => setCopiado(null), 1600);
-  }
-  function abrirMenu(e, chave) {
-    const r = e.currentTarget.getBoundingClientRect();
-    setMenu((m) => m?.chave === chave ? null : { chave, top: r.bottom + 6, left: Math.max(12, r.right - 208) });
-  }
-  const grupoMenu = menu ? filtradas.find((g) => g.chave === menu.chave) : null;
-
-  const SITUACOES = [
-    ["em_andamento", "Em andamento"], ["aberta", "Abertas"], ["em_preparo", "Em preparo"], ["pronta", "Prontas"],
-    ["aguardando_pagamento", "Aguardando pagamento"], ["finalizada", "Finalizadas"], ["cancelada", "Canceladas"], ["todas", "Todas"],
-  ];
-  const horaAtualizacao = `${String(new Date(atualizadoEm).getHours()).padStart(2, "0")}:${String(new Date(atualizadoEm).getMinutes()).padStart(2, "0")}`;
-
-  const arvoreDaTela4387 = (
-    <main className="space-y-5">
-      <PageHeader titulo="Comandas" descricao="Um pedido por linha, separado por dia, com situação, taxa de serviço e total."
-        acao={<div className="flex flex-wrap gap-2">
-          <PrimeButton variante="ghost" onClick={atualizar} title={`Atualizado às ${horaAtualizacao}`}>Atualizar</PrimeButton>
-          <PrimeButton variante="ghost" onClick={exportar} disabled={totalItens === 0}>Exportar</PrimeButton>
-        </div>} />
-
-      <Numeros rotulo="Em aberto agora" itens={[
-        { rotulo: "Em aberto agora", valor: formatCurrency(kValor), apoio: `${abertos.length} ${abertos.length === 1 ? "pedido" : "pedidos"}, de todas as datas` },
-        { rotulo: "Tempo médio em aberto", valor: kTempo ? fmtTempoNaTela(kTempo) : "—" },
-      ]} />
-
-      <div className="space-y-3">
-        <BarraDaLista>
-          <CampoBusca rotulo="Buscar pedido por número, comanda, mesa, cliente, telefone ou item" placeholder="Pedido, mesa ou cliente" valor={busca} onMudar={comReset(setBusca)} />
-          <FiltroPeriodo valor={periodo} onMudar={comReset(setPeriodo)} ini={periodoIni} fim={periodoFim} onIni={comReset(setPeriodoIni)} onFim={comReset(setPeriodoFim)} />
-          <MaisFiltros onLimpar={limparFiltros} campos={[
-            { rotulo: "Origem", valor: origem, padrao: "todas", onMudar: comReset(setOrigem), opcoes: [["todas", "Todas"], ["local", "Local"], ["externo", "Externo"]] },
-            { rotulo: "Ordenação", valor: ordenacao, padrao: "recentes", onMudar: comReset(setOrdenacao), opcoes: [["recentes", "Mais recentes"], ["antigas", "Mais antigas"], ["maior", "Maior valor"], ["menor", "Menor valor"]] },
-            { rotulo: "Itens por página", valor: String(porPagina), padrao: "20", onMudar: (v) => comReset(setPorPagina)(Number(v)), opcoes: [["10", "10"], ["20", "20"], ["50", "50"]] },
-          ]} />
-        </BarraDaLista>
-        <FiltroContado valor={filtro} onMudar={comReset(setFiltro)}
-          opcoes={SITUACOES.map(([id, nome]) => [id, nome, recorte.filter((g) => casaStatus(g, id)).length])} />
-      </div>
-
-      {totalItens === 0 ? (
-        <EmptyState titulo="Nenhum pedido encontrado" dica="Mude a situação, o período ou a busca." />
-      ) : (
-        <div className="space-y-5">
-          {dias.map(({ dia, linhas }) => {
-            const td = totaisPorDia[dia];
-            return (
-              <section key={dia} aria-label={fmtDiaComanda(linhas[0].iso)}>
-                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
-                  <h2 className="text-base font-semibold text-[#012E46]">{fmtDiaComanda(linhas[0].iso)} <span className="text-[13px] font-normal text-[var(--pp-text-muted)]">{td.count} {td.count === 1 ? "pedido" : "pedidos"}</span></h2>
-                  <p className="text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(td.total)}{td.taxa > 0 && <span className="ml-1.5 text-[13px] font-normal text-[var(--pp-text-muted)]">com taxa de {formatCurrency(td.taxa)}</span>}</p>
-                </div>
-                <ul className={CLASSE_LISTA}>
-                  {linhas.map((g) => {
-                    const sit = SIT_COMANDA[g.sit] || SIT_COMANDA.aberta;
-                    const acimaMedia = ABERTAS_KEYS.includes(g.sit) && mediaMin > 0 && g.mins > mediaMin;
-                    const itensPed = (g.pedidos[0]?.items || []).map((it) => `${it.quantity}× ${it.name}`);
-                    const quem = [g.comanda || null, g.mesa || (g.externo ? "Externo" : null), g.cliente].filter(Boolean).join(" · ") || "Mesa —";
-                    const pagamento = g.sit === "finalizada" ? `Pago${g.forma ? `, ${g.forma}` : ""}` : g.taxa > 0 ? `${formatCurrency(g.total)} + taxa` : null;
-                    return (
-                      <li key={g.chave} className={CLASSE_LINHA}>
-                        <div className="min-w-0 flex-[1_1_14rem] max-sm:basis-full">
-                          <p className="pp-cabe text-sm font-medium text-[var(--pp-text)]">{quem}</p>
-                          <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]" title={itensPed.join(", ")}>{fmtHoraComanda(g.iso)} · {itensPed.slice(0, 2).join(", ") || "Sem itens"}{itensPed.length > 2 && ` e mais ${itensPed.length - 2}`}</p>
-                        </div>
-                        <div className="min-w-0 max-sm:flex-[1_1_7rem] sm:w-64">
-                          <Situacao tom={sit.tom}>{sit.nome}</Situacao>
-                          <p className="text-[13px] text-[var(--pp-text-muted)]">{g.finalizado ? `Durou ${fmtTempoNaTela(g.duracao)}` : <>há {fmtTempoNaTela(g.mins)}{acimaMedia && <span className="font-semibold text-[#8A5200]">, acima da média</span>}</>}</p>
-                        </div>
-                        <div className="ml-auto flex items-center gap-2">
-                        <div className="text-right sm:w-32">
-                          <p className="text-sm font-semibold tabular-nums text-[#012E46]">{formatCurrency(g.totalComTaxa)}</p>
-                          {pagamento && <p className="text-[13px] text-[var(--pp-text-muted)]">{pagamento}</p>}
-                        </div>
-                        <AcaoDaLinha onClick={(e) => abrirMenu(e, g.chave)} aria-label={`Ações do pedido ${quem}`} aria-haspopup="menu" aria-expanded={menu?.chave === g.chave} className="w-11"><EllipsisVertical className="h-5 w-5" aria-hidden="true" /></AcaoDaLinha>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
-          <Paginacao pagina={pgAtual} totalPaginas={totalPaginas} total={totalItens} porPagina={porPagina} onMudar={setPagina} rotulo="pedidos" />
-        </div>
-      )}
-
-      {/* Menu de Ações (posição fixa para não ser cortado pela tabela) */}
-      {menu && grupoMenu && (
-        <>
-          <div className="fixed inset-0 z-[110]" onClick={() => setMenu(null)} />
-          <div role="menu" onClick={(e) => e.stopPropagation()} style={{ position: "fixed", top: menu.top, left: menu.left, width: 208 }}
-            className="z-[120] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white py-1">
-            {[
-              { ic: <IconBusca />, label: "Ver detalhes", on: () => { setDetalhe(grupoMenu); setMenu(null); } },
-              { ic: <IconRecibo />, label: "Copiar código", on: () => copiarCodigo(grupoMenu) },
-              { ic: <IconCarteira />, label: "Exportar CSV", on: () => exportarUma(grupoMenu) },
-              { ic: <IconImpressora />, label: "Exportar PDF", on: () => { abrirPDFComanda(grupoMenu, pdfOpts); setMenu(null); } },
-            ].map((a) => (
-              <button key={a.label} role="menuitem" onClick={a.on} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[14px] font-semibold text-dash-navy transition hover:bg-[var(--pp-bg)] [&>svg]:h-4 [&>svg]:w-4 [&>span>svg]:h-4 [&>span>svg]:w-4">
-                <span className="text-[var(--pp-text-muted)]">{a.ic}</span>{a.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-
-      {/* Modal de detalhes — visão gerencial da comanda */}
-      {detalhe && (() => {
-        const g = detalhe;
-        const sit = SIT_COMANDA[g.sit] || SIT_COMANDA.aberta;
-        const t = temposEtapaComanda(g);
-        const metricas = [
-          ["Itens", g.itens], ["Subtotal", formatCurrency(g.total)],
-          ["Taxa de serviço", formatCurrency(g.taxa || 0)], ["Total com taxa", formatCurrency(g.totalComTaxa ?? g.total)],
-          ["Pagamento", g.sit === "finalizada" ? `Pago${g.forma ? `, ${g.forma}` : ""}` : g.sit === "aguardando_pagamento" ? "Pendente" : g.sit === "cancelada" ? "Cancelada" : "Em aberto"],
-          [g.finalizado ? "Duração" : "Aberto há", fmtTempoNaTela(g.finalizado ? g.duracao : g.mins)],
-        ];
-        const passos = [["Abertura", g.iso], ["Início do preparo", t.prepISO], ["Pronto", t.pronISO], ["Última movimentação", g.ultima]].filter(([, v]) => v);
-        const etapas = [["Recebido → Preparo", t.recebidoPreparo], ["Preparo → Pronto", t.preparoPronto], ["Pronto → Finalização", t.prontoFim]].filter(([, v]) => v != null);
-        const arvoreDaTela4609 = (
-          <ModalCentral ariaLabel={`Detalhes de ${g.comanda || g.mesa || "pedido externo"}`} tamanho="md" onFechar={() => setDetalhe(null)}
-            titulo={comandaVisivel(g.comanda) ? rotuloComanda(g.comanda) : rotuloMesa(`Mesa ${g.mesa || "—"}`)} badges={<Situacao tom={sit.tom}>{sit.nome}</Situacao>}
-            subtitulo={`${g.mesa || "Externo"}${g.cliente ? ` · ${g.cliente}` : ""} · ${g.externo ? "Externo" : "Atendimento local"}`}
-            rodape={<div className="flex flex-wrap justify-end gap-2">
-              <PrimeButton variante="ghost" onClick={() => copiarCodigo(g)}>Copiar código</PrimeButton>
-              <PrimeButton variante="ghost" onClick={() => exportarUma(g)}>Exportar CSV</PrimeButton>
-              <PrimeButton onClick={() => abrirPDFComanda(g, pdfOpts)}>Exportar PDF</PrimeButton>
-            </div>}>
-                <dl className="text-sm [&>*+*]:border-t [&>*+*]:border-[var(--pp-border)]">
-                  {metricas.map(([l, v]) => (
-                    <div key={l} className="flex items-baseline justify-between gap-3 py-2"><dt className="text-[var(--pp-text-muted)]">{l}</dt><dd className="font-semibold tabular-nums text-[#012E46]">{v}</dd></div>
-                  ))}
-                </dl>
-                {etapas.length > 0 && (
-                  <div><p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Tempo de preparo por etapa</p>
-                    <div
-                      className="flex flex-wrap gap-2"
-                    >
-                      {etapas.map(([l, v]) => (
-                        <div key={l} className={LINHA_ETAPA_PETROLEO}>
-                          <span className="text-xs font-semibold text-dash-navy">{l}</span>
-                          <span className="text-sm font-semibold text-[#012E46]">{v} min</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div>
-                  <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Linha do tempo</p>
-                  <div
-                    className="flex flex-wrap gap-2"
-                  >
-                    {passos.map(([l, v]) => (
-                      <div key={l} className="flex items-center gap-2 rounded-lg border border-[var(--pp-border)] bg-white px-3 py-1.5">
-                        <span className={PONTO_PETROLEO_8} />
-                        <span className="text-xs font-semibold text-dash-navy">{l}</span>
-                        <span className="text-xs text-[var(--pp-text-muted)]">{fmtHoraComanda(v)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div><p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">Pedidos e itens</p>
-                  <div className="space-y-3">
-                    {g.pedidos.map((o, idx) => (
-                      <div key={o.id || idx} className="rounded-xl border border-[var(--pp-border)] p-3">
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-dash-navy">{rotuloNumeroPedidoDia(o) || `Pedido ${idx + 1}`}</span>
-                          <span className="text-xs text-[var(--pp-text-muted)]">{fmtHoraComanda(o.createdAtISO)}</span>
-                        </div>
-                        <ul className="space-y-1">
-                          {o.items.map((it, i) => (
-                            <li key={i} className="flex items-start justify-between gap-3 text-sm">
-                              <span className="text-dash-navy"><b className={TEXTO_PETROLEO}>{it.quantity}×</b> {it.name}{it.observation ? <em className="text-[var(--pp-text-muted)]"> — {it.observation}</em> : ""}</span>
-                              <span className="shrink-0 font-semibold text-dash-navy">{formatCurrency((it.price || 0) * (it.quantity || 0))}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-          </ModalCentral>
-        );
-        return arvoreDaTela4609;
-      })()}
-
-      {copiado && <div className="fixed bottom-6 left-1/2 z-[140] -translate-x-1/2 rounded-full bg-[#012E46] px-4 py-2 text-sm font-semibold text-white">Código copiado</div>}
-    </main>
-  );
-  return arvoreDaTela4387;
-}
-
-function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmarRetirada = async () => {}, onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, currentUser = null, products, categories, adminForm, setAdminForm, addProduct, toggleProduct, users, accesses, userForm, setUserForm, addUser, accessForm, setAccessForm, addAccess, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus, toggleAccessStatus, usersLoja, filtraLoja = (a) => a, pesquisas = [], adminSection, setAdminSection, relatorioSub = "geral", onRelatorioSubChange = () => {}, formasPagamento, addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento = async()=>{}, editarProduto, removerProduto, editarUsuario, removerUsuario, categoriasDb, addCategoria, toggleCategoria, removerCategoria, renomearCategoria, lojas = [], toggleLoja, editarLoja, emitenteFiscalApi = null, setLicencaEmpresa = async()=>{}, setValidadeLicenca = async()=>{}, lojaInfo, orders: pedidosDoApp = [], onSair, isSuperAdmin = false, updateOrderStatus = async()=>{}, marcarEntregue = async()=>{}, marcarSetorPronto = async()=>{}, baixarComandas = async()=>{}, cancelarPedido, criarEmpresa, cargos = [], addCargo, editarCargo, toggleCargo, removerCargo, lojaContexto, setLojaContexto, registrarComandas, comandasRegistradas = [], excluirComandaFn = async()=>{}, renomearComandaFn = async()=>{}, toggleComandaFn = async()=>{}, salvarLogoEmpresa = async()=>{}, salvarConfigExterno = async()=>{}, salvarConfigCrm = async()=>{}, mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa, removerMesa, clientes = [], planoAtual = null, assinaturaAtual = null, assinaturas = [], planos = [], planoModulos = [], definirAssinatura = async()=>{}, liberacoes = [], definirLiberacao = async()=>{}, promocoes = [], addPromocao = async()=>{}, editarPromocao = async()=>{}, togglePromocao = async()=>{}, removerPromocao = async()=>{}, cupons = [], cuponsErro = "", addCupom = async()=>{}, editarCupom = async()=>{}, toggleCupom = async()=>{}, removerCupom = async()=>{}, opcoesApi = null, fiscalIcms = [], fiscalNcm = [], carregandoNcm = false, fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], fiscalLoteLog = [], fiscalApi = null, centralFiscal = null, centralFiscalApi = null, fiscalRegras = [], fiscalRegraVersoes = [], regrasFiscalApi = null, lojaFiscalRegras = [], lojaFiscalApi = null, fiscalTemplates = [], fiscalTemplateRegras = [], templatesFiscalApi = null, impressoras = [], impressorasApi = null, setores = [], setoresApi = null, vincularProdutoSetor = async () => {}, salvarProdutoQr = async () => {}, irParaCozinha = () => {}, forcarBloqueioCozinha = false, caixaAberto = null, caixasAbertos = [], onEscolherCaixa = () => {}, caixasLoja = [], caixaApi = null, operadoresCaixa = [], operadoresCaixaApi = null, operadorCaixaAtual = null, caixaPolitica = null, pdvsCaixa = [], pdvApi = null, salvarPoliticaCaixa = async () => {}, avisarCaixa = () => {}, fidRegra = null, fidRecompensas = [], fidTransacoes = [], fidApi = null, chamados = [], atenderChamado = async()=>{}, assumirChamado = async()=>{}, auditoria = [], fidCaixa = null, impressoesCozinha = [], onAtualizarImpressao = async () => {}, onRecarregarImpressoes = async () => {}, editarCategoriaCampos = async () => {}, empresasConvenio = [], notify = () => {} }) {
+function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmarRetirada = async () => {}, onAbrirTelaExterna = () => {}, fiscalVendaPdv = null, currentUser = null, products, categories, adminForm, setAdminForm, addProduct, toggleProduct, users, accesses, userForm, setUserForm, addUser, accessForm, setAccessForm, addAccess, toggleUserAccess, definirAcessos, definirAcoesUsuario, toggleUserStatus, toggleAccessStatus, usersLoja, filtraLoja = (a) => a, pesquisas = [], adminSection, setAdminSection, relatorioSub = "geral", onRelatorioSubChange = () => {}, formasPagamento, addFormaPagamento, toggleFormaPagamento, removerFormaPagamento, editarFormaPagamento = async()=>{}, editarProduto, removerProduto, editarUsuario, removerUsuario, categoriasDb, addCategoria, toggleCategoria, removerCategoria, renomearCategoria, lojas = [], toggleLoja, editarLoja, emitenteFiscalApi = null, setLicencaEmpresa = async()=>{}, setValidadeLicenca = async()=>{}, lojaInfo, orders: pedidosDoApp = [], onSair, isSuperAdmin = false, updateOrderStatus = async()=>{}, marcarEntregue = async()=>{}, marcarSetorPronto = async()=>{}, baixarComandas = async()=>{}, cancelarPedido, criarEmpresa, cargos = [], addCargo, editarCargo, toggleCargo, removerCargo, lojaContexto, setLojaContexto, registrarComandas, comandasRegistradas = [], excluirComandaFn = async()=>{}, renomearComandaFn = async()=>{}, toggleComandaFn = async()=>{}, salvarLogoEmpresa = async()=>{}, salvarConfigExterno = async()=>{}, salvarConfigCrm = async()=>{}, mesas = [], mesasErro = "", addMesa, editarMesa, toggleMesa, clientes = [], planoAtual = null, assinaturaAtual = null, assinaturas = [], planos = [], planoModulos = [], definirAssinatura = async()=>{}, liberacoes = [], definirLiberacao = async()=>{}, promocoes = [], addPromocao = async()=>{}, editarPromocao = async()=>{}, togglePromocao = async()=>{}, removerPromocao = async()=>{}, cupons = [], cuponsErro = "", addCupom = async()=>{}, editarCupom = async()=>{}, toggleCupom = async()=>{}, removerCupom = async()=>{}, opcoesApi = null, fiscalIcms = [], fiscalNcm = [], carregandoNcm = false, fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], fiscalLoteLog = [], fiscalApi = null, centralFiscal = null, centralFiscalApi = null, fiscalRegras = [], fiscalRegraVersoes = [], regrasFiscalApi = null, lojaFiscalRegras = [], lojaFiscalApi = null, fiscalTemplates = [], fiscalTemplateRegras = [], templatesFiscalApi = null, impressoras = [], impressorasApi = null, setores = [], setoresApi = null, vincularProdutoSetor = async () => {}, salvarProdutoQr = async () => {}, irParaCozinha = () => {}, forcarBloqueioCozinha = false, caixaAberto = null, caixasAbertos = [], onEscolherCaixa = () => {}, caixasLoja = [], caixaApi = null, operadoresCaixa = [], operadoresCaixaApi = null, operadorCaixaAtual = null, caixaPolitica = null, pdvsCaixa = [], pdvApi = null, salvarPoliticaCaixa = async () => {}, avisarCaixa = () => {}, fidRegra = null, fidRecompensas = [], fidTransacoes = [], fidApi = null, chamados = [], atenderChamado = async()=>{}, assumirChamado = async()=>{}, auditoria = [], fidCaixa = null, impressoesCozinha = [], onAtualizarImpressao = async () => {}, onRecarregarImpressoes = async () => {}, editarCategoriaCampos = async () => {}, empresasConvenio = [], notify = () => {} }) {
   // Valor realmente cobrado em cada pedido (migration 221); em aberto, a taxa atual da empresa em foco.
   const { parametros: parametrosCobranca, doServidor: temParametros } = useParametrosCaixa(supabase, lojaInfo?.id ?? null);
   const percentualAberto = temParametros && parametrosCobranca.taxaServico.enabled !== false && parametrosCobranca.taxaServico.chargingRule !== "nao_cobrar"
@@ -4325,14 +3793,17 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
   const [dashboardOrders, dashboardProducts] = [orders, products]
     .map((lista) => filtrarPorLojaEstrita(lista, idDaLojaEmFoco));
   const abrirRelatorio = (sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); };
-  // Telas do WhatsApp: o que é igual em todas e o pedido que uma faz à outra (abrir uma conversa, criar uma oportunidade).
-  const [pedidoAoWhatsapp, setPedidoAoWhatsapp] = useState(null);
-  useEffect(() => { setPedidoAoWhatsapp((p) => (p?.para === ativo ? p : null)); }, [ativo]);
-  const irAoWhatsapp = (id, pedido = null) => { setPedidoAoWhatsapp(pedido && { ...pedido, para: id }); setAdminSection(id); };
+  // O pedido que uma tela faz à outra ao abrir (uma conversa, uma comanda, uma oportunidade) e o que é igual em cada módulo.
+  const [pedidoDaTela, setPedidoDaTela] = useState(null);
+  useEffect(() => { setPedidoDaTela((p) => (p?.para === ativo ? p : null)); }, [ativo]);
+  const irCom = (id, pedido = null) => { setPedidoDaTela(pedido && { ...pedido, para: id }); setAdminSection(id); };
+  const telasDoGrupo = (nome) => (menu.find((g) => g.grupo === nome)?.itens || []).map((i) => [i.id, i.label]);
   const doWhatsapp = {
-    lojaId: lojaInfo?.id, nomeLoja: lojaInfo?.nome, nomeUsuario: currentUser?.name || "", irPara: irAoWhatsapp,
-    telas: (menu.find((g) => g.grupo === "WhatsApp")?.itens || []).map((i) => [i.id, i.label]),
+    lojaId: lojaInfo?.id, nomeLoja: lojaInfo?.nome, nomeUsuario: currentUser?.name || "", irPara: irCom,
+    telas: telasDoGrupo("WhatsApp"),
   };
+  const daOperacao = { nomeLoja: lojaInfo?.nome, telas: telasDoGrupo("Operação"), irPara: (id) => (id === ADMIN_COZINHA_NAV.id ? irParaCozinha() : irCom(id)) };
+  const verComanda = daOperacao.telas.some(([id]) => id === "comandas-gestao") ? (comanda) => irCom("comandas-gestao", { comanda }) : undefined;
   const avisoEmpresa = <AvisoSelecioneEmpresa isSuperAdmin={isSuperAdmin} lojas={lojas} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} />;
   const navegacaoMenu = { menu, ativo, setAdminSection: navegarAdmin, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, irParaCozinha };
   const atalhosRelatorios = { subitensRelatorios: RELATORIOS_SUBMENU_ITENS, relatorioSub, onRelatorioSubChange, vendePorPeso };
@@ -4521,28 +3992,19 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
             </main>
           ))}
           {ativo === "config-fiscal" && (precisaEmpresa ? avisoEmpresa : <LojaFiscalConfig key={fiscalAba || "padrao"} abaInicial={fiscalAba} onIrTela={setAdminSection} importadas={lojaFiscalRegras} regras={fiscalRegras} versoes={fiscalRegraVersoes} api={lojaFiscalApi} templates={fiscalTemplates} templateRegras={fiscalTemplateRegras} produtos={products} ctxFiscal={ctxFiscalAdmin} emitenteFiscalApi={emitenteFiscalApi} lojaInfo={lojaInfo} />)}
-          {ativo === "setores"    && (precisaEmpresa ? avisoEmpresa : <SetoresCozinhaAdmin setores={setores} produtos={products} orders={orders} api={setoresApi} vincularProduto={vincularProdutoSetor} irParaCozinha={irParaCozinha} />)}
-          {ativo === "setor-impressoras" && (precisaEmpresa ? avisoEmpresa : <SetorImpressorasAdmin impressoras={impressoras} categorias={categoriasDb} produtos={products} api={impressorasApi} lojaInfo={lojaInfo} notify={notify} />)}
-          {ativo === "impressoes" && (precisaEmpresa ? avisoEmpresa : (
-            <ImpressoesCozinhaAdmin
-              impressoes={impressoesCozinha}
-              impressoras={impressoras}
-              categorias={categoriasDb}
-              lojaInfo={lojaInfo}
-              onAtualizarStatus={onAtualizarImpressao}
-              onRecarregar={onRecarregarImpressoes}
-            />
-          ))}
+          {ativo === "setores" && (precisaEmpresa ? avisoEmpresa : <Setores key={lojaInfo?.id} {...daOperacao} setores={setores} produtos={products} orders={filtraLoja(orders)} categorias={categoriasDb} impressoras={impressoras} api={setoresApi} vincularProduto={vincularProdutoSetor} irParaCozinha={irParaCozinha} />)}
+          {ativo === "setor-impressoras" && (precisaEmpresa ? avisoEmpresa : <Impressoras key={lojaInfo?.id} {...daOperacao} impressoras={impressoras} categorias={categoriasDb} produtos={products} impressoes={impressoesCozinha} api={impressorasApi} lojaInfo={lojaInfo} notify={notify} irParaCategorias={() => setAdminSection("categorias")} />)}
+          {ativo === "impressoes" && (precisaEmpresa ? avisoEmpresa : <FilaDeImpressao key={lojaInfo?.id} {...daOperacao} impressoes={impressoesCozinha} impressoras={impressoras} lojaInfo={lojaInfo} onAtualizarStatus={onAtualizarImpressao} onRecarregar={onRecarregarImpressoes} />)}
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} impressoras={impressoras} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
           {ativo === "acessosop" && (<AcessosOperacionaisAdmin definirAcessos={definirAcessos} users={filtraLoja(users)} />)}
-          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin separarFunil={isSuperAdmin} key={lojaInfo?.id} {...doWhatsapp} equipe={nomesDaEquipe(usersLoja)} pedidos={orders} conversaInicial={pedidoAoWhatsapp?.conversa} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
-          {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} telas={doWhatsapp.telas} irPara={setAdminSection} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
+          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin verPedido={verComanda && ((p) => verComanda(p.id))} separarFunil={isSuperAdmin} key={lojaInfo?.id} {...doWhatsapp} equipe={nomesDaEquipe(usersLoja)} pedidos={orders} conversaInicial={pedidoDaTela?.conversa} onIrConfiguracao={(secao) => irCom("whatsapp-config", secao ? { secao } : null)} />)}
+          {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} abaInicial={pedidoDaTela?.secao} telas={doWhatsapp.telas} irPara={setAdminSection} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "whatsapp-funil" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <FunilVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
-          {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <ClientesWhatsapp key={lojaInfo?.id} {...doWhatsapp} pedidos={dashboardOrders} abrirConversa={(conversa) => irAoWhatsapp("whatsapp", { conversa })} criarOportunidade={(rascunho) => irAoWhatsapp("whatsapp-oportunidades", { rascunho })} />)}
-          {ativo === "whatsapp-desempenho" && (precisaEmpresa ? avisoEmpresa : <DesempenhoWhatsapp key={lojaInfo?.id} {...doWhatsapp} abrirConversa={(conversa) => irAoWhatsapp("whatsapp", { conversa })} />)}
-          {ativo === "whatsapp-oportunidades" && (precisaEmpresa ? avisoEmpresa : <OportunidadesWhatsapp key={lojaInfo?.id} {...doWhatsapp} rascunho={pedidoAoWhatsapp?.rascunho} />)}
-          {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}
+          {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <ClientesWhatsapp key={lojaInfo?.id} {...doWhatsapp} pedidos={dashboardOrders} abrirConversa={(conversa) => irCom("whatsapp", { conversa })} criarOportunidade={(rascunho) => irCom("whatsapp-oportunidades", { rascunho })} />)}
+          {ativo === "whatsapp-desempenho" && (precisaEmpresa ? avisoEmpresa : <DesempenhoWhatsapp key={lojaInfo?.id} {...doWhatsapp} abrirConversa={(conversa) => irCom("whatsapp", { conversa })} />)}
+          {ativo === "whatsapp-oportunidades" && (precisaEmpresa ? avisoEmpresa : <OportunidadesWhatsapp key={lojaInfo?.id} {...doWhatsapp} rascunho={pedidoDaTela?.rascunho} />)}
+          {ativo === "chamados" && <Chamados {...daOperacao} lojaId={lojaInfo?.id} orders={filtraLoja(orders)} chamados={filtraLoja(chamados)} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}
           {ativo === "auditoria"  && <AuditoriaAdmin
             logs={auditoria} lojas={lojas}
             onAtualizar={async () => { try { setAuditoria(await fetchAuditoria(null)); } catch { throw new Error("falha"); } }}
@@ -4587,9 +4049,9 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
               editarCategoriaCampos={editarCategoriaCampos}
             />
           ))}
-          {ativo === "mesas" && (!precisaEmpresa ? <MesaAdmin mesas={mesas} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} removerMesa={removerMesa} orders={orders} /> : avisoEmpresa)}
-          {ativo === "comandas-gestao" && (precisaEmpresa ? avisoEmpresa : <ComandasGestaoAdmin orders={filtraLoja(orders)} products={filtraLoja(products)} lojaPrefixo={lojaInfo?.prefixo || ""} lojaId={lojaInfo?.id} />)}
-          {ativo === "comandas"   && (precisaEmpresa ? avisoEmpresa : <GeradorComandas prefixoLoja={lojaInfo?.prefixo || "CMD"} empresa={lojaInfo?.nome || "Restaurante"} onGerar={registrarComandas} comandasRegistradas={comandasRegistradas} orders={orders} onExcluirComanda={excluirComandaFn} onRenomearComanda={renomearComandaFn} onToggleComanda={toggleComandaFn} lojaId={lojaInfo?.id} logoSalvo={lojaInfo?.logoUrl || ""} onSalvarLogo={(url) => salvarLogoEmpresa(lojaInfo?.id, url)} onIrCardapioExterno={() => setAdminSection("cardapioext")} />)}
+          {ativo === "mesas" && (precisaEmpresa ? avisoEmpresa : <Mesas key={lojaInfo?.id} {...daOperacao} lojaId={lojaInfo?.id} mesas={mesas} mesasErro={mesasErro} addMesa={addMesa} editarMesa={editarMesa} toggleMesa={toggleMesa} orders={filtraLoja(orders)} chamados={filtraLoja(chamados)} usuarios={usersLoja} atenderChamado={atenderChamado} assumirChamado={assumirChamado} verComanda={verComanda} />)}
+          {ativo === "comandas-gestao" && (precisaEmpresa ? avisoEmpresa : <Comandas key={`${lojaInfo?.id}:${pedidoDaTela?.comanda ?? ""}`} {...daOperacao} orders={filtraLoja(orders)} products={filtraLoja(products)} lojaPrefixo={lojaInfo?.prefixo || ""} lojaId={lojaInfo?.id} inicial={pedidoDaTela?.comanda} />)}
+          {ativo === "comandas"   && (precisaEmpresa ? avisoEmpresa : <ComandasQr key={lojaInfo?.id} {...daOperacao} prefixoLoja={lojaInfo?.prefixo || "CMD"} empresa={lojaInfo?.nome || "Restaurante"} onGerar={registrarComandas} comandasRegistradas={comandasRegistradas} orders={filtraLoja(orders)} onExcluirComanda={excluirComandaFn} onRenomearComanda={renomearComandaFn} onToggleComanda={toggleComandaFn} lojaId={lojaInfo?.id} logoSalvo={lojaInfo?.logoUrl || ""} onSalvarLogo={(url) => salvarLogoEmpresa(lojaInfo?.id, url)} onIrCardapioExterno={() => setAdminSection("cardapioext")} />)}
           {ativo === "pagamento"  && (precisaEmpresa ? avisoEmpresa : <PagamentoAdmin formasPagamento={formasPagamento} addFormaPagamento={addFormaPagamento} toggleFormaPagamento={toggleFormaPagamento} removerFormaPagamento={removerFormaPagamento} editarFormaPagamento={editarFormaPagamento} supabase={supabase} lojaId={lojaInfo?.id ?? null} aoMudarTaxa={() => setVersaoDasTaxas((v) => v + 1)} />)}
           {ativo === "fiscal-caixa" && (precisaEmpresa ? avisoEmpresa : <FiscalCaixaAdmin lojaInfo={lojaInfo} isSuperAdmin={isSuperAdmin} lojas={lojas} />)}
           {ativo === "config"     && <ConfiguracoesAdmin atalhos={abaAtalhos} lojaInfo={lojaInfo} currentUser={currentUser} supabase={supabase} caixaPolitica={caixaPolitica} pdvsCaixa={pdvsCaixa} caixaAberto={caixaAberto} salvarPoliticaCaixa={salvarPoliticaCaixa} avisarCaixa={avisarCaixa} />}
@@ -5034,280 +4496,6 @@ function RecompensaModal({ recompensa, onFechar, onSalvar }) {
 // ════════════════════════════════════════════════════════════
 // Tipos de chamado — tema CLARO do painel (paleta oficial): laranja de ação
 // (garçom), âmbar (conta), roxo (ajuda) e verde (limpeza).
-const CHAMADO_TIPOS = {
-  garcom: { label: "Garçom" }, conta: { label: "Conta" }, ajuda: { label: "Ajuda" }, limpeza: { label: "Limpeza" },
-};
-// Prioridade pelo tempo de espera (SLA): crítico ≥ 10 min, atenção ≥ 5 min.
-const CHAMADO_SLA_CRITICO = 10, CHAMADO_SLA_ATENCAO = 5;
-const CHAMADO_PRIOS = {
-  critico: { label: "Crítico", tom: "erro" },
-  atencao: { label: "Atenção", tom: "destaque" },
-  normal:  { label: "Normal",  tom: "neutro" },
-};
-const CHAMADO_PRIO_PESO = { critico: 3, atencao: 2, normal: 1 };
-function chamadoPrioridade(esperaMin) {
-  if (esperaMin >= CHAMADO_SLA_CRITICO) return "critico";
-  if (esperaMin >= CHAMADO_SLA_ATENCAO) return "atencao";
-  return "normal";
-}
-function fmtEsperaChamado(min) {
-  const m = Math.max(0, Math.round(min));
-  if (m < 1) return "agora mesmo";
-  if (m < 60) return `há ${m} min`;
-  if (m >= 2880) return `há ${Math.floor(m / 1440)} dias`;
-  const h = Math.floor(m / 60), r = m % 60;
-  return `há ${h}h${r ? ` ${r}min` : ""}`;
-}
-function fmtRespostaChamado(min) {
-  const seg = Math.max(0, Math.round(min * 60));
-  if (seg < 60) return `${seg}s`;                 // respostas rápidas: segundos
-  const totalMin = Math.floor(seg / 60), s = seg % 60;
-  if (totalMin < 60) return `${totalMin}min${s ? ` ${String(s).padStart(2, "0")}s` : ""}`;
-  const h = Math.floor(totalMin / 60), m = totalMin % 60; // ≥ 1h: horas e minutos
-  return `${h}h ${String(m).padStart(2, "0")}min`;
-}
-function fmtHoraChamado(iso) {
-  if (!iso) return "—";
-  const d = new Date(iso); return isNaN(d.getTime()) ? "—" : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
-
-// ── Painel gerencial de Chamados de Mesa (dados reais · migration 044) ──
-function ChamadosPainel({ chamados = [], atenderChamado, assumirChamado = async () => {}, usuarios = [] }) {
-  const [busca, setBusca] =
-    useState("");
-  const [fTipo, setFTipo] = useState("todos");
-  const [fEstado, setFEstado] = useState("abertos");     // abertos | pendente | em_atendimento | atendido
-  const [fPrio, setFPrio] = useState("todas");
-  const [fEspera, setFEspera] = useState("todos");        // todos | 5 | 10
-  const [fResp, setFResp] = useState("todos");            // todos | nao | <userId>
-  const [ordenacao, setOrdenacao] = useState("prioridade");
-  const [periodoAnalise, setPeriodoAnalise] = useState("hoje"); // rege KPIs de análise + Visão analítica
-  const [periodoIni, setPeriodoIni] = useState("");
-  const [periodoFim, setPeriodoFim] = useState("");
-  const [pagina, setPagina] = useState(1);
-  const [expandido, setExpandido] = useState(null);
-  const [atualizadoEm, setAtualizadoEm] = useState(() => Date.now());
-  const agora = Date.now();
-  const POR_PAGINA = 8;
-  const comReset = (setter) => (v) => { setter(v); setPagina(1); };
-  const nomeResp = (id) => { if (id == null) return null; const u = usuarios.find((x) => String(x.id) === String(id)); return u ? (u.name || u.email || `#${id}`) : `#${id}`; };
-
-  // Enriquecimento: espera/resposta, estado e prioridade — só dados reais.
-  const enriquecidos = useMemo(() => chamados
-    .filter((c) => c.status !== "cancelado")
-    .map((c) => {
-      const criadoMs = c.criadoEmISO ? new Date(c.criadoEmISO).getTime() : agora;
-      const atendido = c.status === "atendido";
-      const esperaMin = atendido ? null : Math.max(0, (agora - criadoMs) / 60000);
-      const respostaMin = (atendido && c.atendidoEmISO) ? Math.max(0, (new Date(c.atendidoEmISO).getTime() - criadoMs) / 60000) : null;
-      const estado = atendido ? "atendido" : (c.atendidoPor != null ? "em_atendimento" : "pendente");
-      const prioridade = atendido ? null : chamadoPrioridade(esperaMin);
-      return { ...c, criadoMs, atendido, esperaMin, respostaMin, estado, prioridade, responsavel: nomeResp(c.atendidoPor), origem: c.origem || "QR da mesa" };
-    }), [chamados, agora, usuarios]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── KPIs operacionais AO VIVO (independem do período): fila aberta agora ──
-  const abertos = enriquecidos.filter((c) => !c.atendido);
-  const criticos = abertos.filter((c) => c.prioridade === "critico").length;
-
-  // ── Período de análise (rege KPIs de análise + Visão analítica) ──
-  const [aData, bData] = intervaloPeriodo(periodoAnalise, periodoIni, periodoFim);
-  const aMs = aData.getTime(), bMs = bData.getTime();
-  const durMs = Math.max(1, bMs - aMs);
-  const prevAMs = aMs - durMs; // período anterior de mesma duração (para o comparativo)
-  const noPeriodo = (ms) => ms >= aMs && ms <= bMs;
-  const atendMs = (c) => (c.atendido && c.atendidoEmISO) ? new Date(c.atendidoEmISO).getTime() : null;
-
-  const chamadosPeriodo = enriquecidos.filter((c) => noPeriodo(c.criadoMs));
-  const atendidosPeriodo = enriquecidos.filter((c) => { const t = atendMs(c); return t != null && noPeriodo(t); });
-  const atendidosAnterior = enriquecidos.filter((c) => { const t = atendMs(c); return t != null && t >= prevAMs && t < aMs; });
-  const media = (arr) => arr.length ? arr.reduce((s, c) => s + c.respostaMin, 0) / arr.length : null;
-  const tmr = media(atendidosPeriodo), tmrPrev = media(atendidosAnterior);
-  const deltaTmr = (tmr != null && tmrPrev != null) ? tmr - tmrPrev : null;
-  const deltaAtend = atendidosAnterior.length ? atendidosPeriodo.length - atendidosAnterior.length : null;
-
-  // Ranking de mesas e análise por tipo / SLA / tendência — no período.
-  const porMesa = {}; chamadosPeriodo.forEach((c) => { const m = c.mesa || "—"; porMesa[m] = (porMesa[m] || 0) + 1; });
-  const mesasRank = Object.entries(porMesa).map(([mesa, n]) => ({ mesa, n })).sort((a, b) => b.n - a.n);
-
-  const porTipo = Object.keys(CHAMADO_TIPOS).map((t) => ({ t, ...CHAMADO_TIPOS[t], n: chamadosPeriodo.filter((c) => c.tipo === t).length }));
-  const totalTipo = porTipo.reduce((s, x) => s + x.n, 0);
-  const dentroPrazo = atendidosPeriodo.filter((c) => c.respostaMin <= CHAMADO_SLA_CRITICO).length;
-  const slaPct = atendidosPeriodo.length ? Math.round((dentroPrazo / atendidosPeriodo.length) * 100) : 0;
-  const acimaPrazo = atendidosPeriodo.length - dentroPrazo;
-
-  // Tendência adaptativa: divide o período em faixas iguais e conta os chamados
-  // criados em cada faixa. Rótulos por hora (1 dia) ou por data (vários dias).
-  const umDia = 86400000;
-  const tendenciaMs = inicioDaTendencia(aMs, bMs, chamadosPeriodo);
-  const durTendencia = Math.max(1, bMs - tendenciaMs);
-  const multiDias = durTendencia > umDia * 1.5;
-  const nFaixas = Math.min(12, Math.max(4, multiDias ? Math.ceil(durTendencia / umDia) : 6));
-  const faixaMs = durTendencia / nFaixas;
-  const buckets = [];
-  for (let i = 0; i < nFaixas; i++) {
-    const ini = tendenciaMs + i * faixaMs, fim = i === nFaixas - 1 ? bMs + 1 : tendenciaMs + (i + 1) * faixaMs;
-    const d = new Date(ini);
-    const rot = multiDias ? d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : fmtHoraChamado(d.toISOString());
-    buckets.push({ n: enriquecidos.filter((c) => c.criadoMs >= ini && c.criadoMs < fim).length, rot });
-  }
-  const maxBucket = Math.max(1, ...buckets.map((b) => b.n));
-  const PERIODO_LABEL = { mes: "Este mês", tudo: "Todo o período", hoje: "Hoje", ontem: "Ontem", "7": "Últimos 7 dias", "15": "Últimos 15 dias", "30": "Últimos 30 dias", periodo: (periodoIni || periodoFim) ? `${periodoIni || "—"} a ${periodoFim || "—"}` : "Período" };
-  const periodoLabel = PERIODO_LABEL[periodoAnalise] || "Período";
-
-  // ── Fila filtrada + ordenada ──
-  const q = busca.trim().toLowerCase();
-  const ORDENADORES = {
-    prioridade: (a, b) => (CHAMADO_PRIO_PESO[b.prioridade] || 0) - (CHAMADO_PRIO_PESO[a.prioridade] || 0) || a.criadoMs - b.criadoMs,
-    antigos: (a, b) => a.criadoMs - b.criadoMs,
-    recentes: (a, b) => b.criadoMs - a.criadoMs,
-  };
-  const noEstado = (c, estado) => estado === "abertos" ? !c.atendido : c.estado === estado;
-  // As quantidades do filtro de situação contam o mesmo recorte da fila.
-  const recorte = enriquecidos
-    .filter((c) => fTipo === "todos" || c.tipo === fTipo)
-    .filter((c) => fPrio === "todas" || c.prioridade === fPrio)
-    .filter((c) => fEspera === "todos" || (c.esperaMin != null && c.esperaMin >= Number(fEspera)))
-    .filter((c) => fResp === "todos" || (fResp === "nao" ? c.atendidoPor == null : String(c.atendidoPor) === fResp))
-    .filter((c) => !q || `${c.mesa || ""} ${CHAMADO_TIPOS[c.tipo]?.label || ""} ${c.responsavel || ""}`.toLowerCase().includes(q));
-  const fila = recorte
-    .filter((c) => noEstado(c, fEstado))
-    .sort(ORDENADORES[ordenacao] || ORDENADORES.prioridade);
-  const totalFila = fila.length;
-  const totalPaginas = Math.max(1, Math.ceil(totalFila / POR_PAGINA));
-  const pgAtual = Math.min(pagina, totalPaginas);
-  const inicio = (pgAtual - 1) * POR_PAGINA;
-  const visiveis = fila.slice(inicio, inicio + POR_PAGINA);
-  const recentes = enriquecidos.filter((c) => c.atendido && c.atendidoEmISO).sort((a, b) => new Date(b.atendidoEmISO) - new Date(a.atendidoEmISO)).slice(0, 6);
-  const respOpcoes = [...new Set(enriquecidos.map((c) => c.atendidoPor).filter((x) => x != null).map(String))];
-
-  function limparFiltros() { setFTipo("todos"); setFPrio("todas"); setFEspera("todos"); setFResp("todos"); setOrdenacao("prioridade"); setPagina(1); }
-  const horaAtualizacao = `${String(new Date(atualizadoEm).getHours()).padStart(2, "0")}:${String(new Date(atualizadoEm).getMinutes()).padStart(2, "0")}`;
-  const ESTADOS = [["abertos", "Em aberto"], ["pendente", "Pendentes"], ["em_atendimento", "Em atendimento"], ["atendido", "Atendidos"]];
-  const TITULO_BLOCO = "mb-3 text-sm font-semibold text-[#012E46]";
-  const barras = (itens, maior) => (
-    <ul className="space-y-2.5">
-      {itens.map(({ nome, n, apoio }) => (
-        <li key={nome} className="text-[13px]">
-          <p className="mb-1 flex justify-between gap-2"><span className="text-[var(--pp-text)]">{nome}</span><span className="font-semibold tabular-nums text-[#012E46]">{n}{apoio && <span className="ml-1 font-normal text-[var(--pp-text-muted)]">{apoio}</span>}</span></p>
-          <div className="h-2 overflow-hidden rounded-full bg-[#E5EAED]"><div className={BARRA_PETROLEO} style={{ width: `${maior ? (n / maior) * 100 : 0}%` }} /></div>
-        </li>
-      ))}
-    </ul>
-  );
-
-  const arvoreDaTela5713 = (
-    <main className="space-y-5">
-      <PageHeader titulo="Chamados de mesa"
-        descricao={`Pedidos de garçom, conta, ajuda e limpeza feitos pelas mesas. Depois de ${CHAMADO_SLA_ATENCAO} minutos sem atendimento o chamado entra em atenção; a partir de ${CHAMADO_SLA_CRITICO} minutos ele fica crítico.`}
-        indicadores={criticos > 0 ? [{ valor: criticos, rotulo: criticos === 1 ? "crítico" : "críticos", tom: "erro" }] : []}
-        acao={<PrimeButton variante="ghost" onClick={() => setAtualizadoEm(Date.now())} title={`Atualizado às ${horaAtualizacao}`}>Atualizar</PrimeButton>} />
-
-      <section aria-label="Fila de chamados" className="space-y-3">
-        <BarraDaLista>
-          <FiltroContado valor={fEstado} onMudar={comReset(setFEstado)}
-            opcoes={ESTADOS.map(([id, nome]) => [id, nome, recorte.filter((c) => noEstado(c, id)).length])} />
-          <CampoBusca rotulo="Buscar chamado por mesa, tipo ou responsável" placeholder="Mesa, tipo ou responsável" valor={busca} onMudar={comReset(setBusca)} />
-          <MaisFiltros onLimpar={limparFiltros} campos={[
-            { rotulo: "Tipo", valor: fTipo, padrao: "todos", onMudar: comReset(setFTipo), opcoes: [["todos", "Todos"], ...Object.keys(CHAMADO_TIPOS).map((t) => [t, CHAMADO_TIPOS[t].label])] },
-            { rotulo: "Prioridade", valor: fPrio, padrao: "todas", onMudar: comReset(setFPrio), opcoes: [["todas", "Todas"], ["critico", "Crítico"], ["atencao", "Atenção"], ["normal", "Normal"]] },
-            { rotulo: "Tempo de espera", valor: fEspera, padrao: "todos", onMudar: comReset(setFEspera), opcoes: [["todos", "Qualquer"], ["5", "Acima de 5 min"], ["10", "Acima de 10 min"]] },
-            { rotulo: "Responsável", valor: fResp, padrao: "todos", onMudar: comReset(setFResp), opcoes: [["todos", "Todos"], ["nao", "Não atribuído"], ...respOpcoes.map((id) => [id, nomeResp(id)])] },
-            { rotulo: "Ordenar por", valor: ordenacao, padrao: "prioridade", onMudar: comReset(setOrdenacao), opcoes: [["prioridade", "Prioridade"], ["antigos", "Mais antigos"], ["recentes", "Mais recentes"]] },
-          ]} />
-        </BarraDaLista>
-
-        {totalFila === 0 ? (
-          <EmptyState titulo="Nenhum chamado nesta fila" dica="Quando uma mesa chamar, o pedido aparece aqui." />
-        ) : (
-          <>
-            <ul className={CLASSE_LISTA}>
-              {visiveis.map((c) => {
-                const t = CHAMADO_TIPOS[c.tipo] || CHAMADO_TIPOS.garcom;
-                const p = CHAMADO_PRIOS[c.prioridade] || CHAMADO_PRIOS.normal;
-                const aberto = expandido === c.id;
-                return (
-                  <li key={c.id} className={CLASSE_LINHA}>
-                    <div className="min-w-0 flex-[1_1_12rem]">
-                      <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{c.mesa || "Mesa —"} <span className="font-normal">· {t.label}</span></p>
-                      <p className="pp-cabe text-[13px] text-[var(--pp-text-muted)]">{c.responsavel ? `Com ${c.responsavel}` : "Sem responsável"}</p>
-                    </div>
-                    <div className="min-w-0 sm:w-48">
-                      {c.atendido ? <Situacao tom="ok">Atendido</Situacao> : <Situacao tom={p.tom}>{p.label}</Situacao>}
-                      <p className="text-[13px] text-[var(--pp-text-muted)]">{c.atendido ? `respondido em ${c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}` : fmtEsperaChamado(c.esperaMin ?? 0)}</p>
-                    </div>
-                    <AcoesDaLinha className="sm:w-60 sm:justify-end">
-                      <AcaoDaLinha aria-expanded={aberto} aria-label={`Detalhes do chamado de ${c.mesa || "mesa"}`} onClick={() => setExpandido(aberto ? null : c.id)}>Detalhes</AcaoDaLinha>
-                      {c.estado === "em_atendimento" && <PrimeButton compacto onClick={() => atenderChamado(c.id)}>Marcar atendido</PrimeButton>}
-                      {c.estado === "pendente" && <PrimeButton compacto onClick={() => assumirChamado(c.id)}>Assumir</PrimeButton>}
-                    </AcoesDaLinha>
-                    {aberto && (
-                      <dl className="flex w-full flex-wrap gap-x-8 gap-y-1 pb-1 text-[13px]">
-                        {[["Comanda", c.comanda || "—"], ["Aberto às", fmtHoraChamado(c.criadoEmISO)], ["Origem", c.origem]].map(([rotulo, valor]) => (
-                          <div key={rotulo} className="flex gap-1.5"><dt className="text-[var(--pp-text-muted)]">{rotulo}</dt><dd className="font-semibold text-[var(--pp-text)]">{valor}</dd></div>
-                        ))}
-                      </dl>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            <Paginacao pagina={pgAtual} totalPaginas={totalPaginas} total={totalFila} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="chamados" />
-          </>
-        )}
-      </section>
-
-      <section aria-label="Análise dos chamados" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-[#012E46]">Análise</h2>
-          <FiltroPeriodo valor={periodoAnalise} onMudar={setPeriodoAnalise} ini={periodoIni} fim={periodoFim} onIni={setPeriodoIni} onFim={setPeriodoFim} />
-        </div>
-        <Numeros rotulo={`Números do período: ${periodoLabel}`} itens={[
-          { rotulo: "Tempo médio de resposta", valor: tmr != null ? fmtRespostaChamado(tmr) : "—", apoio: deltaTmr != null ? `${deltaTmr <= 0 ? "−" : "+"}${fmtRespostaChamado(Math.abs(deltaTmr))} que no período anterior` : null, corDoApoio: deltaTmr != null ? (deltaTmr <= 0 ? "#3F6420" : "#C81E4A") : null },
-          { rotulo: "Atendidos", valor: atendidosPeriodo.length, apoio: deltaAtend != null ? `${deltaAtend >= 0 ? "+" : "−"}${Math.abs(deltaAtend)} que no período anterior` : null },
-          { rotulo: `Em até ${CHAMADO_SLA_CRITICO} minutos`, valor: atendidosPeriodo.length ? `${slaPct}%` : "—", apoio: atendidosPeriodo.length ? `${acimaPrazo} fora do prazo` : null },
-        ]} />
-        {totalTipo > 0 && (
-          <div className="grid gap-x-10 gap-y-6 rounded-xl border border-[var(--pp-border)] bg-white p-5 md:grid-cols-3">
-            <div><h3 className={TITULO_BLOCO}>Por tipo</h3>{barras(porTipo.map((x) => ({ nome: x.label, n: x.n, apoio: `(${Math.round((x.n / totalTipo) * 100)}%)` })), Math.max(...porTipo.map((x) => x.n)))}</div>
-            <div><h3 className={TITULO_BLOCO}>Mesas que mais chamam</h3>{barras(mesasRank.slice(0, 4).map((m) => ({ nome: m.mesa, n: m.n })), mesasRank[0].n)}</div>
-            <div>
-              <h3 className={TITULO_BLOCO}>Chamados ao longo do período</h3>
-              <svg viewBox="0 0 240 80" className="h-24 w-full" role="img" aria-label={buckets.map((b) => `${b.rot}: ${b.n}`).join(", ")}>
-                {(() => {
-                  const pts = buckets.map((b, i) => [10 + (i / (buckets.length - 1)) * 220, 70 - (b.n / maxBucket) * 56]);
-                  const linha = pts.map((p) => p.join(",")).join(" ");
-                  return <>
-                    <polygon points={`10,70 ${linha} 230,70`} fill={PETROLEO} opacity="0.08" />
-                    <polyline points={linha} fill="none" stroke={PETROLEO} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </>;
-                })()}
-              </svg>
-              <p className="flex justify-between text-[13px] text-[var(--pp-text-muted)]"><span>{buckets[0]?.rot}</span><span>{buckets[buckets.length - 1]?.rot}</span></p>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {recentes.length > 0 && (
-        <section aria-label="Atendidos recentemente">
-          <h2 className="mb-3 text-lg font-semibold text-[#012E46]">Atendidos recentemente</h2>
-          <ul className={CLASSE_LISTA}>
-            {recentes.map((c) => (
-              <li key={c.id} className={CLASSE_LINHA}>
-                <p className="min-w-0 flex-[1_1_12rem] text-sm text-[var(--pp-text)]"><span className="font-semibold">{c.mesa || "—"}</span> · {(CHAMADO_TIPOS[c.tipo] || CHAMADO_TIPOS.garcom).label}</p>
-                <p className="text-[13px] text-[var(--pp-text-muted)] sm:w-56">{fmtHoraChamado(c.atendidoEmISO)}{c.responsavel && ` por ${c.responsavel}`}</p>
-                <p className="ml-auto text-sm font-semibold tabular-nums text-[#012E46]">{c.respostaMin != null ? fmtRespostaChamado(c.respostaMin) : "—"}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </main>
-  );
-  return arvoreDaTela5713;
-}
-
-
 // Editor de adicionais (extras) do produto: lista de { nome, preco }
 function AdicionaisEditor({ value = [], onChange }) {
   const [nome, setNome] =

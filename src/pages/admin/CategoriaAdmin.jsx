@@ -68,7 +68,7 @@ function CampoSetor({ setores, valor, onChange, rotulo, semSetor, dica = null })
   );
 }
 
-const LINK_SETOR_IMPRESSORAS = <b className="text-[#012E46]">Operação → Setor Impressoras</b>;
+const LINK_SETOR_IMPRESSORAS = <b className="text-[#012E46]">Operação → Impressoras</b>;
 
 // Modal de edição de categoria + lista de produtos vinculados
 function CategoriaEditModal({ categoria, produtos, setores = [], impressoras = [], onSalvar, onToggle, onFechar }) {

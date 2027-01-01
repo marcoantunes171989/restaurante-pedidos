@@ -1,5 +1,5 @@
 // WhatsApp › Desempenho: rapidez, robô e equipe, motivos e a lista de conversas do período. Funções puras.
-import { MOTIVOS, MOTIVO_POR_ID, enriquecer, formatarDuracao, resumoPassivo } from "../../../lib/crmPassivo";
+import { MOTIVOS, MOTIVO_POR_ID, enriquecer, formatarDuracao, mediana, resumoPassivo } from "../../../lib/crmPassivo";
 import { alertaIa, formatarPct } from "../../../lib/iaIndicadores";
 import { inteiro, pct } from "../dashboard/formatos.js";
 import { noPeriodo, porHora } from "../resultados/base.js";
@@ -32,7 +32,13 @@ export function montarDesempenho(b, linhas, antes, { meta = 10, ia = null, limit
   const horas = porHora(entradas);
   const pico = horas.reduce((m, p) => (p.valor > (m?.valor || 0) ? p : m), null);
   const quem = new Map();
-  linhas.forEach((c) => quem.set(quemDe(c), (quem.get(quemDe(c)) || 0) + 1));
+  linhas.forEach((c) => {
+    const q = quem.get(quemDe(c)) || { valor: 0, tempos: [] };
+    const tempo = c.m.humanoNaConversa ? c.m.humana : c.m.primeira;
+    q.valor += 1;
+    if (tempo != null) q.tempos.push(tempo);
+    quem.set(quemDe(c), q);
+  });
   const conversas = ["conversa", "conversas"];
 
   const avisos = [];
@@ -55,7 +61,7 @@ export function montarDesempenho(b, linhas, antes, { meta = 10, ia = null, limit
     avisos,
     quadros: [
       { titulo: "Motivos", texto: inteiro, itens: [...MOTIVOS.map((m) => ({ nome: m.rotulo, valor: r.porMotivo[m.id] })), { nome: SEM_MOTIVO, valor: r.semMotivo }].filter((x) => x.valor).sort((x, y) => y.valor - x.valor), vazio: "Nenhuma conversa no período." },
-      { titulo: "Quem atendeu", texto: inteiro, itens: [...quem].map(([nome, valor]) => ({ nome, valor })).sort((x, y) => y.valor - x.valor).slice(0, 8), vazio: "Nenhuma conversa no período." },
+      { titulo: "Quem atendeu", texto: inteiro, itens: [...quem].map(([nome, q]) => ({ nome, valor: q.valor, nota: q.tempos.length ? `responde em ${formatarDuracao(mediana(q.tempos))}` : "" })).sort((x, y) => y.valor - x.valor).slice(0, 8), vazio: "Nenhuma conversa no período." },
     ],
     tabela: {
       titulo: "Todas as conversas", unidade: conversas, busca: "Nome ou telefone", abre: "conversa", linhas, aviso: limitada ? "Só as mais recentes: são lidos até 92 dias e 2.000 conversas por vez" : "",

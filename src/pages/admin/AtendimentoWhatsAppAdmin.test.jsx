@@ -60,9 +60,9 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(container.textContent).toContain("Maria Souza");
     expect(container.textContent).toContain("João");
     expect(container.textContent).not.toContain("arte");
-    expect(container.querySelector('select[aria-label="Filtrar conversas"]').textContent).toContain("Não lidas (1)"); // contador no filtro
+    expect(container.querySelector(".wz-nova").textContent).toContain("não lida");
     const linha = (nome) => [...container.querySelectorAll(".wz-item")].find((b) => b.textContent.includes(nome)).textContent;
-    expect(linha("Maria")).toContain("Chegou agora");
+    expect(linha("Maria")).toContain("chegou agora");
     expect(linha("João")).toContain("Com a equipe");
   });
 
@@ -80,9 +80,9 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(area.value).toBe("Chave Pix: 123");
     await act(async () => { botao("Enviar").click(); });
     expect(api.enviar).toHaveBeenCalledWith(9, { conversaId: 1, texto: "Chave Pix: 123" });
-    await act(async () => { botao("Enviar andamento").click(); });
+    await act(async () => { botao("Avisar cliente").click(); });
     expect(api.enviarStatus).toHaveBeenCalledWith(9, "55");
-    await act(async () => { botao("Eu atendo").click(); });
+    await act(async () => { botao("Atender").click(); });
     expect(api.assumir).toHaveBeenCalledWith(9, 1);
   });
 
@@ -150,19 +150,18 @@ describe("helpers do atendimento", () => {
     const comSla = (over = {}) => apiFalsa({ conversas: vi.fn(async () => esperando), crmPassivoSla: vi.fn(async () => ({ sla: 10 })), ...over });
 
     const itens = () => [...container.querySelectorAll(".wz-item")].map((b) => b.textContent);
-    const filtrar = (v) => act(async () => { const el = container.querySelector('select[aria-label="Filtrar conversas"]'); el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); });
 
     it("destaca só quem passou da meta (concluída não conta)", async () => {
       await montar({ api: comSla() });
-      expect([...container.querySelectorAll(".wz-passou")].map((x) => x.textContent)).toEqual(["Espera há 35 min, não lida"]);
-      expect(container.querySelector(".wz-agora").textContent).toContain("Esperando resposta2");
-      expect(itens().find((t) => t.includes("Ana"))).toContain("Concluída");
+      expect([...container.querySelectorAll(".wz-passou")].map((x) => x.textContent)).toEqual(["espera há 35 min"]);
+      expect(container.querySelector(".wz-faixas").textContent).toContain("Precisam de vocêVocê2a maior espera há 35 min");
+      expect([...container.querySelectorAll(".wz-grupo b")].map((b) => b.textContent)).toEqual(["Precisa de você", "Concluídas hoje"]);
     });
 
-    it("o filtro mostra só quem passou da meta", async () => {
+    it("o número do topo filtra a lista, com a maior espera primeiro", async () => {
       await montar({ api: comSla() });
-      await filtrar("passaram");
-      expect(itens()).toHaveLength(1);
+      await act(async () => { container.querySelector('.wz-faixas button[aria-label^="Precisam de você"]').click(); });
+      expect(itens()).toHaveLength(2);
       expect(itens()[0]).toContain("Maria Souza");
     });
 
@@ -196,6 +195,44 @@ describe("helpers do atendimento", () => {
     expect(passivoSalvar).toHaveBeenCalledWith(9, { conversa_id: 1, responsavel_nome: "Marina" });
     await act(async () => { botao("Concluir").click(); });
     expect(passivoSalvar).toHaveBeenLastCalledWith(9, { conversa_id: 1, status_atendimento: "resolvida" });
+  });
+
+  it("concluir devolve a conversa ao robô, e reabrir aparece no lugar", async () => {
+    const api = apiFalsa({ passivoSalvar: vi.fn(async () => ({ ok: true })), conversas: vi.fn(async () => [{ ...conversas[2], responsavel_nome: null, status_atendimento: "em_atendimento" }]) });
+    await montar({ api });
+    await act(async () => { botao("João").click(); });
+    expect(container.textContent).toContain("Você está atendendo");
+    await act(async () => { botao("Concluir").click(); });
+    expect(api.devolver).toHaveBeenCalledWith(9, 3);
+  });
+
+  it("resposta sugerida só entra no campo quando a pessoa usa", async () => {
+    const api = apiFalsa();
+    await montar({ api, pedidos: [{ id: "55", numero: 12, status: "preparing", clienteTelefone: "18999990001", createdAtISO: new Date().toISOString(), items: [{ name: "X-Bacon", price: 20, quantity: 2 }] }] });
+    expect(container.querySelector(".wz-item").textContent).toContain("Pedido 12, em preparo");
+    await act(async () => { botao("Maria Souza").click(); });
+    expect(container.querySelector(".wz-sugestao").textContent).toContain("Oi, Maria! O pedido 12 está em preparo.");
+    await act(async () => { botao("Usar").click(); });
+    expect(container.querySelector("textarea[aria-label='Mensagem']").value).toContain("O pedido 12 está em preparo");
+    expect(api.enviar).not.toHaveBeenCalled();
+  });
+
+  it("pedido entregue não oferece aviso ao cliente", async () => {
+    await montar({ api: apiFalsa(), pedidos: [{ id: "55", status: "delivered", clienteTelefone: "18999990001", createdAtISO: new Date().toISOString(), items: [] }] });
+    await act(async () => { botao("Maria Souza").click(); });
+    expect(container.querySelector(".wz-pedido").textContent).toContain("Entregue, hoje");
+    expect(botao("Avisar cliente")).toBeUndefined();
+  });
+
+  it("mensagem nova para quem está no funil confirma o envio na lista", async () => {
+    const api = apiFalsa({ enviar: vi.fn(async () => ({ ok: true, conversa_id: 99 })) });
+    await montar({ api });
+    await act(async () => { botao("Nova conversa").click(); });
+    const por = (el, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); };
+    await act(async () => { por(container.querySelector("input[aria-label='Número do cliente']"), "18999990002"); por(container.querySelector("textarea[aria-label='Mensagem']"), "Olá!"); });
+    await act(async () => { botao("Enviar").click(); });
+    expect(container.querySelector(".wz-aviso").textContent).toContain("Mensagem enviada");
+    expect(container.querySelector(".wz-grade").dataset.passo).toBe("lista");
   });
 
   it("mostra as notas internas no painel do cliente e esconde sem a 315", async () => {

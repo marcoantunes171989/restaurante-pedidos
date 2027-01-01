@@ -70,8 +70,8 @@ describe("app: fechamento pelo servidor", () => {
     expect(corpo).toMatch(/if \(info && ctx\.caixaAberto && !noServidor\)/);
   });
   it("a tela Comandas mostra a taxa da empresa, não a do aparelho", () => {
-    const comandas = app.slice(app.indexOf("function ComandasGestaoAdmin("), app.indexOf("const abertos = grupos.filter("));
-    expect(comandas).toContain("useParametrosCaixa(supabase, lojaId)");
+    const comandas = ler("src/pages/admin/operacao/Comandas.jsx");
+    expect(comandas).toMatch(/useParametrosCaixa\(/);
     expect(comandas).not.toMatch(/lerConfigTaxaServico/);
   });
   it("PDV e Central do Caixa informam os pedidos da conta", () => {

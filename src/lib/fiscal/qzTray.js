@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════
 //  QZ Tray — impressão de verdade "sem diálogo", escolhendo a impressora
 //  pelo NOME exato do sistema operacional (o mesmo texto que vai no campo
-//  "Destino do driver" de Setor Impressoras).
+//  endereço cadastrado em Operação, Impressoras).
 //
 //  Por que isso existe: nenhum site/app web consegue mandar o navegador
 //  escolher uma impressora específica e imprimir sem abrir o diálogo do
@@ -121,7 +121,7 @@ async function buscarImpressoraNoQz(nome) {
       if (/sign|certificat|certificado/i.test(msg)) {
         throw new Error(`QZ Tray recusou a assinatura do certificado (${msg}) — confira em Parâmetros → QZ Tray.`, { cause: e });
       }
-      throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.`, { cause: e });
+      throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o endereço em Operação, Impressoras.`, { cause: e });
     });
 }
 
@@ -144,7 +144,7 @@ async function resolverNomeReal(nome) {
   // em silêncio e nunca mais exibiriam a mensagem clara sobre o "Destino do driver".
   // Por isso a lista vazia falha aqui, nada é guardado no cache e o próximo clique tenta de novo.
   if (Array.isArray(encontrada) && encontrada.length === 0) {
-    throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o "Destino do driver" em Setor Impressoras.`);
+    throw new Error(`Nenhuma impressora deste sistema contém "${nome}" no nome — confira o endereço em Operação, Impressoras.`);
   }
   nomeReal = Array.isArray(encontrada) ? (encontrada[0] || nome) : (encontrada || nome);
   nomesReaisResolvidos.set(nome, nomeReal);

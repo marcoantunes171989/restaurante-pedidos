@@ -33,7 +33,7 @@ const TELAS = ("dashboard analise-gerencial copiloto relatorios relatorios:venda
   + "config plano documentacao-melhorias users cargos access link controle-acessos audiencia-landing auditoria lojas central-fiscal licencas versoes atualizar-producao monitoramento-banco integracoes "
   + "op-tablet op-tablet-mesa op-cozinha op-painel op-cardapio").split(" ")
   // tela>texto do botão: abre a janela ou a etapa seguinte antes de medir.
-  .concat(["users>Cadastrar usuário", "cargos>Cadastrar cargo", "mesas>Cadastrar mesa", "products>Novo", "cupons>Novo", "lancamentos>Novo lançamento", "op-cardapio>Ver cardápio", "op-cardapio>Ver cardápio>X-Burger",
+  .concat(["users>Cadastrar usuário", "cargos>Cadastrar cargo", "mesas>Nova mesa", "mesas>Pediu a conta", "comandas-gestao>Comanda 4", "comandas-gestao>Encerradas", "chamados>Atendidos", "comandas>Mais opções", "comandas>Registradas", "setores>Produtos", "setores>Novo setor", "setor-impressoras>Nova impressora", "impressoes>Impressas", "products>Novo", "cupons>Novo", "lancamentos>Novo lançamento", "op-cardapio>Ver cardápio", "op-cardapio>Ver cardápio>X-Burger",
     "whatsapp>Mariana Alves", "whatsapp>Mariana Alves>Cliente", "whatsapp-crm>Mariana Alves", "whatsapp-oportunidades>Nova oportunidade", "whatsapp-config>Robô e IA", "whatsapp-config>Horário e meta", "whatsapp-config>Avisos do pedido", "whatsapp-config>Respostas prontas", "whatsapp-config>Pix", "whatsapp-config>Pesquisa de satisfação"]);
 const escolha = (nome) => (process.env[nome] || "").split(",").filter(Boolean);
 const telas = escolha("E2E_TELAS").length ? escolha("E2E_TELAS") : TELAS;

@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 const ARQUIVOS = [
   "src/App.jsx",
   "src/lib/estilosAdmin.js",
-  "src/pages/admin/ImpressoesCozinhaAdmin.jsx",
-  "src/pages/admin/SetoresCozinhaAdmin.jsx",
+  "src/pages/admin/operacao/FilaDeImpressao.jsx",
+  "src/pages/admin/operacao/Setores.jsx",
   "src/pages/admin/CategoriaAdmin.jsx",
   "src/pages/admin/CuponsAdmin.jsx",
   "src/pages/OperacaoMobileView.jsx",

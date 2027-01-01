@@ -19,7 +19,7 @@ Cursor fora de testes: telas/app 7.951, servidor 5.697. Testes: 11.924.
 
 - **Controle de acessos (bibliotecas)**: `accessControl/{api,deviceInfo,export,screens,sessionDuration,sessionSurfaces}`,
   `historicoNavegacao`, `lojaContextoStorage`, hooks `useUserSessionHeartbeat` e `useAccessPageTracking`.
-- **Telas**: Controle de Acessos, Detalhe da sessão, Impressões Setores, Setor Impressoras,
+- **Telas**: Controle de Acessos, Detalhe da sessão, Fila de impressão, Impressoras,
   `impressaoCozinha`, `EstacaoImpressaoAuto`, `adminCozinhaNav`.
 - **Página de apresentação (landing)**: cabeçalho, Hero, rodapé, planos, etc., e `CardapioBoasVindas`
   (HTML renderizado idêntico antes e depois).

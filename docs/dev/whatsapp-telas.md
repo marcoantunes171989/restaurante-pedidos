@@ -14,9 +14,11 @@ Tudo em `src/pages/admin/`. Moldura e botões: `whatsapp/Pagina.jsx`. Estilo: `w
 
 ## Regras
 - **Plano e ajustes por empresa**: Desempenho e Oportunidades seguem a liberação de `whatsapp-crm` (`SEGUE_A_TELA` em `plans.js`).
-- **Uma tela chama a outra** por `irAoWhatsapp(id, pedido)` no `App.jsx`: abrir uma conversa ou criar uma oportunidade já preenchida. O pedido vale só para a tela de destino.
+- **Uma tela chama a outra** por `irCom(id, pedido)` no `App.jsx`: abrir uma conversa ou criar uma oportunidade já preenchida. O pedido vale só para a tela de destino.
 - **Atendimento**: três colunas a partir de 1040 px de conteúdo; duas até 700 px (os dados do cliente entram no lugar da lista); no celular, uma coisa por vez, com a conversa em tela cheia. Só os quadros rolam.
-- **Concluir** grava `status_atendimento: resolvida` (migration 312) e tira o "precisa da equipe"; o cliente que escreve de novo reabre a conversa.
+- **Números do topo** filtram a lista (`FAIXAS` em `conversas.js`) e ela vem em grupos: Precisa de você, Em andamento, Concluídas. Pedidos em andamento abrem direto na comanda (Operação).
+- **Resposta sugerida** sai do pedido do cliente, sem IA e sem custo; só entra no campo, quem envia é a pessoa.
+- **Concluir** grava `status_atendimento: resolvida` (migration 312) e tira o "precisa da equipe"; o cliente que escreve de novo reabre a conversa. Se uma pessoa tinha assumido, a conversa volta para o robô.
 - **Vermelho na lista** é espera acima da meta. O menu mostra quantas são no item Atendimento; sem nenhuma, mostra as não lidas.
 - **Clientes**: vendas, pedidos e valor por pedido só contam pedido com `origem = whatsapp`. Situação e compras do contato são de todos os canais.
 - **Desempenho**: "Passou" é quem respondeu depois da meta ou ainda espera há mais tempo que ela. O banco lê até 92 dias e 2.000 conversas por vez; acima disso a tabela avisa.

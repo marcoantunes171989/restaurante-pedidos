@@ -21,7 +21,7 @@ export const MODULOS_CATALOGO = [
   { id: "salao", nome: "Salão e atendimento", descricao: "Mesas, comandas, tablet e chamados.",
     telas: [tela("mesas", "Mesas"), tela("comandas-gestao", "Comandas"), tela("comandas", "QR Code"), tela("tablet", "Pedido no Tablet"), tela("chamados", "Chamados de Mesa")] },
   { id: "cozinha", nome: "Cozinha e impressão", descricao: "Tela da cozinha, painel de pedidos e impressoras.",
-    telas: [tela("kitchen", "Cozinha"), tela("panel", "Painel de Pedidos"), tela("setores", "Setores de Produtos"), tela("setor-impressoras", "Setor Impressoras"), tela("impressoes", "Impressões Setores")] },
+    telas: [tela("kitchen", "Cozinha"), tela("panel", "Painel de Pedidos"), tela("setores", "Setores de Produtos"), tela("setor-impressoras", "Impressoras"), tela("impressoes", "Fila de impressão")] },
   { id: "vendas", nome: "Vendas e caixa", descricao: "Venda no PDV, fechamento e formas de pagamento.",
     telas: [tela("cashier", "Venda PDV"), tela("caixa", "Fechamento de Caixa"), tela("pagamento", "Formas de Pagamento"), tela("fiscal-caixa", "Fiscal de Caixa")] },
   { id: "cardapio", nome: "Cardápio", descricao: "Produtos, categorias e destaques.",

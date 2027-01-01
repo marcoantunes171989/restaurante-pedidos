@@ -394,7 +394,7 @@ function CategoriaEditModal({ categoria, produtos, impressoras = [], setores = [
             <label className={PP_LBL}>Impressora *</label>
             {impressorasAtivas.length === 0 ? (
               <p className='rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[12px] font-semibold text-[#8A5200]'>
-                Cadastre impressoras em <b className='text-[#012E46]'>Operação → Setor Impressoras</b> antes de vincular.
+                Cadastre impressoras em <b className='text-[#012E46]'>Operação → Impressoras</b> antes de vincular.
               </p>
             ) : (
               <select value={impressoraId} onChange={(e) => setImpressoraId(e.target.value ? Number(e.target.value) : '')} className={PP_INP}>
@@ -503,7 +503,7 @@ function CategoriaCadastroModal({ impressoras = [], setores = [], onSalvar, onFe
             <label className={PP_LBL}>Impressora *</label>
             {impressorasAtivas.length === 0 ? (
               <p className='rounded-xl border border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.06)] px-3 py-2 text-[12px] font-semibold text-[#8A5200]'>
-                Nenhuma impressora ativa. Cadastre em <b className='text-[#012E46]'>Operação → Setor Impressoras</b>.
+                Nenhuma impressora ativa. Cadastre em <b className='text-[#012E46]'>Operação → Impressoras</b>.
               </p>
             ) : (
               <select value={impressoraId} onChange={(e) => setImpressoraId(e.target.value ? Number(e.target.value) : '')} className={PP_INP}>

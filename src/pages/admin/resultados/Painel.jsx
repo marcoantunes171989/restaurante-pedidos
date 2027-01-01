@@ -28,14 +28,14 @@ function Topo({ topo: t, semBase }) {
 }
 
 /** Barras deitadas proporcionais à maior, que fica escura onde estiver. */
-function Barras({ itens, texto = reais }) {
+export function Barras({ itens, texto = reais }) {
   const maior = Math.max(...itens.map((x) => x.valor));
   const qual = itens.findIndex((x) => x.valor === maior);
   return (
     <ul className="dp-lista rs-barras">
       {itens.map((x, i) => (
         <li key={`${x.nome}-${i}`} className={i === qual ? "rs-maior" : undefined}>
-          <p className="dp-linha"><span>{x.nome}</span><b>{texto(x.valor)}</b></p>
+          <p className="dp-linha"><span>{x.nome}{x.nota && <> <span className="dp-detalhe">{x.nota}</span></>}</span><b>{texto(x.valor)}</b></p>
           <div className="dp-trilho" aria-hidden="true"><span style={{ width: `${maior > 0 ? (Math.max(0, x.valor) / maior) * 100 : 0}%` }} /></div>
         </li>
       ))}
@@ -43,15 +43,15 @@ function Barras({ itens, texto = reais }) {
   );
 }
 
-function EmResumo({ avisos, podeAbrir, abrir }) {
+function EmResumo({ titulo = "Em resumo", vazio = SEM_DADOS, avisos, podeAbrir, abrir }) {
   return (
-    <Cartao titulo="Em resumo" vazio={!avisos.length && SEM_DADOS}>
+    <Cartao titulo={titulo} vazio={!avisos.length && vazio}>
       <ul className="dp-alertas">
         {avisos.map((a) => (
-          <li key={a.texto}>
+          <li key={a.id || a.texto}>
             <span className={`dp-ponto${a.bom ? " rs-bom" : ""}`} aria-hidden="true" />
             <p><b>{a.texto}</b><span className="dp-detalhe">{a.detalhe}</span></p>
-            {a.abrir && podeAbrir(a.abrir) && <button type="button" onClick={() => abrir(a.abrir)} aria-label={`Ver: ${a.texto}`}>Ver</button>}
+            {a.abrir && podeAbrir(a.abrir) && <button type="button" onClick={() => abrir(a.abrir)} aria-label={`${a.botao || "Ver"}: ${a.texto}`}>{a.botao || "Ver"}</button>}
           </li>
         ))}
       </ul>
@@ -72,7 +72,7 @@ export default function Painel({ dados: d, semBase, chave, podeAbrir, abrir }) {
         {pontos.length ? <GraficoBarras key={chave} emLinha titulo={d.grafico.titulo} melhor={d.grafico.melhor} pontos={pontos} texto={d.grafico.texto} /> : <p className="dp-vazio">{d.grafico.vazio || SEM_DADOS}</p>}
       </section>
       <div className="dp-grade rs-grade">
-        <EmResumo avisos={d.avisos.slice(0, 4)} podeAbrir={podeAbrir} abrir={abrir} />
+        <EmResumo {...d.resumo} avisos={d.avisos.slice(0, d.resumo ? 5 : 4)} podeAbrir={podeAbrir} abrir={abrir} />
         {d.quadros.map((q) => <Cartao key={q.titulo} titulo={q.titulo} vazio={!q.itens.length && (q.vazio || SEM_DADOS)}><Barras itens={q.itens} texto={q.texto} /></Cartao>)}
       </div>
     </>

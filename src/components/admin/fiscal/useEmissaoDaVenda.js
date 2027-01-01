@@ -10,7 +10,7 @@ export default function useEmissaoDaVenda({ supabase, fiscal, produtos, formasPa
   const nfeDisponivel = !!ambienteNfeDaLoja(fiscal.emitente);
   const emissaoLigada = nfceDisponivel || nfeDisponivel;
   // Mesma trava do caixa (CashierPdv.jsx/CentralDoCaixa.jsx): só sai sozinha quando há impressora(s)
-  // ATIVA(s) marcada(s) "imprime sozinho" em Setor Impressoras p/ aquele tipo de documento — uma
+  // ATIVA(s) marcada(s) "imprime sozinho" em Impressoras p/ aquele tipo de documento — uma
   // cópia por impressora marcada.
   const impressorasNfce = impressoras.filter((i) => i.ativo !== false && i.imprimeNfce && i.impressaoAuto !== false);
   const impressorasNfe = impressoras.filter((i) => i.ativo !== false && i.imprimeNfe && i.impressaoAuto !== false);

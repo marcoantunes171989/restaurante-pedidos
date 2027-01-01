@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // O QR em si não importa aqui (a lib gera imagem em canvas).
+vi.mock("../../../lib/supabase", () => ({ supabase: {} }));
 vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,x" } }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -13,10 +14,10 @@ afterEach(() => { act(() => raiz?.unmount()); el?.remove(); raiz = el = null; })
 const CADASTRO = [{ codigo: "HAM-000012" }, { codigo: "HAM-000013" }, { codigo: "HAM-000002" }];
 
 async function montar(onSalvar = vi.fn()) {
-  const { ModalEditarComanda } = await import("./QRComandas.jsx");
+  const { EditarComanda } = await import("./ComandasQr.jsx");
   el = document.createElement("div"); document.body.appendChild(el);
   raiz = createRoot(el);
-  await act(async () => raiz.render(<ModalEditarComanda comanda={CADASTRO[0]} prefixoLoja="HAM" comandasRegistradas={CADASTRO} onSalvar={onSalvar} onFechar={() => {}} />));
+  await act(async () => raiz.render(<EditarComanda comanda={CADASTRO[0]} prefixoLoja="HAM" comandas={CADASTRO} salvar={onSalvar} fechar={() => {}} />));
   return { onSalvar };
 }
 async function digitar(valor) {
@@ -26,7 +27,7 @@ async function digitar(valor) {
     campo.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
-const salvar = () => [...el.querySelectorAll("button")].find((b) => /Salvar novo código/.test(b.textContent));
+const salvar = () => [...el.querySelectorAll("button")].find((b) => /^Salvar$/.test(b.textContent));
 
 describe("Editar código da comanda", () => {
   it("o mesmo número com outros zeros não é mudança (salvar fica desabilitado)", async () => {

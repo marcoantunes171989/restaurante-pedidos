@@ -122,7 +122,7 @@ export default function ImpressaoQzTray() {
     <section data-testid="qz-tray">
       <p className={`p-4 sm:px-5 ${TEXTO}`}>
         O navegador sempre abre a janela de impressão. Para imprimir direto na impressora marcada em{" "}
-        <b className="font-semibold">Setor Impressoras</b>, instale o QZ Tray (gratuito) só nas máquinas de caixa ou de emissão fiscal.
+        <b className="font-semibold">Impressoras</b>, instale o QZ Tray (gratuito) só nas máquinas de caixa ou de emissão fiscal.
       </p>
 
       <div className="divide-y divide-[var(--pp-border)] border-t border-[var(--pp-border)]">
@@ -188,7 +188,7 @@ export default function ImpressaoQzTray() {
 
         <PassoQz numero={4} titulo="O diálogo de impressão do sistema ainda abre?" resumo="Confira o nome da impressora.">
           <p className={TEXTO}>
-            Confira se o nome em <b className="font-semibold">Setor Impressoras → Destino do driver</b> é idêntico ao nome que
+            Confira se o nome em <b className="font-semibold">Operação, Impressoras</b> é idêntico ao nome que
             aparece nas impressoras do Windows/macOS. Qualquer diferença de nome faz o QZ Tray não achar a impressora, e o
             sistema volta ao jeito manual, mostrando o aviso "QZ Tray não disponível".
           </p>

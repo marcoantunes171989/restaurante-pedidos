@@ -217,7 +217,7 @@ export default function CentralDoCaixa({
   operadorCaixaAtual = null, // migration 266: operador que abriu a sessão de caixa atual
   empresasConvenio = [], // migration 258/267: razão social/CNPJ para o comprovante de convênio assinado
   blocoIfood,
-  impressoras = [], // Setor Impressoras: mesma trava do PDV principal para a NFC-e/NF-e sair sozinha
+  impressoras = [], // Impressoras: mesma trava do PDV principal para a NFC-e/NF-e sair sozinha
 }) {
   // Situação da nota da última conta fechada aqui (aviso fixo até fechar).
   const [notaAviso, setNotaAviso] = useState(null);
@@ -321,7 +321,7 @@ export default function CentralDoCaixa({
   const nfeNaLoja = EMISSAO_FISCAL_PDV_ATIVA && !!supabase && !!ambienteNfeDaLoja(emitenteFiscal);
   const entregaNaLoja = nfceNaLoja && normalizarEntregaNfce(configFiscalVenda?.entregaNfce).ativo;
   // Como no PDV principal (CashierPdv.jsx), a nota só sai sozinha quando há
-  // impressora ATIVA marcada "imprime sozinho" em Setor Impressoras para o tipo
+  // impressora ATIVA marcada "imprime sozinho" em Impressoras para o tipo
   // do documento; com mais de uma marcada, sai uma cópia por impressora.
   const impressorasAutomaticas = (campo) => impressoras.filter((i) => i.ativo !== false && i[campo] && i.impressaoAuto !== false);
   const impressorasNfce = impressorasAutomaticas("imprimeNfce");

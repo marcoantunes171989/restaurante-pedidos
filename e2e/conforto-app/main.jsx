@@ -12,6 +12,7 @@ import TabletCliente from "../../src/app/TabletCliente.jsx";
 import CozinhaKds from "../../src/app/CozinhaKds.jsx";
 import PainelPedidos from "../../src/app/PainelPedidos.jsx";
 import CardapioPublico from "../../src/CardapioPublico.jsx";
+import * as operacao from "../operacao-exemplo.js";
 
 const params = new URLSearchParams(location.search);
 const haDias = (d, h = 0) => new Date(Date.now() - d * 864e5 - h * 36e5).toISOString();
@@ -55,6 +56,9 @@ const pdvsCaixa = [{ id: 1, numero: 1, codigo: "01", nome: "Caixa principal", at
 const caixasLoja = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, status: "fechado", lojaId: 9, valorEsperado: 510, valorFechamento: 500, diferenca: -10, tesourariaStatus: i < 2 ? "pendente" : "conferido", abertoEmISO: haDias(i + 1), fechadoEmISO: haDias(i, 12) }));
 const comandasRegistradas = Array.from({ length: 12 }, (_, i) => ({ codigo: `HAM-${String(i + 1).padStart(6, "0")}`, ativo: true, lojaId: 9 }));
 
+const naOperacao = ["mesas", "comandas-gestao", "comandas", "chamados", "setores", "setor-impressoras", "impressoes"].includes(params.get("tela"));
+const daOperacao = naOperacao ? { orders: [...operacao.orders, ...orders.filter((o) => o.paymentStatus === "paid" || o.status === "cancelled")], mesas: operacao.mesas, chamados: operacao.chamados, impressoras: operacao.impressoras, impressoesCozinha: operacao.impressoes, categoriasDb: categoriasDb.map((c) => ({ ...c, impressoraId: operacao.categoriasComImpressora[c.id] ?? null })) } : {};
+
 function Painel() {
   const [secao, setSecao] = useState(params.get("tela") || "dashboard");
   const [sub, setSub] = useState(params.get("sub") || "geral");
@@ -69,7 +73,7 @@ function Painel() {
       userForm={formUsuario} setUserForm={setFormUsuario} accessForm={formAcesso} setAccessForm={setFormAcesso} adminForm={formProduto} setAdminForm={setFormProduto}
       orders={orders} mesas={mesas} promocoes={promocoes} cupons={cupons} clientes={clientes} chamados={chamados} auditoria={auditoria} setores={setores}
       formasPagamento={formasPagamento} pdvsCaixa={pdvsCaixa} caixasLoja={caixasLoja} comandasRegistradas={comandasRegistradas} caixaPolitica={{ controla: true }}
-      caixaApi={{}} pdvApi={{}} operadoresCaixaApi={{}} impressorasApi={{}} setoresApi={{}} opcoesApi={{}} fidApi={{}} fiscalApi={{}} lojaFiscalApi={{}} centralFiscalApi={{}} onSair={() => {}} />
+      caixaApi={{}} pdvApi={{}} operadoresCaixaApi={{}} impressorasApi={{}} setoresApi={{}} opcoesApi={{}} fidApi={{}} fiscalApi={{}} lojaFiscalApi={{}} centralFiscalApi={{}} onSair={() => {}} {...daOperacao} />
   );
 }
 

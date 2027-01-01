@@ -123,7 +123,7 @@ concluído, permissão, tenant ou catálogo fiscal com autoridade no frontend.
 | Campo | Valor |
 |---|---|
 | **1. Dado** | Layout da comanda impressa: `{ chamada, colunas, tamanho, instrucaoUso, mostrarLogo, densidade, layout }` |
-| **2/3. Exibido/alterado** | `src/components/QRComandas.jsx:136` (ler) / `:217` (salvar) |
+| **2/3. Exibido/alterado** | `src/pages/admin/operacao/ComandasQr.jsx` (ler e salvar) |
 | **4. Fonte** | `localStorage[chaveModelo(lojaId)]` |
 | **5. Tabela** | Nenhuma |
 | **6. Persiste?** | Só no aparelho |

@@ -47,12 +47,12 @@ describe("Clientes do WhatsApp", () => {
     expect(linhas()[2]).toContain("João LimaMelhor cliente");
   });
 
-  it("o aviso abre a lista já filtrada e a etiqueta entra na busca", async () => {
+  it("quem chamar hoje traz o motivo e abre a ficha; a etiqueta entra na busca", async () => {
     await clientes(apiDeClientes());
-    await clicar(tela.querySelector('button[aria-label="Ver: 1 cliente parou de comprar"]'));
-    expect(linhas()).toHaveLength(1);
-    expect(linhas()[0]).toContain("Ana Costa");
-    await clicar(botao("Limpar"));
+    const quadro = [...tela.querySelectorAll(".dp-cartao")].find((x) => x.textContent.startsWith("Quem chamar hoje"));
+    expect([...quadro.querySelectorAll("li")].map((l) => l.textContent)).toEqual(["Maria SouzaViu o cardápio ontem e não pediuChamar", "Ana CostaÚltima compra há 2 meses. Gastou R$ 90,00Chamar"]);
+    await clicar(tela.querySelector('button[aria-label="Chamar: Ana Costa"]'));
+    expect(tela.querySelector('[data-testid="ficha-contato"]').textContent).toContain("Ana Costa");
     await act(async () => { const el = tela.querySelector(".rs-busca"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "empresa"); el.dispatchEvent(new Event("input", { bubbles: true })); });
     expect(linhas()).toHaveLength(1);
     expect(linhas()[0]).toContain("João Lima");

@@ -66,8 +66,8 @@ const LABELS_ADMIN = Object.fromEntries([
   ["config-fiscal", "Tributação"],
   ["central-fiscal", "Central Fiscal"],
   ["setores", "Setores de Produtos"],
-  ["setor-impressoras", "Setor Impressoras"],
-  ["impressoes", "Impressões Setores"],
+  ["setor-impressoras", "Impressoras"],
+  ["impressoes", "Fila de impressão"],
   ["operacaomobile", "Operação Mobile"],
   ["acessosop", "Acessos Operacionais"],
 ]);

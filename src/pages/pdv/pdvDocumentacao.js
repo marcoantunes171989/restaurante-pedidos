@@ -261,11 +261,11 @@ const secaoImpressao = () => secao("impressao", "Impressão", "Pré-conta, compr
     ["Recuperar cupom (Alt+R ou Ctrl+K → 34)", "Lista as últimas vendas fechadas neste aparelho (até 3 dias), mostra o cupom na tela e reimprime a segunda via."],
   ]),
   passos("Impressão automática por setor", [
-    "Cadastre a impressora em Operação → Setor Impressoras e faça o teste.",
+    "Cadastre a impressora em Operação → Impressoras e faça o teste.",
     "Vincule a impressora na categoria (obrigatório) e, se precisar, no produto (o produto tem prioridade).",
     "Organize o painel da cozinha em Operação → Setores de Produtos.",
     "Pedidos do PDV, do tablet, do QR ou externos geram a fila por setor automaticamente.",
-    "Falhas e reimpressão ficam em Operação → Impressões Setores.",
+    "Falhas e reimpressão ficam em Operação → Fila de impressão.",
   ]),
   dica("Impressora de cupom", "Os layouts são para impressora térmica de 80mm. Libere os pop-ups do navegador: a cozinha pode abrir mais de uma janela, uma por setor."),
 ]);

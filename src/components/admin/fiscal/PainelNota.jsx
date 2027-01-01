@@ -10,7 +10,7 @@ import { PrimeButton } from "../../Prime.jsx";
 // Formulário "emitir NFC-e ou NF-e" de uma venda já paga (Venda Balcão e iFood).
 const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-// Sem impressora marcada em Setor Impressoras, a nota não imprime sozinha aqui (texto do botão
+// Sem impressora marcada em Impressoras, a nota não imprime sozinha aqui (texto do botão
 // pede pra tocar em Imprimir); com ela marcada, sai sozinha igual ao caixa (ver AJUDAS_AUTO).
 const AJUDAS_DA_TELA = {
   nfce: "Cupom fiscal do consumidor. Depois de autorizada, toque em Imprimir nota fiscal.",

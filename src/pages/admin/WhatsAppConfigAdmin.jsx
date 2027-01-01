@@ -44,7 +44,7 @@ function estadoDasSecoes({ cfg, atendimento: a, link, origemLiberada }) {
 export default function WhatsAppConfigAdmin({ lojaInfo, api = whatsappAutomaticoApi, salvarConfigExterno = async () => false, onAbrirAtendimento, intervaloMs = 4000, abaInicial = "conexao", superAdmin = false, telas, irPara }) {
   const lojaId = lojaInfo?.id ?? null;
   const [aba, setAba] = useState(abaInicial);
-  const [dentro, setDentro] = useState(false); // no celular: false = lista de seções
+  const [dentro, setDentro] = useState(abaInicial !== "conexao"); // no celular: false = lista de seções
   const [carregando, setCarregando] = useState(true);
   const [cfg, setCfg] = useState(null);
   const [rascunho, setRascunho] = useState(null);
