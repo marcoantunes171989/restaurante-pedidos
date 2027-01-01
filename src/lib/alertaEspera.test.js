@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esperaEmMinutos, foraDaMeta, contarConversasForaDaMeta, textoEspera } from "./alertaEspera";
+import { esperaEmMinutos, foraDaMeta, contarConversasForaDaMeta } from "./alertaEspera";
 
 const agora = new Date("2026-12-10T15:00:00Z");
 const min = (n) => new Date(agora.getTime() - n * 60000).toISOString();
@@ -32,12 +32,5 @@ describe("contarConversasForaDaMeta", () => {
     expect(contarConversasForaDaMeta(lista, 10, agora, "")).toMatchObject({ qtd: 3, maisAntigaMin: 60 });
     expect(contarConversasForaDaMeta(lista, 60, agora, "")).toMatchObject({ qtd: 0 });
     expect(contarConversasForaDaMeta(undefined, 10, agora)).toEqual({ qtd: 0, maisAntigaMin: 0, sla: 10 });
-  });
-  it("formata a espera", () => {
-    expect(textoEspera(0.2)).toBe("1 min");
-    expect(textoEspera(47)).toBe("47 min");
-    expect(textoEspera(125)).toBe("2 h 5 min");
-    expect(textoEspera(120)).toBe("2 h");
-    expect(textoEspera(null)).toBe("");
   });
 });

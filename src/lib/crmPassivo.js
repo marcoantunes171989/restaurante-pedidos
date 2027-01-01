@@ -1,41 +1,27 @@
-// CRM passivo do WhatsApp — controle do atendimento interno (o cliente procura a loja).
+// WhatsApp › Desempenho — controle do atendimento (o cliente procura a loja).
 // Funções puras: recebem as linhas de app_crm_passivo_conversas (migration 312) e devolvem
-// fila, tempos de resposta, SLA, robô × equipe, motivos e desempenho por atendente.
+// tempos de resposta, SLA, robô × equipe, motivos e desempenho por atendente.
 
 import { estaAberto } from "./horarioAtendimento";
 
 export const MIN_MS = 60000;
 
 export const STATUS = [
-  { id: "aberta", rotulo: "Aberta", cor: "bg-[rgba(243,133,37,0.15)] text-[#8A4A10]" },
-  { id: "em_atendimento", rotulo: "Em atendimento", cor: "bg-[rgba(1,46,70,0.08)] text-[#012E46]" },
-  { id: "resolvida", rotulo: "Resolvida", cor: "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" },
+  { id: "aberta", rotulo: "Aberta" },
+  { id: "em_atendimento", rotulo: "Em atendimento" },
+  { id: "resolvida", rotulo: "Resolvida" },
 ];
 export const STATUS_POR_ID = Object.fromEntries(STATUS.map((s) => [s.id, s]));
 
 export const MOTIVOS = [
-  { id: "duvida", rotulo: "Dúvida" }, { id: "pedido", rotulo: "Fazer pedido" }, { id: "status_pedido", rotulo: "Status do pedido" },
+  { id: "duvida", rotulo: "Dúvida" }, { id: "pedido", rotulo: "Fazer pedido" }, { id: "status_pedido", rotulo: "Andamento do pedido" },
   { id: "reclamacao", rotulo: "Reclamação" }, { id: "elogio", rotulo: "Elogio" }, { id: "pagamento", rotulo: "Pagamento" }, { id: "outro", rotulo: "Outro" },
 ];
 export const MOTIVO_POR_ID = Object.fromEntries(MOTIVOS.map((m) => [m.id, m]));
 export const SLA_OPCOES = [2, 5, 10, 15, 30, 60];
-export const PERIODOS = [
-  { id: "hoje", rotulo: "Hoje", dias: 0 },
-  { id: "7d", rotulo: "7 dias", dias: 6 },
-  { id: "30d", rotulo: "30 dias", dias: 29 },
-];
 
 const ms = (iso) => (iso ? new Date(iso).getTime() : null);
 const minEntre = (a, b) => (a != null && b != null && b >= a ? (b - a) / MIN_MS : null);
-
-/** Início do período (hoje = meia-noite local) e fim = agora. `dias` volta a partir de hoje: "7 dias" = hoje e os 6 anteriores, como nas demais telas. */
-export function intervaloDoPeriodo(id, agora = new Date()) {
-  const p = PERIODOS.find((x) => x.id === id) || PERIODOS[1];
-  const ini = new Date(agora);
-  ini.setHours(0, 0, 0, 0);
-  ini.setDate(ini.getDate() - p.dias);
-  return { desde: ini.toISOString(), ate: agora.toISOString() };
-}
 
 /** 90 s → "1 min 30 s"; 125 min → "2 h 5 min"; null → "—". Entrada em minutos. */
 export function formatarDuracao(min) {
@@ -77,13 +63,6 @@ export function metricasConversa(c, agora = new Date(), horario = null) {
 /** Linhas enriquecidas com as métricas. */
 export function enriquecer(conversas, agora = new Date(), horario = null) {
   return (Array.isArray(conversas) ? conversas : []).map((c) => ({ ...c, m: metricasConversa(c, agora, horario) }));
-}
-
-/** Fila de ação: quem espera resposta (mais tempo primeiro) + conversas que precisam da equipe. */
-export function filaAtendimento(linhas) {
-  return linhas
-    .filter((c) => c.m.esperando || (c.precisa_equipe && c.m.status !== "resolvida"))
-    .sort((a, b) => (b.m.espera ?? -1) - (a.m.espera ?? -1));
 }
 
 /** Resumo do período. slaMin = meta de resposta da loja. */
@@ -135,24 +114,3 @@ export function resumoPassivo(linhas, { slaMin = 10 } = {}) {
   };
 }
 
-export function filtrarPassivo(linhas, { aba = "todas", busca = "" } = {}) {
-  const q = busca.trim().toLowerCase();
-  const dig = q.replace(/\D/g, "");
-  return linhas.filter((c) => {
-    if (aba === "aguardando" && !c.m.esperando) return false;
-    if (aba === "em_atendimento" && c.m.status !== "em_atendimento") return false;
-    if (aba === "resolvida" && c.m.status !== "resolvida") return false;
-    if (aba === "equipe" && !(c.precisa_equipe && c.m.status !== "resolvida")) return false;
-    if (!q) return true;
-    return String(c.nome_preferido || c.nome || "").toLowerCase().includes(q) || (dig && String(c.telefone || "").includes(dig))
-      || String(c.responsavel_nome || "").toLowerCase().includes(q);
-  });
-}
-
-/** Cor do tempo de espera em relação à meta: ok / atenção (passou da meta) / crítico (3x). */
-export function tomEspera(espera, slaMin) {
-  if (espera == null) return "ok";
-  if (espera > slaMin * 3) return "critico";
-  if (espera > slaMin) return "atencao";
-  return "ok";
-}

@@ -152,7 +152,7 @@ import { acessosIniciaisDoPerfil } from "./lib/usuarioForm";
 
 // Login por usuário (migration 298): nas listas o acesso aparece como
 // "@usuario"; o e-mail só aparece quando é real (o interno nunca).
-import WhatsAppConfigAdmin from "./pages/admin/WhatsAppConfigAdmin";
+import { nomesDaEquipe } from "./pages/admin/whatsapp/conversas.js";
 import { useNaoLidasWhatsapp } from "./hooks/useNaoLidasWhatsapp";
 import { useForaDaMetaWhatsapp } from "./hooks/useForaDaMetaWhatsapp";
 import LoginPage from "./login/LoginPage.jsx";
@@ -317,9 +317,12 @@ const FiscalCaixaAdmin = React.lazy(() => import("./pages/admin/FiscalCaixaAdmin
 const DocumentacaoMelhoriasAdmin = React.lazy(() => import("./pages/admin/DocumentacaoMelhoriasAdmin"));
 const EntregadoresAdmin = React.lazy(() => import("./pages/admin/EntregadoresAdmin"));
 const LandingAnalyticsAdmin = React.lazy(() => import("./pages/admin/LandingAnalyticsAdmin"));
+const WhatsAppConfigAdmin = React.lazy(() => import("./pages/admin/WhatsAppConfigAdmin"));
 const AtendimentoWhatsAppAdmin = React.lazy(() => import("./pages/admin/AtendimentoWhatsAppAdmin"));
 const CrmClientesAdmin = React.lazy(() => import("./pages/admin/CrmClientesAdmin"));
-const CrmWhatsAppAdmin = React.lazy(() => import("./pages/admin/CrmWhatsAppAdmin"));
+const ClientesWhatsapp = React.lazy(() => import("./pages/admin/whatsapp/ClientesWhatsapp.jsx"));
+const DesempenhoWhatsapp = React.lazy(() => import("./pages/admin/whatsapp/DesempenhoWhatsapp.jsx"));
+const OportunidadesWhatsapp = React.lazy(() => import("./pages/admin/whatsapp/OportunidadesWhatsapp.jsx"));
 const FunilVendasAdmin = React.lazy(() => import("./pages/admin/FunilVendasAdmin"));
 const DashboardGerencial = React.lazy(() => import("./pages/admin/DashboardGerencial"));
 const AnaliseGerencial = React.lazy(() => import("./pages/admin/AnaliseGerencial"));
@@ -4322,6 +4325,14 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
   const [dashboardOrders, dashboardProducts] = [orders, products]
     .map((lista) => filtrarPorLojaEstrita(lista, idDaLojaEmFoco));
   const abrirRelatorio = (sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); };
+  // Telas do WhatsApp: o que é igual em todas e o pedido que uma faz à outra (abrir uma conversa, criar uma oportunidade).
+  const [pedidoAoWhatsapp, setPedidoAoWhatsapp] = useState(null);
+  useEffect(() => { setPedidoAoWhatsapp((p) => (p?.para === ativo ? p : null)); }, [ativo]);
+  const irAoWhatsapp = (id, pedido = null) => { setPedidoAoWhatsapp(pedido && { ...pedido, para: id }); setAdminSection(id); };
+  const doWhatsapp = {
+    lojaId: lojaInfo?.id, nomeLoja: lojaInfo?.nome, nomeUsuario: currentUser?.name || "", irPara: irAoWhatsapp,
+    telas: (menu.find((g) => g.grupo === "WhatsApp")?.itens || []).map((i) => [i.id, i.label]),
+  };
   const avisoEmpresa = <AvisoSelecioneEmpresa isSuperAdmin={isSuperAdmin} lojas={lojas} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} />;
   const navegacaoMenu = { menu, ativo, setAdminSection: navegarAdmin, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, irParaCozinha };
   const atalhosRelatorios = { subitensRelatorios: RELATORIOS_SUBMENU_ITENS, relatorioSub, onRelatorioSubChange, vendePorPeso };
@@ -4525,10 +4536,12 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "operacaomobile" && <OperacaoMobileView fiscalVendaPdv={fiscalVendaPdv} orders={orders} updateOrderStatus={updateOrderStatus} marcarEntregue={marcarEntregue} confirmarRetirada={confirmarRetirada} marcarSetorPronto={marcarSetorPronto} baixarComandas={baixarComandas} products={products} setores={setores} formasPagamento={formasPagamento} lojaInfo={lojaInfo} perms={acessosOperacionais(currentUser)} usuarioNome={currentUser?.name || ""} onFechar={() => setAdminSection("dashboard")} cancelarPedido={cancelarPedido} podeCancelarPedido={canAccess(currentUser, "kitchen")} fidCaixa={fidCaixa} clientes={clientes} currentUser={currentUser} operadorCaixaAtual={operadorCaixaAtual} empresasConvenio={empresasConvenio} impressoras={impressoras} />}
           {ativo === "cardapioqr"  && (precisaEmpresa ? avisoEmpresa : <CardapioQrConfigAdmin products={products} setores={setores} salvarProdutoQr={salvarProdutoQr} irParaProdutos={() => setAdminSection("products")} />)}
           {ativo === "acessosop" && (<AcessosOperacionaisAdmin definirAcessos={definirAcessos} users={filtraLoja(users)} />)}
-          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin separarFunil={isSuperAdmin} key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeUsuario={currentUser?.name || ""} pedidos={orders} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
-          {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
+          {ativo === "whatsapp"   && (precisaEmpresa ? avisoEmpresa : <AtendimentoWhatsAppAdmin separarFunil={isSuperAdmin} key={lojaInfo?.id} {...doWhatsapp} equipe={nomesDaEquipe(usersLoja)} pedidos={orders} conversaInicial={pedidoAoWhatsapp?.conversa} onIrConfiguracao={() => setAdminSection("whatsapp-config")} />)}
+          {ativo === "whatsapp-config" && (precisaEmpresa ? avisoEmpresa : <WhatsAppConfigAdmin key={lojaInfo?.id} telas={doWhatsapp.telas} irPara={setAdminSection} lojaInfo={lojaInfo} superAdmin={isSuperAdmin} salvarConfigExterno={salvarConfigExterno} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
           {ativo === "whatsapp-funil" && isSuperAdmin && (precisaEmpresa ? avisoEmpresa : <FunilVendasAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} />)}
-          {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <CrmWhatsAppAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} nomeLoja={lojaInfo?.nome} nomeUsuario={currentUser?.name || ""} onAbrirAtendimento={() => setAdminSection("whatsapp")} />)}
+          {ativo === "whatsapp-crm" && (precisaEmpresa ? avisoEmpresa : <ClientesWhatsapp key={lojaInfo?.id} {...doWhatsapp} pedidos={dashboardOrders} abrirConversa={(conversa) => irAoWhatsapp("whatsapp", { conversa })} criarOportunidade={(rascunho) => irAoWhatsapp("whatsapp-oportunidades", { rascunho })} />)}
+          {ativo === "whatsapp-desempenho" && (precisaEmpresa ? avisoEmpresa : <DesempenhoWhatsapp key={lojaInfo?.id} {...doWhatsapp} abrirConversa={(conversa) => irAoWhatsapp("whatsapp", { conversa })} />)}
+          {ativo === "whatsapp-oportunidades" && (precisaEmpresa ? avisoEmpresa : <OportunidadesWhatsapp key={lojaInfo?.id} {...doWhatsapp} rascunho={pedidoAoWhatsapp?.rascunho} />)}
           {ativo === "chamados"   && <ChamadosPainel chamados={chamados} atenderChamado={atenderChamado} assumirChamado={assumirChamado} usuarios={usersLoja} />}
           {ativo === "auditoria"  && <AuditoriaAdmin
             logs={auditoria} lojas={lojas}

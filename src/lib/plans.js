@@ -70,7 +70,7 @@ export function modulosDoPlano(plano, planoModulos = []) {
 export const MODULO_DA_TELA = { "caixa-historico": "caixa", "caixa-tesouraria": "caixa", "caixa-pdvs": "caixa", "caixa-operadores": "caixa", "monitor-sefaz": "painel-fiscal", "atualizacoes-fiscais": "painel-fiscal", "whatsapp-config": "whatsapp", "whatsapp-crm": "whatsapp", "whatsapp-funil": "whatsapp", entregadores: "cardapioext", ifood: "cardapioext" };
 
 // Telas sem item próprio no catálogo: seguem inteiramente a liberação da tela indicada (plano e ajustes).
-const SEGUE_A_TELA = { "analise-gerencial": "dashboard", "convenio-empresas": "convenio", "auditoria-recebimentos": "financeiro", fornecedores: "contas-pagar" };
+const SEGUE_A_TELA = { "analise-gerencial": "dashboard", "convenio-empresas": "convenio", "auditoria-recebimentos": "financeiro", fornecedores: "contas-pagar", "whatsapp-desempenho": "whatsapp-crm", "whatsapp-oportunidades": "whatsapp-crm" };
 
 // Pode acessar um módulo? PERMISSIVO por padrão.
 // ctx.liberacoes = ajustes da empresa em foco (migration 326): tela > módulo > plano.
@@ -97,7 +97,8 @@ export function bloqueadaPorAjuste(slugTela, ctx = {}) {
 
 // O que o plano contratado dá, sem os ajustes da empresa.
 export function planoIncluiTela(slugTela, ctx = {}) {
-  const slug = SEGUE_A_TELA[slugTela] || MODULO_DA_TELA[slugTela] || slugTela;
+  const dona = SEGUE_A_TELA[slugTela] || slugTela;
+  const slug = MODULO_DA_TELA[dona] || dona;
   if (MODULOS_SEMPRE_LIVRES.includes(slug)) return true;
   const { assinatura, plano, planoModulos } = ctx;
   if (!assinatura) return true;                          // empresa sem assinatura = acesso total

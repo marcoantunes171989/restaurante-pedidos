@@ -21,12 +21,6 @@ export function resumoIa(d) {
   };
 }
 
-export function formatarSegundos(seg) {
-  if (seg == null) return "—";
-  if (seg < 60) return `${Math.round(seg)} s`;
-  return `${Math.round(seg / 60)} min`;
-}
-
 export const formatarPct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 
 /** Sinal para a equipe: a IA está encaminhando demais ou resolvendo pouco? */

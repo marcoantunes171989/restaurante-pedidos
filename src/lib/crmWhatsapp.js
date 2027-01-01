@@ -1,19 +1,19 @@
-// CRM do WhatsApp — classificação de contatos e funil de novos clientes.
+// WhatsApp › Clientes — classificação dos contatos e quem chamar.
 // Funções puras (sem rede): recebem as linhas de app_crm_whatsapp_contatos
-// (migration 310) e devolvem etapa, funil, fila de abordagem e textos sugeridos.
+// (migration 310) e devolvem etapa, quem abordar e textos sugeridos.
 // A mensagem NUNCA sai sozinha: a equipe revisa e envia contato a contato.
 
 export const DIA_MS = 86400000;
 
 export const ETAPAS = [
-  { id: "novo", rotulo: "Novo contato", grupo: "lead", cor: "bg-[rgba(1,46,70,0.08)] text-[#012E46]", dica: "Chamou no WhatsApp e ainda não pediu." },
-  { id: "interessado", rotulo: "Interessado", grupo: "lead", cor: "bg-[rgba(243,133,37,0.15)] text-[#8A4A10]", dica: "Abriu o cardápio ou está conversando, mas não pediu." },
-  { id: "frio", rotulo: "Esfriou", grupo: "lead", cor: "bg-[rgba(59,91,122,0.12)] text-[#3B5B7A]", dica: "Lead sem interação há 15 dias ou mais." },
-  { id: "primeira_compra", rotulo: "Primeira compra", grupo: "cliente", cor: "bg-[rgba(94,140,49,0.15)] text-[#3F6420]", dica: "Fez 1 pedido: hora de fidelizar." },
-  { id: "recorrente", rotulo: "Recorrente", grupo: "cliente", cor: "bg-[rgba(94,140,49,0.15)] text-[#3F6420]", dica: "Pediu 2 vezes ou mais." },
-  { id: "vip", rotulo: "VIP", grupo: "cliente", cor: "bg-[rgba(122,59,105,0.14)] text-[#7A3B69]", dica: "Muitos pedidos ou alto valor acumulado." },
-  { id: "inativo", rotulo: "Inativo", grupo: "cliente", cor: "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]", dica: "Já comprou, mas sumiu." },
-  { id: "perdido", rotulo: "Perdido", grupo: "perdido", cor: "bg-[rgba(1,46,70,0.06)] text-[var(--pp-text-muted)]", dica: "Marcado pela equipe: não vai comprar." },
+  { id: "novo", rotulo: "Contato novo", grupo: "lead" },
+  { id: "interessado", rotulo: "Interessado", grupo: "lead" },
+  { id: "frio", rotulo: "Parou de responder", grupo: "lead" },
+  { id: "primeira_compra", rotulo: "Comprou uma vez", grupo: "cliente" },
+  { id: "recorrente", rotulo: "Frequente", grupo: "cliente" },
+  { id: "vip", rotulo: "Melhor cliente", grupo: "cliente" },
+  { id: "inativo", rotulo: "Parou de comprar", grupo: "cliente" },
+  { id: "perdido", rotulo: "Não vai comprar", grupo: "perdido" },
 ];
 export const ETAPA_POR_ID = Object.fromEntries(ETAPAS.map((e) => [e.id, e]));
 
@@ -29,7 +29,6 @@ export const ORIGENS = [
   { id: "instagram", rotulo: "Instagram" }, { id: "indicacao", rotulo: "Indicação" }, { id: "cardapio", rotulo: "Cardápio digital" },
   { id: "google", rotulo: "Google" }, { id: "balcao", rotulo: "Balcão" }, { id: "evento", rotulo: "Evento" }, { id: "outro", rotulo: "Outro" },
 ];
-export const TAGS_SUGERIDAS = ["Empresa", "Indicação", "Aniversariante", "Reclamou", "Elogiou", "Delivery", "Retirada"];
 
 export const REGRAS_PADRAO = {
   inativoDias: 30,      // cliente sem pedido há tantos dias
@@ -41,12 +40,6 @@ export const REGRAS_PADRAO = {
 
 const ms = (iso) => (iso ? new Date(iso).getTime() : 0);
 
-/** DDD + número, sem 55 (mesma chave da migration 310). */
-export function chaveTelefone(valor) {
-  const d = String(valor ?? "").replace(/\D/g, "");
-  if ((d.length === 12 || d.length === 13) && d.startsWith("55")) return d.slice(2);
-  return d.length === 10 || d.length === 11 ? d : null;
-}
 export const telefoneWhats = (chave) => `55${chave}`;
 
 export function nomeDoContato(c) {
@@ -92,7 +85,6 @@ export function classificarContato(c, agora = new Date(), regras = REGRAS_PADRAO
   return { ...auto, auto: true };
 }
 
-export const ehLead = (etapa) => ETAPA_POR_ID[etapa]?.grupo === "lead";
 export const ehCliente = (etapa) => ETAPA_POR_ID[etapa]?.grupo === "cliente";
 
 /** Enriquece cada linha com a etapa e dados derivados. */
@@ -113,54 +105,15 @@ export function paraAbordar(c, agora = new Date(), regras = REGRAS_PADRAO) {
   const r = { ...REGRAS_PADRAO, ...regras };
   if (c.nao_contatar || c.etapa === "perdido") return null;
   const t = agora.getTime();
-  if (c.proximo_contato_em && ms(c.proximo_contato_em) <= t) return { motivo: "Retorno agendado venceu.", prioridade: 0 };
+  if (c.proximo_contato_em && ms(c.proximo_contato_em) <= t) return { motivo: "Retorno combinado", prioridade: 0 };
   const procuradoHa = c.ultima_direcao === "saida" && c.ultima_msg_em ? (t - ms(c.ultima_msg_em)) / DIA_MS : Infinity;
   if (procuradoHa < r.intervaloAbordagemDias) return null;
   if (c.proximo_contato_em) return null; // já tem retorno marcado no futuro
-  if (c.etapa === "interessado") return { motivo: "Viu o cardápio e não pediu.", prioridade: 1 };
-  if (c.etapa === "primeira_compra" && c.ultimo_pedido_em && (t - ms(c.ultimo_pedido_em)) / DIA_MS >= 7) return { motivo: "Comprou uma vez: convide para voltar.", prioridade: 2 };
-  if (c.etapa === "inativo") return { motivo: "Cliente sumiu: reative.", prioridade: 3 };
-  if (c.etapa === "frio") return { motivo: "Lead esfriou: última tentativa.", prioridade: 4 };
+  if (c.etapa === "interessado") return { motivo: "Viu o cardápio e não pediu", prioridade: 1 };
+  if (c.etapa === "primeira_compra" && c.ultimo_pedido_em && (t - ms(c.ultimo_pedido_em)) / DIA_MS >= 7) return { motivo: "Comprou uma vez e não voltou", prioridade: 2 };
+  if (c.etapa === "inativo") return { motivo: "Parou de comprar", prioridade: 3 };
+  if (c.etapa === "frio") return { motivo: "Parou de responder", prioridade: 4 };
   return null;
-}
-
-export function filaAbordagem(contatos, agora = new Date(), regras) {
-  return contatos
-    .map((c) => ({ c, a: paraAbordar(c, agora, regras) }))
-    .filter((x) => x.a)
-    .sort((x, y) => x.a.prioridade - y.a.prioridade || (Number(y.c.pedidos_total) || 0) - (Number(x.c.pedidos_total) || 0))
-    .map((x) => ({ ...x.c, abordar: x.a }));
-}
-
-/** Números do topo do CRM e contagem por etapa. */
-export function resumoFunil(contatos) {
-  const porEtapa = Object.fromEntries(ETAPAS.map((e) => [e.id, 0]));
-  const receita = Object.fromEntries(ETAPAS.map((e) => [e.id, 0]));
-  for (const c of contatos) {
-    if (porEtapa[c.etapa] === undefined) continue;
-    porEtapa[c.etapa] += 1;
-    receita[c.etapa] += Number(c.pedidos_total) || 0;
-  }
-  const leads = ETAPAS.filter((e) => e.grupo === "lead").reduce((s, e) => s + porEtapa[e.id], 0);
-  const clientes = ETAPAS.filter((e) => e.grupo === "cliente").reduce((s, e) => s + porEtapa[e.id], 0);
-  // Conversão: de quem já falou com a loja (lead + cliente), quantos compraram.
-  const base = leads + clientes + porEtapa.perdido;
-  return { porEtapa, receita, leads, clientes, total: contatos.length, conversao: base ? clientes / base : 0 };
-}
-
-export function filtrarContatos(contatos, { etapa = "todas", busca = "", tag = "", soAbordar = false, origem = "", funil = "" } = {}) {
-  const q = busca.trim().toLowerCase();
-  const dig = q.replace(/\D/g, "");
-  return contatos.filter((c) => {
-    if (funil && (c.funil || "loja") !== funil) return false;
-    if (soAbordar && !c.abordar) return false;
-    if (etapa !== "todas" && c.etapa !== etapa) return false;
-    if (tag && !(c.tags || []).some((t) => t.toLowerCase() === tag.toLowerCase())) return false;
-    if (origem && c.origem_aquisicao !== origem) return false;
-    if (!q) return true;
-    return nomeDoContato(c).toLowerCase().includes(q) || (dig && String(c.telefone || "").includes(dig))
-      || (c.tags || []).some((t) => t.toLowerCase().includes(q));
-  });
 }
 
 /** Texto inicial sugerido por etapa — a equipe revisa antes de enviar. */

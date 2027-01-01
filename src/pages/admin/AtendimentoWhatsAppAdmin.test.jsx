@@ -61,8 +61,9 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(container.textContent).toContain("João");
     expect(container.textContent).not.toContain("arte");
     expect(container.querySelector('select[aria-label="Filtrar conversas"]').textContent).toContain("Não lidas (1)"); // contador no filtro
-    expect(container.textContent).toContain("Atendente");
-    expect(container.textContent).toContain("Robô");
+    const linha = (nome) => [...container.querySelectorAll(".wz-item")].find((b) => b.textContent.includes(nome)).textContent;
+    expect(linha("Maria")).toContain("Chegou agora");
+    expect(linha("João")).toContain("Com a equipe");
   });
 
   it("abre a conversa, marca como lida, usa resposta rápida e envia pelo painel", async () => {
@@ -79,9 +80,9 @@ describe("AtendimentoWhatsAppAdmin", () => {
     expect(area.value).toBe("Chave Pix: 123");
     await act(async () => { botao("Enviar").click(); });
     expect(api.enviar).toHaveBeenCalledWith(9, { conversaId: 1, texto: "Chave Pix: 123" });
-    await act(async () => { botao("Enviar status atual").click(); });
+    await act(async () => { botao("Enviar andamento").click(); });
     expect(api.enviarStatus).toHaveBeenCalledWith(9, "55");
-    await act(async () => { container.querySelector("button[title='Assumir conversa']").click(); });
+    await act(async () => { botao("Eu atendo").click(); });
     expect(api.assumir).toHaveBeenCalledWith(9, 1);
   });
 
@@ -124,9 +125,8 @@ describe("helpers do atendimento", () => {
       await act(async () => { botao('Maria Souza').click(); });
       const bloco = container.querySelector('[data-testid="origem-cliente"]');
       expect(bloco.textContent).toContain('iPhone');
-      expect(bloco.textContent).toContain('Presidente Prudente e região · SP');
-      expect(bloco.textContent).toContain('só aparece se o cliente compartilhar');
-      expect(container.querySelector('[data-testid="origem-resumo"]').textContent).toContain('iPhone · SP');
+      expect(bloco.textContent).toContain('Presidente Prudente e região, SP');
+      expect(container.querySelector('[data-testid="origem-resumo"]').textContent).toContain('iPhone, SP');
     });
   });
 
@@ -134,9 +134,9 @@ describe("helpers do atendimento", () => {
     const status = vi.fn().mockRejectedValueOnce(new Error('Servidor fora do ar')).mockResolvedValue({ config: cfgConectado });
     await montar({ api: apiFalsa({ status }) });
     expect(container.textContent).toContain('Servidor fora do ar');
-    await act(async () => { botao('Tentar de novo').click(); });
+    await act(async () => { botao('Tentar novamente').click(); });
     await act(async () => {});
-    expect(container.textContent).toContain('Atendimento WhatsApp');
+    expect(container.textContent).toContain('Maria Souza');
   });
 
   describe("alerta de espera além da meta", () => {
@@ -149,41 +149,53 @@ describe("helpers do atendimento", () => {
     ];
     const comSla = (over = {}) => apiFalsa({ conversas: vi.fn(async () => esperando), crmPassivoSla: vi.fn(async () => ({ sla: 10 })), ...over });
 
-    it("mostra o banner e o tempo só de quem passou da meta (resolvida não conta)", async () => {
+    const itens = () => [...container.querySelectorAll(".wz-item")].map((b) => b.textContent);
+    const filtrar = (v) => act(async () => { const el = container.querySelector('select[aria-label="Filtrar conversas"]'); el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); });
+
+    it("destaca só quem passou da meta (concluída não conta)", async () => {
       await montar({ api: comSla() });
-      const banner = container.querySelector('[data-testid="alerta-espera"]');
-      expect(banner.textContent).toContain("1 conversa(s) esperando além da meta de 10 min");
-      expect(banner.textContent).toContain("35 min");
-      expect(container.querySelector("ul").textContent).toContain("35 min");
-      expect(container.querySelector("ul").textContent).not.toMatch(/(?<!\d)3 min/);
+      expect([...container.querySelectorAll(".wz-passou")].map((x) => x.textContent)).toEqual(["Espera há 35 min, não lida"]);
+      expect(container.querySelector(".wz-agora").textContent).toContain("Esperando resposta2");
+      expect(itens().find((t) => t.includes("Ana"))).toContain("Concluída");
     });
 
-    it("'Ver quem espera' filtra a lista", async () => {
+    it("o filtro mostra só quem passou da meta", async () => {
       await montar({ api: comSla() });
-      await act(async () => { botao("Ver quem espera").click(); });
-      const itens = [...container.querySelectorAll("ul li")].map((li) => li.textContent);
-      expect(itens.some((t) => t.includes("Maria Souza"))).toBe(true);
-      expect(itens.some((t) => t.includes("João"))).toBe(false);
+      await filtrar("passaram");
+      expect(itens()).toHaveLength(1);
+      expect(itens()[0]).toContain("Maria Souza");
     });
 
-    it("sem meta definida (ou sem a 312) não mostra alerta", async () => {
+    it("sem meta definida (ou sem a 312) ninguém passa da meta", async () => {
       await montar({ api: comSla({ crmPassivoSla: vi.fn(async () => ({})) }) });
-      expect(container.querySelector('[data-testid="alerta-espera"]')).toBeNull();
+      expect(container.querySelector(".wz-passou")).toBeNull();
     });
   });
 
-  it("em tela estreita os dados do cliente abrem na janela central", async () => {
-    window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-    try {
-      await montar({ api: apiFalsa() });
-      await act(async () => { botao("Maria Souza").click(); });
-      expect(container.querySelector('[data-testid="situacao-cardapio"]')).toBeNull();
-      await act(async () => { container.querySelector('button[aria-label="Dados do cliente"]').click(); });
-      const janela = container.querySelector('[role="dialog"][aria-label="Dados do cliente"]');
-      expect(janela.querySelector('[data-testid="situacao-cardapio"]')).toBeTruthy();
-      await act(async () => { janela.querySelector('button[aria-label="Fechar"]').click(); });
-      expect(container.querySelector('[role="dialog"]')).toBeNull();
-    } finally { delete window.matchMedia; }
+  it("em tela menor: Cliente troca a lista pelos dados e Voltar fecha a conversa", async () => {
+    await montar({ api: apiFalsa() });
+    const passo = () => container.querySelector(".wz-grade").dataset.passo;
+    expect(passo()).toBe("lista");
+    await act(async () => { botao("Maria Souza").click(); });
+    expect(passo()).toBe("conversa");
+    await act(async () => { container.querySelector(".wz-ver-cliente").click(); });
+    expect(passo()).toBe("cliente");
+    await act(async () => { container.querySelector(".wz-fechar-cliente").click(); });
+    expect(passo()).toBe("conversa");
+    await act(async () => { container.querySelector('button[aria-label="Voltar para as conversas"]').click(); });
+    expect(passo()).toBe("lista");
+  });
+
+  it("quem cuida, motivo e concluir gravam na conversa", async () => {
+    const passivoSalvar = vi.fn(async () => ({ ok: true }));
+    await montar({ equipe: ["Marina"], nomeUsuario: "Carla", api: apiFalsa({ passivoSalvar, conversas: vi.fn(async () => [{ ...conversas[0], responsavel_nome: null, motivo: null, status_atendimento: "aberta" }]) }) });
+    await act(async () => { botao("Maria Souza").click(); });
+    const cuida = container.querySelector('select[aria-label="Quem cuida"]');
+    expect([...cuida.options].map((o) => o.value)).toEqual(["", "Carla", "Marina"]);
+    await act(async () => { cuida.value = "Marina"; cuida.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(passivoSalvar).toHaveBeenCalledWith(9, { conversa_id: 1, responsavel_nome: "Marina" });
+    await act(async () => { botao("Concluir").click(); });
+    expect(passivoSalvar).toHaveBeenLastCalledWith(9, { conversa_id: 1, status_atendimento: "resolvida" });
   });
 
   it("mostra as notas internas no painel do cliente e esconde sem a 315", async () => {

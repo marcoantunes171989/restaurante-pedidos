@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resumoIa, formatarSegundos, formatarPct, alertaIa } from "./iaIndicadores";
+import { resumoIa, formatarPct, alertaIa } from "./iaIndicadores";
 
 describe("resumoIa", () => {
   it("calcula as taxas", () => {
@@ -18,10 +18,7 @@ describe("resumoIa", () => {
 });
 
 describe("formatação", () => {
-  it("segundos e porcentagem", () => {
-    expect(formatarSegundos(null)).toBe("—");
-    expect(formatarSegundos(7.2)).toBe("7 s");
-    expect(formatarSegundos(150)).toBe("3 min");
+  it("porcentagem", () => {
     expect(formatarPct(0.256)).toBe("26%");
     expect(formatarPct(null)).toBe("—");
   });

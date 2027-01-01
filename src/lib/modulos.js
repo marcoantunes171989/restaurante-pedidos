@@ -17,7 +17,7 @@ export const MODULOS_CATALOGO = [
   { id: "visao", nome: "Visão geral", descricao: "Indicadores, resultados e copiloto de IA.",
     telas: [tela("dashboard", "Dashboard"), tela("relatorios", "Resultados"), tela("copiloto", "Copiloto IA")] },
   { id: "whatsapp", nome: "WhatsApp", descricao: "Atendimento e relacionamento pelo WhatsApp.",
-    telas: [tela("whatsapp", "Atendimento"), tela("whatsapp-crm", "CRM do WhatsApp"), tela("whatsapp-config", "Configurações do WhatsApp")] },
+    telas: [tela("whatsapp", "Atendimento"), tela("whatsapp-crm", "Clientes, desempenho e oportunidades do WhatsApp"), tela("whatsapp-config", "Configurações do WhatsApp")] },
   { id: "salao", nome: "Salão e atendimento", descricao: "Mesas, comandas, tablet e chamados.",
     telas: [tela("mesas", "Mesas"), tela("comandas-gestao", "Comandas"), tela("comandas", "QR Code"), tela("tablet", "Pedido no Tablet"), tela("chamados", "Chamados de Mesa")] },
   { id: "cozinha", nome: "Cozinha e impressão", descricao: "Tela da cozinha, painel de pedidos e impressoras.",

@@ -2,8 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import CrmFunilAdmin from "./CrmFunilAdmin";
-import { criarFunilDeExemplo } from "../../../e2e/crm-app/funil-exemplo";
+import OportunidadesWhatsapp from "./OportunidadesWhatsapp.jsx";
+import { criarFunilDeExemplo } from "../../../../e2e/funil-exemplo";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const agora = new Date("2026-03-10T12:00:00Z");
@@ -14,14 +14,15 @@ afterEach(() => { act(() => root.unmount()); host.remove(); document.body.innerH
 
 async function montar(props = {}) {
   const api = criarFunilDeExemplo(agora, (nome, dados) => chamadas.push([nome, dados]));
-  await act(async () => { root.render(<CrmFunilAdmin lojaId={9} api={api} agora={agora} {...props} />); });
+  await act(async () => { root.render(<OportunidadesWhatsapp lojaId={9} api={api} agora={agora} {...props} />); });
   return api;
 }
 const botao = (texto, onde = document.body) => [...onde.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(texto));
 const clicar = async (el) => { await act(async () => { el.dispatchEvent(new MouseEvent("click", { bubbles: true })); }); };
+const mostrar = async (v) => { await act(async () => { const el = host.querySelector('select[aria-label="Mostrar"]'); el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); }); };
 const coluna = (nome) => host.querySelector(`section[aria-label="${nome}"]`);
 
-describe("CrmFunilAdmin", () => {
+describe("OportunidadesWhatsapp", () => {
   it("mostra as etapas com os cartões abertos", async () => {
     await montar();
     expect(coluna("Pedido de orçamento").textContent).toContain("Marmitas da obra");
@@ -38,6 +39,13 @@ describe("CrmFunilAdmin", () => {
     await act(async () => { soltar("drop", destino); });
     expect(chamadas[0]).toEqual(["mover", { id: 2, etapa_id: expect.any(Number) }]);
     expect(coluna("Negociação").textContent).toContain("Marmitas da obra");
+  });
+
+  it("Avançar leva para a próxima etapa", async () => {
+    await montar();
+    await clicar(host.querySelector('button[aria-label="Avançar Marmitas da obra para Orçamento enviado"]'));
+    expect(coluna("Orçamento enviado").textContent).toContain("Marmitas da obra");
+    expect(coluna("Sinal pago").querySelector('button[aria-label^="Avançar"]')).toBeNull(); // última etapa
   });
 
   it("volta o cartão quando o banco recusa", async () => {
@@ -62,9 +70,7 @@ describe("CrmFunilAdmin", () => {
   });
 
   it("abre a oportunidade preenchida quando vem de um contato", async () => {
-    const usado = vi.fn();
-    await montar({ rascunho: { titulo: "Padaria do Zé", telefone: "18988880001" }, onRascunhoUsado: usado });
-    expect(usado).toHaveBeenCalled();
+    await montar({ rascunho: { titulo: "Padaria do Zé", telefone: "18988880001" } });
     await clicar(botao("Salvar"));
     expect(chamadas[0][0]).toBe("salvar");
     expect(chamadas[0][1]).toMatchObject({ titulo: "Padaria do Zé", telefone: "18988880001", id: null });
@@ -72,12 +78,13 @@ describe("CrmFunilAdmin", () => {
 
   it("lista as tarefas do dia e marca como feita", async () => {
     await montar();
-    expect(botao("Tarefas para hoje", host).textContent).toContain("2");
-    await clicar(botao("Tarefas para hoje", host));
+    const numero = () => host.querySelector(".wz-agora").textContent;
+    expect(numero()).toContain("Tarefas atrasadas1");
+    await mostrar("tarefas");
     expect(host.textContent).toContain("Enviar o cardápio de marmitas");
     await clicar(host.querySelector('button[aria-label="Concluir Enviar o cardápio de marmitas"]'));
     expect(chamadas).toContainEqual(["concluirAtividade", { id: 1, feita: true }]);
-    expect(botao("Tarefas para hoje", host).textContent).toContain("1");
+    expect(host.textContent).not.toContain("Enviar o cardápio de marmitas");
   });
 
   it("entrar numa etapa com automação cria a tarefa no cartão", async () => {
@@ -97,7 +104,7 @@ describe("CrmFunilAdmin", () => {
   it("sem a atualização 332 o quadro continua funcionando", async () => {
     const api = criarFunilDeExemplo(agora);
     api.rotina = async () => { throw new Error("Falta a atualização 332 do banco neste ambiente."); };
-    await act(async () => { root.render(<CrmFunilAdmin lojaId={9} api={api} agora={agora} />); });
+    await act(async () => { root.render(<OportunidadesWhatsapp lojaId={9} api={api} agora={agora} />); });
     expect(coluna("Pedido de orçamento").textContent).toContain("Marmitas da obra");
     expect(host.textContent).toContain("Tarefas indisponíveis");
   });
@@ -115,7 +122,7 @@ describe("CrmFunilAdmin", () => {
 
   it("liga o formulário de captação e mostra o link", async () => {
     await montar();
-    await clicar(botao("Formulário de captação", host));
+    await clicar(botao("Formulário", host));
     expect(host.querySelector('input[aria-label="Link do formulário"]')).toBeNull();
     await clicar(botao("Ligar formulário", host));
     expect(host.querySelector('input[aria-label="Link do formulário"]').value).toMatch(/\/contato\/0123456789abcdef/);

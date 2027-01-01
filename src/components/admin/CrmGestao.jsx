@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy, Download } from "lucide-react";
 import { FilterChip, PrimeButton } from "../Prime";
-import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA, Indicador } from "./CrmUi";
+import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "./CrmUi";
 import { PERIODOS, dataBr, intervaloDoPeriodo, lerValor, rotuloOrigem } from "../../lib/crmFunil";
 
 // Gestão do funil (migration 333): relatório de conversão, meta do mês e formulário público de captação.
 
 const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (parte, todo) => (todo > 0 ? `${Math.round((parte / todo) * 100)}%` : "0%");
-const caixa = "space-y-2 rounded-xl border border-[var(--pp-border)] bg-white p-3 sm:p-4";
+const caixa = "dp-cartao space-y-3";
 const rotulo = "block text-xs font-semibold text-[var(--pp-text-body)]";
 
 function Tabela({ titulo, colunas, linhas, vazio }) {
   return (
     <section className={caixa} aria-label={titulo}>
-      <p className={rotuloSecao}>{titulo}</p>
+      <h2 className="pp-titulo-item">{titulo}</h2>
       {linhas.length === 0 ? <p className="text-xs text-[var(--pp-text-muted)]">{vazio}</p> : (
         <div className="overflow-x-auto">
           <table className="pp-tabela">
@@ -38,7 +38,7 @@ function Barra({ rotulo: nome, feito, meta, formatar }) {
         <span className="text-xs text-[var(--pp-text-muted)]">{meta > 0 ? `${pct(feito, meta)} de ${formatar(meta)}` : "sem meta"}</span>
       </p>
       <div className="mt-1 h-2 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]" role="progressbar" aria-label={nome} aria-valuemin={0} aria-valuemax={100} aria-valuenow={parte}>
-        <div className={`h-full rounded-full ${parte >= 100 ? "bg-[#5E8C31]" : "bg-[#012E46]"}`} style={{ width: `${parte}%` }} />
+        <div className={`h-full rounded-full ${parte >= 100 ? "bg-[#2F9E52]" : "bg-[#012E46]"}`} style={{ width: `${parte}%` }} />
       </div>
     </div>
   );
@@ -60,11 +60,11 @@ function Meta({ meta, lojaId, funilId, api, onMudou }) {
   return (
     <section className={caixa} aria-label="Meta do mês">
       <div className="flex items-center justify-between gap-2">
-        <p className={rotuloSecao}>Meta de {mes}</p>
+        <h2 className="pp-titulo-item">Meta de {mes}</h2>
         <PrimeButton variante="ghost" onClick={() => setEditando((v) => !v)} aria-expanded={editando}>{editando ? "Cancelar" : "Definir meta"}</PrimeButton>
       </div>
       <Barra rotulo="Vendido" feito={Number(meta.feito_valor)} meta={Number(meta.valor)} formatar={brl} />
-      <Barra rotulo="Negócios ganhos" feito={Number(meta.feito_quantidade)} meta={Number(meta.quantidade)} formatar={(n) => String(n)} />
+      <Barra rotulo="Negócios fechados" feito={Number(meta.feito_quantidade)} meta={Number(meta.quantidade)} formatar={(n) => String(n)} />
       {editando && (
         <div className="flex flex-wrap items-end gap-2">
           <label className={rotulo}>Valor (R$)<input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" className={`${campo} mt-1 sm:w-40`} /></label>
@@ -93,7 +93,7 @@ export function RelatorioFunil({ lojaId, funilId, api, agora }) {
   const escolher = (id) => { setPeriodo(id); if (id !== "livre") setDatas(intervaloDoPeriodo(id, agora)); };
   const d = dados;
   return (
-    <div className="flex flex-col gap-3" data-testid="crm-relatorio">
+    <div className="wz-relatorio" data-testid="crm-relatorio">
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Período">
         {PERIODOS.map((p) => <FilterChip key={p.id} size="sm" selected={periodo === p.id} label={p.rotulo} onClick={() => escolher(p.id)} />)}
         {periodo === "livre" && (
@@ -108,20 +108,17 @@ export function RelatorioFunil({ lojaId, funilId, api, agora }) {
       {!d && !erro && <div className="h-40 animate-pulse rounded-xl bg-[#EEF1F4]" aria-busy="true" />}
       {d && (
         <>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-            <Indicador naGrade rotulo="Oportunidades criadas" valor={d.criadas} detalhe={brl(d.valor_criado)} />
-            <Indicador naGrade rotulo="Ganhas" valor={d.ganhas} detalhe={brl(d.valor_ganho)} tom="verde" />
-            <Indicador naGrade rotulo="Perdidas" valor={d.perdidas} detalhe={brl(d.valor_perdido)} />
-            <Indicador naGrade rotulo="Conversão" valor={pct(d.ganhas, d.ganhas + d.perdidas)} detalhe="das fechadas" />
-            <Indicador naGrade rotulo="Tempo para ganhar" valor={d.dias_para_ganhar ?? "—"} detalhe={d.dias_para_ganhar != null ? "dias em média" : ""} />
-          </div>
+          <dl className="dp-cartao wz-numeros">
+            {[["Criadas", d.criadas, brl(d.valor_criado)], ["Fechadas", d.ganhas, brl(d.valor_ganho)], ["Perdidas", d.perdidas, brl(d.valor_perdido)], ["Aproveitamento", pct(d.ganhas, d.ganhas + d.perdidas), "das que terminaram"],
+              ["Tempo para fechar", d.dias_para_ganhar == null ? "—" : `${String(d.dias_para_ganhar).replace(".", ",")} dias`, "em média"]].map(([nome, valor, detalhe]) => <div key={nome}><dt className="dp-apoio">{nome}</dt><dd className="dp-valor">{valor}</dd><dd className="dp-detalhe">{detalhe}</dd></div>)}
+          </dl>
           {d.meta && <Meta key={`${funilId}-${d.meta.mes}`} meta={d.meta} lojaId={lojaId} funilId={funilId} api={api} onMudou={carregar} />}
-          <div className="grid gap-3 xl:grid-cols-3">
+          <div className="wz-tres">
             <Tabela titulo="Por que perdemos" colunas={["Motivo", "Qtd.", "Valor"]} vazio="Nenhuma perda no período."
               linhas={d.por_motivo.map((m) => [m.nome, m.qtd, brl(m.valor)])} />
-            <Tabela titulo="De onde vêm" colunas={["Origem", "Criadas", "Ganhas", "Vendido"]} vazio="Sem oportunidades no período."
+            <Tabela titulo="De onde vêm" colunas={["Origem", "Criadas", "Fechadas", "Vendido"]} vazio="Sem oportunidades no período."
               linhas={d.por_origem.map((o) => [rotuloOrigem(o.origem), o.criadas, o.ganhas, brl(o.valor_ganho)])} />
-            <Tabela titulo="Por responsável" colunas={["Responsável", "Ganhas", "Perdidas", "Vendido"]} vazio="Nenhum negócio fechado no período."
+            <Tabela titulo="Por responsável" colunas={["Responsável", "Fechadas", "Perdidas", "Vendido"]} vazio="Nenhum negócio fechado no período."
               linhas={d.por_responsavel.map((r) => [r.responsavel || "Sem responsável", r.ganhas, r.perdidas, brl(r.valor_ganho)])} />
           </div>
         </>
@@ -162,13 +159,13 @@ export function FormularioCaptacao({ lojaId, funis, api, origem = typeof window 
   }
   const dados = { ...f, funil_id: Number(f.funil_id) || null };
   return (
-    <div className="grid gap-3 lg:grid-cols-[1fr_auto]" data-testid="crm-formulario">
+    <div className="wz-formulario" data-testid="crm-formulario">
       <section className={caixa} aria-label="Formulário de captação">
-        <p className="text-sm font-semibold text-[var(--pp-text)]">Formulário de captação <span className={`ml-1 rounded-full px-2 py-0.5 text-xs font-semibold ${salvo?.ativo ? "bg-[rgba(94,140,49,0.15)] text-[#3F6420]" : "bg-[rgba(1,46,70,0.08)] text-[var(--pp-text-muted)]"}`}>{salvo?.ativo ? "Ligado" : "Desligado"}</span></p>
-        <p className="text-xs leading-5 text-[var(--pp-text-muted)]">Uma página sua para pedir orçamento. Quem preencher vira um cartão na primeira etapa do funil. Divulgue o link ou o QR Code.</p>
+        <div><h2 className="pp-titulo-item">Formulário de captação</h2><p className="dp-detalhe">{salvo?.ativo ? "Ligado" : "Desligado"}</p></div>
+        <p className="text-xs leading-5 text-[var(--pp-text-muted)]">Uma página sua para pedir orçamento. Quem preencher vira um cartão na primeira etapa do quadro. Divulgue o link ou o QR Code.</p>
         <label className={rotulo}>Título da página<input value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} maxLength={80} className={`${campo} mt-1`} /></label>
         <label className={rotulo}>Texto de apresentação<textarea value={f.texto} onChange={(e) => setF({ ...f, texto: e.target.value })} maxLength={400} rows={3} placeholder="Ex.: Conte como é o seu evento e a gente responde pelo WhatsApp." className={`${CRM_TEXTAREA} mt-1`} /></label>
-        <label className={rotulo}>Funil que recebe
+        <label className={rotulo}>Quadro que recebe
           <select value={f.funil_id} onChange={(e) => setF({ ...f, funil_id: e.target.value })} className={`${campo} mt-1`}>
             {funis.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
           </select>

@@ -41,7 +41,7 @@ const products = [
 const SITUACOES = ["received", "preparing", "ready", "delivered", "delivered", "cancelled"];
 const orders = Array.from({ length: 48 }, (_, i) => ({
   id: `HAM-${100 + i}`, numero: 100 + i, lojaId: 9, table: ["Mesa 01", "Balcão", "Externo · Entrega", "Mesa 02"][i % 4], command: `HAM-${String(i + 1).padStart(6, "0")}`,
-  customer: ["Mariana Alves", "João Pereira", "Ana Souza"][i % 3], status: SITUACOES[i % 6], paymentStatus: i % 6 > 2 ? "paid" : "pending", pagamentoForma: ["Pix", "Dinheiro", "Crédito"][i % 3],
+  customer: ["Mariana Alves", "João Pereira", "Ana Souza"][i % 3], clienteTelefone: `1899999000${(i % 3) + 1}`, ...(i % 3 === 0 && { origem: "whatsapp" }), status: SITUACOES[i % 6], paymentStatus: i % 6 > 2 ? "paid" : "pending", pagamentoForma: ["Pix", "Dinheiro", "Crédito"][i % 3],
   createdAtISO: haDias(i % 12, i % 7), taxaEntrega: i % 4 === 2 ? 6 : 0, items: [{ id: 1, name: products[0].name, quantity: 1 + (i % 2), price: 32.9 }, { id: 2, name: products[1].name, quantity: 1, price: 12 }],
 }));
 const mesas = [{ id: 1, numero: 1, nome: "Varanda", capacidade: 4, active: true, lojaId: 9 }, { id: 2, numero: 2, nome: "", active: true, lojaId: 9 }, { id: 3, numero: 3, nome: "VIP", localizacao: "2º andar", active: false, lojaId: 9 }];

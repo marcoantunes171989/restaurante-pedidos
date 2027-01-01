@@ -16,14 +16,14 @@ export function Cartao({ titulo, vazio, children }) {
 
 /**
  * "12,0% a mais", na cor de melhora ou piora. Sem percentual possível (ou com `emValor`), mostra a diferença no próprio valor.
- * `menosEhBom`: para cancelamento.
+ * `menosEhBom`: para cancelamento. `depois`: o resto da frase, quando houve mudança; `igual`: a frase quando não houve.
  */
-export function Mudanca({ par: [agora, antes], texto = reais, emValor = false, menosEhBom = false }) {
+export function Mudanca({ par: [agora, antes], texto = reais, emValor = false, menosEhBom = false, depois = "", igual = "Igual" }) {
   const diferenca = agora - antes;
-  if (Math.abs(diferenca) < 0.005) return <span>Igual</span>;
+  if (Math.abs(diferenca) < 0.005) return <span>{igual}</span>;
   const percentual = emValor ? null : variacaoPct(agora, antes);
-  if (percentual != null && Math.abs(percentual) < 0.05) return <span>Igual</span>;
-  return <span className={`dp-mudanca ${diferenca > 0 !== menosEhBom ? "dp-bom" : "dp-ruim"}`}>{percentual != null ? pct(Math.abs(percentual)) : texto(Math.abs(diferenca))} a {diferenca > 0 ? "mais" : "menos"}</span>;
+  if (percentual != null && Math.abs(percentual) < 0.05) return <span>{igual}</span>;
+  return <><span className={`dp-mudanca ${diferenca > 0 !== menosEhBom ? "dp-bom" : "dp-ruim"}`}>{percentual != null ? pct(Math.abs(percentual)) : texto(Math.abs(diferenca))} a {diferenca > 0 ? "mais" : "menos"}</span>{depois}</>;
 }
 
 /** Nome e valor na mesma linha, com uma barra deitada proporcional ao primeiro. */

@@ -28,11 +28,3 @@ export function contarConversasForaDaMeta(conversas, slaMin, agora = new Date(),
   return { qtd, maisAntigaMin: Math.round(mais), sla: slaMin };
 }
 
-/** "47 min" / "2 h 5 min" para o banner. */
-export function textoEspera(min) {
-  if (min == null) return "";
-  if (min < 60) return `${Math.max(1, Math.round(min))} min`;
-  const h = Math.floor(min / 60);
-  const m = Math.round(min % 60);
-  return m ? `${h} h ${m} min` : `${h} h`;
-}

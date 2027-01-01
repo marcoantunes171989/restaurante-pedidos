@@ -129,7 +129,7 @@ acontecem no máximo 1 vez a cada 30 min.
 
 ## CRM do WhatsApp — migration 310
 
-Tela **WhatsApp → CRM** (`src/pages/admin/CrmWhatsAppAdmin.jsx`, regras em `src/lib/crmWhatsapp.js`):
+Tela **WhatsApp → Clientes** (telas atuais em `whatsapp-telas.md`; regras em `src/lib/crmWhatsapp.js`):
 
 - Uma linha por telefone, juntando conversas do WhatsApp + clientes dos pedidos (24 meses) + anotações da equipe (`app_crm_whatsapp_contatos`, só leitura, só gestor da loja).
 - **Etapa automática**: Novo contato → Interessado (abriu o cardápio / respondeu ao link) → Esfriou (15 dias parado) → Primeira compra → Recorrente (2+) → VIP (5+ pedidos ou R$ 500) → Inativo (30 dias sem pedir). **Perdido** só manual. A equipe pode forçar a etapa.
@@ -138,7 +138,7 @@ Tela **WhatsApp → CRM** (`src/pages/admin/CrmWhatsAppAdmin.jsx`, regras em `sr
 - Mensagem **sugerida por etapa, revisada e enviada uma a uma** (nada de disparo em massa — API não oficial). Contato "não contatar" não recebe conversa nova iniciada pela loja.
 - Indicadores: contatos, leads, clientes + receita, conversão lead → cliente, fila de abordagem.
 - **Opt-out automático:** o cliente que manda só "PARAR", "SAIR", "STOP", "não quero receber mensagens" etc. (mensagem inteira, curta) vira **não contatar** no CRM e recebe uma confirmação; "VOLTAR" desfaz. Funciona mesmo com atendente humano na conversa (a confirmação só sai se o robô estiver livre). Não cancela pedido nem os avisos de status. Regras em `detectarOptOut` (`supabase/functions/whatsapp-evolution/crm.js`); "cancelar"/"remover" soltos não contam (podem ser do pedido). Exige a função `whatsapp-evolution` publicada.
-- Ativar: migration 310 (depois de 239/249) → deploy da função `whatsapp-evolution` → publicar o front. Testes: `src/lib/crmWhatsapp.test.js`, `tests/whatsapp/crm.test.js`, `src/pages/admin/CrmWhatsAppAdmin.test.jsx`.
+- Ativar: migration 310 (depois de 239/249) → deploy da função `whatsapp-evolution` → publicar o front. Testes: `src/lib/crmWhatsapp.test.js`, `tests/whatsapp/crm.test.js`, `src/pages/admin/whatsapp/clientesEDesempenho.test.jsx`.
 
 ### Funil de captação (divulgação do Pedido Prime) — migration 311
 
@@ -150,14 +150,14 @@ Segundo funil na mesma tela (**CRM → Captação Pedido Prime**), para a linha 
 - **Primeiro atendimento automático** (chave "Captação automática", `tab_whatsapp_config.captacao_ativa`): a primeira mensagem recebe a apresentação (texto editável; padrão em `captacao.js`) e o contato entra como **Apresentação**. Com a chave ligada o robô de cardápio fica pausado naquele número.
 - **Etapas:** Apresentação → **Interessado** (disse sim/quer ver/preço: equipe é chamada e o robô se cala 2 h) · **Aguardando retorno** ("depois", ou sem resposta há 1 dia) · **Sem interesse** (recusou ou PARAR: vira não contatar). Dúvida que o robô não entende vai para a equipe. Regras em `classificarRespostaLead` (`supabase/functions/whatsapp-evolution/captacao.js`).
 - **Fila "Para abordar":** interessado primeiro, depois quem não respondeu (uma mensagem por vez, pela equipe; intervalo de 3 dias).
-- Ativar: migration 311 (depois da 310) → publicar a função `whatsapp-evolution` → publicar o front → Conectar o número → CRM → Captação → Ligar. Prévia local com dados de exemplo: `e2e/crm-app/servir.mjs`.
+- Ativar: migration 311 (depois da 310) → publicar a função `whatsapp-evolution` → publicar o front → Conectar o número → CRM → Captação → Ligar.
 
 ## CRM ativo × passivo — migration 312
 
-A tela **WhatsApp → CRM** tem duas abas:
+Hoje são duas telas do menu, **Clientes** e **Desempenho** (`whatsapp-telas.md`). Nasceram como abas do CRM:
 
 - **CRM Ativo** (a loja procura o cliente): funil de clientes da loja e funil de captação do Pedido Prime (migrations 310/311).
-- **CRM Passivo** (o cliente procura a loja): controle do atendimento interno (`src/pages/admin/CrmPassivoAdmin.jsx`, métricas em `src/lib/crmPassivo.js`).
+- **CRM Passivo** (o cliente procura a loja): controle do atendimento interno (métricas em `src/lib/crmPassivo.js`).
 
 CRM passivo:
 - **Fila "Aguardando resposta"**: última mensagem é do cliente e a conversa não está resolvida, do que espera há mais tempo para o menos. Tempo em verde/laranja/vermelho conforme a **meta de resposta** (SLA da loja: 2, 5, 10, 15, 30 ou 60 min; `tab_whatsapp_config.sla_resposta_min`).
@@ -169,7 +169,7 @@ CRM passivo:
 
 ### Horário de atendimento — migration 313
 
-CRM → **Passivo** → botão **🕒 Horário**:
+WhatsApp → Configurações → **Horário e meta**:
 - Por dia da semana (até 2 faixas; faixa que vira a madrugada, ex. 18:00–02:00, vale). Fuso America/Sao_Paulo. Dia sem faixa = fechado; semana sem nenhum dia = sempre aberto (nunca silencia a loja por engano).
 - **Desligado por padrão** (`horario_ativo`). Ligado: mensagem fora do expediente chega → o cliente recebe **um aviso** (texto da loja ou padrão, marcadores `{nome}` `{abre}` `{horarios}`) e o robô/IA **não responde**; no máximo 1 aviso a cada 6 h por conversa (`fora_horario_avisado_em`). Não vale para a linha de captação (a apresentação continua automática) nem para mensagens recuperadas.
 - O CRM passivo marca "🌙 Fora do horário" nas conversas cuja 1ª mensagem chegou fora do expediente e mostra a contagem no indicador de conversas.
@@ -178,7 +178,7 @@ CRM → **Passivo** → botão **🕒 Horário**:
 
 ### Pesquisa de satisfação — migration 314
 
-CRM → **Passivo** → botão **⭐ Pesquisa** (configurar) e seção **Satisfação dos clientes** (resultados).
+WhatsApp → Configurações → **Pesquisa de satisfação** (ligar e escrever) e Resultados → **Pesquisa de satisfação** (notas).
 - **Fluxo:** pedido entregue → o aviso "entregue" sai como hoje → a pesquisa fica **agendada** (15, 30, 60 ou 120 min) → o cron `pp-whatsapp-pesquisas` (a cada minuto, só chama a função se houver pesquisa vencida) envia **uma** mensagem pedindo nota de 1 a 5 → o cliente responde com o número ("5", "nota 4", "⭐⭐⭐", "cinco"…; só mensagem inteira e curta) → a nota é gravada em `tab_whatsapp_pesquisa`.
 - **Nota 4–5:** agradece (na 5, envia o link de avaliação pública da loja, se informado — só `https://`). **Nota 1–3:** pede o motivo, marca "Precisa da equipe", pausa o robô e guarda o comentário seguinte; **1–2** já nasce como motivo "reclamação" no CRM passivo.
 - **Cuidados:** desligada por padrão; uma pergunta por pedido; nunca para contato "não contatar" (cancela); fora do horário de atendimento (313) espera abrir; conversa com atendente ativo espera; sem resposta em 48 h = expirada. Depende dos **avisos de status** ligados (usa o aviso "entregue"; pedido de mesa não recebe).

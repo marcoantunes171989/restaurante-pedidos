@@ -27,16 +27,17 @@ async function digitar(el, valor) {
 describe("NotasInternas", () => {
   it("lista as notas com autor e avisa que só a equipe vê", async () => {
     await montar(apiFalsa());
-    expect(container.textContent).toContain("só a equipe vê");
+    expect(container.textContent).toContain("Anotações da equipe");
+    expect(container.querySelector("textarea").placeholder).toBe("O cliente não vê");
     expect(container.textContent).toContain("Prometi 10% de desconto");
     expect(container.textContent).toContain("Rafael");
   });
   it("adiciona uma nota (autor = usuário) e ela aparece no topo", async () => {
     const api = apiFalsa();
     await montar(api);
-    expect(botao("Adicionar nota").disabled).toBe(true);
+    expect(botao("Anotar").disabled).toBe(true);
     await digitar(container.querySelector("textarea"), "Passei para o gerente");
-    await act(async () => { botao("Adicionar nota").click(); });
+    await act(async () => { botao("Anotar").click(); });
     expect(api.notaSalvar).toHaveBeenCalledWith(9, { conversaId: 5, texto: "Passei para o gerente", autor: "Carla" });
     expect(container.querySelector('ul[aria-label="Lista de notas"] li').textContent).toContain("Passei para o gerente");
     expect(container.querySelector("textarea").value).toBe("");
@@ -53,7 +54,7 @@ describe("NotasInternas", () => {
   it("erro ao salvar mostra aviso e mantém o texto", async () => {
     await montar(apiFalsa({ notaSalvar: vi.fn().mockRejectedValue(new Error("Falta a atualização 315 do banco neste ambiente.")) }));
     await digitar(container.querySelector("textarea"), "algo");
-    await act(async () => { botao("Adicionar nota").click(); });
+    await act(async () => { botao("Anotar").click(); });
     expect(container.textContent).toContain("Falta a atualização 315");
     expect(container.querySelector("textarea").value).toBe("algo");
   });

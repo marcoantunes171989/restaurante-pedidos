@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  intervaloDoPeriodo, formatarDuracao, mediana, metricasConversa, enriquecer, filaAtendimento, resumoPassivo, filtrarPassivo, tomEspera,
+  formatarDuracao, mediana, metricasConversa, enriquecer, resumoPassivo,
 } from "./crmPassivo";
 
 const agora = new Date("2026-12-10T15:00:00Z");
@@ -11,7 +11,7 @@ const conv = (o = {}) => ({
   ultima_direcao: "saida", ultima_msg_em: min(100), precisa_equipe: false, ...o,
 });
 
-describe("formatarDuracao / mediana / período", () => {
+describe("formatarDuracao / mediana", () => {
   it("formata minutos", () => {
     expect(formatarDuracao(null)).toBe("—");
     expect(formatarDuracao(0.5)).toBe("30 s");
@@ -24,15 +24,6 @@ describe("formatarDuracao / mediana / período", () => {
     expect(mediana([])).toBeNull();
     expect(mediana([5, null, 1, 3])).toBe(3);
     expect(mediana([1, 2, 3, 4])).toBe(2.5);
-  });
-  it("hoje começa à meia-noite local; 7 e 30 dias contam hoje, como nas demais telas", () => {
-    const h = intervaloDoPeriodo("hoje", agora);
-    expect(new Date(h.desde).getHours()).toBe(0);
-    expect(new Date(h.ate).toISOString()).toBe(agora.toISOString());
-    const d7 = intervaloDoPeriodo("7d", agora);
-    expect((new Date(h.desde) - new Date(d7.desde)) / 86400000).toBeCloseTo(6, 0);
-    const d30 = intervaloDoPeriodo("30d", agora);
-    expect((new Date(h.desde) - new Date(d30.desde)) / 86400000).toBeCloseTo(29, 0);
   });
 });
 
@@ -59,16 +50,13 @@ describe("metricasConversa", () => {
   });
 });
 
-describe("fila e resumo", () => {
+describe("resumo", () => {
   const linhas = enriquecer([
     conv({ conversa_id: 1, ultima_direcao: "entrada", ultima_msg_em: min(5) }),
     conv({ conversa_id: 2, ultima_direcao: "entrada", ultima_msg_em: min(45), primeira_resposta_em: min(100), primeira_entrada_em: min(120) }),
     conv({ conversa_id: 3, status_atendimento: "resolvida", saidas_atendente: 1, primeira_resposta_humana_em: min(110), responsavel_nome: "Ana", motivo: "reclamacao" }),
     conv({ conversa_id: 4, status_atendimento: "em_atendimento", precisa_equipe: true, saidas_atendente: 2, primeira_resposta_humana_em: min(100), responsavel_nome: "Ana", motivo: "duvida" }),
   ], agora);
-  it("fila: mais tempo esperando primeiro, inclui quem precisa da equipe", () => {
-    expect(filaAtendimento(linhas).map((c) => c.conversa_id)).toEqual([2, 1, 4]);
-  });
   it("resumo: status, SLA, robô × equipe, motivos e atendentes", () => {
     const r = resumoPassivo(linhas, { slaMin: 10 });
     expect(r).toMatchObject({ total: 4, abertas: 2, emAtendimento: 1, resolvidas: 1, aguardando: 2, foraDoSla: 1, roboResolveu: 2, equipeAtendeu: 2 });
@@ -79,21 +67,8 @@ describe("fila e resumo", () => {
     expect(r.porAtendente).toEqual([{ nome: "Ana", conversas: 2, resolvidas: 1, tempoMediano: 15 }]);
     expect(r.horaDePico).not.toBeNull();
   });
-  it("filtros por aba e busca", () => {
-    expect(filtrarPassivo(linhas, { aba: "aguardando" })).toHaveLength(2);
-    expect(filtrarPassivo(linhas, { aba: "equipe" })).toHaveLength(1);
-    expect(filtrarPassivo(linhas, { aba: "resolvida" })).toHaveLength(1);
-    expect(filtrarPassivo(linhas, { busca: "ana" })).toHaveLength(2); // responsável Ana
-    expect(filtrarPassivo(linhas, { busca: "9999" })).toHaveLength(4);
-  });
   it("resumo vazio não quebra", () => {
     expect(resumoPassivo([], {})).toMatchObject({ total: 0, aguardando: 0, medianaPrimeiraResposta: null, dentroDoSla: null, roboPct: 0, horaDePico: null });
-  });
-  it("tom da espera em relação à meta", () => {
-    expect(tomEspera(5, 10)).toBe("ok");
-    expect(tomEspera(15, 10)).toBe("atencao");
-    expect(tomEspera(31, 10)).toBe("critico");
-    expect(tomEspera(null, 10)).toBe("ok");
   });
 });
 

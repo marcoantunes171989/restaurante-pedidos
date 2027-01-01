@@ -79,8 +79,8 @@ export const whatsappAutomaticoApi = {
     // link_aberto_em vem da 249, localizacao da 251 e status_atendimento da 312.
     // Faltando alguma, tenta de novo sem a coluna que o banco não conhece, uma de cada vez.
     const tentativas = [
-      [`${colunasBase}, link_aberto_em, localizacao, status_atendimento`, null],
-      [`${colunasBase}, link_aberto_em, localizacao`, /status_atendimento|42703/],
+      [`${colunasBase}, link_aberto_em, localizacao, status_atendimento, responsavel_nome, motivo`, null],
+      [`${colunasBase}, link_aberto_em, localizacao`, /status_atendimento|responsavel_nome|motivo|42703/],
       [`${colunasBase}, link_aberto_em`, /localizacao|42703/],
       [colunasBase, /link_aberto_em|42703/],
     ];
@@ -107,7 +107,7 @@ export const whatsappAutomaticoApi = {
   campanhaPrevia: (lojaId, telefones) => chamar("campanha_previa", lojaId, { telefones }),
   campanhaCriar: (lojaId, { mensagem, telefones, segmento }) => chamar("campanha_criar", lojaId, { mensagem, telefones, segmento }),
   campanhaAcao: (lojaId, campanhaId, operacao) => chamar("campanha_acao", lojaId, { campanha_id: campanhaId, operacao }),
-  // ── CRM passivo (migration 312): controle do atendimento ──
+  // ── Desempenho (migration 312): controle do atendimento ──
   crmPassivo: async (lojaId, { desde, ate } = {}) => {
     const { data, error } = await supabase.rpc("app_crm_passivo_conversas", { p_loja_id: lojaId, p_desde: desde || null, p_ate: ate || null });
     if (error) {
@@ -137,15 +137,6 @@ export const whatsappAutomaticoApi = {
       horario: hor.error ? null : { ativo: hor.data?.horario_ativo === true, semana: hor.data?.horario_semana || {}, mensagem: hor.data?.mensagem_fora_horario || "" },
       pesquisa: pes.error ? null : { ativa: pes.data?.pesquisa_ativa === true, atraso_min: Number(pes.data?.pesquisa_atraso_min) || 30, mensagem: pes.data?.pesquisa_mensagem || "", link: pes.data?.pesquisa_link_avaliacao || "" },
     };
-  },
-  pesquisas: async (lojaId, { desde } = {}) => {
-    let q = supabase.from("tab_whatsapp_pesquisa")
-      .select("id, pedido_id, conversa_id, telefone, cliente, status, nota, comentario, enviada_em, respondida_em")
-      .eq("loja_id", lojaId).in("status", ["enviada", "respondida", "expirada"]).order("enviada_em", { ascending: false }).limit(1000);
-    if (desde) q = q.gte("enviada_em", desde);
-    const { data, error } = await q;
-    if (error) return [];
-    return data || [];
   },
   pesquisaSalvar: (lojaId, dados) => chamar("pesquisa_salvar", lojaId, dados),
   // ── Notas internas (migration 315) ──

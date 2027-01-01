@@ -14,6 +14,7 @@ import { mkdtempSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, extname, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { respostaDoWhatsapp } from "./whatsapp-exemplo.mjs";
 
 const APARELHOS = [
   { nome: "computador-1920", largura: 1920, altura: 1080 },
@@ -26,13 +27,14 @@ const APARELHOS = [
   { nome: "celular-360", largura: 360, altura: 740, toque: true },
 ];
 const TELAS = ("dashboard analise-gerencial copiloto relatorios relatorios:vendas relatorios:canais relatorios:clientes relatorios:cupom relatorios:estoque relatorios:pdv relatorios:permanencia relatorios:satisfacao "
-  + "whatsapp whatsapp-crm whatsapp-config mesas comandas-gestao comandas chamados setores setor-impressoras impressoes products categorias promocoes cupons crm fidelidade cardapioqr cardapioext entregadores ifood "
+  + "whatsapp whatsapp-crm whatsapp-desempenho whatsapp-oportunidades whatsapp-config mesas comandas-gestao comandas chamados setores setor-impressoras impressoes products categorias promocoes cupons crm fidelidade cardapioqr cardapioext entregadores ifood "
   + "painel-fiscal monitor-sefaz atualizacoes-fiscais notas-fiscais vendas-sem-nota cancelamento-nfce cancelamento-nfe xmls-fiscais dados-fiscais-empresa emissao-fiscal config-fiscal tributos-ibpt testes-fiscais fiscal como-funciona-fiscal "
   + "financeiro lancamentos contas-receber contas-pagar fornecedores convenio-empresas convenio auditoria-recebimentos caixa caixa-historico caixa-tesouraria pagamento fiscal-caixa caixa-pdvs caixa-operadores "
   + "config plano documentacao-melhorias users cargos access link controle-acessos audiencia-landing auditoria lojas central-fiscal licencas versoes atualizar-producao monitoramento-banco integracoes "
   + "op-tablet op-tablet-mesa op-cozinha op-painel op-cardapio").split(" ")
   // tela>texto do botão: abre a janela ou a etapa seguinte antes de medir.
-  .concat(["users>Cadastrar usuário", "cargos>Cadastrar cargo", "mesas>Cadastrar mesa", "products>Novo", "cupons>Novo", "lancamentos>Novo lançamento", "op-cardapio>Ver cardápio", "op-cardapio>Ver cardápio>X-Burger"]);
+  .concat(["users>Cadastrar usuário", "cargos>Cadastrar cargo", "mesas>Cadastrar mesa", "products>Novo", "cupons>Novo", "lancamentos>Novo lançamento", "op-cardapio>Ver cardápio", "op-cardapio>Ver cardápio>X-Burger",
+    "whatsapp>Mariana Alves", "whatsapp>Mariana Alves>Cliente", "whatsapp-crm>Mariana Alves", "whatsapp-oportunidades>Nova oportunidade", "whatsapp-config>Robô e IA", "whatsapp-config>Horário e meta", "whatsapp-config>Avisos do pedido", "whatsapp-config>Respostas prontas", "whatsapp-config>Pix", "whatsapp-config>Pesquisa de satisfação"]);
 const escolha = (nome) => (process.env[nome] || "").split(",").filter(Boolean);
 const telas = escolha("E2E_TELAS").length ? escolha("E2E_TELAS") : TELAS;
 const filtro = escolha("E2E_APARELHOS");
@@ -64,6 +66,7 @@ const base = `http://localhost:${servidor.address().port}/`;
 
 // Respostas do cardápio público; o resto do banco responde lista vazia.
 const FOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#E8EDF0"/></svg>');
+const LIBERADO = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 const RESPOSTAS = {
   pub_loja_por_prefixo: [{ id: 9, nome: "Hamburgueria Modelo do Centro", prefixo: "HAM", modo_uso: "ambos", config_externo: {}, funcionamento: null }],
   pub_categorias_publico: [{ id: 1, nome: "Lanches", ordem: 1, loja_id: 9 }, { id: 2, nome: "Bebidas", ordem: 2, loja_id: 9 }, { id: 3, nome: "Sobremesas da casa", ordem: 3, loja_id: 9 }],
@@ -96,7 +99,7 @@ const resultado = [];
 let falhas = 0;
 for (const a of aparelhos) {
   const contexto = await navegador.newContext({ viewport: { width: a.largura, height: a.altura }, hasTouch: !!a.toque, isMobile: !!a.toque, reducedMotion: "reduce" });
-  await contexto.route(/teste\.invalid/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(RESPOSTAS[r.request().url().split("/rpc/")[1]?.split("?")[0]] || []) }));
+  await contexto.route(/teste\.invalid/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: LIBERADO, body: JSON.stringify(respostaDoWhatsapp(r.request()) ?? RESPOSTAS[r.request().url().split("/rpc/")[1]?.split("?")[0]] ?? []) }));
   await contexto.route(/^https?:\/\/(?!localhost|teste\.invalid)/, (r) => r.abort());
   const p = await contexto.newPage(); if (process.env.E2E_RELOGIO) await p.clock.setFixedTime(new Date(process.env.E2E_RELOGIO));
   const soma = { telas: 0, lateral: 0, letra: 0, zoom: 0, toque: 0, cortado: 0, erro: 0 };
@@ -107,7 +110,7 @@ for (const a of aparelhos) {
     await p.waitForSelector(id.startsWith("op-") ? "#root button, #root h1, #root h2" : ".pp-admin-content", { timeout: 8000 }).catch(() => {});
     await p.waitForTimeout(350);
     for (const texto of cliques) {
-      const alvo = p.getByRole("button", { name: texto }).first();
+      const alvo = p.getByRole("button", { name: texto }).or(p.getByRole("tab", { name: texto })).first();
       if (await alvo.click({ timeout: 2500 }).then(() => true, () => false)) await p.waitForTimeout(450);
       else console.log(`   não achou o botão "${texto}" em ${endereco}`);
     }

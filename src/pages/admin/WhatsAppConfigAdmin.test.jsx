@@ -24,7 +24,7 @@ async function montar(props) {
   await act(async () => undefined)
 }
 const botao = (txt) => [...container.querySelectorAll('button')].find((b) => b.textContent.includes(txt))
-const aba = async (nome) => { await act(async () => { [...container.querySelectorAll('[role=tab]')].find((b) => b.textContent.includes(nome)).click() }) }
+const aba = async (nome) => { await act(async () => { [...container.querySelectorAll('[role=tab]')].find((b) => b.querySelector('b').textContent === nome).click() }) }
 const digitar = (el, v) => { const p = Object.getPrototypeOf(el); Object.getOwnPropertyDescriptor(p, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) }
 
 describe('WhatsAppConfigAdmin', () => {
@@ -60,34 +60,34 @@ describe('WhatsAppConfigAdmin', () => {
     await act(async () => { botao('Atendente com IA').click() })
     await act(async () => { botao('Salvar alterações').click() })
     expect(api.salvar).toHaveBeenCalledWith(7, expect.objectContaining({ ia_ativa: true, robo_ativo: true, modelos: {}, respostas_rapidas: [] }))
-    expect(container.textContent).toContain('Configurações do WhatsApp salvas')
+    expect(container.textContent).toContain('Alterações salvas.')
   })
 
-  it('mensagens automáticas: pré-visualização com o texto da loja', async () => {
+  it('avisos do pedido: pré-visualização com o texto da loja', async () => {
     await montar({ api: { status: async () => ({ config: conectado }) } })
-    await aba('Mensagens automáticas')
-    await act(async () => { botao('Em preparo').click() })
+    await aba('Avisos do pedido')
+    await act(async () => { container.querySelector(`[aria-label='Editar aviso: Em preparo']`).click() })
     expect(container.textContent).toContain('Seu pedido *PED-1048* está em preparo.')
     await act(async () => { digitar(container.querySelector('#wa-modelo-preparando'), 'Oi {cliente}, o {pedido} já está no fogo!') })
     expect(container.textContent).toContain('Oi Maria, o PED-1048 já está no fogo!')
     expect(botao('Salvar alterações')).toBeTruthy()
   })
 
-  it('respostas rápidas: adicionar e preencher', async () => {
+  it('respostas prontas: adicionar e preencher', async () => {
     await montar({ api: { status: async () => ({ config: conectado }) } })
-    await aba('Respostas rápidas')
-    await act(async () => { botao('Adicionar resposta rápida').click() })
+    await aba('Respostas prontas')
+    await act(async () => { botao('Adicionar resposta').click() })
     expect(container.querySelector(`[aria-label='Título da resposta 1']`)).toBeTruthy()
   })
 
-  it('pedido pelo link: salva só os 3 campos e preserva o resto do cardápio externo', async () => {
+  it('pedido pelo cardápio: salva só os 3 campos e preserva o resto do cardápio externo', async () => {
     const salvarConfigExterno = vi.fn(async () => true)
     await montar({ api: { status: async () => ({ config: conectado }) }, salvarConfigExterno })
-    await aba('Pedido pelo link')
+    await aba('Pedido pelo cardápio')
     await act(async () => { botao('Abrir o WhatsApp do cliente').click() })
     expect(container.textContent).toContain('Informe um número comercial válido')
-    await act(async () => { botao('usar +55 (18) 99607-5887').click() })
-    await act(async () => { botao('Salvar pedido pelo link').click() })
+    await act(async () => { botao('Usar +55 (18) 99607-5887').click() })
+    await act(async () => { botao('Salvar alterações').click() })
     expect(salvarConfigExterno).toHaveBeenCalledWith(7, { ...loja.configExterno, pedidoViaWhatsapp: true, whatsappNumero: '5518996075887', whatsappMensagem: 'Olá!' })
   })
 
@@ -118,6 +118,25 @@ describe('WhatsAppConfigAdmin', () => {
     expect(container.querySelector('[role=alert]').textContent).toContain('não confere')
     await act(async () => { digitar(container.querySelector('#wa-pix-chave'), '123.456.789-09') })
     expect(container.textContent).toContain('0014br.gov.bcb.pix011112345678909')
+  })
+
+  it('horário, meta e pesquisa: salva só o que mudou, cada parte no seu lugar', async () => {
+    const api = {
+      status: async () => ({ config: conectado }), salvar: vi.fn(), passivoSalvar: vi.fn(async () => ({ ok: true })), pesquisaSalvar: vi.fn(async () => ({ ok: true })),
+      crmPassivoSla: async () => ({ sla: 10, horario: { ativo: true, semana: { 1: [['11:00', '23:00']] }, mensagem: '' }, pesquisa: { ativa: false, atraso_min: 30, mensagem: '', link: '' } }),
+    }
+    await montar({ api })
+    await aba('Horário e meta')
+    await act(async () => { container.querySelector('[data-testid=meta-5]').click() })
+    await act(async () => { botao('Repetir segunda').click() })
+    await aba('Pesquisa de satisfação')
+    await act(async () => { botao('Perguntar depois da entrega').click() })
+    await act(async () => { botao('Salvar alterações').click() })
+    expect(api.passivoSalvar).toHaveBeenCalledWith(7, { sla_resposta_min: 5 })
+    expect(api.passivoSalvar).toHaveBeenCalledWith(7, { horario: expect.objectContaining({ semana: { 1: [['11:00', '23:00']], 2: [['11:00', '23:00']], 3: [['11:00', '23:00']], 4: [['11:00', '23:00']], 5: [['11:00', '23:00']] } }) })
+    expect(api.pesquisaSalvar).toHaveBeenCalledWith(7, { ativa: true, atraso_min: 30, mensagem: '', link: '' })
+    expect(api.salvar).not.toHaveBeenCalled()
+    expect(botao('Salvar alterações')).toBeUndefined()
   })
 
   it('servidor fora do ar aparece como alerta', async () => {

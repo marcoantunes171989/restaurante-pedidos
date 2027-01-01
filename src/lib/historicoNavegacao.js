@@ -24,7 +24,7 @@ export const EVENTO_NAVEGAR_INTERNA =
 const GRUPOS_SECOES_ADMIN = {
   atendimento: [
     "dashboard", "analise-gerencial", "copiloto", "relatorios", "mesas", "comandas-gestao", "comandas", "chamados",
-    "whatsapp", "whatsapp-crm", "whatsapp-funil", "whatsapp-config",
+    "whatsapp", "whatsapp-crm", "whatsapp-desempenho", "whatsapp-oportunidades", "whatsapp-funil", "whatsapp-config",
   ],
   operacao: [
     "setores", "setor-impressoras", "impressoes", "operacaomobile", "acessosop", "products", "categorias",

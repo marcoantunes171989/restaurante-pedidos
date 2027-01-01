@@ -1,6 +1,6 @@
 // Funil de vendas de exemplo, em memória (sem banco): o quadro responde como o servidor responderia.
-// Serve à prévia (e2e/crm-app) e aos testes da tela.
-import { etapasDoModelo, hojeLocal } from "../../src/lib/crmFunil.js";
+// Serve aos testes de Oportunidades do WhatsApp.
+import { etapasDoModelo, hojeLocal } from "../src/lib/crmFunil.js";
 
 export function criarFunilDeExemplo(agora = new Date(), registrar = () => {}) {
   const dias = (n) => new Date(agora.getTime() - n * 86400000).toISOString();

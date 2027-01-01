@@ -1,7 +1,7 @@
 // Definição do menu lateral do painel administrativo: grupos, telas, ícones e
 // quais itens aparecem para cada perfil. Ids e permissões ficam em
 // lib/modulos; aqui só se decide a ordem e o que mostrar.
-import { Activity, BookOpen, Bike, Bot, CheckCircle2, CircleHelp, ClipboardList, CreditCard, Database, Download, Filter, Globe, Hourglass, Landmark, LockKeyhole, MessageCircle, Plug, Receipt, Rocket, SearchX, ShoppingBag, SlidersHorizontal, Smartphone, Store, Tablet as IconeTablet, TrendingUp, Tv as IconeTv, Users } from "lucide-react";
+import { Activity, BookOpen, Bike, Bot, CheckCircle2, CircleHelp, ClipboardList, CreditCard, Database, Download, Filter, Globe, Hourglass, KanbanSquare, Landmark, LockKeyhole, MessageCircle, Plug, Receipt, Rocket, SearchX, ShoppingBag, SlidersHorizontal, Smartphone, Store, Tablet as IconeTablet, Timer, TrendingUp, Tv as IconeTv, Users } from "lucide-react";
 import {
   IconCardapio, IconCargos, IconCategorias, IconConfig, IconCozinha, IconCrm, IconDashboard, IconEmpresa, IconEmpresas, IconImpressora,
   IconLicencas, IconLink, IconMesas, IconPagamento, IconPermissoes, IconProdutos, IconPromocao, IconQr, IconRelatorios, IconUsuarios, IconVersoes,
@@ -90,9 +90,14 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, naoLidasFunil, foraDaMetaW
   const soNaHomologacaoDoSuperAdmin = !ehDominioProducao() && isSuperAdmin;
   const empresaDeVendas = prefixoLoja === PREFIXO_EMPRESA_DE_VENDAS;
   const whatsapp = [
-    entrada("whatsapp", pequeno(MessageCircle), "Atendimento", { badge: naoLidasWhatsapp }),
-    // O Funil de vendas é só do Pedido Prime; o CRM é dos restaurantes.
-    ...(empresaDeVendas ? [] : [entrada("whatsapp-crm", pequeno(Users), "CRM", { badge: foraDaMetaWhatsapp, badgeTipo: "espera" })]),
+    // Cliente esperando além da meta vem antes das não lidas.
+    entrada("whatsapp", pequeno(MessageCircle), "Atendimento", foraDaMetaWhatsapp > 0 ? { badge: foraDaMetaWhatsapp, badgeTipo: "espera" } : { badge: naoLidasWhatsapp }),
+    // O Funil de vendas é só do Pedido Prime; as outras três telas são dos restaurantes.
+    ...(empresaDeVendas ? [] : [
+      entrada("whatsapp-crm", pequeno(Users), "Clientes"),
+      entrada("whatsapp-desempenho", pequeno(Timer), "Desempenho"),
+      entrada("whatsapp-oportunidades", pequeno(KanbanSquare), "Oportunidades"),
+    ]),
     ...(soNaHomologacaoDoSuperAdmin ? [entrada("whatsapp-funil", pequeno(Filter), "Funil de vendas", { badge: naoLidasFunil })] : []),
     entrada("whatsapp-config", pequeno(SlidersHorizontal), "Configurações"),
   ];

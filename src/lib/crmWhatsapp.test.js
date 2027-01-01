@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  chaveTelefone, classificarContato, classificarTodos, paraAbordar, filaAbordagem, resumoFunil, contatosDaLoja, filtrarContatos, mensagemSugerida, haQuanto,
+  classificarContato, classificarTodos, paraAbordar, contatosDaLoja, mensagemSugerida, haQuanto,
 } from "./crmWhatsapp";
 
 const agora = new Date("2026-12-10T12:00:00Z");
 const dias = (n) => new Date(agora.getTime() - n * 86400000).toISOString();
 const base = (o = {}) => ({ telefone: "18999990001", pedidos_qtd: 0, pedidos_total: 0, contato_desde: dias(1), ultima_msg_em: dias(1), ...o });
-
-describe("chaveTelefone", () => {
-  it("tira o 55 e aceita 10/11 dígitos", () => {
-    expect(chaveTelefone("+55 (18) 99999-0001")).toBe("18999990001");
-    expect(chaveTelefone("1832221111")).toBe("1832221111");
-    expect(chaveTelefone("123")).toBeNull();
-  });
-});
 
 describe("classificarContato", () => {
   it("sem pedido e sem link → novo contato", () => expect(classificarContato(base(), agora).etapa).toBe("novo"));
@@ -56,7 +48,7 @@ describe("fila de abordagem", () => {
     base({ telefone: "6", pedidos_qtd: 3, pedidos_total: 90, ultimo_pedido_em: dias(2) }), // recorrente ativo
   ], agora);
   it("só entra quem faz sentido e na ordem de prioridade", () => {
-    expect(filaAbordagem(todos, agora).map((c) => c.telefone)).toEqual(["5", "1", "2"]);
+    expect(todos.map((c) => [c.telefone, paraAbordar(c, agora)?.prioridade]).filter(([, p]) => p != null)).toEqual([["1", 1], ["2", 3], ["5", 0]]);
   });
   it("não contatar e perdido nunca entram", () => {
     expect(paraAbordar({ nao_contatar: true, etapa: "interessado" }, agora)).toBeNull();
@@ -67,24 +59,7 @@ describe("fila de abordagem", () => {
   });
 });
 
-describe("resumo, filtros e texto", () => {
-  const todos = classificarTodos([
-    base({ telefone: "1" }), base({ telefone: "2", link_enviado_em: dias(2), link_aberto_em: dias(1) }),
-    base({ telefone: "3", pedidos_qtd: 1, pedidos_total: 50, ultimo_pedido_em: dias(2), nome: "Ana Lima", tags: ["Empresa"] }),
-    base({ telefone: "4", etapa_manual: "perdido" }),
-  ], agora);
-  it("conta leads, clientes e conversão", () => {
-    const r = resumoFunil(todos);
-    expect(r).toMatchObject({ leads: 2, clientes: 1, total: 4 });
-    expect(r.conversao).toBeCloseTo(1 / 4);
-    expect(r.receita.primeira_compra).toBe(50);
-  });
-  it("filtra por etapa, busca (nome/telefone/etiqueta) e etiqueta", () => {
-    expect(filtrarContatos(todos, { etapa: "interessado" })).toHaveLength(1);
-    expect(filtrarContatos(todos, { busca: "ana" })).toHaveLength(1);
-    expect(filtrarContatos(todos, { busca: "empresa" })).toHaveLength(1);
-    expect(filtrarContatos(todos, { tag: "empresa" })).toHaveLength(1);
-  });
+describe("textos", () => {
   it("mensagem sugerida usa o primeiro nome e o link", () => {
     const m = mensagemSugerida({ etapa: "inativo", nome: "ANA LIMA" }, { loja: "Burger", link: "https://x.com/c" });
     expect(m).toContain("Oi, Ana!");

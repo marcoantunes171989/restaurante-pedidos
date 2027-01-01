@@ -1,239 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { rotuloNumeroPedido } from "../../lib/numeroPedido";
-import {
-  whatsappAutomaticoApi, formatarNumeroWhats, pedidosDaConversa, atendenteAssumiu,
-} from "../../lib/whatsappAutomatico";
-import { origemDoCliente } from "../../lib/origemClienteWhatsapp";
-import { esperaEmMinutos, foraDaMeta, textoEspera } from "../../lib/alertaEspera";
-import BolhaWhatsapp from "../../components/admin/BolhaWhatsapp";
+import { AvisoErro, Carregando } from "../../components/graficos/Graficos.jsx";
+import { esperaEmMinutos } from "../../lib/alertaEspera";
 import { idsDoFunil } from "../../lib/funilVendas";
-import NotasInternas from "../../components/admin/NotasInternas";
-import { AlertTriangle, ArrowLeft, Bot, ClipboardList, Clock, Eye, Info, Link2, Map as Mapa, MapPin, Megaphone, MessageCircle, Plus, SatelliteDish, Search, Settings, Smartphone, Timer, User, Zap } from "lucide-react";
-import { CAMPO_SELECT_CLS, EmptyState, FilterChip, PageHeader, PrimeButton, BotaoIcone } from "../../components/Prime";
-import { Situacao } from "../../components/Lista.jsx";
-import ModalCentral from "../../components/ModalCentral";
-import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA } from "../../components/admin/CrmUi";
-import { useDetalheAoLado } from "../../lib/useDetalheAoLado";
-import { somaDosItens } from "../../lib/valorDoItem.js";
+import { origemDoCliente } from "../../lib/origemClienteWhatsapp";
+import { whatsappAutomaticoApi, atendenteAssumiu, formatarNumeroWhats, pedidosDaConversa } from "../../lib/whatsappAutomatico";
+import { inteiro, reais } from "./dashboard/formatos.js";
+import { plural } from "./resultados/formatos.js";
+import Conversa from "./whatsapp/Conversa.jsx";
+import DadosDoCliente from "./whatsapp/DadosDoCliente.jsx";
+import ListaDeConversas from "./whatsapp/ListaDeConversas.jsx";
+import Pagina, { Aviso, Botao } from "./whatsapp/Pagina.jsx";
+import { concluida, movimentoDeHoje } from "./whatsapp/conversas.js";
 
 // ════════════════════════════════════════════════════════════
-//  Atendimento WhatsApp (menu lateral → WhatsApp → Atendimento)
-//  Caixa de entrada do WhatsApp da loja, responsiva:
-//    • celular  — uma coluna por vez (lista → conversa → dados do cliente);
-//    • tablet   — lista + conversa; dados do cliente em painel lateral;
-//    • computador — lista + conversa + dados do cliente lado a lado.
-//  Toda escrita passa pela Edge Function whatsapp-evolution; a leitura usa a
-//  RLS da 239 (gestor da loja). `api` é injetável (prévia/testes).
+//  WhatsApp › Atendimento (docs/dev/whatsapp-telas.md): conversas, conversa aberta e dados do cliente.
+//  Toda escrita passa pela Edge Function whatsapp-evolution; a leitura usa a RLS da 239 (gestor da loja).
+//  `api` é injetável (prévia e testes).
 // ════════════════════════════════════════════════════════════
 
-const STATUS_PEDIDO = {
-  received: ["Recebido", "bg-[rgba(1,46,70,0.08)] text-[#012E46]"], pendente: ["Recebido", "bg-[rgba(1,46,70,0.08)] text-[#012E46]"],
-  preparing: ["Em preparo", "bg-[rgba(243,133,37,0.15)] text-[#012E46]"], preparando: ["Em preparo", "bg-[rgba(243,133,37,0.15)] text-[#012E46]"],
-  ready: ["Pronto", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"], finalizado: ["Pronto", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"],
-  delivered: ["Entregue", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"], entregue: ["Entregue", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"],
-  cancelled: ["Cancelado", "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"], cancelado: ["Cancelado", "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"],
-};
-const FILTROS = [
-  { id: "todas", rotulo: "Todas" },
-  { id: "naoLidas", rotulo: "Não lidas" },
-  { id: "equipe", rotulo: "Precisam da equipe" },
-  { id: "atendente", rotulo: "Com atendente" },
-  { id: "foraMeta", rotulo: "Fora da meta" },
-];
-const CORES_AVATAR = ["#012E46", "#3F6420", "#8A5200", "#3B5B7A", "#7A3B69", "#2F6F6A"];
-
-const brl = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const totalPedido = (p) => somaDosItens(p?.items || p?.itens);
-const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
-const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
-const quando = (iso) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const hoje = new Date();
-  const ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
-  if (mesmoDia(d, hoje)) return hora(iso);
-  if (mesmoDia(d, ontem)) return "Ontem";
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-};
-const rotuloDia = (iso) => {
-  const d = new Date(iso);
-  const hoje = new Date();
-  const ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
-  if (mesmoDia(d, hoje)) return "Hoje";
-  if (mesmoDia(d, ontem)) return "Ontem";
-  return d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" });
-};
-const STATUS_CANCELADO = ["cancelled", "cancelado"];
-
-// Indicadores do dia: conversas com movimento hoje e pedidos feitos pelo
-// WhatsApp (origem, migration 247/248), sem contar os cancelados.
-function indicadoresDoDia(conversas, pedidos) {
-  const hoje = new Date().toDateString();
-  const ehHoje = (iso) => Boolean(iso) && new Date(iso).toDateString() === hoje;
-  const conversasHoje = conversas.filter((conversa) => ehHoje(conversa.ultima_msg_em)).length;
-  const pedidosZapHoje = pedidos.filter((pedido) => pedido?.origem === "whatsapp" && ehHoje(pedido.createdAtISO) && !STATUS_CANCELADO.includes(pedido.status));
-  const totalZapHoje = pedidosZapHoje.reduce((soma, pedido) => soma + totalPedido(pedido), 0);
-  return { conversasHoje, pedidosZapHoje, totalZapHoje };
-}
-
-const nomeDe = (c) => c?.nome_preferido || c?.nome || formatarNumeroWhats(c?.telefone) || "Cliente";
-const iniciais = (c) => nomeDe(c).replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
-const corAvatar = (c) => CORES_AVATAR[Math.abs(Number(c?.id) || 0) % CORES_AVATAR.length];
-
-function Avatar({ c, tamanho = "h-10 w-10 text-xs" }) {
-  return <span className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-[#FFFFFF] ${tamanho}`} style={{ background: corAvatar(c) }} aria-hidden="true">{iniciais(c)}</span>;
-}
-
-/** Estado vazio centralizado na coluna (conversa não aberta, lista sem itens...). */
-function EstadoVazio({ icone, titulo, texto }) {
-  return (
-    <div className="flex h-full w-full flex-col justify-center p-3">
-      <EmptyState icone={icone} titulo={titulo} dica={texto} />
-    </div>
-  );
-}
-
-/** Item único da lista quando nada aparece: carregando, sem conversas ou filtro sem resultado. */
-function ItemDaListaVazia({ listaCarregada, semConversas }) {
-  let estado;
-  if (!listaCarregada) {
-    estado = <EstadoVazio icone={<Clock />} titulo="Carregando conversas…" />;
-  } else if (semConversas) {
-    estado = <EstadoVazio icone={<MessageCircle />} titulo="Nenhuma conversa ainda" texto="Quando um cliente mandar mensagem para o WhatsApp da loja, ela aparece aqui." />;
-  } else {
-    estado = <EstadoVazio icone={<Search />} titulo="Nada neste filtro" texto="Troque o filtro ou a busca para ver outras conversas." />;
-  }
-  return <li>{estado}</li>;
-}
-
-// Faixa de título das seções de dados do cliente (texto à esquerda, ação à direita).
-const FAIXA_TITULO = "flex items-center justify-between gap-2";
-
-// Tons do aviso sobre o link do cardápio enviado na conversa.
-const TOM_LINK_ABERTO = "text-[#3F6420] bg-[rgba(94,140,49,0.1)]";
-const TOM_LINK_PENDENTE = "text-[#012E46] bg-[rgba(243,133,37,0.1)]";
-const TOM_LINK_NAO_ENVIADO = "text-[var(--pp-text-muted)] bg-[rgba(1,46,70,0.05)]";
-
-const dataEHoraCurta = (data) => data.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const comoData = (valor) => (valor ? new Date(valor) : null);
-
-// Situação do link do cardápio enviado na conversa (migration 249):
-// aberto (e depois do último envio), enviado sem abrir, ou nunca enviado.
-function situacaoDoLinkCardapio(conversa) {
-  const enviado = comoData(conversa?.link_enviado_em);
-  const aberto = comoData(conversa?.link_aberto_em);
-  if (aberto && (!enviado || aberto >= enviado)) {
-    return { texto: `Abriu o cardápio em ${dataEHoraCurta(aberto)}`, tom: TOM_LINK_ABERTO, icone: Eye };
-  }
-  if (enviado) {
-    return { texto: `Recebeu o link em ${dataEHoraCurta(enviado)} e ainda não abriu`, tom: TOM_LINK_PENDENTE, icone: Link2 };
-  }
-  return { texto: "Ainda não recebeu o link do cardápio", tom: TOM_LINK_NAO_ENVIADO, icone: ClipboardList };
-}
-
-// "De onde o cliente está falando" (migration 251) — só aparece se o super admin
-// liberou a loja. Mostra apenas o que o WhatsApp realmente informa.
-function OrigemCliente({ origem }) {
-  const [ajuda, setAjuda] = useState(false);
-  if (!origem) return null;
-  const { aparelho, regiao, localizacao } = origem;
-  const linha = "flex items-start gap-2.5 py-2";
-  return (
-    <section className="rounded-xl border border-[var(--pp-border)] bg-white p-3" aria-label="De onde o cliente fala" data-testid="origem-cliente">
-      <div className={FAIXA_TITULO}>
-        <p className={rotuloSecao}>De onde fala</p>
-        <button type="button" onClick={() => setAjuda((v) => !v)} aria-expanded={ajuda}
-          className="-mr-1 inline-flex min-h-[44px] items-center px-1 text-xs font-semibold text-[#012E46] underline-offset-2 hover:underline lg:min-h-0">
-          {ajuda ? "Fechar" : "O que dá para saber?"}
-        </button>
-      </div>
-      <div className="divide-y divide-[var(--pp-border)]">
-        <div className={linha}>
-          <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[#012E46]" aria-hidden="true" />
-          <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-body)]">
-            <b className="font-semibold text-[var(--pp-text)]">{aparelho?.rotulo || "Ainda sem mensagem do cliente"}</b>
-            {aparelho && <span className="block text-xs text-[var(--pp-text-muted)]">{aparelho.detalhe}{aparelho.em ? ` · última mensagem às ${hora(aparelho.em)}` : ""}</span>}
-          </p>
-        </div>
-        <div className={linha}>
-          <Mapa className="mt-0.5 h-4 w-4 shrink-0 text-[#012E46]" aria-hidden="true" />
-          <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-body)]">
-            <b className="font-semibold text-[var(--pp-text)]">{regiao ? `${regiao.regiao} · ${regiao.uf}` : "Região não identificada"}</b>
-            <span className="block text-xs text-[var(--pp-text-muted)]">{regiao ? `Pelo DDD ${regiao.ddd} do número (onde a linha foi registrada)` : "Número de fora do Brasil ou DDD não reconhecido"}</span>
-          </p>
-        </div>
-        <div className={linha}>
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#012E46]" aria-hidden="true" />
-          {localizacao ? (
-            <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-body)]">
-              <b className="font-semibold text-[var(--pp-text)]">{localizacao.nome || "Localização compartilhada"}</b>
-              {localizacao.endereco && <span className="block break-words text-xs text-[var(--pp-text-muted)]">{localizacao.endereco}</span>}
-              <a href={localizacao.mapa} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-[44px] w-fit items-center font-semibold text-[#012E46] underline lg:min-h-0">Abrir no mapa ↗</a>
-            </p>
-          ) : (
-            <p className="min-w-0 text-xs leading-5 text-[var(--pp-text-muted)]">Localização exata só aparece se o cliente compartilhar no WhatsApp.</p>
-          )}
-        </div>
-      </div>
-      {ajuda && (
-        <p className="mt-2 rounded-xl bg-[rgba(1,46,70,0.05)] px-3 py-2 text-xs leading-5 text-[var(--pp-text-body)]">
-          O WhatsApp informa só o <b>tipo</b> de aparelho (iPhone, Android, Web ou computador). <b>Marca e modelo não são enviados.</b>{" "}
-          A região vem do DDD e pode não ser onde a pessoa está agora. Uso exclusivo da equipe da loja para o atendimento (LGPD).
-        </p>
-      )}
-    </section>
-  );
-}
-
-function DadosCliente({ sel, pedidosCliente, ocupado, onEnviarStatus, origem, lojaId, api, nomeUsuario, naJanela = false }) {
-  const [copiado, setCopiado] = useState(false);
-  if (!sel) return <EstadoVazio icone={<User />} titulo="Dados do cliente" texto="Abra uma conversa para ver quem é, os pedidos recentes e se já olhou o cardápio." />;
-  const cardapio = situacaoDoLinkCardapio(sel);
-  const IconeCardapio = cardapio.icone;
-  const copiar = () => { try { navigator.clipboard?.writeText(String(sel.telefone || "")); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* sem área de transferência */ } };
-  return (
-    <div className={naJanela ? "space-y-4" : "space-y-4 p-4"}>
-      <div className="flex items-center gap-3">
-        <Avatar c={sel} tamanho="h-12 w-12 text-sm" />
-        <div className="min-w-0">
-          <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</p>
-          <button type="button" onClick={copiar} className="inline-flex min-h-[44px] items-center text-left text-xs text-[var(--pp-text-muted)] underline-offset-2 hover:underline lg:min-h-0" title="Copiar telefone">
-            {formatarNumeroWhats(sel.telefone)} {copiado ? "· copiado" : "· copiar"}
-          </button>
-        </div>
-      </div>
-      {sel.nome_preferido && sel.nome && sel.nome !== sel.nome_preferido && (
-        <p className="text-xs text-[var(--pp-text-muted)]">Prefere ser chamado(a) de <b>{sel.nome_preferido}</b> · nome no WhatsApp: {sel.nome}</p>
-      )}
-      <p className={`flex items-start gap-2 rounded-xl px-3 py-2 text-xs font-medium leading-5 ${cardapio.tom}`} data-testid="situacao-cardapio">
-        <IconeCardapio className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{cardapio.texto}</span>
-      </p>
-      <OrigemCliente origem={origem} />
-      <NotasInternas key={sel.id} lojaId={lojaId} conversaId={sel.id} api={api} nomeUsuario={nomeUsuario} />
-      <div>
-        <p className={`${rotuloSecao} mb-2`}>Pedidos recentes</p>
-        {pedidosCliente.length === 0 && <EmptyState compacto titulo="Nenhum pedido recente com este telefone." dica="" />}
-        <div className="space-y-2">
-          {pedidosCliente.map((p) => {
-            const [rot, cls] = STATUS_PEDIDO[p.status] || [p.status, "bg-[rgba(1,46,70,0.08)] text-[#012E46]"];
-            return (
-              <div key={p.id} className="rounded-xl border border-[var(--pp-border)] p-3">
-                <div className={FAIXA_TITULO}>
-                  <p className="pp-cabe text-xs font-semibold text-[var(--pp-text)]">{rotuloNumeroPedido(p)}</p>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{rot}</span>
-                </div>
-                <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">{String(p.table || p.mesa || "").replace(/^Externo\s*·\s*/i, "")} · {brl(totalPedido(p))}</p>
-                <PrimeButton variante="ghost" className="mt-2 w-full" disabled={!!ocupado} onClick={() => onEnviarStatus(p)}><Megaphone className="h-4 w-4" aria-hidden="true" />Enviar status atual</PrimeButton>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = whatsappAutomaticoApi, intervaloMs = 5000, onIrConfiguracao, nomeUsuario = "", separarFunil = false }) {
+export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], equipe = [], api = whatsappAutomaticoApi, intervaloMs = 5000, onIrConfiguracao, nomeUsuario = "", separarFunil = false, conversaInicial = null, telas, irPara }) {
   const [cfg, setCfg] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [conversas, setConversas] = useState([]);
@@ -246,15 +31,12 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
   const [ocupado, setOcupado] = useState("");
   const [aviso, setAviso] = useState(null);
   const [nova, setNova] = useState(null); // { numero, nome }
-  const [painelCliente, setPainelCliente] = useState(false); // abaixo de 1280px: dados do cliente na janela central
-  const aoLado = useDetalheAoLado();
+  const [passo, setPasso] = useState("lista"); // em tela menor: lista | conversa | cliente
   const [erroCarga, setErroCarga] = useState("");
   const [tentativa, setTentativa] = useState(0);
   const [exibirOrigem, setExibirOrigem] = useState(false); // liberado pelo super admin (migration 251)
   const [slaMin, setSlaMin] = useState(null); // meta de resposta da loja (migration 312); null = sem alerta
   const [agora, setAgora] = useState(() => new Date()); // relógio do alerta de espera
-  const fimRef = useRef(null);
-  const areaRef = useRef(null);
   const vivo = useRef(true);
 
   const funilRef = useRef({ em: 0, leads: [] });
@@ -309,24 +91,14 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     return () => { ativo = false; clearInterval(t); };
   }, [cfg, selId, recarregarConversas, api, intervaloMs]);
 
-  useEffect(() => { fimRef.current?.scrollIntoView?.({ block: "end" }); }, [mensagens.length, selId]);
-
   // Alerta ao vivo: o tempo de espera avança sozinho (a cada 30 s, só com a aba visível).
   useEffect(() => {
     const t = setInterval(() => { if (document.visibilityState !== "hidden") setAgora(new Date()); }, 30000);
     return () => clearInterval(t);
   }, []);
 
-  // Caixa de texto cresce com o conteúdo (até ~6 linhas).
-  useEffect(() => {
-    const el = areaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [texto]);
-
   async function abrir(c) {
-    setSelId(c.id); setNova(null); setMensagens([]); setTexto(""); setAviso(null); setPainelCliente(false);
+    setSelId(c.id); setNova(null); setMensagens([]); setTexto(""); setAviso(null); setPasso("conversa");
     try {
       const m = await api.mensagensDaConversa(c.id);
       if (vivo.current) setMensagens(m);
@@ -356,243 +128,66 @@ export default function AtendimentoWhatsAppAdmin({ lojaId, pedidos = [], api = w
     });
   }
 
-  const contagem = useMemo(() => ({
-    todas: conversas.length,
-    naoLidas: conversas.filter((c) => c.nao_lidas > 0).length,
-    equipe: conversas.filter((c) => c.precisa_equipe).length,
-    atendente: conversas.filter((c) => atendenteAssumiu(c)).length,
-    foraMeta: slaMin ? conversas.filter((c) => foraDaMeta(c, slaMin, agora)).length : 0,
-  }), [conversas, slaMin, agora]);
-  const maisAntigaForaMeta = useMemo(() => (slaMin ? Math.max(0, ...conversas.filter((c) => foraDaMeta(c, slaMin, agora)).map((c) => esperaEmMinutos(c, agora))) : 0), [conversas, slaMin, agora]);
-  const filtradas = useMemo(() => {
-    const porFiltro = {
-      todas: () => true, naoLidas: (c) => c.nao_lidas > 0, equipe: (c) => c.precisa_equipe, atendente: (c) => atendenteAssumiu(c), foraMeta: (c) => Boolean(slaMin) && foraDaMeta(c, slaMin, agora),
-    }[filtro];
-    const base = conversas.filter(porFiltro);
-    const q = busca.trim().toLowerCase();
-    if (!q) return base;
-    const dig = q.replace(/\D/g, "");
-    return base.filter((c) => String(c.nome_preferido || c.nome || "").toLowerCase().includes(q) || (dig && String(c.telefone || "").includes(dig)));
-  }, [conversas, busca, filtro, slaMin, agora]);
-  const { conversasHoje, pedidosZapHoje, totalZapHoje } = indicadoresDoDia(conversas, pedidos);
-  const pedidosCliente = useMemo(() => pedidosDaConversa(sel, pedidos), [sel, pedidos]);
-  const origem = useMemo(() => origemDoCliente({ config: { exibir_origem_cliente: exibirOrigem }, conversa: sel, mensagens }), [exibirOrigem, sel, mensagens]);
-  const assumiu = atendenteAssumiu(sel);
-  const respostas = Array.isArray(cfg?.respostas_rapidas) ? cfg.respostas_rapidas : [];
-  const podeEscrever = Boolean(sel || nova);
-  const mensagensComDia = useMemo(() => {
-    const out = [];
-    let ultimoDia = "";
-    for (const m of mensagens) {
-      const dia = m.criado_em ? new Date(m.criado_em).toDateString() : "";
-      if (dia && dia !== ultimoDia) { out.push({ separador: true, id: `dia-${dia}`, rotulo: rotuloDia(m.criado_em) }); ultimoDia = dia; }
-      out.push(m);
-    }
-    return out;
-  }, [mensagens]);
+  // Veio de Clientes ou de Desempenho: abre a conversa pedida, uma vez só.
+  const pedida = useRef(conversaInicial);
+  useEffect(() => {
+    const c = pedida.current != null && conversas.find((x) => x.id === pedida.current);
+    if (!c) return;
+    pedida.current = null;
+    abrir(c);
+  }, [conversas]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const enviarStatus = (p) => executar(`status-${p.id}`, async () => { await api.enviarStatus(lojaId, p.id); if (sel) setMensagens(await api.mensagensDaConversa(sel.id)); }, "Status do pedido enviado ao cliente.");
-  const resolver = () => executar("resolver", () => api.resolverEquipe(lojaId, sel.id), "Marcado como resolvido.");
+  const hoje = useMemo(() => movimentoDeHoje(conversas, pedidos, agora), [conversas, pedidos, agora]);
+  const pedidosCliente = useMemo(() => pedidosDaConversa(sel, pedidos, Infinity), [sel, pedidos]);
+  const origem = useMemo(() => origemDoCliente({ config: { exibir_origem_cliente: exibirOrigem }, conversa: sel, mensagens }), [exibirOrigem, sel, mensagens]);
+  const voltar = () => { setSelId(null); setNova(null); setPasso("lista"); };
+  const controlar = (campos, ok) => executar("controle", () => api.passivoSalvar(lojaId, { conversa_id: sel.id, ...campos }), ok);
+  const temControle = Boolean(sel && "responsavel_nome" in sel); // migration 312
+
+  const acoes = {
+    assumir: () => executar("assumir", () => api.assumir(lojaId, sel.id), "Você assumiu a conversa. O robô fica em silêncio."),
+    devolver: () => executar("devolver", () => api.devolver(lojaId, sel.id), "O robô voltou a responder esta conversa."),
+    concluir: () => (temControle ? controlar({ status_atendimento: "resolvida" }, "Conversa concluída.") : executar("concluir", () => api.resolverEquipe(lojaId, sel.id), "Pedido de ajuda resolvido.")),
+    reabrir: () => controlar({ status_atendimento: "aberta" }, "Conversa reaberta."),
+  };
+  const enviarStatus = (p) => executar(`status-${p.id}`, async () => { await api.enviarStatus(lojaId, p.id); if (sel) setMensagens(await api.mensagensDaConversa(sel.id)); }, "Andamento do pedido enviado ao cliente.");
 
   if (!lojaId) return null;
-  // A lista de conversas (consulta local) carrega bem mais rápido que o
-  // status do WhatsApp (api.status(), que fala com a Evolution API — rede
-  // externa, alguns segundos). Antes a tela inteira ficava presa num
-  // esqueleto de carregamento até o status voltar; agora o esqueleto some
-  // assim que a lista chega, e a caixa de entrada já aparece — otimista,
-  // assumindo conectado — com um selo "Verificando conexão…" no lugar do
-  // "Conectado" enquanto `cfg` ainda não chegou. Erro/desconectado só são
-  // decididos (e só então trocam a tela) depois que o status realmente
-  // responde (`!carregando`).
-  if (!listaCarregada) {
-    return (
-      <main className="flex flex-col gap-3" data-testid="atendimento-whatsapp" aria-busy="true">
-        <span className="sr-only">Carregando atendimento…</span>
-        <div className="h-6 w-48 animate-pulse rounded-lg bg-[#EEF1F4]" />
-        <div className="h-[50vh] animate-pulse rounded-xl bg-[#EEF1F4]" />
-      </main>
-    );
-  }
-
+  const pagina = { titulo: "Atendimento", tela: "whatsapp", telas, irPara, testid: "atendimento-whatsapp" };
+  // A lista é consulta local e chega antes do status da conexão, que fala com a rede: a tela abre sem esperar por ele.
+  if (!listaCarregada && !erroCarga) return <Pagina {...pagina} apoio="Abrindo as conversas"><Carregando rotulo="Carregando as conversas…" /></Pagina>;
   if (!carregando && erroCarga) {
+    return <Pagina {...pagina} apoio="Sem conexão com o servidor"><AvisoErro mensagem={erroCarga} onTentar={() => { setErroCarga(""); setCarregando(true); setTentativa((n) => n + 1); }} /></Pagina>;
+  }
+  if (!carregando && cfg?.status !== "conectado") {
     return (
-      <main data-testid="atendimento-whatsapp">
-        <EmptyState icone={<SatelliteDish />} titulo="Não foi possível abrir o atendimento" dica={<span role="alert">{erroCarga}</span>}
-          acao={<PrimeButton onClick={() => { setErroCarga(""); setCarregando(true); setTentativa((n) => n + 1); }}>Tentar de novo</PrimeButton>} />
-      </main>
+      <Pagina {...pagina} apoio="Nenhum número conectado">
+        <section className="dp-cartao">
+          <p className="wz-vazio"><b>Conecte o WhatsApp da loja</b>As conversas aparecem aqui depois de ler o QR Code com o celular da empresa.</p>
+          {onIrConfiguracao && <div className="wz-botoes" style={{ justifyContent: "center" }}><Botao onClick={onIrConfiguracao}>Conectar WhatsApp</Botao></div>}
+        </section>
+      </Pagina>
     );
   }
 
-  if (!carregando && (!cfg || cfg.status !== "conectado")) {
-    return (
-      <main data-testid="atendimento-whatsapp">
-        <EmptyState icone={<MessageCircle />} titulo="Conecte o WhatsApp da loja"
-          dica={<>O atendimento usa o WhatsApp comercial da empresa. Conecte o número pelo QR Code em <b>WhatsApp → Configurações</b>.</>}
-          acao={onIrConfiguracao ? <PrimeButton onClick={onIrConfiguracao}>Conectar WhatsApp</PrimeButton> : null} />
-        {aviso && <AvisoCrm aviso={aviso} />}
-      </main>
-    );
-  }
-
+  const esperando = conversas.filter((c) => esperaEmMinutos(c, agora) != null).length;
+  const numeros = [
+    ["Esperando resposta", inteiro(esperando)], ["Precisam da equipe", inteiro(conversas.filter((c) => c.precisa_equipe && !concluida(c)).length)],
+    ["Conversas hoje", inteiro(hoje.conversas)], [`${plural(hoje.pedidos, ["pedido", "pedidos"])} hoje`, reais(hoje.valor)],
+  ];
+  const quemResponde = !cfg ? "Verificando a conexão" : `Conectado em ${formatarNumeroWhats(cfg.numero_conectado)}. ${cfg.ia_ativa ? "A IA responde primeiro" : cfg.robo_ativo ? "O robô responde primeiro" : "Robô desligado"}.`;
+  const aberta = passo !== "lista" && Boolean(sel || nova);
   return (
-    <main className="flex h-[calc(100dvh-7.5rem)] min-h-[480px] flex-col gap-3" data-testid="atendimento-whatsapp">
-      {/* Cabeçalho — no celular some com a conversa aberta (conversa em tela cheia) */}
-      <header className={podeEscrever ? "hidden md:block" : ""}>
-        <PageHeader icone={<MessageCircle />} titulo="Atendimento WhatsApp"
-          descricao={cfg ? (
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <Situacao tom="ok">Conectado</Situacao>
-              <span>{formatarNumeroWhats(cfg.numero_conectado)} · {cfg.ia_ativa ? "IA atendendo" : cfg.robo_ativo ? "Robô atendendo" : "Robô desligado"}</span>
-              <span className="hidden md:inline" data-testid="resumo-do-dia">· Hoje: {conversasHoje} conversa(s), {pedidosZapHoje.length} pedido(s){pedidosZapHoje.length ? ` (${brl(totalZapHoje)})` : ""}</span>
-            </span>
-          ) : <Situacao>Verificando conexão…</Situacao>}
-          acao={
-            <div className="flex gap-2">
-              <PrimeButton onClick={() => { setNova({ numero: "", nome: "" }); setSelId(null); setMensagens([]); }}>
-                <Plus className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Nova conversa</span><span className="sm:hidden">Nova</span>
-              </PrimeButton>
-              {onIrConfiguracao && <PrimeButton variante="ghost" onClick={onIrConfiguracao} aria-label="Configurações do WhatsApp"><Settings className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Configurações</span></PrimeButton>}
-            </div>
-          } />
-      </header>
-
-      {contagem.foraMeta > 0 && (
-        <div role="alert" data-testid="alerta-espera" className={`${podeEscrever ? "hidden md:flex" : "flex"} flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-4 py-2`}>
-          <p className="min-w-0 flex-[1_1_12rem] text-[13px] leading-5 text-[var(--pp-text)]"><Timer className="mr-1.5 inline h-4 w-4 text-[#C81E4A]" aria-hidden="true" />{contagem.foraMeta} conversa(s) esperando além da meta de {slaMin} min · a mais antiga há {textoEspera(maisAntigaForaMeta)}</p>
-          <PrimeButton variante="ghost" onClick={() => setFiltro("foraMeta")}>Ver quem espera</PrimeButton>
-        </div>
-      )}
-
-      <div className={`grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white md:grid-cols-[minmax(260px,320px)_1fr] ${sel ? "xl:grid-cols-[320px_1fr_300px] 2xl:grid-cols-[360px_1fr_340px]" : ""}`}>
-        {/* ── Lista de conversas ── */}
-        <section className={`min-h-0 flex-col border-r border-[var(--pp-border)] ${podeEscrever ? "hidden md:flex" : "flex"}`} aria-label="Conversas">
-          <div className="space-y-2 border-b border-[var(--pp-border)] p-3">
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome ou telefone" aria-label="Buscar conversa" type="search" className={campo} />
-            <select value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar conversas" className={CAMPO_SELECT_CLS}>
-              {FILTROS.filter((f) => f.id === "todas" || f.id === filtro || contagem[f.id] > 0).map((f) => <option key={f.id} value={f.id}>{f.rotulo} ({contagem[f.id]})</option>)}
-            </select>
-          </div>
-          <ul className="flex-1 divide-y divide-[var(--pp-border)] overflow-y-auto">
-            {filtradas.length === 0 && <ItemDaListaVazia listaCarregada={listaCarregada} semConversas={conversas.length === 0} />}
-            {filtradas.map((c) => (
-              <li key={c.id}>
-                <button type="button" onClick={() => abrir(c)} aria-current={c.id === selId ? "true" : undefined}
-                  className={`flex w-full items-start gap-3 px-3 py-3 text-left transition hover:bg-[rgba(1,46,70,0.03)] ${c.id === selId ? "bg-[rgba(1,46,70,0.06)]" : ""}`}>
-                  <Avatar c={c} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className={`pp-cabe text-sm font-semibold text-[var(--pp-text)]`}>{nomeDe(c)}</span>
-                      {slaMin && foraDaMeta(c, slaMin, agora)
-                        ? <span className="shrink-0 text-xs font-semibold tabular-nums text-[#C81E4A]" title={`Esperando além da meta de ${slaMin} min`}><Timer className="mr-1 inline h-3 w-3" aria-hidden="true" />{textoEspera(esperaEmMinutos(c, agora))}</span>
-                        : <span className={`shrink-0 text-xs ${c.nao_lidas > 0 ? "font-semibold text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>{quando(c.ultima_msg_em)}</span>}
-                    </span>
-                    <span className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className="pp-cabe text-xs text-[var(--pp-text-muted)]">{c.ultima_direcao === "saida" ? "Você: " : ""}{c.ultima_previa || "—"}</span>
-                      {c.nao_lidas > 0 && <span className="shrink-0 min-w-5 rounded-full bg-[#012E46] px-1.5 text-center text-xs font-semibold text-[#FFFFFF]">{c.nao_lidas}</span>}
-                    </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-[var(--pp-text-muted)]">
-                      {atendenteAssumiu(c) ? "Atendente" : "Robô"}
-                      {c.precisa_equipe && <Situacao tom="destaque">Precisa da equipe</Situacao>}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* ── Conversa ── */}
-        <section className={`relative min-h-0 flex-col ${podeEscrever ? "flex" : "hidden md:flex"}`} aria-label="Conversa">
-          {!podeEscrever ? (
-            <div className="flex flex-1 bg-[rgba(1,46,70,0.035)]">
-              <EstadoVazio icone={<MessageCircle />} titulo="Escolha uma conversa" texto="Veja as mensagens, responda pelo WhatsApp da loja ou assuma o atendimento no lugar do robô." />
-            </div>
-          ) : (
-            <>
-              <header className="flex flex-wrap items-center gap-2 border-b border-[var(--pp-border)] px-2 py-2 sm:px-3">
-                <BotaoIcone   onClick={() => { setSelId(null); setNova(null); }} aria-label="Voltar para conversas"><ArrowLeft className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
-                {nova ? (
-                  <div className="flex min-w-0 flex-1 flex-wrap gap-2">
-                    <input value={nova.numero} onChange={(e) => setNova((n) => ({ ...n, numero: e.target.value.replace(/\D/g, "").slice(0, 13) }))} placeholder="DDD + número" inputMode="numeric" aria-label="Número do cliente"
-                      className={`${campo} !w-36 flex-1 sm:flex-none`} />
-                    <input value={nova.nome} onChange={(e) => setNova((n) => ({ ...n, nome: e.target.value.slice(0, 80) }))} placeholder="Nome (opcional)" aria-label="Nome do cliente"
-                      className={`${campo} !w-36 flex-1 sm:flex-none`} />
-                  </div>
-                ) : (
-                  <button type="button" className="flex min-h-[44px] min-w-0 flex-[1_1_12rem] items-center gap-2 text-left xl:pointer-events-none" onClick={() => setPainelCliente(true)} aria-label="Ver dados do cliente">
-                    <Avatar c={sel} tamanho="h-9 w-9 text-xs" />
-                    <span className="min-w-0">
-                      <span className="block pp-cabe text-sm font-semibold text-[var(--pp-text)]">{nomeDe(sel)}</span>
-                      <span className="block text-xs text-[var(--pp-text-muted)]">
-                        {assumiu ? <><User className="mr-1 inline h-3 w-3" aria-hidden="true" />Atendente até {hora(sel.humano_ate)}</> : <><Bot className="mr-1 inline h-3 w-3" aria-hidden="true" />Robô respondendo</>}
-                        {origem && (origem.aparelho || origem.regiao) && (
-                          <span data-testid="origem-resumo">{` · ${[origem.aparelho?.rotulo, origem.regiao?.uf].filter(Boolean).join(" · ")}`}</span>
-                        )}
-                      </span>
-                    </span>
-                  </button>
-                )}
-                {sel && (
-                  <div className="order-last flex w-full shrink-0 gap-2 sm:order-none sm:w-auto sm:gap-1" role="group" aria-label="Quem responde esta conversa">
-                    <FilterChip size="sm" selected={!assumiu} tooltip="Devolver ao robô" aria-label="Devolver ao robô" icon={<Bot />} label="Robô" className="flex-1 sm:flex-none"
-                      onClick={() => { if (assumiu && !ocupado) executar("devolver", () => api.devolver(lojaId, sel.id), "O robô voltou a responder esta conversa."); }} />
-                    <FilterChip size="sm" selected={assumiu} tooltip="Assumir conversa" aria-label="Assumir conversa" icon={<User />} label="Eu atendo" className="flex-1 sm:flex-none"
-                      onClick={() => { if (!assumiu && !ocupado) executar("assumir", () => api.assumir(lojaId, sel.id), "Você assumiu a conversa: o robô fica em silêncio."); }} />
-                  </div>
-                )}
-                {sel && <BotaoIcone   onClick={() => setPainelCliente(true)} aria-label="Dados do cliente"><Info className="h-4 w-4" aria-hidden="true" /></BotaoIcone>}
-              </header>
-
-              {sel?.precisa_equipe && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(243,133,37,0.3)] bg-[rgba(243,133,37,0.08)] px-3 py-2">
-                  <p className="min-w-0 flex-[1_1_12rem] text-xs font-semibold text-[#012E46]"><AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />Precisa da equipe{sel.precisa_equipe_motivo ? `: ${sel.precisa_equipe_motivo}` : ""}</p>
-                  <button type="button" className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-xs font-semibold text-[#012E46] underline lg:min-h-[32px]" disabled={!!ocupado} onClick={resolver}>Marcar como resolvido</button>
-                </div>
-              )}
-
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-[rgba(1,46,70,0.035)] px-3 py-3 sm:px-4" aria-live="polite">
-                {nova && <p className="mx-auto max-w-md rounded-xl bg-white px-3 py-2 text-center text-xs leading-5 text-[var(--pp-text-muted)]">Nova conversa: use só com clientes que pediram contato. Mensagens em massa podem bloquear o número.</p>}
-                {mensagensComDia.map((m) => (m.separador
-                  ? <p key={m.id} className="sticky top-0 z-10 mx-auto w-fit rounded-full bg-white/90 px-3 py-0.5 text-xs font-semibold capitalize text-[var(--pp-text-muted)]">{m.rotulo}</p>
-                  : <BolhaWhatsapp key={m.id} m={m} />))}
-                <div ref={fimRef} />
-              </div>
-
-              {aviso && <div className="mx-3 mt-2"><AvisoCrm aviso={aviso} /></div>}
-
-              {respostas.length > 0 && (
-                <div className="flex gap-1.5 overflow-x-auto px-3 pt-2" aria-label="Respostas rápidas">
-                  {respostas.map((r, i) => (
-                    <FilterChip key={`${r.titulo}-${i}`} size="sm" tooltip={r.texto} icon={<Zap />} label={r.titulo} onClick={() => setTexto((t) => (t ? `${t}\n${r.texto}` : r.texto))} />
-                  ))}
-                </div>
-              )}
-              <div className="flex items-end gap-2 p-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
-                <textarea ref={areaRef} value={texto} onChange={(e) => setTexto(e.target.value.slice(0, 4000))} rows={1} placeholder="Escreva a resposta…" aria-label="Mensagem"
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviarTexto(); } }}
-                  className={`${CRM_TEXTAREA} max-h-40 min-h-[44px] flex-1 resize-none`} />
-                <PrimeButton className="min-h-[44px]" disabled={!texto.trim() || !!ocupado || (nova && nova.numero.length < 10)} onClick={enviarTexto}>
-                  {ocupado === "enviar" ? "Enviando…" : "Enviar"}
-                </PrimeButton>
-              </div>
-              <p className="hidden px-3 pb-2 text-xs text-[var(--pp-text-muted)] lg:block">Enter envia · Shift + Enter quebra a linha · Responder por aqui pausa o robô nesta conversa.</p>
-            </>
-          )}
-        </section>
-
-        {/* ── Dados do cliente: coluna no computador ── */}
-        <aside className={`hidden min-h-0 overflow-y-auto border-l border-[var(--pp-border)] ${sel ? "xl:block" : ""}`} aria-label="Dados do cliente">
-          {aoLado && sel && <DadosCliente sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} origem={origem} lojaId={lojaId} api={api} nomeUsuario={nomeUsuario} />}
-        </aside>
+    <Pagina {...pagina} cheia className={aberta ? "wz-aberta" : ""} apoio={quemResponde}
+      acoes={<Botao onClick={() => { setNova({ numero: "", nome: "" }); setSelId(null); setMensagens([]); setTexto(""); setAviso(null); setPasso("conversa"); }}>Nova conversa</Botao>}>
+      <dl className="wz-agora">{numeros.map(([nome, valor]) => <div key={nome}><dt className="dp-apoio">{nome}</dt><dd className="dp-valor">{valor}</dd></div>)}</dl>
+      {!aberta && aviso && <div className="wz-aviso-geral"><Aviso aviso={aviso} /></div>}
+      <div className={`wz-grade${sel ? "" : " wz-sem-cliente"}`} data-passo={aberta ? passo : "lista"}>
+        <ListaDeConversas conversas={conversas} selId={selId} abrir={abrir} busca={busca} mudarBusca={setBusca} filtro={filtro} mudarFiltro={setFiltro} meta={slaMin} agora={agora} eu={nomeUsuario} />
+        <Conversa c={sel} nova={nova} mudarNova={setNova} mensagens={mensagens} prontas={Array.isArray(cfg?.respostas_rapidas) ? cfg.respostas_rapidas : []} texto={texto} escrever={setTexto} enviar={enviarTexto} ocupado={ocupado} aviso={aviso}
+          voltar={voltar} verCliente={() => setPasso(passo === "cliente" ? "conversa" : "cliente")} assumiu={atendenteAssumiu(sel)} origem={origem} acoes={acoes} podeConcluir={temControle || Boolean(sel?.precisa_equipe)} />
+        {sel && <DadosDoCliente c={sel} pedidos={pedidosCliente} origem={origem} equipe={equipe} lojaId={lojaId} api={api} nomeUsuario={nomeUsuario} ocupado={ocupado} enviarStatus={enviarStatus} controlar={controlar} fechar={() => setPasso("conversa")} />}
       </div>
-
-      {/* ── Dados do cliente: janela central abaixo de 1280px ── */}
-      {painelCliente && sel && !aoLado && (
-        <ModalCentral ariaLabel="Dados do cliente" titulo="Dados do cliente" tamanho="md" rodape={null} onFechar={() => setPainelCliente(false)}>
-          {aviso && <AvisoCrm aviso={aviso} />}
-          <DadosCliente naJanela sel={sel} pedidosCliente={pedidosCliente} ocupado={ocupado} onEnviarStatus={enviarStatus} origem={origem} lojaId={lojaId} api={api} nomeUsuario={nomeUsuario} />
-        </ModalCentral>
-      )}
-    </main>
+    </Pagina>
   );
 }

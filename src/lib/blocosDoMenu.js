@@ -1,7 +1,7 @@
 // Assuntos dentro de cada módulo do menu lateral: as telas do mesmo assunto ficam juntas e um
 // espaço separa um assunto do outro. Só apresentação: quem aparece e os ids continuam em app/menuDoAdmin.jsx.
 const BLOCOS = {
-  WhatsApp: [["whatsapp", "whatsapp-crm", "whatsapp-funil"], ["whatsapp-config"]],
+  WhatsApp: [["whatsapp", "whatsapp-crm", "whatsapp-desempenho", "whatsapp-oportunidades", "whatsapp-funil"], ["whatsapp-config"]],
   "Operação": [["mesas", "comandas-gestao", "comandas", "chamados"], ["kitchen", "setores", "setor-impressoras", "impressoes"]],
   "Telas do sistema": [["tela-pdv", "tela-tablet", "tela-celular"], ["tela-painel", "tela-cardapio"]],
   "Gestão": [["products", "categorias", "promocoes", "cupons"], ["crm", "fidelidade"], ["cardapioqr", "cardapioext", "entregadores", "ifood"]],

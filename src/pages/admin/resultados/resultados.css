@@ -73,7 +73,7 @@
   .rs .rs-link{min-height:44px}
 }
 /* Sem o menu lateral à vista, a troca de tela fica no topo */
-@media (max-width:1023px){.rs select.rs-trocar{display:block;flex:1 1 180px;background-color:#fff!important}}
+@media (max-width:1023px){.rs select.rs-trocar.rs-trocar.rs-trocar{display:block;flex:0 1 auto;background-color:#fff!important}}
 @container (max-width:999px){
   .rs .rs-grade>*{grid-column:span 6}
   .rs .rs-grade>:last-child{grid-column:span 6}

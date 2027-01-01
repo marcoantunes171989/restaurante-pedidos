@@ -22,7 +22,7 @@ function Topo({ topo: t, semBase }) {
     <div>
       <p className="dp-apoio">{t.rotulo}</p>
       <p className="dp-total">{par ? (par[0] == null ? SEM_VALOR : texto(par[0])) : t.valor}</p>
-      <p className="dp-apoio">{!par ? t.detalhe : par[0] == null ? "Nada no período" : par[1] == null ? semBase : <><Mudanca par={par} texto={texto} menosEhBom={t.menosEhBom} emValor={t.emValor} /> que no período anterior</>}</p>
+      <p className="dp-apoio">{!par ? t.detalhe : par[0] == null ? "Nada no período" : par[1] == null ? semBase : <Mudanca par={par} texto={texto} menosEhBom={t.menosEhBom} emValor={t.emValor} depois=" que no período anterior" igual="Igual ao período anterior" />}</p>
     </div>
   );
 }
