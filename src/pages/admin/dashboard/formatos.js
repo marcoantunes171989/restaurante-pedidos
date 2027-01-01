@@ -42,12 +42,3 @@ export function variacao(v, { unidade = "%", menorMelhor = false } = {}) {
   return { texto: `${v > 0 ? "▲" : "▼"} ${casas(Math.abs(v), 1)}${unidade}`, tom: v > 0 !== menorMelhor ? "bom" : "ruim" };
 }
 
-/** Marcas do eixo em números redondos, de zero até cobrir o maior valor. */
-export function marcasDoEixo(maior, soInteiros) {
-  if (!(maior > 0)) return [0, 1];
-  const bruto = maior / 4;
-  const base = 10 ** Math.floor(Math.log10(bruto));
-  let passo = [1, 2, 2.5, 5, 10].find((k) => k * base >= bruto - 1e-9) * base;
-  if (soInteiros) passo = Math.max(1, Math.ceil(passo));
-  return Array.from({ length: Math.ceil(maior / passo - 1e-9) + 1 }, (_, i) => i * passo);
-}

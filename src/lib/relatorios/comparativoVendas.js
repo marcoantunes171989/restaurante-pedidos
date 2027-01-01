@@ -1,5 +1,5 @@
 /** Comparação entre o período escolhido e o anterior, usada na Análise Gerencial. */
-import { intervaloAnterior, intervaloPeriodo, variacaoPct } from "./analiseVendas.js";
+import { variacaoPct } from "./analiseVendas.js";
 
 const centavos = (v) => Math.round(v * 100) / 100;
 const diaMes = (d) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
@@ -43,8 +43,3 @@ export function textoDoIntervalo(intervalo) {
   return a === b ? a : `${a} a ${b}`;
 }
 
-/** Os dois intervalos da comparação; `null` quando o período não tem anterior. */
-export function intervalosComparados(periodo, ini, fim, agora = new Date()) {
-  const anterior = intervaloAnterior(periodo, ini, fim, agora);
-  return anterior ? { atual: intervaloPeriodo(periodo, ini, fim, agora), anterior } : null;
-}

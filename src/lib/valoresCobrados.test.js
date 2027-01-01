@@ -89,6 +89,6 @@ describe("migration 221 e telas", () => {
     expect(app).toContain("const orders = useCustosDasVendas(supabase, pedidosCobrados,"); // o custo do dia da venda entra em seguida
     expect(app).not.toMatch(/servi[cç]o \(?10%/i);
     expect(app).not.toMatch(/\?\s*1\.1\s*:\s*1/);
-    expect(ler("src/pages/admin/relatorios/RelatorioVisaoGeral.jsx")).not.toContain("10%");
+    expect(ler("src/pages/admin/resultados/telas/geral.js")).not.toContain("10%");
   });
 });

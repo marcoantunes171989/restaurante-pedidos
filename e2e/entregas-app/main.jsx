@@ -1,11 +1,9 @@
-// Admin de TESTE (só para e2e/entregadores-canais.mjs): as telas REAIS "Entregadores" e
-// "Relatórios → Canais" com pedidos de exemplo, sem banco nem login.
-//   ?tela=entregadores  (padrão)  |  ?tela=canais  |  &motorista=1 (usuário logado é entregador)
+// Admin de TESTE (só para e2e/entregadores-canais.mjs): a tela REAL "Entregadores" com pedidos de exemplo, sem banco nem login.
+//   ?tela=entregadores  (padrão)  |  &motorista=1 (usuário logado é entregador)
 import { createRoot } from "react-dom/client";
 import "../../src/index.css";
 import "../../src/styles/tipografia.css";
 import EntregadoresAdmin from "../../src/pages/admin/EntregadoresAdmin.jsx";
-import RelatorioControleCanais from "../../src/pages/admin/relatorios/RelatorioControleCanais.jsx";
 import CardapioAcompanharLink from "../../src/pages/cardapio/CardapioAcompanharLink.jsx";
 import CardapioRastreioEntregador from "../../src/pages/cardapio/CardapioRastreioEntregador.jsx";
 import "../../src/styles/cardapio-premium.css";
@@ -65,8 +63,6 @@ createRoot(document.getElementById("root")).render(
   <div className="pp-admin-module" data-theme="light" style={{ padding: 16, background: "#F3F5F7", minHeight: "100vh" }}>
     {tela === "link" ? <CardapioAcompanharLink /> : tela === "cliente"
       ? <div className="cx" style={{ maxWidth: 420, margin: "0 auto" }}><CardapioRastreioEntregador lojaId={9} telefone="11988881234" pedidoId="HAM-101" /></div>
-      : tela === "canais"
-      ? <RelatorioControleCanais orders={orders} filtrados={orders.filter((o) => new Date(o.createdAtISO) >= new Date(dia(6, 0)))} periodo="7" ini="" fim="" lojaInfo={{ id: 9, nome: "Burger Station" }} rotuloPeriodo="Últimos 7 dias" />
       : <EntregadoresAdmin lojaInfo={{ id: 9, nome: "Burger Station" }} orders={orders} usuarios={usuarios} definirAcessos={async () => {}} />}
   </div>,
 );

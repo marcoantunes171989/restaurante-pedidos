@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { blocosDoPeriodo, contasPorVencimento, janelaDoPeriodo, montarDadosDoDashboard, motivoDoCancelamento, pontosDeAtencao } from "./dadosDoDashboard.js";
-import { duracao, marcasDoEixo, media, pct, reais, variacao } from "./formatos.js";
+import { duracao, media, pct, reais, variacao } from "./formatos.js";
 import { lerNotasDesde } from "../../../lib/fiscal/notasFiscais.js";
 import { resumoVendas } from "../../../lib/relatorios/analiseVendas.js";
 import { buscarNotas } from "./useDadosAoVivo.js";
@@ -272,11 +272,6 @@ describe("textos dos números", () => {
   it("reais, percentuais e variações", () => {
     expect([reais(1234.5), reais(-0.001), reais(-7), reais(null), pct(12.34), pct(-0.01), media(0.4), media(12.6), media(0)]).toEqual(["R$ 1.234,50", "R$ 0,00", "−R$ 7,00", "—", "12,3%", "0,0%", "0,4", "13", ""]);
     expect([variacao(5), variacao(5, { menorMelhor: true }), variacao(null)]).toEqual([{ texto: "▲ 5,0%", tom: "bom" }, { texto: "▲ 5,0%", tom: "ruim" }, { texto: "—", tom: "neutro" }]);
-  });
-  it("o eixo cobre o maior valor em passos redondos", () => {
-    expect(marcasDoEixo(6100)).toEqual([0, 2000, 4000, 6000, 8000]);
-    expect(marcasDoEixo(3, true)).toEqual([0, 1, 2, 3]);
-    expect(marcasDoEixo(0)).toEqual([0, 1]);
   });
 });
 

@@ -21,7 +21,7 @@ export const MODULOS_SEMPRE_LIVRES = "config plano minhaempresa operacaomobile c
 
 // Rótulos amigáveis dos módulos (espelha o seed da migration 037).
 export const MODULOS_LABEL = {
-  dashboard: "Dashboard", relatorios: "Relatórios", crm: "CRM / Clientes",
+  dashboard: "Dashboard", relatorios: "Resultados", crm: "CRM / Clientes",
   mesas: "Mesas", comandas: "Comandas e QR Code", tablet: "Pedido no Tablet",
   kitchen: "Cozinha", panel: "Painel de Pedidos", cashier: "Caixa / Pagamento",
   products: "Produtos", categorias: "Categorias", cardapioext: "Cardápio Externo",

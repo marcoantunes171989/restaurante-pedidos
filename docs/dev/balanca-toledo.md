@@ -151,7 +151,7 @@ da Nova venda) ou Ctrl+K → 09. Um cliente por vez:
 
 ## Relatório "Vendas por quilo" (16/12/2026)
 
-Admin → Relatórios → Vendas por quilo (`/admin/relatorios/vendas-por-quilo`). Só aparece para loja
+Admin › Resultados › Quilo (`/admin/relatorios/vendas-por-quilo`). Só aparece para loja
 com produto "Vendido por peso" (menu, atalho da Visão geral e endereço direto).
 
 Mostra no período: kg, pratos (cada item `unidade: "kg"` = 1), peso médio, faturamento dos pratos
@@ -159,7 +159,7 @@ Mostra no período: kg, pratos (cada item `unidade: "kg"` = 1), peso médio, fat
 Só pedidos pagos, sem cancelados. Dia pela data do pedido; horário pela hora da pesagem.
 
 Cálculo puro em `src/lib/relatorios/vendasPorQuilo.js`; tela em
-`src/pages/admin/relatorios/RelatorioVendasPorQuilo.jsx`. Sem migration.
+`src/pages/admin/resultados/telas/quilo.js`. Sem migration.
 
 ## Simulador, tipos de prato e suprimento no caixa (25/12/2026)
 

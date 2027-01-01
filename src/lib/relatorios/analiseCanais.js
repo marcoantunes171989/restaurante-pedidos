@@ -20,8 +20,6 @@ export const CANAIS_CONTROLE = Object.freeze([
   { id: "outros", rotulo: "Outros", descricao: "Pedidos sem canal identificado" },
 ]);
 
-const POR_ID = new Map(CANAIS_CONTROLE.map((c) => [c.id, c]));
-
 /** Canal detalhado de um pedido (id de CANAIS_CONTROLE). */
 export function canalControle(o) {
   if (o?.origem === "whatsapp") return "whatsapp";
@@ -32,10 +30,6 @@ export function canalControle(o) {
   if (/^balc[aã]o/i.test(mesa)) return "balcao";
   if (/^mesa/i.test(mesa) || o?.command || mesa) return "mesa";
   return "outros";
-}
-
-export function rotuloCanal(id) {
-  return POR_ID.get(id)?.rotulo || "Outros";
 }
 
 function vazio() {
@@ -89,22 +83,6 @@ export function controlePorCanal(atuais = [], anteriores = null) {
   // Canal sem nenhum movimento nos dois períodos não ocupa linha ("Outros" vazio, por exemplo).
   const visiveis = linhas.filter((l) => l.pedidos || l.cancelados || l.abertos || l.anteriorPedidos);
   return { linhas: visiveis, totalPedidos, totalValor: Math.round(totalValor * 100) / 100 };
-}
-
-/** Totais gerais do período (para os indicadores do topo). */
-export function totaisControle(lista = []) {
-  let pedidos = 0, valor = 0, cancelados = 0, abertos = 0, valorCancelado = 0;
-  for (const o of lista) {
-    if (ehCancelado(o)) { cancelados += 1; valorCancelado += totalPedido(o); }
-    else if (ehPago(o)) { pedidos += 1; valor += totalPedido(o); }
-    else abertos += 1;
-  }
-  const feitos = pedidos + cancelados + abertos;
-  return {
-    pedidos, valor, cancelados, abertos, valorCancelado,
-    ticket: pedidos ? valor / pedidos : null,
-    pctCancelados: feitos ? (cancelados / feitos) * 100 : null,
-  };
 }
 
 /** Formata % com uma casa quando é pequeno ("0,4%"), inteiro nos demais ("38%"). */

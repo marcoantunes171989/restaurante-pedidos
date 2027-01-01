@@ -179,8 +179,3 @@ export function formatarKg(kg) {
   return `${Number(kg).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg`;
 }
 
-/** Peso de prato em gramas quando cabe ("642 g"), senão em kg. */
-export function formatarPesoPrato(kg) {
-  if (kg == null) return "—";
-  return kg < 1 ? `${Math.round(kg * 1000).toLocaleString("pt-BR")} g` : formatarKg(kg);
-}

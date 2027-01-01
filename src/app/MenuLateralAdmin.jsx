@@ -177,7 +177,7 @@ export function SidebarNavItems({ menu, ativo, setAdminSection, canAccessModule,
                 <SidebarItem label={it.label} selected={sel} blocked={bloq} aviso={textoDoAviso([it])} separa={it.separa}
                   title={dicaDoItem(it, bloq)} ariaExpanded={ehRelatorios ? expandido : undefined} onClick={() => aoClicar(it)} />
                 {expandido && (
-                  <div role="group" aria-label="Subseções de Relatórios">
+                  <div role="group" aria-label="Telas de Resultados">
                     {subitensRelatorios.filter((sub) => relatorioVisivelNaLoja(sub.id, { vendePorPeso })).map((sub) => (
                       <SidebarSubItem key={sub.id} label={sub.label} selected={relatorioSub === sub.id}
                         onClick={() => { onRelatorioSubChange(sub.id); onNavigate?.(); }} />

@@ -27,7 +27,7 @@ function NovaPermissaoModal({ accessForm, setAccessForm, tipos, onSalvar, onFech
       <form onSubmit={salvar} className="space-y-3">
         <CampoTexto rotulo="Código do acesso *" name="codigo" autoFocus value={accessForm.id} onChange={mudar("id")} placeholder="Ex.: relatorios" inputClassName="font-mono" />
         <p className="-mt-1 text-xs text-[var(--pp-text-muted)]">Sem espaços nem acentos.</p>
-        <CampoTexto rotulo="Nome do acesso *" name="nome" value={accessForm.label} onChange={mudar("label")} placeholder="Ex.: Relatórios" />
+        <CampoTexto rotulo="Nome do acesso *" name="nome" value={accessForm.label} onChange={mudar("label")} placeholder="Ex.: Resultados" />
         <div className="grid gap-3 sm:grid-cols-2">
           <CampoTexto rotulo="Tipo / grupo" name="tipo" list="tipos-de-permissao" value={accessForm.type} onChange={mudar("type")} placeholder="Ex.: Operacional" />
           <CampoTexto rotulo="Descrição" name="descricao" value={accessForm.desc} onChange={mudar("desc")} placeholder="Breve descrição" />

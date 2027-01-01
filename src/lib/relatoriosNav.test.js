@@ -5,7 +5,7 @@ import { ehIdRelatorioValido, ehSlugRelatorioValido, idRelatorioPorPath, idRelat
 
 describe('MICROGATE 02 — relatoriosNav: contrato puro de navegação', () => {
   it('1. existem exatamente 10 ids internos', () => {
-    expect(RELATORIOS_IDS).toEqual(['geral', 'vendas', 'canais', 'pdv', 'quilo', 'cupom', 'estoque', 'clientes', 'permanencia', 'satisfacao'])
+    expect(RELATORIOS_IDS).toEqual(['geral', 'vendas', 'cupom', 'canais', 'pdv', 'quilo', 'estoque', 'clientes', 'permanencia', 'satisfacao'])
     expect(RELATORIOS_IDS).toHaveLength(10)
     expect(Object.keys(RELATORIOS_NAV)).toHaveLength(10)
   })

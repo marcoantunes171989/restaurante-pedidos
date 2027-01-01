@@ -1,19 +1,19 @@
 import { RELATORIOS_IDS } from "../lib/relatoriosNav";
 
-// Metadados VISUAIS do submenu lateral de Relatórios: os rótulos aparecem no
+// Metadados VISUAIS do submenu lateral de Resultados: os rótulos aparecem no
 // menu e no título da tela. Ids, caminhos e slugs vêm só de
 // src/lib/relatoriosNav.js (RELATORIOS_IDS) e nunca são duplicados aqui.
 export const RELATORIOS_SUBMENU_LABELS = {
   canais: "Canais",
   clientes: "Clientes",
-  cupom: "Cupom / Mesa / Comanda",
+  cupom: "Pedidos e cupons",
   estoque: "Estoque",
   geral: "Visão geral",
-  pdv: "Vendas por PDV",
-  permanencia: "Permanência",
-  quilo: "Vendas por quilo",
+  pdv: "PDV",
+  permanencia: "Atendimento",
+  quilo: "Quilo",
   satisfacao: "Satisfação",
-  vendas: "Vendas",
+  vendas: "Produtos",
 };
 
 // A ordem de exibição segue RELATORIOS_IDS.

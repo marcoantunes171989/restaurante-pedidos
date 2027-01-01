@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chaveDoCliente, nomeDoCliente } from "../../lib/chaveDoCliente.js";
 import { clientesNoPeriodo } from "../../lib/dashboard/analiseDashboard.js";
-import { analisarClientes, filtrarClientes } from "./analiseClientes.js";
+import { analisarClientes } from "./analiseClientes.js";
 import { historicoDoCliente } from "./permanenciaAnalise.js";
 
 let n = 0;
@@ -10,7 +10,6 @@ const pedido = (customer, clienteTelefone, total, dia = 10, extra = {}) => ({
   createdAtISO: `2026-11-${dia}T12:00:00.000Z`, items: [{ name: "Prato", price: total, quantity: 1 }], cobrado: { total, taxa: 0 }, ...extra,
 });
 const analisar = (orders) => analisarClientes({ orders, products: [], filtrados: orders, periodo: "tudo", ini: "", fim: "", agora: Date.parse("2026-11-20T12:00:00Z") });
-const SEM_FILTRO = { busca: "", status: "todos", classe: "todas", canal: "todos", forma: "todas" };
 
 describe("chaveDoCliente", () => {
   it("o mesmo celular vale com ou sem 55, nono dígito e máscara", () => {
@@ -54,12 +53,6 @@ describe("relatório de clientes", () => {
 
   it("conta os mesmos clientes que a Análise Gerencial e o Dashboard", () => {
     expect(clientesNoPeriodo(orders)).toBe(ranking.length);
-  });
-
-  it("a busca acha o cliente por qualquer pedido dele", () => {
-    const { pedidosPorCliente } = analisar(orders);
-    const achados = filtrarClientes(ranking, { ...SEM_FILTRO, busca: orders[1].id }, pedidosPorCliente);
-    expect(achados.map((c) => c.chave)).toEqual(["tel:18981234567"]);
   });
 
   it("o histórico da comanda segue a mesma identificação", () => {

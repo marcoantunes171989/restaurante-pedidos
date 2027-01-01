@@ -10,7 +10,6 @@ import {
   resumoVendas,
   variacaoPct,
 } from "../../lib/relatorios/analiseVendas.js";
-import { itemCombinaBusca } from "../../lib/buscaPedido";
 import { chaveDoCliente, nomeDoCliente } from "../../lib/chaveDoCliente.js";
 import { totalComTaxa } from "../pedidoUtil";
 import { minutosEntreISO } from "./tempoEContato.js";
@@ -39,9 +38,6 @@ function pontosDeRecencia(diasSemComprar) {
   if (diasSemComprar >= 60) return 0;
   return Math.round(25 * (1 - (diasSemComprar - 7) / 53));
 }
-const POR_PAGINA_CLIENTES = 10;
-
-const soDigitos = (valor) => String(valor || "").replace(/\D/g, "");
 
 // Chave com maior contagem (primeira em caso de empate), ou null se vazio.
 function maisFrequente(contagens) {
@@ -226,22 +222,6 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
     };
   });
 
-  const pagosIdentificados = resumo.pagos.filter(chaveDoCliente);
-  const recorrentes = ranking.filter((c) => c.totalPedidosVida > 1);
-  const intervalosEntreCompras = recorrentes
-    .filter((c) => c.primeira && c.ultima)
-    .map((c) => (c.ultima - c.primeira) / MS_POR_DIA / (c.totalPedidosVida - 1));
-
-  const acoes = [
-    { id: "vip", titulo: "VIP sem comprar há 30+ dias", acao: "Contato pessoal e oferta de volta.", lista: ranking.filter((c) => c.classificacao === "vip" && c.diasSemComprar > 30) },
-    { id: "inativo", titulo: "Sem retorno há 30+ dias", acao: "Enviar oferta de reativação.", lista: ranking.filter((c) => c.diasSemComprar > 30 && c.classificacao !== "vip") },
-    { id: "risco", titulo: "Em risco (16 a 30 dias)", acao: "Lembrar antes que esfrie.", lista: ranking.filter((c) => c.status === "risco") },
-    { id: "ticket", titulo: "Ticket caiu mais de 30%", acao: "Sugerir combo ou adicional.", lista: ranking.filter((c) => c.ticketAnterior != null && c.ticketPeriodo < c.ticketAnterior * 0.7) },
-    { id: "uma", titulo: "Compraram uma única vez", acao: "Incentivar a segunda visita.", lista: ranking.filter((c) => c.totalPedidosVida === 1 && c.status !== "inativo") },
-  ].filter((grupo) => grupo.lista.length);
-
-  const valoresUnicos = (lista) => Array.from(new Set(lista)).sort((a, b) => a.localeCompare(b, "pt-BR"));
-
   // Pedidos de cada cliente para a busca achar por Pedido Nº, pix, externo…
   const pedidosPorCliente = {};
   for (const pedido of orders) {
@@ -249,57 +229,5 @@ export function analisarClientes({ orders, products, filtrados, periodo, ini, fi
     if (chave) (pedidosPorCliente[chave] = pedidosPorCliente[chave] || []).push(pedido);
   }
 
-  return {
-    ranking,
-    resumo,
-    custoPorNome: Object.fromEntries(products.map((p) => [p.name, Number(p.cost) || 0])),
-    pagosIdentificados,
-    faturamentoIdentificado: pagosIdentificados.reduce((soma, o) => soma + totalComTaxa(o), 0),
-    recorrentes,
-    intervalosEntreCompras,
-    concentracaoTopo: concentracao(ranking.map((c) => c.faturamentoPeriodo)),
-    maisValiosos: [...ranking].sort((a, b) => b.faturamentoPeriodo - a.faturamentoPeriodo).filter((c) => c.faturamentoPeriodo > 0).slice(0, 8),
-    acoes,
-    canais: valoresUnicos(ranking.map((c) => c.canalPredominante)),
-    formas: valoresUnicos(ranking.map((c) => c.formaPagamentoFavorita).filter(Boolean)),
-    pedidosPorCliente,
-  };
+  return { ranking, concentracaoTopo: concentracao(ranking.map((c) => c.faturamentoPeriodo)), pedidosPorCliente };
 }
-
-const paraNumero = (valor) => Number(String(valor).replace(",", "."));
-
-// `criterios`: busca de texto e os filtros avançados (todos como digitados na tela).
-export function filtrarClientes(ranking, criterios, pedidosPorCliente) {
-  const { busca, status, classe, canal, forma, gastoMin, gastoMax, ticketMin, ticketMax, pedidosMin, diasMin } = criterios;
-  const termo = busca.trim().toLowerCase();
-  return ranking.filter((c) => {
-    if (termo) {
-      const camposDeTexto = [c.cliente, c.telefone, soDigitos(c.telefone), c.canalPredominante, c.formaPagamentoFavorita, c.status, c.classificacao];
-      const pedidosDoCliente = pedidosPorCliente[c.chave] || [];
-      if (!itemCombinaBusca(busca, camposDeTexto, pedidosDoCliente)) return false;
-    }
-    if (status !== "todos" && c.status !== status) return false;
-    if (classe !== "todas" && c.classificacao !== classe) return false;
-    if (canal !== "todos" && c.canalPredominante !== canal) return false;
-    if (forma !== "todas" && c.formaPagamentoFavorita !== forma) return false;
-    if (gastoMin && c.faturamentoTotal < paraNumero(gastoMin)) return false;
-    if (gastoMax && c.faturamentoTotal > paraNumero(gastoMax)) return false;
-    if (ticketMin && c.ticketPeriodo < paraNumero(ticketMin)) return false;
-    if (ticketMax && c.ticketPeriodo > paraNumero(ticketMax)) return false;
-    if (pedidosMin && c.pedidosPeriodo < Number(pedidosMin)) return false;
-    if (diasMin && (c.diasSemComprar == null || c.diasSemComprar < Number(diasMin))) return false;
-    return true;
-  });
-}
-
-const CAMPOS_DE_TEXTO = ["cliente", "status", "classificacao"];
-
-export function ordenarClientes(lista, { campo, dir }) {
-  const sentido = dir === "asc" ? 1 : -1;
-  return [...lista].sort((x, y) => {
-    if (CAMPOS_DE_TEXTO.includes(campo)) return sentido * String(x[campo] ?? "").localeCompare(String(y[campo] ?? ""), "pt-BR");
-    return sentido * ((x[campo] ?? 0) - (y[campo] ?? 0));
-  });
-}
-
-export { POR_PAGINA_CLIENTES, CAMPOS_DE_TEXTO };

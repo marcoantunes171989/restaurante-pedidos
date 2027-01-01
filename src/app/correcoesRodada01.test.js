@@ -2,7 +2,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { criarAcoesPromocoes } from "./acoesGestao";
 import { itemDetails } from "./pedidoUtil";
-import { numeroDigitado } from "./relatorios/cupomAnalise";
 
 describe("detalhes do item", () => {
   it("mostra as opções escolhidas (ponto, sabor, tamanho) antes das retiradas", () => {
@@ -24,11 +23,5 @@ describe("ligar e desligar promoção", () => {
     await criarAcoesPromocoes(ctx).togglePromocao(1);
     expect(promocoes[0].ativo).toBe(true);
     expect(notify).toHaveBeenCalledWith("error", expect.stringContaining("sem permissão"));
-  });
-});
-
-describe("filtro de valor do relatório de cupons", () => {
-  it("aceita vírgula, milhar e ponto decimal", () => {
-    expect([numeroDigitado("50,00"), numeroDigitado("1.234,50"), numeroDigitado("50.5"), numeroDigitado(" 7 ")]).toEqual([50, 1234.5, 50.5, 7]);
   });
 });

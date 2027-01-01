@@ -44,7 +44,7 @@ export default function PerguntaEstornoDaNota({ supabase, documentoId, motivo = 
         </div>
       )}>
       {falhou ? (
-        <p role="alert" className="text-[13px] text-[#1F2933]">Não foi possível conferir a venda desta nota. Se precisar estorná-la, use Relatórios › Vendas › Histórico de vendas.</p>
+        <p role="alert" className="text-[13px] text-[#1F2933]">Não foi possível conferir a venda desta nota. Se precisar estorná-la, use Resultados › Pedidos e cupons › Pagamentos.</p>
       ) : (
         <>
           <p className="text-[13px] text-[#1F2933]">Deseja estornar também a venda? O estorno devolve o estoque, desfaz os pontos e registra a saída no caixa.</p>

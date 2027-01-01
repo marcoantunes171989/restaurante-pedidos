@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   formatarKg,
-  formatarPesoPrato,
   kgPorHorario,
   kgPorProduto,
   lojaVendePorPeso,
@@ -137,10 +136,8 @@ describe("kgPorProduto", () => {
 });
 
 describe("formatação", () => {
-  it("kg com 3 casas e prato em gramas", () => {
+  it("kg com 3 casas", () => {
     expect(formatarKg(1.5)).toBe("1,500 kg");
     expect(formatarKg(null)).toBe("—");
-    expect(formatarPesoPrato(0.642)).toBe("642 g");
-    expect(formatarPesoPrato(1.2)).toBe("1,200 kg");
   });
 });

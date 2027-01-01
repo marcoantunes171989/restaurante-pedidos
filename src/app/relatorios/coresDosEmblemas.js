@@ -36,18 +36,3 @@ export const CLIENTE_STATUS = {
 export const SCORE_CLASSIFICACAO_CORES = {
   VIP: "#8B5CF6", Frequente: "#2F9E52", "Em crescimento": "#012E46", "Em risco": "#F38525", Inativo: "#C81E4A",
 };
-
-
-// Preto ou branco: o que tiver mais contraste com o fundo (luminância WCAG).
-// Usado dentro de segmentos coloridos por style inline, onde o remapeamento
-// global de .text-white não se aplica.
-export function corTextoContraste(hex) {
-  const h = String(hex || "").replace("#", "");
-  if (h.length < 6) return "#FFFFFF";
-  const [r, g, b] = [0, 2, 4].map((i) => {
-    const canal = parseInt(h.slice(i, i + 2), 16) / 255;
-    return canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
-  });
-  const luminancia = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminancia > 0.183 ? "#111111" : "#FFFFFF"; // 0,183: onde os dois empatam em 4,5:1
-}

@@ -180,7 +180,7 @@ import { CardapioQrConfigAdmin } from "./app/CardapioQrConfigAdmin.jsx";
 import { CardapioExternoAdmin } from "./app/CardapioExternoAdmin.jsx";
 import { qrMesaEnabled, externalOrderingEnabled } from "./app/modoDeUsoEmpresa.js";
 export { qrMesaEnabled, externalOrderingEnabled };
-import { RelatoriosAdmin, AlternarVisao } from "./app/RelatoriosAdmin.jsx";
+import { RelatoriosAdmin } from "./app/RelatoriosAdmin.jsx";
 import { SecaoErrorBoundary } from "./app/SecaoErrorBoundary.jsx";
 import { criarAcoesTablet } from "./app/acoesTablet.js";
 import { criarBaixaDeComandas, criarAcoesComandas } from "./app/acoesComandas.js";
@@ -4410,7 +4410,10 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
               irParaRelatorio={abrirRelatorio}
             />
           ))}
-          {ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} vendePorPeso={vendePorPeso} pdvs={pdvsCaixa} />}
+          {ativo === "relatorios" && (precisaEmpresa ? avisoEmpresa : (
+            <RelatoriosAdmin key={lojaInfo?.id} orders={dashboardOrders} products={dashboardProducts} pesquisas={filtrarPorLojaEstrita(pesquisas, lojaInfo?.id)} pdvs={pdvsCaixa} lojaInfo={lojaInfo} aba={relatorioSub} vendePorPeso={vendePorPeso}
+              mudarDeTela={onRelatorioSubChange} irPara={setAdminSection} telaLiberada={(id) => itensValidos.includes(id) && canAccessModule(id, planoCtx)} />
+          ))}
           {ativo === "crm"        && <CrmClientesAdmin key={lojaInfo?.id} lojaId={lojaInfo?.id} statusMap={statusMap} statusLabels={STATUS_TABLET_LABEL} clientes={clientes} orders={orders} fidTransacoes={fidTransacoes} fidRecompensas={fidRecompensas} lancarPontos={fidApi?.lancarPontos} configCrm={lojaInfo?.configCrm || {}} salvarConfigCrm={salvarConfigCrm} />}
           {ativo === "fidelidade" && (precisaEmpresa ? avisoEmpresa : <FidelidadeAdmin key={lojaInfo?.id ?? "sem-loja"} supabase={supabase} lojaId={lojaInfo?.id ?? null} regra={fidRegra} recompensas={fidRecompensas} transacoes={fidTransacoes} clientes={clientes} orders={orders} api={fidApi} onVerClientes={() => setAdminSection("crm")} />)}
           {ativo === "products"   && (precisaEmpresa ? avisoEmpresa : <ProductAdmin   products={products} categories={categories} categoriasDb={categoriasDb} adminForm={adminForm} setAdminForm={setAdminForm} addProduct={addProduct} toggleProduct={toggleProduct} editarProduto={editarProduto} removerProduto={removerProduto} lojaId={lojaInfo?.id} opcoesApi={opcoesApi} setores={setores} impressoras={impressoras} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalCfop={fiscalCfop} fiscalPis={fiscalPis} fiscalCofins={fiscalCofins} fiscalIpi={fiscalIpi} fiscalCest={fiscalCest} lojaFiscalRegras={lojaFiscalRegras} crt={String(fiscalVendaPdv?.emitente?.crt || "")} />)}
@@ -4865,7 +4868,7 @@ function FidelidadeAdmin({ supabase, lojaId = null, regra, recompensas = [], tra
         </div>}
       />
 
-      <AlternarVisao rotulo="Visão do programa" valor={visao} onMudar={setVisao} opcoes={[["programa", "Programa"], ["pontos", "Usados e vencidos"]]} />
+      <FiltroContado rotulo="Visão do programa" valor={visao} onMudar={setVisao} opcoes={[["programa", "Programa"], ["pontos", "Usados e vencidos"]]} />
       {visao === "pontos" && (
         <React.Suspense fallback={<FallbackPainel rotulo="Carregando…" />}>
           <PontosUsadosVencidos supabase={supabase} lojaId={lojaId} />

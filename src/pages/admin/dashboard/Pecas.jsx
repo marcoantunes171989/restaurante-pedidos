@@ -22,6 +22,7 @@ export function Mudanca({ par: [agora, antes], texto = reais, emValor = false, m
   const diferenca = agora - antes;
   if (Math.abs(diferenca) < 0.005) return <span>Igual</span>;
   const percentual = emValor ? null : variacaoPct(agora, antes);
+  if (percentual != null && Math.abs(percentual) < 0.05) return <span>Igual</span>;
   return <span className={`dp-mudanca ${diferenca > 0 !== menosEhBom ? "dp-bom" : "dp-ruim"}`}>{percentual != null ? pct(Math.abs(percentual)) : texto(Math.abs(diferenca))} a {diferenca > 0 ? "mais" : "menos"}</span>;
 }
 

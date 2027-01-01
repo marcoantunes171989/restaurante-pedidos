@@ -19,10 +19,10 @@ Tudo calculado dos pedidos já carregados no admin (`orders`), em `src/lib/relat
 - O relatório da migration 295 (`app_relatorio_entregas`) deixou de ser usado pela tela (a função continua no banco). Motivo: período livre, comparativo e lista de entregas por entregador vêm dos pedidos já carregados.
 - `dbParaPedido` agora traz `entregadorId` (coluna `entregador_id` da 289).
 
-## 3. Relatórios → Canais (`/admin/relatorios/controle-por-canal`)
+## 3. Resultados › Canais (`/admin/relatorios/controle-por-canal`)
 - `src/lib/relatorios/analiseCanais.js`: canais Entrega (delivery), WhatsApp, Balcão, Retirada, Externo · consumo no local, Mesa / QR Code, Outros.
 - Pedidos e valor = vendas pagas (mesmo faturamento da Visão geral); cancelados e em aberto à parte.
-- Indicadores com comparativo, participação no faturamento, tabela (cartões no celular), CSV e PDF (janela de impressão).
+- Indicadores com comparativo, participação no faturamento, tabela (cartões no celular), Excel e PDF (janela de impressão).
 
 ## Testes
 - `src/lib/relatorios/analiseEntregas.test.js`, `analiseCanais.test.js`; contratos de navegação atualizados (8 relatórios).

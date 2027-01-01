@@ -140,32 +140,6 @@ try {
     ok(/Link inválido/.test(await p.textContent("[role=alert]")), "link com código errado não mostra nada do pedido");
     await p.context().close();
   }
-
-  for (const [nome, w, h] of TAMANHOS) {
-    console.log(`\n▶ Relatórios → Canais — ${nome}`);
-    const ctx = await navegador.newContext({ viewport: { width: w, height: h }, acceptDownloads: true });
-    const p = await ctx.newPage();
-    const erros = [];
-    p.on("pageerror", (e) => erros.push(e.message));
-    await p.goto(`${base}?tela=canais`);
-    await p.waitForSelector("[data-testid=relatorio-controle-canais]");
-    const texto = await p.textContent("[data-testid=relatorio-controle-canais]");
-    for (const canal of ["Entrega (delivery)", "WhatsApp", "Balcão", "Retirada", "Externo · consumo no local", "Mesa / QR Code"]) ok(texto.includes(canal), `canal "${canal}" aparece`);
-    ok(/vs\./.test(texto), "comparativo com o período anterior");
-    ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "sem rolagem para o lado");
-    if (nome === "computador") {
-      const [csv] = await Promise.all([p.waitForEvent("download"), p.click("button:has-text('Exportar CSV')")]);
-      const conteudo = await readFile(await csv.path(), "utf8");
-      ok(/^﻿Canal;Pedidos pagos;% dos pedidos;Valor/.test(conteudo) && /Total;/.test(conteudo), "CSV com canais e total");
-      const [janela] = await Promise.all([ctx.waitForEvent("page"), p.click("button:has-text('Exportar PDF')")]);
-      await janela.waitForLoadState();
-      ok(/Controle por canal — Burger Station/.test(await janela.content()), "PDF (impressão) abre com o relatório");
-      await janela.close();
-    }
-    await print(p, `canais-${nome}`);
-    ok(erros.length === 0, `sem erro de tela${erros.length ? `: ${erros[0]}` : ""}`);
-    await ctx.close();
-  }
 } finally {
   await navegador.close();
   servidor.close();

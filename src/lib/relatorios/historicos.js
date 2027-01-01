@@ -203,9 +203,3 @@ export const linhaCsvDaVenda = (v) => [
   textoDaNota(v.notas?.[0]), v.origem === "reconstruida" ? "Reconstruída" : "Na venda",
   v.estorno ? `Estornada em ${dataHora(v.estorno.quando)} por ${v.estorno.por || "—"}` : "Válida", v.estorno?.motivo || "",
 ];
-
-export const CABECALHO_MOVIMENTOS = ["Data", "Produto", "Tipo", "Movimento", "Antes", "Depois", "Justificativa", "Usuário"];
-export const linhaCsvDoMovimento = (m) => [
-  dataHora(m.quando), m.produto, TIPOS_MOVIMENTO[m.tipo] || m.tipo, variacaoDoMovimento(m), numeroOuVazio(m.antes), numeroOuVazio(m.depois),
-  justificativaDoMovimento(m), m.usuario || "",
-];

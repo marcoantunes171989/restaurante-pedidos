@@ -1,8 +1,6 @@
 // Taxa de serviço real nos relatórios: desconto, acréscimo e entrega ficam em linhas próprias.
 import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
-import { composicaoDoFaturamento, rankingProdutos, resumoVendas } from "../../../lib/relatorios/analiseVendas.js";
-import RelatorioVisaoGeral from "./RelatorioVisaoGeral.jsx";
+import { composicaoDoFaturamento, rankingProdutos, resumoVendas } from "./analiseVendas.js";
 
 const venda = (id, total, extra) => ({
   id, createdAtISO: "2026-11-10T12:00:00", table: "Mesa 01", status: "delivered", paymentStatus: "paid",
@@ -11,7 +9,6 @@ const venda = (id, total, extra) => ({
 const comDesconto = venda(1, 80, { taxa: 10 }); // 100 + serviço 10 − desconto 30
 const comEntrega = venda(2, 107, { taxa: 0, entrega: 7 });
 const comAcrescimo = venda(3, 115, { taxa: 10 });
-const tela = (orders) => renderToStaticMarkup(<RelatorioVisaoGeral orders={orders} filtrados={orders} products={[]} periodo="tudo" />).replace(/\u00a0/g, " ");
 
 describe("composição do faturamento", () => {
   it("desconto maior que o serviço não deixa a taxa negativa", () => {
@@ -26,16 +23,6 @@ describe("composição do faturamento", () => {
     const linhas = composicaoDoFaturamento(r);
     expect(linhas.map((l) => l.rotulo)).toEqual(["Produtos", "Taxa de serviço", "Taxa de entrega", "Descontos e acréscimos"]);
     expect(linhas.reduce((s, l) => s + l.valor, 0)).toBeCloseTo(r.faturamento, 6);
-  });
-
-  it("a Visão geral mostra a taxa real e as linhas próprias", () => {
-    const texto = tela([comDesconto, comEntrega]);
-    for (const t of ["Como o faturamento é formado", "Taxa de entrega", "R$ 7,00", "Descontos e acréscimos", "-R$ 30,00", "R$ 187,00"]) expect(texto).toContain(t);
-    expect(texto).not.toContain("-R$ 13,00"); // antes: 187 − 200 aparecia como taxa de serviço
-  });
-
-  it("sem entrega nem desconto, a tela não ganha o quadro", () => {
-    expect(tela([venda(5, 110, { taxa: 10 })])).not.toContain("Como o faturamento é formado");
   });
 });
 

@@ -138,7 +138,7 @@ export function montarMenuDoAdmin({ naoLidasWhatsapp, naoLidasFunil, foraDaMetaW
       entrada("dashboard", <IconDashboard />, "Dashboard"),
       entrada("analise-gerencial", pequeno(TrendingUp), "Análise Gerencial"),
       entrada("copiloto", pequeno(Bot), "Copiloto IA"),
-      entrada("relatorios", <IconRelatorios />, "Relatórios"),
+      entrada("relatorios", <IconRelatorios />, "Resultados"),
     ]),
     grupo("WhatsApp", whatsapp),
     grupo("Operação", operacao),

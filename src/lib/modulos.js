@@ -14,8 +14,8 @@ export const DIAS_DEMO = 30;
 const tela = (id, nome) => ({ id, nome });
 
 export const MODULOS_CATALOGO = [
-  { id: "visao", nome: "Visão geral", descricao: "Indicadores, relatórios e copiloto de IA.",
-    telas: [tela("dashboard", "Dashboard"), tela("relatorios", "Relatórios"), tela("copiloto", "Copiloto IA")] },
+  { id: "visao", nome: "Visão geral", descricao: "Indicadores, resultados e copiloto de IA.",
+    telas: [tela("dashboard", "Dashboard"), tela("relatorios", "Resultados"), tela("copiloto", "Copiloto IA")] },
   { id: "whatsapp", nome: "WhatsApp", descricao: "Atendimento e relacionamento pelo WhatsApp.",
     telas: [tela("whatsapp", "Atendimento"), tela("whatsapp-crm", "CRM do WhatsApp"), tela("whatsapp-config", "Configurações do WhatsApp")] },
   { id: "salao", nome: "Salão e atendimento", descricao: "Mesas, comandas, tablet e chamados.",

@@ -30,7 +30,7 @@ const shellAdminSource = readFileSync('src/app/ShellAdmin.jsx', 'utf8')
 // Trechos exatos do App.jsx que as sentinelas procuram.
 const ANCORA_TROCA_DE_SECAO = 'setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }}'
 const ANCORA_ADMIN_VIEW_COM_SUB = 'setAdminSection={(id) => { setCozinhaBloqueadaPlano(false); if (id === "relatorios") setRelatorioSub("geral"); setAdminSection(id); }} relatorioSub={relatorioSub} onRelatorioSubChange={(id) => setRelatorioSub(ehIdRelatorioValido(id) ? id : "geral")}'
-const ANCORA_USO_DO_RELATORIOS_ADMIN = '{ativo === "relatorios" && <RelatoriosAdmin orders={orders} products={products} lojaInfo={lojaInfo} pesquisas={filtraLoja(pesquisas)} irParaMesas={() => setAdminSection("mesas")} irParaProdutos={() => setAdminSection("products")} currentUser={currentUser} aba={relatorioSub} vendePorPeso={vendePorPeso} pdvs={pdvsCaixa} />}'
+const ANCORA_USO_DO_RELATORIOS_ADMIN = '<RelatoriosAdmin key={lojaInfo?.id} orders={dashboardOrders} products={dashboardProducts} pesquisas={filtrarPorLojaEstrita(pesquisas, lojaInfo?.id)} pdvs={pdvsCaixa} lojaInfo={lojaInfo} aba={relatorioSub} vendePorPeso={vendePorPeso}'
 // O menu lateral (SidebarNavItems, SidebarSubItem…) saiu do App e vive em src/app/MenuLateralAdmin.jsx.
 const menuSource = readFileSync('src/app/MenuLateralAdmin.jsx', 'utf8')
 // Decisão de rota e efeitos de histórico foram extraídos do App.
@@ -194,14 +194,14 @@ describe('MICROGATE 03 — wiring estrutural em App.jsx (sentinela sobre o texto
 })
 
 // ------------------------------------------------------------
-// MICROGATE 04: submenu lateral de Relatórios (filhos do item) e fim da barra
+// MICROGATE 04: submenu lateral de Resultados (filhos do item) e fim da barra
 // de sub-abas repetida dentro do RelatoriosAdmin.
 //
 // Segue a estratégia do MG03: âncoras no texto-fonte do App.jsx (montar o
 // AdminView/Sidebar completo não compensa) somadas aos ids de RELATORIOS_IDS,
 // fonte única da verdade (MG02), para o teste não duplicar ids, slugs e paths.
 // ------------------------------------------------------------
-describe('MICROGATE 04 — submenu lateral de Relatórios', () => {
+describe('MICROGATE 04 — submenu lateral de Resultados', () => {
   it('1/3. o submenu possui exatamente 10 subitens, sem ids duplicados (derivados de RELATORIOS_IDS)', () => {
     expect(RELATORIOS_IDS.length).toBe(10)
     expect(new Set(RELATORIOS_IDS).size).toBe(10)
@@ -211,14 +211,14 @@ describe('MICROGATE 04 — submenu lateral de Relatórios', () => {
   it('2/4-10. labels visuais corretos para cada um dos 10 ids (geral/vendas/canais/pdv/quilo/cupom/estoque/clientes/permanencia/satisfacao)', () => {
     const previsto = {
       geral: 'Visão geral',
-      vendas: 'Vendas',
+      vendas: 'Produtos',
       canais: 'Canais',
-      pdv: 'Vendas por PDV',
-      quilo: 'Vendas por quilo',
-      cupom: 'Cupom / Mesa / Comanda',
+      pdv: 'PDV',
+      quilo: 'Quilo',
+      cupom: 'Pedidos e cupons',
       estoque: 'Estoque',
       clientes: 'Clientes',
-      permanencia: 'Permanência',
+      permanencia: 'Atendimento',
       satisfacao: 'Satisfação',
     }
     const idx = relatoriosMenuSource.indexOf('const RELATORIOS_SUBMENU_LABELS = {')
@@ -231,14 +231,14 @@ describe('MICROGATE 04 — submenu lateral de Relatórios', () => {
     })
   })
 
-  it(`11/12. o item pai 'Relatórios' expande o submenu somente quando adminSection === 'relatorios', sem afetar os demais itens`, () => {
+  it(`11/12. o item pai 'Resultados' expande o submenu somente quando adminSection === 'relatorios', sem afetar os demais itens`, () => {
     const idx = menuSource.indexOf('export function SidebarNavItems(')
     const fim = menuSource.indexOf('\n// Gaveta do celular')
     expect(idx).toBeGreaterThan(-1)
     const corpo = menuSource.slice(idx, fim)
     expect(corpo).toContain('const ehRelatorios = it.id === "relatorios";')
     expect(corpo).toContain('const expandido = ehRelatorios && sel;')
-    // aria-expanded existe apenas no item Relatórios; nos demais fica indefinido
+    // aria-expanded existe apenas no item Resultados; nos demais fica indefinido
     expect(corpo).toContain('ariaExpanded={ehRelatorios ? expandido : undefined}')
     // O clique no item pai segue passando pelo setAdminSection central
     expect(corpo).toContain('else setAdminSection(it.id);')
@@ -277,7 +277,7 @@ describe('MICROGATE 04 — submenu lateral de Relatórios', () => {
     expect(corpo).not.toMatch(/replaceState/)
   })
 
-  it(`18. clicar no pai 'Relatórios' resulta em Visão geral (reaproveita o reset central do MG03)`, () => {
+  it(`18. clicar no pai 'Resultados' resulta em Visão geral (reaproveita o reset central do MG03)`, () => {
     expect(appSource).toContain(ANCORA_TROCA_DE_SECAO)
   })
 
@@ -291,18 +291,6 @@ describe('MICROGATE 04 — submenu lateral de Relatórios', () => {
     expect(corpo).not.toMatch(/FilterChip key=\{t\.id\}/)
   })
 
-  it('título contextual — cobre geral/vendas/estoque/clientes/satisfacao sem repetir o título fixo antigo', () => {
-    const idxInicio = relatoriosSource.indexOf('function RelatoriosAdmin({')
-    const idxFim = fimDaFuncao(relatoriosSource, idxInicio)
-    const corpo = relatoriosSource.slice(idxInicio, idxFim)
-    // O título agora é montado no cabeçalho do módulo (CabecalhoDoRelatorio).
-    expect(relatoriosSource).toContain('aba === "geral" ? "Relatórios" : RELATORIOS_SUBMENU_LABELS[aba]')
-    expect(corpo).not.toContain('>Relatórios de vendas<');
-    ['geral', 'vendas', 'estoque', 'clientes', 'satisfacao'].forEach((id) => {
-      expect(RELATORIOS_IDS).toContain(id)
-    })
-  })
-
   it('27. RelatoriosAdmin continua sem useState próprio para a aba (reafirma o contrato do MG03 após a remoção da barra)', () => {
     const idxInicio = relatoriosSource.indexOf('function RelatoriosAdmin({')
     const idxFim = fimDaFuncao(relatoriosSource, idxInicio)
@@ -311,34 +299,13 @@ describe('MICROGATE 04 — submenu lateral de Relatórios', () => {
   })
 })
 
-// ============================================================
-// Suspense local nas abas com React.lazy() de RelatoriosAdmin: sem boundary
-// PRÓPRIO, RelatorioVisaoGeral/RelatorioVendas/HistoricoVendas/
-// MovimentacoesEstoque (todas lazy, ver topo de App.jsx) bolhavam pro
-// Suspense RAIZ (main.jsx) na 1ª visita a cada aba (chunk ainda não
-// baixado) — apagando a tela inteira (cabeçalho, menu) em vez de só o
-// painel do relatório. Corrigido envolvendo o switch de abas com um
-// <React.Suspense> local.
-// ============================================================
-describe('Suspense local das abas lazy de RelatoriosAdmin (não bolha pro Suspense raiz)', () => {
-  it('o switch de abas (aba === ...) fica dentro de um React.Suspense local, com as 4 abas lazy dentro dele', () => {
-    const idxInicio = relatoriosSource.indexOf('function RelatoriosAdmin({')
-    const idxFim = fimDaFuncao(relatoriosSource, idxInicio)
-    const corpo = relatoriosSource.slice(idxInicio, idxFim)
-
-    const idxSuspense = corpo.indexOf('<React.Suspense fallback={<FallbackPainel')
-    expect(idxSuspense).toBeGreaterThan(-1)
-    const idxFimSuspense = corpo.indexOf('</React.Suspense>', idxSuspense)
-    expect(idxFimSuspense).toBeGreaterThan(idxSuspense)
-
-    const dentroDoSuspense = corpo.slice(idxSuspense, idxFimSuspense)
-    expect(dentroDoSuspense).toContain('<RelatorioVisaoGeral')
-    expect(dentroDoSuspense).toContain('<RelatorioVendas')
-    expect(dentroDoSuspense).toContain('<HistoricoVendas')
-    expect(dentroDoSuspense).toContain('<MovimentacoesEstoque')
-  })
-
-  it('FallbackPainel é importado como componente próprio (não misturado em exports de preguicoso.jsx)', () => {
-    expect(appSource).toMatch(/import FallbackPainel from ".\/components\/FallbackPainel\.jsx";/)
+// Sem um Suspense próprio, abrir Resultados pela primeira vez apagava o painel inteiro (o limite era o de main.jsx).
+describe('Suspense local de Resultados (não bolha pro Suspense raiz)', () => {
+  it('a tela carregada sob demanda fica dentro de um React.Suspense do próprio módulo', () => {
+    const corpo = relatoriosSource.slice(relatoriosSource.indexOf('function RelatoriosAdmin({'))
+    const inicio = corpo.indexOf('<React.Suspense fallback=')
+    expect(inicio).toBeGreaterThan(-1)
+    expect(corpo.slice(inicio, corpo.indexOf('</React.Suspense>', inicio))).toContain('<Resultados')
+    expect(relatoriosSource).toContain('React.lazy(() => import("../pages/admin/resultados/Resultados.jsx"))')
   })
 })

@@ -55,15 +55,6 @@ export function Cartao({ titulo, descricao = null, acao = null, children, classN
   );
 }
 
-export function LinkCartao({ onClick, children }) {
-  return (
-    <button type="button" onClick={onClick}
-      className="-my-1 shrink-0 rounded-lg py-1 text-xs font-semibold text-[#012E46] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525]">
-      {children}
-    </button>
-  );
-}
-
 export function BotaoAcao({ icone: Icone = null, children, ativo = false, onClick, disabled = false, perigo = false, ...resto }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} {...resto}

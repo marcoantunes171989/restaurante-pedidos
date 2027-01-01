@@ -3,13 +3,11 @@
 // chama decide abrir a janela de impressão ou o WhatsApp.
 import { formatCurrency } from "../../lib/formatCurrency.js";
 import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
-import { comandaVisivel, rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "../../lib/numeroPedido.js";
+import { rotuloComanda, rotuloMesa, rotuloNumeroPedidoDia } from "../../lib/numeroPedido.js";
 import { escHtml } from "../../lib/relatorios/exportacao.js";
 import { BRANCO_CSS, GRADIENTE_PETROLEO, PETROLEO } from "../../lib/estilosAdmin.js";
 import { ajustePedido, taxaPedido } from "../../lib/relatorios/analiseVendas.js";
 import { itemDetails, orderTotal, totalComTaxa } from "../pedidoUtil";
-import { statusMap } from "../statusPedido";
-
 const dataHoraBr = (valor) => new Date(valor).toLocaleString("pt-BR");
 
 // Data do cupom: o instante ISO formatado, ou o texto já gravado no pedido.
@@ -87,32 +85,6 @@ export function corpoTermicoDoCupom(seguro, empresa, dataStr, emitidoEm) {
     '<div class="hr2"></div>',
     '<p class="c">Obrigado pela preferencia!</p>',
     `<p class="c sm">Emitido em ${emitidoEm}</p>`,
-  ].join(NOVA_LINHA_DO_CORPO);
-}
-
-// Versão resumida usada na impressão em lote, direto da lista de cupons.
-export function corpoTermicoResumido(original, empresaBruta) {
-  const empresa = escHtml(empresaBruta);
-  const { subtotal, taxa, ajuste, total } = valoresDoCupom(original);
-  const linhasDosItens = original.items.map((it) => linhaDeValor(`${it.quantity}x ${it.name}`, formatCurrency(it.price * it.quantity))).join("");
-  return NOVA_LINHA_DO_CORPO + [
-    `<p class="c b big">${empresa}</p>`,
-    '<p class="c">CUPOM NÃO FISCAL</p>',
-    '<p class="c sm mut">Documento sem valor fiscal</p>',
-    '<div class="hr2"></div>',
-    `<p>Cupom: ${rotuloNumeroPedidoDia(original)}</p>`,
-    `<p>Data: ${dataDoCupom(original)}</p>`,
-    `<p>${mesaEComanda(original, " &nbsp;•&nbsp; ")}</p>`,
-    original.customer ? `<p>Cliente: ${original.customer}</p>` : "",
-    '<div class="hr"></div>',
-    linhasDosItens,
-    '<div class="hr"></div>',
-    linhaDeValor("Subtotal", formatCurrency(subtotal)),
-    linhaDeValor("Taxa de serviço", formatCurrency(taxa)),
-    ajuste ? linhaDeValor(ajuste < 0 ? "Desconto" : "Acréscimo", formatCurrency(ajuste)) : "",
-    `<div class="row b big"><span>TOTAL</span><span>${formatCurrency(total)}</span></div>`,
-    '<div class="hr2"></div>',
-    '<p class="c">Obrigado pela preferência!</p>',
   ].join(NOVA_LINHA_DO_CORPO);
 }
 
@@ -208,40 +180,5 @@ export function htmlDoCupomA4(seguro, empresa, dataStr, emitidoEm) {
     "  </div>",
     `  ${AUTO_IMPRIMIR}`,
     "</body></html>",
-  ].join("\n");
-}
-
-// Lista de cupons para imprimir/salvar como PDF (A4, uma linha por cupom).
-export function htmlDaListaDeCupons(lista, empresa) {
-  const linhas = lista.map((o) => {
-    const celulas = [
-      rotuloNumeroPedidoDia(o), o.table || "—", comandaVisivel(o.command) || "—", o.customer || "—",
-      dataDoCupom(o), statusMap[o.status]?.label || o.status,
-    ].map((c) => `<td>${c}</td>`).join("");
-    return `<tr>${celulas}<td class="r">${formatCurrency(totalComTaxa(o))}</td></tr>`;
-  }).join("");
-  const faturamento = formatCurrency(lista.reduce((s, o) => s + totalComTaxa(o), 0));
-  const css = [
-    "@page { size: A4; margin: 14mm; }",
-    "* { box-sizing: border-box; }",
-    "body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
-    "h1 { font-size: 18px; margin-bottom: 4px; }",
-    "p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }",
-    "table { width: 100%; border-collapse: collapse; font-size: 11px; }",
-    "th { text-align: left; text-transform: uppercase; letter-spacing: .5px; font-size: 9px; color: #64748b; border-bottom: 2px solid #e2e8f0; padding: 6px 8px; }",
-    "td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; }",
-    "td.r, th.r { text-align: right; }",
-  ].join("\n      ");
-  return [
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Cupons — ${escHtml(empresa)}</title>`,
-    "    <style>",
-    `      ${css}`,
-    "    </style></head><body>",
-    `      <h1>Relatório de Cupons — ${escHtml(empresa)}</h1>`,
-    `      <p class="sub">${lista.length} cupom(ns) · Faturamento ${faturamento}</p>`,
-    '      <table><thead><tr><th>Cupom</th><th>Mesa</th><th>Comanda</th><th>Cliente</th><th>Data/Hora</th><th>Status</th><th class="r">Valor</th></tr></thead>',
-    `      <tbody>${linhas}</tbody></table>`,
-    `      ${AUTO_IMPRIMIR}`,
-    "    </body></html>",
   ].join("\n");
 }

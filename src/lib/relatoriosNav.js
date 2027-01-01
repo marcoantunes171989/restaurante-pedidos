@@ -11,12 +11,12 @@ const comSlug = (id, slug) => ({ id, slug, path: `${RAIZ_RELATORIOS}/${slug}` })
 const TELAS_DE_RELATORIO = [
   { id: "geral", slug: null, path: RAIZ_RELATORIOS },
   comSlug("vendas", "vendas"),
+  comSlug("cupom", "cupom-mesa-comanda"),
   comSlug("canais", "controle-por-canal"),
   // Quanto cada PDV vendeu (migration 361 grava o PDV em cada pedido).
   comSlug("pdv", "vendas-por-pdv"),
   // Só aparece no menu das lojas com produto "Vendido por peso" (ver relatorioVisivelNaLoja).
   comSlug("quilo", "vendas-por-quilo"),
-  comSlug("cupom", "cupom-mesa-comanda"),
   comSlug("estoque", "estoque"),
   comSlug("clientes", "clientes"),
   comSlug("permanencia", "permanencia"),

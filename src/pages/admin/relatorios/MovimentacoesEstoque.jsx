@@ -1,107 +1,80 @@
 import { useState } from "react";
-import { Download, PackagePlus, RefreshCw } from "lucide-react";
 import ModalCentral from "../../../components/ModalCentral.jsx";
-import { AvisoErro, BarraDeAcoes, BotaoAcao, Cartao, Carregando, Dado, GradeIndicadores, Indicador, Paginador, Vazio } from "../../../components/graficos/Graficos.jsx";
-import { baixarCsv } from "../../../lib/relatorios/exportacao.js";
+import { AvisoErro, Carregando, Vazio } from "../../../components/graficos/Graficos.jsx";
 import {
-  CABECALHO_MOVIMENTOS, POR_PAGINA, TIPOS_MOVIMENTO, ajustarEstoque, buscarMovimentos, dataHora, intervaloIso, justificativaDoMovimento,
-  linhaCsvDoMovimento, mensagemDoHistorico, textoDaVariacao, todasAsLinhas, variacaoDoMovimento,
+  TIPOS_MOVIMENTO, ajustarEstoque, buscarMovimentos, dataHora, intervaloIso, justificativaDoMovimento, mensagemDoHistorico, todasAsLinhas, variacaoDoMovimento,
 } from "../../../lib/relatorios/historicos.js";
+import { inteiro, quantidade } from "../dashboard/formatos.js";
+import { abrirPdf, baixarExcel } from "../resultados/exportar.js";
+import { plural } from "../resultados/formatos.js";
+import Pesquisa from "../resultados/Pesquisa.jsx";
 import { useConsulta } from "./useConsulta.js";
 import { PrimeButton } from "../../../components/Prime.jsx";
 
 const CAMPO = "h-11 w-full min-w-0 rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const inteiro = (v) => Number(v || 0).toLocaleString("pt-BR");
+const PRIMEIRAS = 20;
+const A_CADA_VEZ = 40;
+const tipoDoMovimento = (m) => TIPOS_MOVIMENTO[m.tipo] || m.tipo;
 
-/** Linha a linha do estoque: venda (com pedido e nota), ajuste e cadastro, por produto e por empresa. */
-export default function MovimentacoesEstoque({ supabase, lojaId, products = [], periodo, ini, fim, onAjustado }) {
+const COLUNAS = [
+  { id: "produto", titulo: "Produto" }, { id: "quando", titulo: "Quando", de: (m) => dataHora(m.quando) }, { id: "tipo", titulo: "Tipo", de: tipoDoMovimento },
+  { id: "movimento", titulo: "Quantidade", tipo: "sinal", de: variacaoDoMovimento, forte: true }, { id: "antes", titulo: "Antes", tipo: "quantidade", de: (m) => Number(m.antes) || 0, soExcel: true },
+  { id: "depois", titulo: "Ficou com", tipo: "quantidade", de: (m) => Number(m.depois) || 0 }, { id: "motivo", titulo: "Motivo", de: justificativaDoMovimento, largo: true }, { id: "usuario", titulo: "Quem" },
+];
+
+/** Linha a linha do estoque: venda (com pedido e nota), ajuste e cadastro. `abas`: a troca para a situação do estoque. */
+export default function MovimentacoesEstoque({ supabase, lojaId, lojaNome = "", products = [], periodo, ini, fim, datas = "", abas, onAjustado }) {
   const [produtoId, setProdutoId] = useState("");
   const [tipo, setTipo] = useState("");
-  const [pagina, setPagina] = useState(1);
+  const [quantas, setQuantas] = useState(PRIMEIRAS);
   const [ajustando, setAjustando] = useState(false);
-  const [exportando, setExportando] = useState(false);
-  const [aviso, setAviso] = useState("");
 
   const daLoja = products.filter((p) => p.lojaId == null || p.lojaId === lojaId).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const filtro = () => ({ lojaId, ...intervaloIso(periodo, ini, fim), produtoId: produtoId ? Number(produtoId) : null, tipo });
   const { dados, erro, carregando, atualizar } = useConsulta(
-    () => (lojaId == null ? Promise.resolve(null) : buscarMovimentos(supabase, { ...filtro(), pagina })),
-    JSON.stringify([lojaId, periodo, ini, fim, produtoId, tipo, pagina]),
+    () => (lojaId == null ? Promise.resolve(null) : buscarMovimentos(supabase, { ...filtro(), porPagina: quantas })),
+    JSON.stringify([lojaId, periodo, ini, fim, produtoId, tipo, quantas]),
   );
 
-  async function exportar() {
-    setExportando(true);
-    setAviso("");
-    try {
-      const linhas = await todasAsLinhas((p) => buscarMovimentos(supabase, { ...filtro(), ...p }));
-      baixarCsv(`movimentacoes-de-estoque-${periodo}.csv`, CABECALHO_MOVIMENTOS, linhas.map(linhaCsvDoMovimento));
-    } catch (e) {
-      setAviso(mensagemDoHistorico(e));
-    }
-    setExportando(false);
+  async function exportar(formato) {
+    const linhas = await todasAsLinhas((p) => buscarMovimentos(supabase, { ...filtro(), ...p }));
+    const produto = daLoja.find((p) => String(p.id) === String(produtoId));
+    const pares = [["Período", datas], ...(produto ? [["Produto", produto.name]] : []), ...(tipo ? [["Tipo", TIPOS_MOVIMENTO[tipo]]] : []), ["Encontradas", plural(linhas.length, ["movimentação", "movimentações"])]];
+    if (formato === "PDF") return abrirPdf({ titulo: "Movimentações de estoque", loja: lojaNome, pares, colunas: COLUNAS, linhas });
+    return baixarExcel("Movimentações de estoque", [{ nome: "Movimentações", colunas: COLUNAS, linhas }], [["Empresa", lojaNome], ...pares]);
   }
 
   if (lojaId == null) return <Vazio titulo="Escolha uma empresa." dica="As movimentações são consultadas por estabelecimento." />;
-  if (erro) return <AvisoErro mensagem={mensagemDoHistorico(erro)} onTentar={atualizar} />;
-  if (dados?.ausente) return <Vazio titulo="Movimentações ainda não disponíveis." dica="Elas aparecem depois da atualização do banco de dados." />;
-  if (!dados) return <Carregando rotulo="Carregando as movimentações de estoque…" />;
+  if (erro || dados?.ausente || !dados) {
+    return (
+      <section className="dp-cartao rs-pesquisa">
+        <div className="rs-barra">{abas}</div>
+        {erro ? <AvisoErro mensagem={mensagemDoHistorico(erro)} onTentar={atualizar} /> : dados ? <Vazio titulo="Movimentações ainda não disponíveis." dica="Elas aparecem depois da atualização do banco de dados." /> : <Carregando rotulo="Carregando as movimentações de estoque…" />}
+      </section>
+    );
+  }
 
   const linhas = dados.linhas || [];
+  const total = Number(dados.total) || 0;
+  const filtrar = (mudar) => (v) => { mudar(v); setQuantas(PRIMEIRAS); };
 
   return (
-    <div className="space-y-3" aria-busy={carregando}>
-      <GradeIndicadores colunas={3}>
-        <Indicador rotulo="Movimentações" valor={inteiro(dados.total)} detalhe="No período e filtro" />
-        <Indicador rotulo="Unidades que saíram" valor={inteiro(dados.saidas)} />
-        <Indicador rotulo="Unidades que entraram" valor={inteiro(dados.entradas)} />
-      </GradeIndicadores>
-
-      <Cartao titulo="Movimentações de estoque" descricao="Cada baixa mostra o pedido e a nota fiscal da venda.">
-        {/* Três colunas só em tela larga: abaixo disso os botões espremiam o filtro de produto. */}
-        <div className="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_auto]">
-          <select aria-label="Produto" value={produtoId} onChange={(e) => { setProdutoId(e.target.value); setPagina(1); }} className={CAMPO}>
-            <option value="">Todos os produtos</option>
-            {daLoja.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-          <select aria-label="Tipo de movimentação" value={tipo} onChange={(e) => { setTipo(e.target.value); setPagina(1); }} className={CAMPO}>
-            <option value="">Todos os tipos</option>
-            {Object.entries(TIPOS_MOVIMENTO).map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}
-          </select>
-          <div className="min-w-0 sm:col-span-2 xl:col-span-1">
-            <BarraDeAcoes>
-              <BotaoAcao icone={PackagePlus} onClick={() => setAjustando(true)} disabled={daLoja.length === 0}>Ajustar estoque</BotaoAcao>
-              <BotaoAcao icone={Download} onClick={exportar} disabled={exportando || !dados.total}>{exportando ? "Gerando…" : "Exportar"}</BotaoAcao>
-              <BotaoAcao icone={RefreshCw} onClick={atualizar} disabled={carregando}>Atualizar</BotaoAcao>
-            </BarraDeAcoes>
-          </div>
-        </div>
-        {aviso && <p role="alert" className="mb-2 text-xs font-semibold text-[#C81E4A]">{aviso}</p>}
-
-        {linhas.length === 0 ? (
-          <Vazio titulo="Nenhuma movimentação neste filtro." dica="Altere o período, o produto ou o tipo." />
-        ) : (
-          <ul className="space-y-2">
-            {linhas.map((m) => (
-              <li key={m.id} className="rounded-xl border border-[var(--pp-border)] p-3">
-                <dl className="grid gap-x-3 gap-y-2 sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1.2fr)_6rem_8rem_minmax(0,2fr)]">
-                  <Dado rotulo="Data">{dataHora(m.quando)}</Dado>
-                  <Dado rotulo="Produto">{m.produto}<span className="block text-xs font-medium text-[var(--pp-text-muted)]">{TIPOS_MOVIMENTO[m.tipo] || m.tipo}</span></Dado>
-                  <Dado rotulo="Movimento"><span className={variacaoDoMovimento(m) < 0 ? "text-[#C81E4A]" : "text-[#1F7A3D]"}>{textoDaVariacao(m)}</span></Dado>
-                  <Dado rotulo="Antes → depois">{m.antes} → {m.depois}</Dado>
-                  <Dado rotulo="Justificativa">{justificativaDoMovimento(m)}{m.usuario && <span className="block text-xs font-medium text-[var(--pp-text-muted)]">por {m.usuario}</span>}</Dado>
-                </dl>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Paginador pagina={pagina} total={Number(dados.total) || 0} porPagina={POR_PAGINA} onMudar={setPagina} rotulo="movimentação(ões)" />
-      </Cartao>
-
+    <>
+      <Pesquisa titulo="Movimentações de estoque" apoio={`${plural(total, ["movimentação", "movimentações"])}: saíram ${quantidade(Number(dados.saidas) || 0)} e entraram ${quantidade(Number(dados.entradas) || 0)} unidades`}
+        colunas={COLUNAS} linhas={linhas.map((m) => ({ ...m, usuario: m.usuario || "" }))} exportar={exportar} abas={abas} carregando={carregando}
+        acoes={<button type="button" className="rs-bt" onClick={() => setAjustando(true)} disabled={daLoja.length === 0}>Ajustar estoque</button>}
+        filtros={[
+          { id: "produto", titulo: "Produto", todos: "todos", opcoes: daLoja.map((p) => [String(p.id), p.name]), valor: produtoId, mudar: filtrar(setProdutoId) },
+          { id: "tipo", titulo: "Tipo", todos: "todos", opcoes: Object.entries(TIPOS_MOVIMENTO), valor: tipo, mudar: filtrar(setTipo) },
+        ]}
+        limpar={produtoId || tipo ? () => { setProdutoId(""); setTipo(""); setQuantas(PRIMEIRAS); } : undefined} vazio="Nenhuma movimentação neste filtro. Mude o período, o produto ou o tipo."
+        noCelular={(m) => ({ detalhe: `${tipoDoMovimento(m)}, ${dataHora(m.quando)}` })}
+        mostrando={`${linhas.length} de ${inteiro(total)}`} verMais={linhas.length < total ? () => setQuantas(quantas + A_CADA_VEZ) : undefined} />
       {ajustando && (
         <AjusteDeEstoque supabase={supabase} produtos={daLoja} produtoInicial={produtoId} onFechar={() => setAjustando(false)}
-          onPronto={() => { setAjustando(false); setPagina(1); atualizar(); onAjustado?.(); }} />
+          onPronto={() => { setAjustando(false); setQuantas(PRIMEIRAS); atualizar(); onAjustado?.(); }} />
       )}
-    </div>
+    </>
   );
 }
 

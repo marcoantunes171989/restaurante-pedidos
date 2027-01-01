@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canalControle, controlePorCanal, formatarPct, totaisControle } from "./analiseCanais.js";
+import { canalControle, controlePorCanal, formatarPct } from "./analiseCanais.js";
 
 const pago = (table, valor, extra = {}) => ({ table, status: "delivered", paymentStatus: "paid", items: [{ name: "X", quantity: 1, price: valor }], ...extra });
 
@@ -47,10 +47,6 @@ describe("controle por canal", () => {
   it("sem período anterior não há variação", () => {
     const { linhas } = controlePorCanal(atuais, null);
     expect(linhas.every((l) => l.varValor === null && l.anteriorPedidos === null)).toBe(true);
-  });
-
-  it("totais do período", () => {
-    expect(totaisControle(atuais)).toMatchObject({ pedidos: 4, valor: 200, cancelados: 1, abertos: 1, ticket: 50 });
   });
 
   it("formata %", () => {

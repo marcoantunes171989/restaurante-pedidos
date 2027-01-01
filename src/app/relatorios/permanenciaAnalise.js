@@ -2,35 +2,14 @@
 // ou mesa) ficou aberto até o pagamento, médias, giro, horários de pico e
 // o histórico do cliente. Só usa os pedidos já carregados.
 import { agruparVisitas, canalDoPedido, chaveDia, intervaloAnterior, mediana } from "../../lib/relatorios/analiseVendas.js";
-import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
-import { itemCombinaBusca } from "../../lib/buscaPedido";
 import { chaveDoCliente, nomeDoCliente } from "../../lib/chaveDoCliente.js";
-import { comandaVisivel } from "../../lib/numeroPedido.js";
-import { LARANJA, PETROLEO } from "../../lib/estilosAdmin.js";
-import { formatarDuracaoMin } from "../../lib/duracaoMin.js";
-import { formatCurrency } from "../../lib/formatCurrency.js";
-import { escHtml } from "../../lib/relatorios/exportacao.js";
 import { totalComTaxa } from "../pedidoUtil";
-import { ESTOQUE_STATUS } from "./coresDosEmblemas.js";
 import { minutosEntreISO } from "./tempoEContato.js";
 
 export const media = (valores) => (valores.length ? valores.reduce((s, v) => s + v, 0) / valores.length : null);
 const mediaOuZero = (valores) => media(valores) ?? 0;
 const dataHoraCurta = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 export { dataHoraCurta };
-
-export const FAIXAS_DE_PERMANENCIA = [
-  { rotulo: "Até 30 min", min: 0, max: 30, cor: "#2F9E52" },
-  { rotulo: "31–60 min", min: 31, max: 60, cor: PETROLEO },
-  { rotulo: "61–90 min", min: 61, max: 90, cor: "#5591B0" },
-  { rotulo: "91–120 min", min: 91, max: 120, cor: LARANJA },
-  { rotulo: "Acima de 120 min", min: 121, max: Infinity, cor: "#C81E4A" },
-];
-
-export function faixaDaPermanencia(minutos) {
-  const faixa = FAIXAS_DE_PERMANENCIA.find((f) => minutos >= f.min && minutos <= f.max);
-  return faixa ? faixa.rotulo : "—";
-}
 
 // Normal até a média, atenção acima dela e crítico acima do dobro.
 export function situacaoDaPermanencia(minutos, mediaGeral) {
@@ -135,102 +114,4 @@ export function horariosDePermanencia(lista) {
   }));
   const maisDemorado = horarios.length ? horarios.reduce((melhor, d) => (d.media > melhor.media ? d : melhor)) : null;
   return { horarios, maisDemorado };
-}
-
-const NOMES_DOS_DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
-
-export function permanenciaPorDiaDaSemana(lista) {
-  return NOMES_DOS_DIAS.map((nome) => {
-    const doDia = lista.filter((c) => c.dia.startsWith(nome));
-    return { rotulo: nome.slice(0, 3), valor: Math.round(mediana(doDia.map((c) => c.minutos)) ?? 0), qtd: doDia.length };
-  });
-}
-
-export function permanenciaPorHora(horarios, mediaGeral) {
-  return [...horarios]
-    .sort((a, b) => ((a.hora + 18) % 24) - ((b.hora + 18) % 24))
-    .map((h) => ({ rotulo: `${String(h.hora).padStart(2, "0")}h`, valor: Math.round(h.media), qtd: h.n, variacao: variacaoSobre(h.media, mediaGeral) }));
-}
-
-const duasCasas = (hora) => String(hora).padStart(2, "0");
-
-// Relaciona a hora de maior faturamento com a de maior permanência.
-export function textoPicoDeFaturamento(pedidos, maisDemorado) {
-  const porHora = {};
-  pedidos.filter((o) => o.paymentStatus === "paid" && o.createdAtISO).forEach((o) => {
-    const h = new Date(o.createdAtISO).getHours();
-    porHora[h] = (porHora[h] || 0) + totalComTaxa(o);
-  });
-  const horaPico = Object.entries(porHora).sort((a, b) => b[1] - a[1])[0]?.[0];
-  if (horaPico == null || !maisDemorado) return null;
-  if (Number(horaPico) === maisDemorado.hora) {
-    return `O horário de pico de faturamento (${duasCasas(horaPico)}h) coincide com o de maior permanência — o giro de mesas nesse horário é o principal limitador de faturamento adicional.`;
-  }
-  return `O horário de pico de faturamento (${duasCasas(horaPico)}h) não coincide com o de maior permanência (${duasCasas(maisDemorado.hora)}h) — a demora não parece limitar o horário mais forte de vendas.`;
-}
-
-export const FILTROS_DE_PERMANENCIA_VAZIOS = { mesa: "", canal: "todos", status: "todos", faixa: "todas", somenteAcimaMedia: false };
-
-export const filtrosDePermanenciaAtivos = (f) => !!f.mesa || f.canal !== "todos" || f.status !== "todos" || f.faixa !== "todas" || f.somenteAcimaMedia;
-
-export function filtrarAtendimentos(lista, { busca, filtros: f, mediaGeral }) {
-  const termo = busca.trim().toLowerCase();
-  return lista.filter((c) => {
-    if (termo && !itemCombinaBusca(busca, [comandaVisivel(c.comanda), c.mesa, c.canal, c.formaPagamento], c.pedidos)) return false;
-    if (f.mesa.trim() && String(c.mesa || "").toLowerCase() !== f.mesa.trim().toLowerCase()) return false;
-    if (f.canal !== "todos" && c.canal !== f.canal) return false;
-    if (f.status !== "todos" && c.status !== f.status) return false;
-    if (f.faixa !== "todas" && faixaDaPermanencia(c.minutos) !== f.faixa) return false;
-    if (f.somenteAcimaMedia && c.minutos <= mediaGeral) return false;
-    return true;
-  });
-}
-
-const CAMPOS_DE_TEXTO = ["comanda", "mesa", "canal", "status"];
-
-export function ordenarAtendimentos(lista, { campo, dir }) {
-  const sentido = dir === "asc" ? 1 : -1;
-  return [...lista].sort((x, y) => {
-    if (CAMPOS_DE_TEXTO.includes(campo)) return sentido * String(x[campo] ?? "").localeCompare(String(y[campo] ?? ""), "pt-BR");
-    if (campo === "inicio" || campo === "fim") return sentido * (new Date(x[campo]) - new Date(y[campo]));
-    return sentido * ((x[campo] ?? 0) - (y[campo] ?? 0));
-  });
-}
-
-const rotuloDaSituacao = (status) => ESTOQUE_STATUS[status]?.label || status;
-
-// CSV com ponto e vírgula e BOM, aberto direto no Excel.
-export function csvDaPermanencia(lista) {
-  const linhas = lista.map((c) => [
-    c.comanda, c.mesa || "", c.canal, new Date(c.inicio).toLocaleString("pt-BR"), new Date(c.fim).toLocaleString("pt-BR"),
-    c.minutos, c.valor.toFixed(2), c.ticketMedio.toFixed(2), c.itens, rotuloDaSituacao(c.status),
-  ].join(";") + "\n");
-  return "\uFEFF" + "Comanda;Mesa;Canal;Abertura;Fechamento;Permanencia (min);Valor;Ticket medio;Itens;Status\n" + linhas.join("");
-}
-
-export function htmlDaPermanencia(lista, empresa, mediaGeral) {
-  const linhas = lista.map((c) => `<tr><td>${escHtml(comandaVisivel(c.comanda) || "—")}</td><td>${escHtml(c.mesa || "—")}</td><td>${c.canal}</td><td>${formatarDuracaoMin(c.minutos)}</td><td class="r">${formatCurrency(c.valor)}</td><td>${rotuloDaSituacao(c.status)}</td></tr>`).join("");
-  const css = [
-    "@page { size: A4; margin: 14mm; }",
-    "* { box-sizing: border-box; }",
-    "body { font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color:#0f172a; margin:0; }",
-    "h1 { font-size: 18px; margin-bottom: 4px; }",
-    "p.sub { color:#64748b; font-size: 11px; margin-bottom: 16px; }",
-    "table { width: 100%; border-collapse: collapse; font-size: 11px; }",
-    "th { text-align: left; text-transform: uppercase; letter-spacing: .5px; font-size: 9px; color: #64748b; border-bottom: 2px solid #e2e8f0; padding: 6px 8px; }",
-    "td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; }",
-    "td.r, th.r { text-align: right; }",
-  ].join("\n      ");
-  return [
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Permanência — ${empresa}</title>`,
-    "    <style>",
-    `      ${css}`,
-    "    </style></head><body>",
-    `      <h1>Relatório de Permanência — ${empresa}</h1>`,
-    `      <p class="sub">${lista.length} comanda(s) · Permanência média ${formatarDuracaoMin(Math.round(mediaGeral))}</p>`,
-    '      <table><thead><tr><th>Comanda</th><th>Mesa</th><th>Canal</th><th>Permanência</th><th class="r">Valor</th><th>Status</th></tr></thead>',
-    `      <tbody>${linhas}</tbody></table>`,
-    "      <script>window.onload=function(){window.print();}</script>",
-    "    </body></html>",
-  ].join("\n");
 }

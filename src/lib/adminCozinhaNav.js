@@ -41,7 +41,7 @@ export const ADMIN_OPERACAO_ITENS = itensDoMenu([
 export const ADMIN_VISAO_GERAL_ITENS = itensDoMenu([
   ["dashboard", "Dashboard"],
   ["copiloto", "Copiloto IA"],
-  ["relatorios", "Relatórios"],
+  ["relatorios", "Resultados"],
 ]);
 
 // O WhatsApp da loja tem grupo próprio no menu lateral.
