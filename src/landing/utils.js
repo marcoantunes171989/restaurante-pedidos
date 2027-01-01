@@ -1,4 +1,4 @@
-// Funções de apoio da landing: navegação por âncora e detecção da página inicial.
+// Navegação por âncora da landing.
 
 // Contêiner que rola de verdade na SPA: o #root (ver comentário em
 // src/index.css) e, se não existir, o próprio documento.
@@ -16,11 +16,4 @@ export function goTo(id) {
     return;
   }
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-// Página inicial = só a raiz do site ("/" ou "/index.html"). O `pathname` já
-// chega sem query string e sem âncora; resta ignorar as barras do final.
-export function ehPaginaInicial(pathname) {
-  const semBarraFinal = String(pathname || "/").replace(/\/+$/, "") || "/";
-  return ["/", "/index.html"].includes(semBarraFinal);
 }

@@ -9,5 +9,4 @@ Layout aprovado pelo Marco em 31/12/2026. Fica em `src/landing/` e abre em `/` q
 - **Formulário:** `components/LeadForm.jsx`, aberto por "Agendar apresentação". Nos planos, o botão abre o WhatsApp com o nome do plano.
 - **Planos:** nomes e destaque vêm de `src/config/pricing.js`.
 - **Google:** o `index.html` repete quatro perguntas das dúvidas; um teste confere se são iguais.
-- **Janela "Em breve"** (`components/PopupNovidades.jsx`): não abre mais, a seção Novidades ficou no lugar. O código continua no projeto até o Marco confirmar a exclusão.
 - **Telas:** `public/img/landing/telas/`, capturas reais com dados fictícios.

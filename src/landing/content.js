@@ -6,4 +6,3 @@
 
 export * from "./conteudo/pagina";
 export * from "./conteudo/formularioDeContato";
-export * from "./conteudo/popupNovidades";

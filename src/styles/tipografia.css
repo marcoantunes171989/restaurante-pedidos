@@ -62,8 +62,8 @@
   }
 
   /* Título escrito com até 12 px (text-xs, 10.5, 11 e 12) é rótulo: fica no
-     tamanho de apoio. O título do pop-up do site (.pp-landing-display) também fica de fora. */
-  body h2:not(.text-2xl, .text-3xl, .text-xs, .text-\[10\.5px\], .text-\[11px\], .text-\[12px\], .pp-titulo-item, .pp-landing-display, .pp-cupom *, .pp-landing *) {
+     tamanho de apoio. */
+  body h2:not(.text-2xl, .text-3xl, .text-xs, .text-\[10\.5px\], .text-\[11px\], .text-\[12px\], .pp-titulo-item, .pp-cupom *, .pp-landing *) {
     font-size: var(--pp-fs-subtitulo);
     font-weight: var(--pp-fw-subtitulo);
     line-height: 1.3;

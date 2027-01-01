@@ -3,7 +3,7 @@
 
    Índice (ordem de leitura = ordem da cascata, não reordenar sem testar):
      1.  Tailwind (base, components, utilities)
-     2.  Landing pública (escopo e pop-up)
+     2.  Landing pública (escopo)
      3.  Animações utilitárias (landing, carregamento)
      4.  Gráficos (foco, contêiner, tooltip)
      5.  Rolagem (overscroll, travamento do fundo)
@@ -24,44 +24,9 @@
    ===================================================================== */
 
 /* Escopo da landing: corte do overflow horizontal. O visual fica em
-   src/landing/landing.css; o Anton só aparece na janela de novidades. */
+   src/landing/landing.css. */
 .pp-landing {
   overflow-x: clip;
-}
-
-.pp-landing .pp-landing-display,
-.pp-landing-display {
-  font-family: "Anton", "Oswald", "Bebas Neue", Impact, sans-serif;
-  font-style: normal;
-  font-weight: 400;
-  letter-spacing: .02em;
-  text-transform: none;
-}
-
-/* Pop-up de novidades (PopupNovidades.jsx): fundo e painel entram em fade. */
-@keyframes pp-popup-fundo-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes pp-popup-painel-in {
-  from { opacity: 0; transform: translateY(24px) scale(0.98); }
-  to   { opacity: 1; transform: none; }
-}
-
-.pp-popup-fundo {
-  animation: pp-popup-fundo-in 220ms ease-out both;
-}
-
-.pp-popup-painel {
-  animation: pp-popup-painel-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pp-popup-fundo,
-  .pp-popup-painel {
-    animation: none;
-  }
 }
 
 /* Sem flash cinza ao tocar em links e botões da landing. */

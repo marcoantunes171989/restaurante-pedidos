@@ -62,7 +62,7 @@ export const RECURSOS = [
 
 // `selo` é "Novo" ou "Em breve": mude aqui quando o recurso for liberado para os clientes.
 export const NOVIDADE_EM_DESTAQUE = {
-  selo: "Em breve",
+  selo: "Novo",
   titulo: "Atendente com IA no WhatsApp",
   desc: "O cliente conversa, tira dúvidas do cardápio e faz o pedido no número da sua loja.",
   itens: ["Pedido montado a partir do seu cardápio", "Preço, horário e opções conferidos pelo sistema", "Avisos do andamento para o cliente", "Sua equipe assume a conversa quando quiser"],
@@ -116,7 +116,7 @@ export const DUVIDAS = [
   moldeDuvida("Funciona com mesa, comanda e balcão?", "Sim. Você usa os três ao mesmo tempo, com transferência de mesa, divisão de itens e fechamento de conta."),
   moldeDuvida("Dá para separar pedidos de cozinha e bar?", "Sim. Cada produto pertence a um setor, com fila e impressão próprias."),
   moldeDuvida("Ele emite nota fiscal?", "Sim, com o módulo de NFC-e e NF-e, ativado depois da configuração fiscal da empresa. Nesta fase, a NF-e é voltada a São Paulo."),
-  moldeDuvida("O cliente vai poder pedir pelo WhatsApp?", "Em breve. O atendente com IA monta o pedido pelo seu cardápio, e o sistema confere tudo antes de enviar para a cozinha."),
+  moldeDuvida("O cliente pode pedir pelo WhatsApp?", "Sim. O atendente com IA monta o pedido pelo seu cardápio, e o sistema confere tudo antes de enviar para a cozinha."),
   moldeDuvida("Tem programa de fidelidade?", "Sim. Há cadastro e histórico de clientes, promoções, cupons e pontos com recompensas."),
   moldeDuvida("Tem integração com iFood?", "Está em desenvolvimento e chega em breve."),
   moldeDuvida("Como funcionam implantação, suporte e valores?", "Na apresentação, entendemos a sua estrutura e indicamos a configuração, a implantação e a proposta mais adequadas."),
