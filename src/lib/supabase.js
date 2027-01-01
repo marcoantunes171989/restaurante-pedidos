@@ -1895,24 +1895,6 @@ export async function criarChamado(c) {
   return dbParaChamado(data)
 }
 
-// "Pergunte ao Copiloto": chama a Serverless Function /api/copiloto-ia (mesma
-// origem, na Vercel). A chave da API (ANTHROPIC_API_KEY) fica só no servidor.
-// Lança erro se a função ou a chave não estiverem ativas, para o front cair no
-// motor de análise local (tolerante). Devolve a resposta estruturada do
-// endpoint seguro: { resultado, dataPeriod, modelo, atualizadoEm, bloqueado? }.
-// `signal` permite cancelar a requisição em andamento (botão "Interromper
-// resposta" ou troca de filtro).
-async function perguntarCopilotoIA({ resumoDados = '', pergunta, historico = [], dataPeriod = '', signal }) {
-  const token = await exigirTokenDaSessao()
-  const resposta = await fetch('/api/copiloto-ia', {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify({ resumoDados, pergunta, historico, dataPeriod }), signal,
-  })
-  let corpo = {}
-  try { corpo = await resposta.json() } catch { /* resposta que não é JSON */ }
-  if (!resposta.ok || corpo?.error) throw new Error(corpo?.error || `Erro ${resposta.status} ao consultar a IA.`)
-  return corpo
-}
 export async function atualizarChamado(id, { status, atendidoPor }) {
   const campos = { status }
   if (status === 'atendido') campos.atendido_em = new Date().toISOString()
@@ -4578,7 +4560,7 @@ export {
   excluirCupom, escutarCupons, validarCupom, rpcSetoresPublico, fetchImpressoras,
   inserirImpressora, atualizarImpressora, excluirImpressora, escutarImpressoras, fetchOperadoresCaixa,
   inserirOperadorCaixa, atualizarOperadorCaixa, excluirOperadorCaixa, escutarOperadoresCaixa, abrirCaixa,
-  perguntarCopilotoIA, rpcCriarPedidoPublico, fetchLojaPublica, escutarLojaPublica, fetchCategoriasPublicas,
+  rpcCriarPedidoPublico, fetchLojaPublica, escutarLojaPublica, fetchCategoriasPublicas,
   fetchProdutosPublicos, fetchGruposOpcoesPublicos, fetchOpcoesPublicas, fetchPromocoesPublicas,
   persistirUsuarioCampos, criarUsuarioNoBanco, fetchUsuarioPorEmail, criarAuthUsuarioViaSignUp, aguardarSessao,
   fetchFormasPagamento, inserirFormaPagamento, atualizarFormaPagamento, escutarFormasPagamento, registrarPagamento,

@@ -4404,9 +4404,9 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
             <CopilotoIA
               key={lojaInfo?.id}
               orders={dashboardOrders} products={dashboardProducts}
-              pesquisas={filtrarPorLojaEstrita(pesquisas, lojaInfo?.id)}
+              pesquisas={filtrarPorLojaEstrita(pesquisas, lojaInfo?.id)} supabase={supabase} lojaId={lojaInfo?.id ?? null}
               lojaNome={lojaInfo?.nome || ""}
-              irPara={setAdminSection}
+              telaLiberada={(id) => itensValidos.includes(id) && canAccessModule(id, planoCtx)} irPara={setAdminSection}
               irParaRelatorio={abrirRelatorio}
             />
           ))}

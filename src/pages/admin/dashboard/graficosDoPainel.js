@@ -30,7 +30,7 @@ function porHorario({ pagos }) {
  * Quanto a loja vende em cada segunda, terça… (média): somar daria vantagem ao dia que aparece mais vezes no período.
  * Só dias já fechados: o dia de hoje pela metade puxaria o valor dele para baixo.
  */
-function porDiaDaSemana({ pagos, janela, dias, emAndamento }) {
+export function porDiaDaSemana({ pagos, janela, dias, emAndamento }) {
   const fechados = emAndamento ? dias - 1 : dias;
   if (fechados < DIAS_PARA_MEDIR_A_SEMANA) return null;
   const vezes = Array(7).fill(0);
