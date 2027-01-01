@@ -11,12 +11,14 @@ const Resultados = React.lazy(() => import("../pages/admin/resultados/Resultados
 
 /** `irPara(tela)`, `mudarDeTela(aba)` e `telaLiberada(tela)` são do menu. */
 export function RelatoriosAdmin({ orders, products, pesquisas = [], pdvs = [], lojaInfo, aba: abaProp = "geral", vendePorPeso = false, mudarDeTela, irPara, telaLiberada = () => false }) {
-  const filtro = useFiltroDePeriodo("30");
+  const dasVendas = useFiltroDePeriodo("30");
+  const dasPesquisas = useFiltroDePeriodo("tudo"); // são poucas respostas: em 30 dias a maioria ficava escondida
   const dados = useDadosVendas();
   // Aviso que abre uma lista já filtrada ("14 clientes sumiram"). `vez` recria a tela; menu lateral não traz filtro.
   const [salto, setSalto] = useState({ vez: 0, aba: null, filtro: null });
   const visivel = (id) => relatorioVisivelNaLoja(id, { vendePorPeso });
   const aba = ehIdRelatorioValido(abaProp) && relatorioVisivelNaLoja(abaProp, { vendePorPeso }) ? abaProp : "geral";
+  const filtro = aba === "satisfacao" ? dasPesquisas : dasVendas;
 
   function abrir({ tela, aba: outra, filtro: filtroDaLista }) {
     if (tela) { irPara(tela); return; }

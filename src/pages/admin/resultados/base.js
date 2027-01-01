@@ -18,13 +18,14 @@ export function montarBase({ orders = [], products = [], pesquisas = [], pdvs = 
   const janela = janelaDoPeriodo({ periodo, ini, fim, orders, agora });
   const resumo = resumoVendas(pedidos, products);
   const resumoAntes = anterior.pedidos.length ? resumoVendas(anterior.pedidos, products) : null;
+  // Em "Tudo" entra toda pesquisa, mesmo a respondida antes do primeiro pedido da lista.
   const noIntervalo = ([a, b]) => pesquisas.filter((q) => { const d = new Date(q.criadoEmISO); return d >= a && d <= b; });
   const datasDeAntes = anterior.janela ? textoDoIntervalo(anterior.janela) : "";
   return {
     orders, products, pdvs, turnos, periodo, ini, fim, agora, janela,
     pedidos, pagos: resumo.pagos, cancelados: pedidos.filter(ehCancelado), resumo,
     pedidosAntes: anterior.pedidos, pagosAntes: resumoAntes?.pagos || [], resumoAntes,
-    pesquisas: noIntervalo(janela), pesquisasAntes: anterior.janela ? noIntervalo(anterior.janela) : [],
+    pesquisas: periodo === "tudo" ? pesquisas : noIntervalo(janela), pesquisasAntes: anterior.janela ? noIntervalo(anterior.janela) : [],
     datas: textoDoIntervalo(janela), datasDeAntes,
     semBase: anterior.semHistorico ? "Ainda sem histórico para comparar" : "Sem período anterior para comparar",
   };

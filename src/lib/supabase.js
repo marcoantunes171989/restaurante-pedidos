@@ -1975,12 +1975,24 @@ function dbParaPesquisa(r) {
     notas: { exp_geral: r.exp_geral, facilidade: r.facilidade, tempo: r.tempo, qualidade: r.qualidade, cardapio: r.cardapio, atendimento: r.atendimento, status_pedido: r.status_pedido, recomendacao: r.recomendacao },
     comentario: r.comentario ?? "", etiquetas: Array.isArray(r.etiquetas) ? r.etiquetas : [], criadoEmISO: r.criado_em }
 }
+// Nota que o cliente respondeu no WhatsApp (migration 314): é uma nota só, a da experiência com o pedido.
+function dbParaPesquisaDoWhatsapp(r) {
+  return { id: `whatsapp-${r.id}`, pedidoId: r.pedido_id, lojaId: r.loja_id, clienteTelefone: r.telefone ?? null, mesa: null, origem: 'whatsapp',
+    notas: { exp_geral: r.nota }, comentario: r.comentario ?? "", etiquetas: [], criadoEmISO: r.respondida_em ?? r.enviada_em }
+}
+// Todas as pesquisas respondidas: as do cardápio e as do WhatsApp. Uma origem com falha não esconde a outra.
 export async function fetchPesquisas() {
-  try {
-    const { data, error } = await lerAte(() => supabase.from('tab_pesquisa_satisfacao').select('*').order('criado_em', { ascending: false }), 5000)
-    if (error || !data) return []
-    return data.map(dbParaPesquisa)
-  } catch { return [] }
+  const ler = async (montar, converter) => {
+    try {
+      const { data, error } = await lerAte(montar, 5000)
+      return error || !data ? [] : data.map(converter)
+    } catch { return [] }
+  }
+  const [doCardapio, doWhatsapp] = await Promise.all([
+    ler(() => supabase.from('tab_pesquisa_satisfacao').select('*').order('criado_em', { ascending: false }), dbParaPesquisa),
+    ler(() => supabase.from('tab_whatsapp_pesquisa').select('id, loja_id, pedido_id, telefone, nota, comentario, enviada_em, respondida_em').eq('status', 'respondida').order('respondida_em', { ascending: false }), dbParaPesquisaDoWhatsapp),
+  ])
+  return [...doCardapio, ...doWhatsapp]
 }
 export function escutarPesquisas(onMudanca) {
   const reload = async () => { onMudanca(await fetchPesquisas()) }

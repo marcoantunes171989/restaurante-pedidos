@@ -203,3 +203,10 @@ export const linhaCsvDaVenda = (v) => [
   textoDaNota(v.notas?.[0]), v.origem === "reconstruida" ? "Reconstruída" : "Na venda",
   v.estorno ? `Estornada em ${dataHora(v.estorno.quando)} por ${v.estorno.por || "—"}` : "Válida", v.estorno?.motivo || "",
 ];
+
+/** Quando saiu cada pesquisa do WhatsApp que o cliente não respondeu (migration 314). */
+export async function enviadasSemResposta(supabase, lojaId) {
+  const { data, error } = await supabase.from("tab_whatsapp_pesquisa").select("enviada_em").eq("loja_id", lojaId).in("status", ["enviada", "expirada"]).order("enviada_em", { ascending: false }).limit(1000);
+  if (error) throw error;
+  return (data || []).map((l) => new Date(l.enviada_em));
+}

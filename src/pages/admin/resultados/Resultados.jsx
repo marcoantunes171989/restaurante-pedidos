@@ -4,6 +4,8 @@ import FiltroPeriodo from "../../../components/FiltroPeriodo.jsx";
 import { TURNOS_PADRAO, buscarTurnos } from "../../../lib/turnosDoDia.js";
 import { rotuloPeriodoSelecionado } from "../../../lib/periodos.js";
 import { abrirPdf, baixarExcel } from "./exportar.js";
+import { enviadasSemResposta } from "../../../lib/relatorios/historicos.js";
+import { useConsulta } from "../relatorios/useConsulta.js";
 import { montarBase } from "./base.js";
 import { plural } from "./formatos.js";
 import { criterios } from "./pesquisa.js";
@@ -50,7 +52,7 @@ function TabelaDaTela({ tabela, filtroInicial, aba, sobre, abas, abrirLinha, abe
   return (
     <div ref={quadro} className="rs-ancora">
       <Pesquisa key={aba} titulo={tabela.titulo} colunas={tabela.colunas} linhas={t.visiveis} total={total} exportar={exportar} abas={abas}
-        apoio={t.pesquisando ? `${plural(t.achadas.length, tabela.unidade)} na sua pesquisa` : `${plural(tabela.linhas.length, tabela.unidade)}${tabela.semPeriodo ? ", situação de agora" : ""}`}
+        apoio={t.pesquisando ? `${plural(t.achadas.length, tabela.unidade)} na sua pesquisa` : `${plural(tabela.linhas.length, tabela.unidade)}${tabela.semPeriodo ? ", situação de agora" : ""}${tabela.aviso ? `. ${tabela.aviso}` : ""}`}
         busca={t.busca} buscar={tabela.linhas.length > 1 ? t.buscar : undefined} dicaDaBusca={tabela.busca} filtros={t.listaDeFiltros} limpar={t.pesquisando ? t.limpar : undefined}
         ordem={t.ordem} ordenarPor={t.ordenarPor} abrir={tabela.abre ? abrirLinha : undefined} podeAbrir={tabela.podeAbrir} aberta={aberta} noCelular={tabela.noCelular}
         vazio={tabela.linhas.length ? undefined : "Nada no período escolhido."} mostrando={`${t.visiveis.length} de ${t.achadas.length}`} verMais={t.faltam ? t.verMais : undefined} />
@@ -73,7 +75,8 @@ export default function Resultados({ aba, telas, mudarDeTela, filtroDaTela: f, f
   }, [supabase, lojaId]);
 
   const base = useMemo(() => montarBase({ orders, products, pesquisas, pdvs, turnos, periodo, ini, fim }), [orders, products, pesquisas, pdvs, turnos, periodo, ini, fim]);
-  const tela = useMemo(() => MONTAR[aba](base, pesquisas), [aba, base, pesquisas]);
+  const semResposta = useConsulta(() => (aba === "satisfacao" && lojaId != null ? enviadasSemResposta(supabase, lojaId) : Promise.resolve(null)), `${aba}:${lojaId}`).dados;
+  const tela = useMemo(() => MONTAR[aba](base, pesquisas, semResposta || undefined), [aba, base, pesquisas, semResposta]);
   const loja = lojaInfo?.nome || "Restaurante";
   const rotulo = rotuloPeriodoSelecionado(periodo, ini, fim);
   const sobre = (semPeriodo) => [["Empresa", loja], semPeriodo ? ["Situação", "de agora"] : ["Período", base.datas === rotulo ? rotulo : `${base.datas} (${rotulo.toLowerCase()})`]];

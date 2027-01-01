@@ -59,7 +59,7 @@ export const notasValidasDe = (notas) => Object.values(notas || {}).filter(notaV
 
 export const mediaNotasValidas = (notas) => mediaOuNulo(notasValidasDe(notas));
 
-export const rotuloDoCanal = (o) => (o === "externo" ? "Delivery" : o === "mesa" ? "Mesa" : (o || "Outro"));
+export const rotuloDoCanal = (o) => (o === "externo" ? "Delivery" : o === "mesa" ? "Mesa" : o === "whatsapp" ? "WhatsApp" : (o || "Outro"));
 export function telefoneMascarado(telefone) {
   const digitos = String(telefone || "").replace(/\D/g, "");
   return digitos.length >= 4 ? `****-${digitos.slice(-4)}` : "—";

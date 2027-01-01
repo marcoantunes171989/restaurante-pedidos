@@ -80,6 +80,21 @@ describe("contas das telas", () => {
     expect(numeros[2]).toMatchObject({ valor: "1", ruim: true });
     expect(tabela.linhas.map((q) => q.pedido.id)).toEqual([ORDERS[0].id, ORDERS[1].id]);
   });
+  it("satisfação soma cardápio e WhatsApp, mostra quem só comentou e diz o que ficou de fora", () => {
+    const todas = [...PESQUISAS,
+      { id: "whatsapp-1", pedidoId: ORDERS[2].id, criadoEmISO: ha(3), notas: { exp_geral: 4 }, comentario: "", origem: "whatsapp" },
+      { id: 3, pedidoId: null, criadoEmISO: ha(4), notas: {}, comentario: "Só comentei", origem: "externo" },
+      { id: 4, pedidoId: null, criadoEmISO: ha(200), notas: { exp_geral: 5 }, comentario: "", origem: "mesa" }];
+    const recente = MONTAR.satisfacao(base({ pesquisas: todas }), todas, [new Date(ha(5)), new Date(ha(100))]);
+    expect(recente.tabela.linhas).toHaveLength(4);
+    expect(recente.tabela.aviso).toBe("1 outra está fora do período escolhido. 1 enviada no WhatsApp não foi respondida");
+    const onde = recente.tabela.colunas.find((c) => c.id === "onde");
+    expect(recente.tabela.linhas.map((q) => textoDe(onde, q))).toContain("WhatsApp");
+    expect(recente.numeros[1]).toMatchObject({ valor: "66,7%", detalhe: "2 clientes" }); // só quem deu nota
+    const tudo = MONTAR.satisfacao(base({ pesquisas: todas, periodo: "tudo" }), todas);
+    expect(tudo.tabela.linhas).toHaveLength(5); // mais antiga que o primeiro pedido
+    expect(tudo.tabela.aviso).toBe("");
+  });
   it("estoque avisa o que repor", () => {
     const { tabela } = MONTAR.estoque(base());
     const situacao = tabela.colunas.find((c) => c.id === "situacao");
@@ -164,6 +179,11 @@ describe("tela", () => {
     expect(texto()).toContain("Imprimir ou enviar");
     await clicar(botao("Ver completo"));
     expect(document.querySelector("[role=dialog]")).not.toBeNull();
+  }, 30000);
+
+  it("satisfação abre com todas as pesquisas; as vendas continuam em 30 dias", async () => {
+    await montar("satisfacao", { pesquisas: [...PESQUISAS, { ...PESQUISAS[0], id: 9, criadoEmISO: ha(200) }] });
+    expect(document.querySelectorAll(".rs-tabela tbody tr")).toHaveLength(3);
   }, 30000);
 
   it("loja sem balança cai na visão geral e não mostra Quilo", async () => {
