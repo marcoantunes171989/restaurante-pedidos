@@ -1,3 +1,27 @@
+/* Cozinha: a tela é lida de longe, então a letra é maior em qualquer aparelho. */
+@media screen {
+  .pp-cozinha {
+    --pp-fs-texto: 16px;
+    --pp-fs-item: 18px;
+    --pp-fs-botao: 16px;
+    --pp-fs-secundario: 14px;
+  }
+
+  body .pp-cozinha .text-\[12px\]:not(input, select, textarea, label) {
+    font-size: var(--pp-fs-secundario);
+  }
+}
+
+/* Celular: topo e abas da cozinha ficam na letra comum para caber; os pedidos seguem maiores. */
+@media screen and (max-width: 640px) {
+  .pp-cozinha :is(header.text-white, .grid-cols-3) {
+    --pp-fs-texto: 14px;
+    --pp-fs-item: 16px;
+    --pp-fs-botao: 14px;
+    --pp-fs-secundario: 13px;
+  }
+}
+
 /* =====================================================================
    CONFORTO POR APARELHO (docs/dev/tipografia.md)
    O que decide é o TOQUE, não a largura: iPad deitado tem largura de

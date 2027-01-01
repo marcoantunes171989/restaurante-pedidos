@@ -38,6 +38,11 @@ Layout aprovado em 31/12/2026 e tamanhos revistos em 01/01/2027, em `src/login/l
 usam **16 px**, os botões **15 px**, o texto e os rótulos **14 px**, dicas, erros e avisos **13 px** e o título da
 etapa **24 px**. A frase sobre a foto é marca, não texto corrido. Todo alvo de toque tem 44 px.
 
+## Exceção: cozinha (01/01/2027)
+
+A tela da cozinha (`.pp-cozinha`, em `src/styles/conforto.css`) é lida de longe: item, texto e botão **16 px**, mesa e
+pedido **18 px**, apoio **14 px**, em qualquer aparelho. Medida provisória até a etapa da cozinha na repaginação.
+
 ## De fora
 
 - Impressão: tamanhos não mudam. Os relatórios usam a Inter embutida por `estiloFonteImpressao()`

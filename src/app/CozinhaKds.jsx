@@ -402,12 +402,12 @@ export default function CozinhaKds({
 
   return (
     <div
-      className="pdv-toque fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#012E46]"
+      className="pdv-toque pp-cozinha fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#012E46]"
       style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}
     >
       {/* Cabeçalho petróleo */}
-      <header className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2.5 pt-1 text-white sm:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pb-2.5 pt-1 text-white sm:px-6">
+        <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-2.5">
           <LogoPP size={30} />
           <div className="min-w-0">
             <p className="break-words text-base font-semibold leading-tight">
