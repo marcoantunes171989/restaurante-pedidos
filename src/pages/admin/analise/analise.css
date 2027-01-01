@@ -1,0 +1,70 @@
+/* Análise Gerencial (docs/dev/analise-gerencial.md): usa a base de dashboardPainel.css e só acrescenta o que é dela. */
+.ag .ag-resumo{font-size:var(--pp-fs-item);line-height:24px}
+.ag-causas{flex:0 1 440px;min-width:0}
+.ag-causas p+p{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:10px 0;border-bottom:1px solid #EDF1F3}
+.ag-causas b{white-space:nowrap}
+
+/* Duas barras por ponto */
+.ag-leitura{gap:2px 22px!important}
+.ag .ag-leitura b{font-size:inherit}
+.ag-leitura i{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:3px;background:#A9C3D0}
+.ag-leitura .ag-agora{background:var(--pp-petroleo)}
+.ag-leitura .dp-mudanca{font-weight:600}
+.ag-par{gap:2px}
+.ag-par>span{flex:0 1 40%;min-width:0;max-width:44px;border-radius:6px;transition:background-color .15s}
+.ag-antes{background:#DCE6EB}
+.ag-par .dp-barra{background:#94B3C2}
+.ag-par.dp-vista .ag-antes{background:#C3D5DE}.ag-par.dp-vista .dp-barra{background:#6F97AA}
+.ag-par.dp-fixa .ag-antes{background:#A9C3D0}
+.ag-par.dp-fixa .dp-barra{background:var(--pp-petroleo)}
+.ag-curto{display:none}
+
+/* Sete quadros: 7+5, 6+6 e três de 4; sem comparação, os produtos saem */
+.dp-grade.ag-grade>:first-child{grid-column:span 7}
+.dp-grade.ag-grade>:nth-child(2){grid-column:span 5}
+.dp-grade.ag-grade>:nth-child(3):nth-last-child(5),.dp-grade.ag-grade>:nth-child(4):nth-last-child(4){grid-column:span 6}
+
+/* O que mudou */
+.ag-tabela{width:100%;margin-top:10px;border-collapse:collapse}
+.ag .ag-tabela :is(thead,tr,th){background:none;font-size:inherit}
+.pp-admin-module .pp-admin-content .ag-tabela th{text-transform:none}
+.ag .ag-tabela tbody th{color:inherit;font-weight:400}
+.ag-tabela :is(th,td){padding:11px 0;border-top:1px solid #EDF1F3;line-height:20px;text-align:right;font-weight:400;white-space:nowrap}
+.ag .ag-tabela thead th{padding:8px 0;border:0;font-size:var(--pp-fs-label);font-weight:500;color:var(--pp-cinza-texto)}
+.ag-tabela tbody th{text-align:left;white-space:normal}
+.ag-col-antes,.ag-col-mudanca{color:var(--pp-cinza-texto)}
+.ag-tabela .ag-col-agora,.ag .ag-tabela .dp-mudanca{font-weight:600}
+.ag-tabela .ag-col-agora{color:var(--pp-petroleo)}
+
+/* Em resumo, produtos e grupos */
+.ag-frases{flex:1;display:flex;flex-direction:column;justify-content:space-around}
+.ag-frases li{min-height:60px}
+.dp-ponto.ag-bom{background:#2F9E52}
+.ag .dp-lista .dp-mudanca{flex:none;font-weight:600}
+.ag-pares{gap:18px}
+.ag-barra-agora,.ag-barra-antes{height:7px;border-radius:4px}
+.ag-barra-agora{margin-top:7px;background:var(--pp-petroleo)}
+.ag-barra-antes{margin-top:3px;background:#C3D5DE}
+.ag .ag-pares .dp-detalhe{display:flex;margin-top:5px}
+
+@container (max-width:999px){
+  .ag-causas{flex:1 0 100%}
+  .dp-grade.ag-grade>:is(:first-child,:nth-child(2)){grid-column:1/-1}
+  .dp-grade.ag-grade>:nth-child(n+3){grid-column:span 6}
+  .dp-grade.ag-grade>:last-child:nth-child(n){grid-column:1/-1}
+}
+@container (max-width:699px){
+  .dp-grade.ag-grade.ag-grade>:nth-child(n):nth-last-child(n){grid-column:1/-1}
+  .ag-causas p+p{gap:16px}
+  .ag-longo{display:none}.ag-curto{display:inline}
+  /* Cada indicador em duas linhas: nome e valor, antes e mudança */
+  .ag-tabela,.ag-tabela tbody{display:block}
+  .ag-tabela thead{display:none}
+  .ag-tabela tr{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:11px 0;border-top:1px solid #EDF1F3}
+  .ag-tabela :is(tbody th,td){padding:0;border:0}
+  .ag-tabela tbody th{grid-area:1/1}
+  .ag-tabela .ag-col-agora{grid-area:1/2;font-size:var(--pp-fs-item)}
+  .ag-tabela .ag-col-antes{grid-area:2/1;text-align:left;font-size:var(--pp-fs-label)}
+  .ag-tabela .ag-col-antes:before{content:"antes "}
+  .ag-tabela .ag-col-mudanca{grid-area:2/2;font-size:var(--pp-fs-label)}
+}

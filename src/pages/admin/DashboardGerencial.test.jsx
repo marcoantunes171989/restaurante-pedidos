@@ -94,7 +94,7 @@ describe("Dashboard e Análise Gerencial", () => {
 
   it("a Análise Gerencial traz só comparativos", () => {
     const texto = renderToStaticMarkup(<AnaliseGerencial />);
-    for (const trecho of ["comparado com", "Antes:", "Faturamento nos dois períodos", "Produtos em alta", "Produtos em queda", "Canais de venda", "Formas de pagamento"]) {
+    for (const trecho of ["O que mudou", "Em resumo", "Turnos do dia", "Formas de pagamento"]) {
       expect(texto).toContain(trecho);
     }
     expect(texto).not.toMatch(/O que fazer agora|Em aberto|Mesas abertas|Repor estoque|Financeiro|Documentos fiscais/);

@@ -1,5 +1,6 @@
-// Peças usadas pelos quadros do Dashboard.
-import { reais } from "./formatos.js";
+// Peças usadas pelos quadros do Dashboard e da Análise Gerencial.
+import { variacaoPct } from "../../../lib/relatorios/analiseVendas.js";
+import { pct, reais } from "./formatos.js";
 
 const SEM_DADOS = "Sem dados no período.";
 
@@ -11,6 +12,17 @@ export function Cartao({ titulo, vazio, children }) {
       {vazio ? <p className="dp-vazio">{vazio === true ? SEM_DADOS : vazio}</p> : children}
     </section>
   );
+}
+
+/**
+ * "12,0% a mais", na cor de melhora ou piora. Sem percentual possível (ou com `emValor`), mostra a diferença no próprio valor.
+ * `menosEhBom`: para cancelamento.
+ */
+export function Mudanca({ par: [agora, antes], texto = reais, emValor = false, menosEhBom = false }) {
+  const diferenca = agora - antes;
+  if (Math.abs(diferenca) < 0.005) return <span>Igual</span>;
+  const percentual = emValor ? null : variacaoPct(agora, antes);
+  return <span className={`dp-mudanca ${diferenca > 0 !== menosEhBom ? "dp-bom" : "dp-ruim"}`}>{percentual != null ? pct(Math.abs(percentual)) : texto(Math.abs(diferenca))} a {diferenca > 0 ? "mais" : "menos"}</span>;
 }
 
 /** Nome e valor na mesma linha, com uma barra deitada proporcional ao primeiro. */

@@ -6,6 +6,7 @@ import CampoSimNao from "../../components/admin/CampoSimNao";
 import ControleFinanceiroCaixa from "../../components/admin/ControleFinanceiroCaixa";
 import ImpressaoQzTray from "../../components/admin/ImpressaoQzTray";
 import MetaFaturamento from "../../components/admin/MetaFaturamento";
+import TurnosDoDia from "../../components/admin/TurnosDoDia";
 import RegraDoFornecedor from "../../components/admin/RegraDoFornecedor";
 import ParametroQrLogin from "../../components/admin/ParametroQrLogin";
 import { GrupoConfig, LinhaConfig } from "../../components/admin/LayoutConfig";
@@ -97,6 +98,8 @@ export default function ConfiguracoesAdmin({ lojaInfo, currentUser = null, supab
         financeiro={financeiro} semBanco={<TaxaServicoLocal lojaId={lojaInfo?.id} />} />
       <RegraDoFornecedor key={`fornecedor-${lojaInfo?.id ?? "sem-loja"}`} lojaId={lojaInfo?.id ?? null} />
       <MetaFaturamento key={`meta-${lojaInfo?.id ?? "sem-loja"}`} supabase={supabase} lojaId={lojaInfo?.id ?? null}
+        podeEditar={ehAdministrador(currentUser)} />
+      <TurnosDoDia key={`turnos-${lojaInfo?.id ?? "sem-loja"}`} supabase={supabase} lojaId={lojaInfo?.id ?? null}
         podeEditar={ehAdministrador(currentUser)} />
       <ParametroQrLogin key={`qr-${lojaInfo?.id ?? "sem-loja"}`} supabase={supabase} lojaId={lojaInfo?.id ?? null}
         podeEditar={ehAdministrador(currentUser)} />

@@ -1,9 +1,8 @@
 import { useState } from "react";
 import FiltroPeriodo from "../../../components/FiltroPeriodo.jsx";
-import { variacaoPct } from "../../../lib/relatorios/analiseVendas.js";
 import GraficoBarras from "./GraficoBarras.jsx";
-import { Cartao, ListaDeBarras } from "./Pecas.jsx";
-import { SEM_VALOR, inteiro, parteDe, pct, reais } from "./formatos.js";
+import { Cartao, ListaDeBarras, Mudanca } from "./Pecas.jsx";
+import { SEM_VALOR, inteiro, parteDe, reais } from "./formatos.js";
 import "./dashboardPainel.css";
 
 const SEM_VENDA = "Nenhuma venda paga no período.";
@@ -14,14 +13,6 @@ const NENHUMA = () => false;
 const semAno = (texto) => texto.replace(/^(\d\d\/\d\d(?: a \d\d\/\d\d)?)\/\d{4}$/, "$1");
 /** "de 02/12 a 31/12" ou, em um dia só, "em 31/12". */
 const noPeriodo = (texto) => `${texto.includes(" a ") ? "de" : "em"} ${semAno(texto)}`;
-
-/** "12,0% a mais", na cor de melhora ou piora. Sem percentual possível, mostra a diferença no próprio valor. */
-function Mudanca({ par: [agora, antes], texto = reais }) {
-  const diferenca = agora - antes;
-  if (Math.abs(diferenca) < 0.005) return <span>Igual</span>;
-  const percentual = variacaoPct(agora, antes);
-  return <span className={`dp-mudanca ${diferenca > 0 ? "dp-bom" : "dp-ruim"}`}>{percentual != null ? pct(Math.abs(percentual)) : texto(Math.abs(diferenca))} a {diferenca > 0 ? "mais" : "menos"}</span>;
-}
 
 function Comparacao({ par, periodos: p, emHoje }) {
   if (par[1] == null) return p.motivo;

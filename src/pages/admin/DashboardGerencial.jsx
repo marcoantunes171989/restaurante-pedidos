@@ -6,7 +6,7 @@ import { completarSeries, fetchLancamentosCompletos } from "../../lib/supabase.j
 import DashboardPainel from "./dashboard/DashboardPainel.jsx";
 import { janelaDoPeriodo, montarDadosDoDashboard } from "./dashboard/dadosDoDashboard.js";
 import { buscarNotas, useAvisoDeLancamentos, useBusca, useDepoisDeParar, useRelogio } from "./dashboard/useDadosAoVivo.js";
-import { useFiltroDePeriodo } from "./indicadoresGerenciais.js";
+import { useFiltroDePeriodo } from "./useFiltroDePeriodo.js";
 
 const SEM_LOJA_FINANCEIRO = { situacao: "ok", lancamentos: [] };
 const SEM_LOJA_FISCAL = { situacao: "ok", notas: [], ambiente: "producao" };

@@ -14,8 +14,6 @@ const lancamentos = [
 ];
 
 vi.mock("../../lib/supabase.js", async (original) => ({ ...(await original()), completarSeries: vi.fn(async () => "ok"), fetchLancamentosCompletos: vi.fn(async () => lancamentos) }));
-vi.mock("../../lib/fiscal/vendaCaixa.js", async (original) => ({ ...(await original()), listarVendasCaixa: vi.fn(async () => ({ ok: true, vendas: [] })) }));
-vi.mock("../../lib/fiscal/notasFiscais.js", async (original) => ({ ...(await original()), listarDocumentosFiscais: vi.fn(async () => []) }));
 
 import AnaliseGerencial from "./AnaliseGerencial.jsx";
 import { montarDadosDoDashboard } from "./dashboard/dadosDoDashboard.js";
@@ -43,8 +41,22 @@ describe("Sobrou da Análise Gerencial", () => {
 
     root = createRoot(document.body.appendChild(document.createElement("div")));
     await act(async () => root.render(<AnaliseGerencial orders={orders} products={products} supabase={{}} lojaId={1} />));
-    const cartao = [...document.querySelectorAll("article")].find((a) => a.textContent.startsWith("Sobrou (estimado)")).textContent.replace(/\u00a0/g, " ");
-    expect(cartao).toContain("R$ 85,00");
-    expect(cartao).toContain("Antes: R$ 60,00");
+    const linha = [...document.querySelectorAll("tbody tr")].find((t) => t.textContent.startsWith("Sobrou (estimado)"));
+    expect([...linha.querySelectorAll("td")].map((c) => c.textContent)).toEqual(["R$ 60,00", "R$ 85,00", "41,7% a mais"]);
+  });
+
+  it("o botão da frase só aparece para quem tem a tela", async () => {
+    const caiu = [venda(1, 1, 1, { total: 100, taxa: 0 }), venda(2, 8, 3, { total: 300, taxa: 0 }), venda(3, 20, 1, { total: 100, taxa: 0 })];
+    const irPara = vi.fn();
+    const montar = async (telaLiberada) => {
+      root = createRoot(document.body.appendChild(document.createElement("div")));
+      await act(async () => root.render(<AnaliseGerencial orders={caiu} products={products} supabase={{}} lojaId={1} telaLiberada={telaLiberada} irPara={irPara} />));
+      return document.querySelector('button[aria-label="Ver produtos: Prato vendeu menos"]');
+    };
+    expect(await montar(() => false)).toBeNull();
+    act(() => root.unmount());
+    const botao = await montar((id) => id === "products");
+    act(() => botao.click());
+    expect(irPara).toHaveBeenCalledWith("products");
   });
 });

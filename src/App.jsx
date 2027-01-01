@@ -4319,9 +4319,8 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
   // Os indicadores gerenciais não aceitam escopo global nem registros sem loja_id:
   // cada número tem de pertencer, sem dúvida, à loja em foco.
   const idDaLojaEmFoco = lojaInfo?.id;
-  const [dashboardOrders, dashboardProducts, dashboardClientes] = [orders, products, clientes]
+  const [dashboardOrders, dashboardProducts] = [orders, products]
     .map((lista) => filtrarPorLojaEstrita(lista, idDaLojaEmFoco));
-  const abrirProdutos = () => setAdminSection("products");
   const abrirRelatorio = (sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); };
   const avisoEmpresa = <AvisoSelecioneEmpresa isSuperAdmin={isSuperAdmin} lojas={lojas} lojaContexto={lojaContexto} setLojaContexto={setLojaContexto} />;
   const navegacaoMenu = { menu, ativo, setAdminSection: navegarAdmin, assinaturaAtual, planoAtual, planoModulos, isSuperAdmin, liberacoes, irParaCozinha };
@@ -4397,9 +4396,9 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
               temFinanceiro={canAccessModule("financeiro", planoCtx)} temFiscal={canAccessModule("notas-fiscais", planoCtx)} />
           ))}
           {ativo === "analise-gerencial" && (precisaEmpresa ? avisoEmpresa : (
-            <AnaliseGerencial orders={dashboardOrders} products={dashboardProducts} clientes={dashboardClientes}
-              lojaNome={lojaInfo?.nome || ""} supabase={supabase} lojaId={lojaInfo?.id ?? null}
-              irParaProdutos={abrirProdutos} irParaRelatorio={abrirRelatorio} />
+            <AnaliseGerencial orders={dashboardOrders} products={dashboardProducts} supabase={supabase} lojaId={lojaInfo?.id ?? null}
+              telaLiberada={(id) => itensValidos.includes(id) && canAccessModule(id, planoCtx)} irPara={setAdminSection} irParaRelatorio={abrirRelatorio}
+              temFinanceiro={canAccessModule("financeiro", planoCtx)} />
           ))}
           {ativo === "copiloto"   && (precisaEmpresa ? avisoEmpresa : (
             <CopilotoIA
