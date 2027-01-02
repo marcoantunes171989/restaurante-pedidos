@@ -90,7 +90,7 @@ function linhasDeAjuste(totais) {
 
 const linhaTroco = (troco) => ((troco || 0) > 0 ? linhaRotuloValor("Troco R$", brl(troco)) : "");
 
-const cabecalhoDeFormasDePagamento = () => linhaRotuloValor("FORMA DE PAGAMENTO", "VALOR PAGO R$", "b", "margin-top:1mm");
+const cabecalhoDeFormasDePagamento = () => linhaRotuloValor("FORMA PAGAMENTO", "VALOR PAGO R$", "b", "margin-top:1mm");
 
 // ─── DANFE NFC-e ─────────────────────────────────────────────
 
@@ -111,7 +111,8 @@ function textoDoConsumidor(consumidor) {
 }
 
 /**
- * Informações de controle do estabelecimento (cupom, PDV, operador, hora da impressão): nunca fazem parte do XML autorizado.
+ * Informações de controle do estabelecimento (cupom, PDV, operador, hora da impressão): nunca fazem parte do XML autorizado,
+ * por isso saem no fim, depois das nove divisões do manual.
  * Sem nenhuma delas, o bloco inteiro some.
  */
 function blocoDeControle(d) {
@@ -133,7 +134,9 @@ function blocoDeTributosInformativos(tributos) {
   if (!(tributos || []).length) return "";
   return `<div class="sep"></div>
   <div class="c b">TRIBUTOS MERAMENTE INFORMATIVOS</div>
-  ${tributos.map((x) => linhaRotuloValor(`${esc(x.nome)} R$`, brl(x.valor))).join("")}`;
+  ${tributos.map((x) => linhaRotuloValor(esc(x.nome), `R$ ${brl(x.valor)}`)).join("")}
+  <div class="trib">Valores exibidos apenas para transparência tributária.</div>
+  <div class="trib">Não alteram o valor total da NF-e nem o valor a pagar.</div>`;
 }
 
 function umaVia(d, qrDataUrl, via) {
@@ -142,10 +145,11 @@ function umaVia(d, qrDataUrl, via) {
   const c = d.consumidor;
   const aviso = d.contingencia ? `<div class="alerta">EMITIDA EM CONTINGÊNCIA<br>Pendente de autorização</div>` : "";
   const ajuste = linhasDeAjuste(t);
-  const sufixoDaVia = via === VIA_ESTABELECIMENTO ? " · Via do Estabelecimento" : "";
+  const nomeDaVia = via === VIA_ESTABELECIMENTO ? "Via do Estabelecimento" : "Via consumidor";
+  const sufixoDaVia = d.contingencia ? ` · ${nomeDaVia}` : "";
   const pagamentos = (d.pagamentos || []).map((p) => linhaRotuloValor(esc(nomeMeioPagamento(p.tPag, p.xPag)), brl(p.vPag))).join("");
   const tributos = (t.vTotTrib || 0) > 0
-    ? `<div class="trib">Informação dos Tributos Totais Incidentes<br>(Lei Federal 12.741/2012) R$ ${brl(t.vTotTrib)}</div>`
+    ? `<div class="trib">Tributos Totais Incidentes (Lei Federal 12.741/2012): R$ ${brl(t.vTotTrib)}</div>`
     : "";
   const protocolo = d.protocolo
     ? `<div class="c">Protocolo de autorização: ${esc(d.protocolo.nProt)}</div><div class="c">Data de autorização: ${esc(dataHoraLocal(d.protocolo.dhRecbto))}</div>`
@@ -166,14 +170,13 @@ function umaVia(d, qrDataUrl, via) {
   <div class="sep"></div>
   ${linhaRotuloValor("Qtde. total de itens", esc(t.qtdItens))}
   ${linhaRotuloValor("Valor total R$", brl(t.vProd))}
-  ${ajuste.acrescimo}
+  ${ajuste.acrescimo.replace("Acréscimos R$", "Acréscimos (frete, seguro e outras despesas) R$")}
   ${ajuste.desconto}
-  ${ajuste.valorAPagar}
+  ${linhaRotuloValor("Valor a Pagar R$", brl(t.vNF), "b")}
   ${cabecalhoDeFormasDePagamento()}
   ${pagamentos}
   ${linhaTroco(d.troco)}
   ${blocoDeTributosInformativos(t.tributos)}
-  ${tributos}
   <div class="sep"></div>
   <div class="c b">Consulte pela Chave de Acesso em</div><div class="c">${esc(d.urlChave)}</div>
   <div class="chave">${esc(chaveEmBlocos(d.chave))}</div>
@@ -181,13 +184,14 @@ function umaVia(d, qrDataUrl, via) {
   <div class="c">${textoDoConsumidor(c)}</div>${nomeDoConsumidor}${enderecoDoConsumidor}
   <div class="c b">NFC-e nº ${esc(d.numero)} Série ${esc(d.serie)} ${esc(dataHoraLocal(d.dhEmi))}${sufixoDaVia}</div>
   ${protocolo}
-  ${blocoDeControle(d)}
   ${aviso}
   ${qrCode}
   ${homologacao}
   ${infAdFisco}
   ${mensagem}
   ${infCpl}
+  ${tributos}
+  ${blocoDeControle(d)}
 </div>`;
 }
 

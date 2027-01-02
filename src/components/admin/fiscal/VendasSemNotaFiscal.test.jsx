@@ -114,7 +114,7 @@ describe("Venda Balcão (tela)", () => {
     await montar({ orders: [PEDIDO("PED-A")], registros: [REGISTRO("PED-A")] });
     await clicar(q("btn-cupom"));
     const papel = q("cupom-papel").getAttribute("srcdoc");
-    for (const texto of ["NÃO É DOCUMENTO FISCAL", "Burger Teste Ltda", "Código", "Vl Unit", "X-Salada", "Qtde. total de itens", "52,80", "Acréscimos", "5,28", "58,08", "FORMA DE PAGAMENTO", "PIX"]) expect(papel).toContain(texto);
+    for (const texto of ["NÃO É DOCUMENTO FISCAL", "Burger Teste Ltda", "Código", "Vl Unit", "X-Salada", "Qtde. total de itens", "52,80", "Acréscimos", "5,28", "58,08", "FORMA PAGAMENTO", "PIX"]) expect(papel).toContain(texto);
     for (const fiscal of ["Chave de Acesso", "Protocolo", "QR Code", "NFC-e nº", "Tributos", "Documento Auxiliar"]) expect(papel).not.toContain(fiscal);
   });
   it("venda sem o registro do fechamento: dá para consultar o cupom, mas não emitir", async () => {

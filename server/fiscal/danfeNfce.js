@@ -21,16 +21,18 @@ const blocos = (xml, n) => [...String(xml || "").matchAll(new RegExp(`<${n}(?:\\
 const de = (xml, n) => desc((new RegExp(`<${n}>([\\s\\S]*?)</${n}>`).exec(xml || "") || [])[1] ?? null);
 const num = (v) => (v == null || v === "" ? 0 : Number(v));
 
-// Totais de CBS, IBS e IS que constam do XML, só os que têm valor (o manual permite omitir os demais e proíbe estimar).
+// Totais de CBS, IBS e IS com os rótulos da figura E do manual v6.1. Só sai o campo que consta do XML (o manual permite omitir os demais e proíbe estimar).
+// Por regime: CRT 3 = CBS, IBSUF, IBSMun e IS; CRT 1 = só as linhas do Simples; CRT 2 = IBS nas linhas comuns e CBS na do Simples; CRT 4 (MEI) = nada.
 // Simples Nacional (gTribSN, NT 2026.005): valores próprios do regime, mantidos à parte e identificados.
 function tributosInformativos(totalXml) {
   const ibsTot = bloco(totalXml, "IBSCBSTot"), mono = bloco(ibsTot, "gMono"), sn = bloco(ibsTot, "gTribSN");
   return [
-    ["CBS", de(bloco(ibsTot, "gCBS"), "vCBS")], ["IBS", de(bloco(ibsTot, "gIBS"), "vIBS")],
-    ["CBS - Simples Nacional", de(sn, "vCBSSN")], ["IBS - Simples Nacional", de(sn, "vIBSSN")],
-    ["CBS monofásica", de(mono, "vCBSMono")], ["IBS monofásico", de(mono, "vIBSMono")],
+    ["CBS", de(bloco(ibsTot, "gCBS"), "vCBS")], ["IBSUF", de(bloco(ibsTot, "gIBSUF"), "vIBSUF")], ["IBSMun", de(bloco(ibsTot, "gIBSMun"), "vIBSMun")],
     ["IS", de(bloco(totalXml, "ISTot"), "vIS")],
-  ].map(([nome, v]) => ({ nome, valor: num(v) })).filter((t) => t.valor > 0);
+    ["CBS - Simples Nacional", de(sn, "vCBSSN")], ["IBS - Simples Nacional", de(sn, "vIBSSN")],
+    ["CBS Monof.", de(mono, "vCBSMono")], ["IBS Monof.", de(mono, "vIBSMono")],
+    ["CBS Monof. Retenção", de(mono, "vCBSMonoReten")], ["IBS Monof. Retenção", de(mono, "vIBSMonoReten")],
+  ].filter(([, v]) => v != null && v !== "").map(([nome, v]) => ({ nome, valor: num(v) }));
 }
 
 /**

@@ -95,31 +95,41 @@ describe("htmlDanfeNfce (Manual DANFE NFC-e v6.0)", () => {
 describe("IBS, CBS e IS no cupom (Manual DANFE NFC-e v6.1)", () => {
   const TITULO = "TRIBUTOS MERAMENTE INFORMATIVOS";
   const cupom = (xml) => htmlDanfeNfce(dadosDanfeNfce({ xml, fonte: "autorizada" }));
-  const linha = (rotulo, valor) => `<span>${rotulo} R$</span><span>${valor}</span>`;
-  const comTotais = (totais) => PROC.replace("</ICMSTot>", `</ICMSTot>${totais}`);
+  const pagar = (valor) => `<span>Valor a Pagar R$</span><span>${valor}</span>`;
+  const comTotais = (totais, crt = "1") => PROC.replace("</ICMSTot>", `</ICMSTot>${totais}`).replace("<CRT>1</CRT>", `<CRT>${crt}</CRT>`);
+  const linhas = (h) => h.includes(TITULO) ? [...h.slice(h.indexOf(TITULO), h.indexOf("Valores exibidos apenas")).matchAll(/<span>([^<]+)<\/span><span>R\$ ([^<]+)<\/span>/g)].map((m) => `${m[1]}=${m[2]}`) : [];
+  const IBS = (uf, mun) => `<gIBS><gIBSUF><vIBSUF>${uf}</vIBSUF></gIBSUF><gIBSMun><vIBSMun>${mun}</vIBSMun></gIBSMun><vIBS>0.04</vIBS></gIBS>`;
 
-  it("Simples Nacional: valores do XML gerado pelo sistema, identificados e sem somar no valor a pagar", () => {
+  it("CRT 1 (Simples): valores do XML gerado pelo sistema, identificados e sem somar no valor a pagar", () => {
     const dSn = dadosNFeDaVenda({ venda, emitente: EMIT, documento: "12345678000195", modelo: 65, serie: 1, numero: 8, ambiente: "homologacao", dhEmi: "2027-03-02T18:30:00.000Z",
       cNF: "48213580", ibsCbsSn: { ativo: true, cst: "200", cClassTrib: "200047", cAtivSN: "01", pIBSSN: "0,1", pCBSSN: "0,9" } });
     expect(dSn.ok, dSn.erro).toBe(true);
     const h = cupom(montarXmlNFe(dSn.dados).xml);
-    expect(h).toContain(TITULO);
-    expect(h).toContain(linha("CBS - Simples Nacional", "0,36")); // 40,00 × 0,9%
-    expect(h).toContain(linha("IBS - Simples Nacional", "0,04"));
-    expect(h).toContain(linha("Valor a Pagar", "40,00"));
+    expect(linhas(h)).toEqual(["CBS - Simples Nacional=0,36", "IBS - Simples Nacional=0,04"]); // 40,00 × 0,9% e × 0,1%
+    expect(h).toContain(pagar("40,00"));
+    expect(h).toContain("Não alteram o valor total da NF-e nem o valor a pagar.");
   });
-  it("regime regular: CBS, IBS e IS depois dos pagamentos e antes da consulta pela chave", () => {
-    const h = cupom(comTotais("<ISTot><vIS>0.50</vIS></ISTot><IBSCBSTot><gIBS><gIBSUF><vIBSUF>0.02</vIBSUF></gIBSUF><gIBSMun><vIBSMun>0.02</vIBSMun></gIBSMun><vIBS>0.04</vIBS></gIBS><gCBS><vCBS>3.60</vCBS></gCBS></IBSCBSTot>"));
-    for (const t of [linha("CBS", "3,60"), linha("IBS", "0,04"), linha("IS", "0,50")]) expect(h).toContain(t);
+  it("CRT 2 (excesso de sublimite): IBS nas linhas comuns e CBS do Simples à parte", () => {
+    const h = cupom(comTotais(`<IBSCBSTot>${IBS("0.02", "0.02")}<gCBS><vCBS>0.00</vCBS></gCBS><gTribSN><vCBSSN>0.36</vCBSSN></gTribSN></IBSCBSTot>`, "2"));
+    expect(linhas(h)).toEqual(["CBS=0,00", "IBSUF=0,02", "IBSMun=0,02", "CBS - Simples Nacional=0,36"]);
+  });
+  it("CRT 3 (regime normal): CBS, IBSUF, IBSMun e IS depois dos pagamentos e antes da consulta pela chave", () => {
+    const h = cupom(comTotais(`<ISTot><vIS>0.50</vIS></ISTot><IBSCBSTot>${IBS("0.02", "0.02")}<gCBS><vCBS>3.60</vCBS></gCBS></IBSCBSTot>`, "3"));
+    expect(linhas(h)).toEqual(["CBS=3,60", "IBSUF=0,02", "IBSMun=0,02", "IS=0,50"]);
     expect(h.indexOf("Troco R$")).toBeLessThan(h.indexOf(TITULO));
     expect(h.indexOf(TITULO)).toBeLessThan(h.indexOf("Consulte pela Chave de Acesso"));
   });
-  it("sem IBS/CBS no XML (MEI), ou tudo zerado: o bloco não aparece", () => {
-    expect(cupom(PROC)).not.toContain(TITULO);
-    expect(cupom(comTotais("<IBSCBSTot><vBCIBSCBS>0.00</vBCIBSCBS><gCBS><vCBS>0.00</vCBS></gCBS></IBSCBSTot>"))).not.toContain(TITULO);
+  it("CRT 4 (MEI), sem IBS/CBS no XML: o bloco não aparece", () => expect(cupom(PROC.replace("<CRT>1</CRT>", "<CRT>4</CRT>"))).not.toContain(TITULO));
+  it("Valor a Pagar sai sempre, mesmo sem acréscimo ou desconto, e é igual ao vNFTot quando o XML traz", () => {
+    expect(cupom(PROC.replace(/<vDesc>[^<]+<\/vDesc>/g, ""))).toContain(pagar("40,00"));
+    expect(cupom(comTotais("<vNFTot>41.00</vNFTot>"))).toContain(pagar("41,00"));
   });
-  it("valor a pagar igual ao vNFTot, quando o XML traz", () => {
-    expect(cupom(comTotais("<vNFTot>41.00</vNFTot>"))).toContain(linha("Valor a Pagar", "41,00"));
+  it("Lei 12.741 e dados do caixa (fora do XML) no fim, depois do QR Code", () => {
+    const d = dadosDanfeNfce({ xml: PROC, fonte: "autorizada" });
+    const h = htmlDanfeNfce({ ...d, totais: { ...d.totais, vTotTrib: 5.2 }, pdv: "Caixa 1", operadorNome: "Ana" }, { qrDataUrl: "x" });
+    const ordem = ["Protocolo de autorização", 'class="qr"', "Tributos Totais Incidentes (Lei Federal 12.741/2012): R$ 5,20", "Operador"].map((t) => h.indexOf(t));
+    expect(ordem.every((n) => n > 0)).toBe(true);
+    expect(ordem).toEqual([...ordem].sort((a, b) => a - b));
   });
 });
 
