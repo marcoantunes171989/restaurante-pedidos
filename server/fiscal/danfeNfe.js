@@ -7,11 +7,10 @@
 //  3.3.4 (EPEC: protocolo, motivo e hora da contingência; duas vias e a
 //  expressão "DANFE impresso em contingência - EPEC regularmente recebida
 //  pela Receita Federal do Brasil").
-//  IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010): quadro de
-//  totais novo e dados por item, só quando o XML já traz os grupos
-//  IBSCBS/IS (leiaute NFe v4.00 — DFeTiposBasicos: TTribNFe, TIS, TISTot,
-//  TIBSCBSMonoTot). Nota sem esses grupos (regime/loja ainda sem a Reforma)
-//  não imprime o quadro novo — é condicional à presença no XML.
+//  IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010): totais e dados
+//  por item lidos dos grupos IBSCBS/IS (leiaute NFe v4.00 — DFeTiposBasicos:
+//  TTribNFe, TIS, TISTot, TIBSCBSMonoTot). O que não consta do XML volta null,
+//  e o DANFE deixa em branco (item 4.4: não criar nem inferir dado).
 // ════════════════════════════════════════════════════════════
 
 const ENT = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" };
@@ -20,6 +19,8 @@ const bloco = (xml, n) => (new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}>`).
 const blocos = (xml, n) => [...String(xml || "").matchAll(new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}>`, "g"))].map((m) => m[1]);
 const de = (xml, n) => desc((new RegExp(`<${n}>([\\s\\S]*?)</${n}>`).exec(xml || "") || [])[1] ?? null);
 const num = (v) => (v == null || v === "" ? 0 : Number(v));
+// Mantém a diferença entre "zero no XML" (imprime 0,00) e "não consta do XML" (fica em branco).
+const numOuNulo = (v) => (v == null || v === "" ? null : Number(v));
 
 function endereco(xml) {
   return { xLgr: de(xml, "xLgr"), nro: de(xml, "nro"), xCpl: de(xml, "xCpl"), xBairro: de(xml, "xBairro"),
@@ -44,7 +45,7 @@ function ibsCbsDoItem(impostoXml) {
       pCBSSN: num(de(cbsSn, "pCBSSN")), vCBSSN: num(de(cbsSn, "vCBSSN")) } };
   }
   const reg = bloco(g, "gIBSCBS");
-  if (!reg) return null;
+  if (!reg) return { cClassTrib }; // imune, isento, monofásico: só a classificação
   const ibsUF = bloco(reg, "gIBSUF"), ibsMun = bloco(reg, "gIBSMun"), cbs = bloco(reg, "gCBS");
   return { cClassTrib, regular: {
     vBC: num(de(reg, "vBC")),
@@ -59,7 +60,9 @@ function ibsCbsDoItem(impostoXml) {
 function isDoItem(impostoXml) {
   const g = bloco(impostoXml, "IS");
   if (!g) return null;
-  return { vBC: num(de(g, "vBCIS")), p: num(de(g, "pIS")), v: num(de(g, "vIS")) };
+  const adRem = de(g, "adRemIS"); // alíquota em reais por unidade: a base é a quantidade tributada
+  return { vBC: numOuNulo(de(g, "vBCIS") ?? (adRem != null ? de(g, "qTrib") : null)), p: numOuNulo(adRem ?? de(g, "pIS")),
+    adRem: adRem != null, v: numOuNulo(de(g, "vIS")) };
 }
 
 // Totais: quadro novo "Total do IBS/CBS/IS" (IBSCBSTot) e ISTot — leiaute NFe v4.00 TIBSCBSMonoTot/TISTot.
@@ -69,15 +72,28 @@ function totaisIbsCbsIs(totalXml) {
   if (!ibsTot && !isTot) return null;
   const gIBS = bloco(ibsTot, "gIBS"), gCBS = bloco(ibsTot, "gCBS"), gMono = bloco(ibsTot, "gMono"), gTribSN = bloco(ibsTot, "gTribSN");
   return {
-    vBCIBSCBS: num(de(ibsTot, "vBCIBSCBS")),
-    vIBSUF: num(de(bloco(gIBS, "gIBSUF"), "vIBSUF")), vIBSMun: num(de(bloco(gIBS, "gIBSMun"), "vIBSMun")),
-    vIBS: num(de(gIBS, "vIBS")), vCBS: num(de(gCBS, "vCBS")),
-    vIS: isTot ? num(de(isTot, "vIS")) : 0,
+    vIBSUF: numOuNulo(de(bloco(gIBS, "gIBSUF"), "vIBSUF")), vIBSMun: numOuNulo(de(bloco(gIBS, "gIBSMun"), "vIBSMun")),
+    vCBS: numOuNulo(de(gCBS, "vCBS")), vIS: numOuNulo(de(isTot, "vIS")),
     mono: gMono ? { vIBSMono: num(de(gMono, "vIBSMono")), vCBSMono: num(de(gMono, "vCBSMono")),
       vIBSMonoReten: num(de(gMono, "vIBSMonoReten")), vCBSMonoReten: num(de(gMono, "vCBSMonoReten")) } : null,
     sn: gTribSN ? { vIBSSN: num(de(gTribSN, "vIBSSN")), vCBSSN: num(de(gTribSN, "vCBSSN")) } : null,
   };
 }
+
+// Transportador e volumes: o que constar do XML (o grupo é facultativo no DANFE).
+function transporte(infXml) {
+  const g = bloco(infXml, "transp"), x = bloco(g, "transporta"), veic = bloco(g, "veicTransp");
+  return {
+    modFrete: de(g, "modFrete"),
+    transportador: x ? { cnpj: de(x, "CNPJ"), cpf: de(x, "CPF"), nome: de(x, "xNome"), ie: de(x, "IE"), endereco: de(x, "xEnder"), mun: de(x, "xMun"), UF: de(x, "UF") } : null,
+    veiculo: veic ? { placa: de(veic, "placa"), UF: de(veic, "UF"), antt: de(veic, "RNTC") } : null,
+    volumes: blocos(g, "vol").map((v) => ({ qVol: de(v, "qVol"), esp: de(v, "esp"), marca: de(v, "marca"), nVol: de(v, "nVol"),
+      pesoB: numOuNulo(de(v, "pesoB")), pesoL: numOuNulo(de(v, "pesoL")) })),
+  };
+}
+
+// Totais que só vão ao papel quando existem na nota (NT 2026.010, item 4.4): FCP, DIFAL e ICMS monofásico.
+const TOTAIS_CONDICIONADOS = ["vFCP", "vFCPST", "vICMSUFDest", "vFCPUFDest", "qBCMono", "vICMSMono", "qBCMonoReten", "vICMSMonoReten"];
 
 /**
  * @param {object} p
@@ -113,8 +129,8 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
       vUnCom: num(de(p, "vUnComFinal") ?? de(p, "vUnCom")), vProd: num(de(p, "vProdFinal") ?? de(p, "vProd")), vDesc: num(de(p, "vDesc")),
       cst: de(icms, "CSOSN") ? `${de(icms, "orig") ?? ""}${de(icms, "CSOSN")}` : `${de(icms, "orig") ?? ""}${de(icms, "CST") ?? ""}`,
       csosn: !!de(icms, "CSOSN"),
-      vBC: num(de(icms, "vBC")), vICMS: num(de(icms, "vICMS")), pICMS: num(de(icms, "pICMS")),
-      vIPI: num(de(ipi, "vIPI")), pIPI: num(de(ipi, "pIPI")), infAdProd: de(d, "infAdProd"),
+      vBC: numOuNulo(de(icms, "vBC")), vICMS: numOuNulo(de(icms, "vICMS")), pICMS: numOuNulo(de(icms, "pICMS")),
+      vBCIPI: numOuNulo(de(ipi, "vBC")), vIPI: numOuNulo(de(ipi, "vIPI")), pIPI: numOuNulo(de(ipi, "pIPI")), infAdProd: de(d, "infAdProd"),
       ibscbs: ibsCbsDoItem(imp), is: isDoItem(imp),
     };
   });
@@ -132,8 +148,9 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
       vBC: num(de(tot, "vBC")), vICMS: num(de(tot, "vICMS")), vBCST: num(de(tot, "vBCST")), vST: num(de(tot, "vST")),
       vProd: num(de(totalXml, "vProdFinalTot") ?? de(tot, "vProd")), vFrete: num(de(tot, "vFrete")), vSeg: num(de(tot, "vSeg")), vDesc: num(de(tot, "vDesc")),
       vOutro: num(de(tot, "vOutro")), vIPI: num(de(tot, "vIPI")), vNF: num(de(totalXml, "vNFTot") ?? de(tot, "vNF")),
+      condicionados: Object.fromEntries(TOTAIS_CONDICIONADOS.map((n) => [n, num(de(tot, n))]).filter(([, v]) => v > 0)),
     },
-    modFrete: de(bloco(inf, "transp"), "modFrete"),
+    transporte: transporte(inf),
     itens,
     ibsCbsIs,
     infAdFisco: de(infAdic, "infAdFisco"), infCpl: de(infAdic, "infCpl"),

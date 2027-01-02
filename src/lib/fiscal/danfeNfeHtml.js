@@ -10,12 +10,14 @@
 //   ≥ 6 cm × 0,8 cm). "SEM VALOR FISCAL" em homologação (item 3).
 //  EPEC: MOC 7.0 Visão Geral 3.3.4 — duas vias, protocolo do EPEC, motivo e
 //  hora da contingência e a expressão obrigatória.
-//  IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010 v1.10): CRT no
-//  quadro do emitente (em toda nota), campo reservado do regime de apuração do IBS/CBS
-//  (sem tag definida ainda — a NT manda não imprimir nada nele até uma nota
-//  técnica futura definir a origem do dado), quadro "Total do IBS/CBS/IS"
-//  logo após o cálculo do ICMS/IPI, e detalhamento por item. Só aparece
-//  quando o XML já traz os grupos IBSCBS/IS (nota sem a Reforma não muda).
+//  Reforma Tributária: leiaute da NT 2026.010 v1.10 (modelo retrato), em toda
+//  NF-e. CRT no quadro do emitente; "Tipo de regime de apuração do IBS e da
+//  CBS" em branco até a NT definir a tag; três quadros de totais (produtos e
+//  nota, ICMS/IPI, IBS/CBS/IS); itens em 8 colunas, com bases, alíquotas e
+//  valores dos tributos. Item 4.4: o que não consta do XML fica em branco.
+//  Simples Nacional (gTribSN, NT 2026.005): o XML traz IBS e CBS próprios do
+//  Simples, sem separar UF e município, e a NT 2026.010 não prevê campo para
+//  eles. Saem identificados como "Simples Nacional", sem ocupar os campos oficiais.
 // ════════════════════════════════════════════════════════════
 
 import { svgCode128c } from "./code128c.js";
@@ -24,6 +26,10 @@ import { rotuloCrt } from "../emitenteFiscalService.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const brl = (v) => (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Valor ou alíquota que não consta do XML fica em branco (NT 2026.010, item 4.4).
+const brlOuVazio = (v) => (v == null ? "" : brl(v));
+const unitario = (v) => (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const aliq = (v) => `${unitario(v)}%`;
 const qtd = (v) => (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 4 });
 const doc = (cnpj, cpf) => (cnpj ? mascaraCnpj(cnpj) : cpf ? mascaraCpf(cpf) : "");
 const cep = (v) => { const s = String(v || "").replace(/\D/g, ""); return s.length === 8 ? `${s.slice(0, 5)}-${s.slice(5)}` : s; };
@@ -32,6 +38,7 @@ const hora = (iso) => dataHoraLocal(iso).slice(11);
 
 export const EXPRESSAO_EPEC = "DANFE impresso em contingência - EPEC regularmente recebida pela Receita Federal do Brasil";
 export const ITENS_POR_FOLHA = 22;
+const ALTURA_BASE_ITENS_MM = 93; // medida na impressão em A4, com todos os quadros fixos
 // O quadro da chave tem 79 mm úteis (84/196 dos 190 mm, menos as margens): com os 85 mm padrão as barras finais saíam cortadas e o leitor não lia.
 export const LARGURA_BARRAS_MM = 78;
 const FRETE = { 0: "0 - Remetente (CIF)", 1: "1 - Destinatário (FOB)", 2: "2 - Terceiros", 3: "3 - Próprio Remetente", 4: "4 - Próprio Destinatário", 9: "9 - Sem Ocorrência de Transporte" };
@@ -57,11 +64,13 @@ body{margin:0;background:#fff;color:#000;font-family:"Times New Roman",Times,ser
 .emit .nome{font-size:12pt;font-weight:700}.emit .end{font-size:8pt;font-weight:700}
 .danfe{text-align:center}.danfe .t{font-size:12pt;font-weight:700}.danfe .s{font-size:8pt}.danfe .b{font-size:10pt;font-weight:700}
 .chave{font-weight:700;font-size:10pt;letter-spacing:.2mm}
-table.itens{width:100%;border-collapse:collapse;font-size:6.5pt}
-table.itens th{font-size:5.5pt;text-transform:uppercase;border:1px solid #000;padding:.3mm .5mm;font-weight:700}
+table.itens{width:100%;border-collapse:collapse;font-size:6.5pt;table-layout:fixed;overflow-wrap:anywhere}
+table.itens th{font-size:6pt;text-transform:uppercase;border:1px solid #000;padding:.3mm .5mm;font-weight:700}
 table.itens td{border-left:1px solid #000;border-right:1px solid #000;border-bottom:1px solid #000;padding:.3mm .5mm;vertical-align:top}
+table.itens .trib{font-size:6pt;white-space:nowrap}
+.par{display:grid;grid-template-columns:54fr 46fr;column-gap:1mm}
+.rv{display:flex;justify-content:space-between;gap:.5mm}
 .adic{font-size:7pt;white-space:pre-wrap}
-.ibscbs{font-size:5.5pt;font-style:italic}
 .marca{font-size:10pt;font-weight:700;text-align:center;border:1px solid #000;padding:1mm;margin-top:1mm}
 `;
 
@@ -97,62 +106,88 @@ function cabecalho(d, folha, total) {
       <div style="font-size:8pt;margin-top:1mm">Consulta de autenticidade no portal nacional da NF-e www.nfe.fazenda.gov.br/portal ou no site da Sefaz Autorizadora</div></div>
   </div>
   <div class="g" style="grid-template-columns:112fr 84fr">${campo("Natureza da operação", d.natOp)}${campo(protRotulo, prot)}</div>
-  <div class="g" style="grid-template-columns:65fr 65fr 66fr">${campo("Inscrição estadual", e.ie)}${campo("Insc. estadual do subst. trib.", e.iest || "")}${campo("CNPJ", doc(e.cnpj, e.cpf))}</div>
-  <div class="g" style="grid-template-columns:98fr 98fr">${campo("Código do Regime Tributário (CRT)", rotuloCrt(e.crt))}${campo("Tipo de regime de apuração do IBS e da CBS", "")}</div>`;
+  <div class="g" style="grid-template-columns:65fr 65fr 66fr">${campo("Inscrição estadual", e.ie)}${campo("Insc. estadual do substituto tributário", e.iest || "")}${campo("CNPJ / CPF", doc(e.cnpj, e.cpf))}</div>
+  <div class="g" style="grid-template-columns:98fr 98fr">${campo("Código do regime tributário", rotuloCrt(e.crt).replaceAll("—", "-"))}${campo("Tipo de regime de apuração do IBS e da CBS", "")}</div>`;
 }
 
 function destinatario(d) {
   const x = d.destinatario || {}, en = x.ender || {};
   return `<div class="bloco">Destinatário / remetente</div>
-  <div class="g" style="grid-template-columns:118fr 46fr 32fr">${campoLongo("Nome / razão social", x.nome)}${campo("CNPJ / CPF", doc(x.cnpj, x.cpf))}${campo("Data da emissão", data(d.dhEmi))}</div>
+  <div class="g" style="grid-template-columns:118fr 46fr 32fr">${campoLongo("Nome / razão social", x.nome)}${campo("CNPJ / CPF", doc(x.cnpj, x.cpf))}${campo("Data de emissão", data(d.dhEmi))}</div>
   <div class="g" style="grid-template-columns:90fr 48fr 26fr 32fr">${campo("Endereço", [[en.xLgr, en.nro].filter(Boolean).join(", "), en.xCpl].filter(Boolean).join(" - "))}${campo("Bairro / distrito", en.xBairro)}${campo("CEP", cep(en.CEP))}${campo("Data da saída/entrada", d.dhSaiEnt ? data(d.dhSaiEnt) : "")}</div>
   <div class="g" style="grid-template-columns:78fr 38fr 12fr 36fr 32fr">${campo("Município", en.xMun)}${campo("Fone / fax", en.fone || "")}${campo("UF", en.UF)}${campo("Inscrição estadual", x.ie || "")}${campo("Hora da saída/entrada", d.dhSaiEnt ? hora(d.dhSaiEnt) : "")}</div>`;
 }
 
-function imposto(d) {
+const ROTULO_CONDICIONADO = { vFCP: "Valor do FCP", vFCPST: "FCP retido por ST", vICMSUFDest: "DIFAL na UF de destino", vFCPUFDest: "FCP na UF de destino",
+  qBCMono: "BC ICMS monofásico", vICMSMono: "ICMS monofásico", qBCMonoReten: "BC ICMS monof. retenção", vICMSMonoReten: "ICMS monof. retenção" };
+
+// Linha de valores; sem `colunas`, todas com a mesma largura.
+function linhaDeValores(campos, colunas = `repeat(${campos.length},1fr)`) {
+  return `<div class="g" style="grid-template-columns:${colunas}">${campos.map(([rotulo, v]) => campo(rotulo, brlOuVazio(v), "n")).join("")}</div>`;
+}
+
+function totais(d) {
   const t = d.totais || {};
-  return `<div class="bloco">Cálculo do imposto</div>
-  <div class="g" style="grid-template-columns:repeat(5,1fr) 1fr">${campo("Base de cálc. do ICMS", brl(t.vBC), "n")}${campo("Valor do ICMS", brl(t.vICMS), "n")}${campo("Base de cálc. ICMS S.T.", brl(t.vBCST), "n")}${campo("Valor do ICMS subst.", brl(t.vST), "n")}${campo("Valor total dos produtos", brl(t.vProd), "n")}<div class="c" style="border:0"></div></div>
-  <div class="g" style="grid-template-columns:repeat(6,1fr)">${campo("Valor do frete", brl(t.vFrete), "n")}${campo("Valor do seguro", brl(t.vSeg), "n")}${campo("Desconto", brl(t.vDesc), "n")}${campo("Outras despesas", brl(t.vOutro), "n")}${campo("Valor do IPI", brl(t.vIPI), "n")}${campo("Valor total da nota", brl(t.vNF), "n")}</div>
-  <div class="bloco">Transportador / volumes transportados</div>
-  <div class="g" style="grid-template-columns:90fr 56fr 50fr">${campo("Nome / razão social", "")}${campoLongo("Frete por conta", FRETE[d.modFrete] || d.modFrete || "", 24)}${campo("CNPJ / CPF", "")}</div>`;
+  const extras = Object.entries(t.condicionados || {}).map(([tag, v]) => [ROTULO_CONDICIONADO[tag], v]);
+  return `<div class="bloco">Total dos produtos e total da nota</div>
+  ${linhaDeValores([["Valor total dos produtos", t.vProd], ["Valor do frete", t.vFrete], ["Valor do seguro", t.vSeg], ["Desconto", t.vDesc], ["Outras despesas", t.vOutro], ["Valor total da nota", t.vNF]], "40fr 28fr 28fr 28fr 32fr 40fr")}
+  <div class="bloco">Total do ICMS / IPI</div>
+  ${linhaDeValores([["Base de cálculo do ICMS", t.vBC], ["Valor do ICMS", t.vICMS], ["Base de cálculo do ICMS ST", t.vBCST], ["Valor do ICMS ST", t.vST], ["Valor do IPI", t.vIPI]])}
+  ${extras.length ? linhaDeValores(extras) : ""}${totalIbsCbsIs(d.ibsCbsIs)}`;
 }
 
-// Quadro novo "Total do IBS/CBS/IS" (NT 2026.010), logo após o cálculo do ICMS/IPI — só quando o XML traz os grupos.
+// Quadro "Total do IBS / CBS / IS" (item 4.1), em toda nota; sem os grupos no XML (MEI, por exemplo), os campos ficam em branco.
 function totalIbsCbsIs(x) {
-  if (!x) return "";
-  const campos = [campo("Base de cálc. do IBS/CBS", brl(x.vBCIBSCBS), "n"), campo("Valor do IBS (UF)", brl(x.vIBSUF), "n"),
-    campo("Valor do IBS (Município)", brl(x.vIBSMun), "n"), campo("Valor total do IBS", brl(x.vIBS), "n"), campo("Valor da CBS", brl(x.vCBS), "n")];
-  if (x.sn) campos.push(campo("Valor do IBS (Simples)", brl(x.sn.vIBSSN), "n"), campo("Valor da CBS (Simples)", brl(x.sn.vCBSSN), "n"));
-  if (x.vIS) campos.push(campo("Valor do Imposto Seletivo", brl(x.vIS), "n"));
-  if (x.mono) campos.push(campo("IBS monofásico", brl(x.mono.vIBSMono), "n"), campo("CBS monofásica", brl(x.mono.vCBSMono), "n"),
-    campo("IBS monofásico (retenção)", brl(x.mono.vIBSMonoReten), "n"), campo("CBS monofásica (retenção)", brl(x.mono.vCBSMonoReten), "n"));
-  return `<div class="bloco">Total do IBS/CBS/IS</div>
-  <div class="g" style="grid-template-columns:repeat(${campos.length},1fr)">${campos.join("")}</div>`;
+  const t = x || {};
+  return `<div class="bloco">Total do IBS / CBS / IS</div>
+  ${linhaDeValores([["Valor da CBS", t.vCBS], ["Valor do IBS UF", t.vIBSUF], ["Valor do IBS Município", t.vIBSMun], ["Valor do Imposto Seletivo", t.vIS]])}
+  ${t.sn ? linhaDeValores([["Valor da CBS - Simples Nacional", t.sn.vCBSSN], ["Valor do IBS - Simples Nacional", t.sn.vIBSSN]]) : ""}
+  ${t.mono ? linhaDeValores([["Valor do IBS monofásico", t.mono.vIBSMono], ["Valor da CBS monofásica", t.mono.vCBSMono],
+    ["IBS monofásico por retenção", t.mono.vIBSMonoReten], ["CBS monofásica por retenção", t.mono.vCBSMonoReten]]) : ""}`;
 }
 
-// Item: linha de detalhamento do IBS/CBS/IS (NT 2026.010) — só quando o item tem o grupo.
-function detalheIbsCbsIs(it) {
-  const partes = [];
-  if (it.ibscbs) {
-    partes.push(`cClassTrib ${it.ibscbs.cClassTrib}`);
-    if (it.ibscbs.sn) {
-      const { pIBSSN, vIBSSN, pCBSSN, vCBSSN } = it.ibscbs.sn;
-      partes.push(`IBS ${pIBSSN}% R$ ${brl(vIBSSN)}`, `CBS ${pCBSSN}% R$ ${brl(vCBSSN)}`);
-    } else if (it.ibscbs.regular) {
-      const { ibsUF, ibsMun, cbs } = it.ibscbs.regular;
-      partes.push(`IBS UF ${ibsUF.p}% R$ ${brl(ibsUF.v)}`, `IBS Mun. ${ibsMun.p}% R$ ${brl(ibsMun.v)}`, `CBS ${cbs.p}% R$ ${brl(cbs.v)}`);
-    }
-  }
-  if (it.is) partes.push(`IS ${it.is.p}% R$ ${brl(it.is.v)}`);
-  return partes.length ? `<br><span class="ibscbs">${esc(partes.join(" · "))}</span>` : "";
+function transportador(d) {
+  const x = d.transporte || {}, t = x.transportador || {}, v = x.veiculo || {};
+  const peso = (n) => (n == null ? "" : n.toLocaleString("pt-BR", { minimumFractionDigits: 3 }));
+  return `<div class="bloco">Transportador / volumes transportados</div>
+  <div class="g" style="grid-template-columns:60fr 42fr 22fr 27fr 9fr 36fr">${campoLongo("Razão social", t.nome, 30)}${campoLongo("Frete por conta", FRETE[x.modFrete] || x.modFrete || "", 20)}${campo("Código ANTT", v.antt)}${campo("Placa do veículo", v.placa)}${campo("UF", v.UF)}${campo("CNPJ / CPF", doc(t.cnpj, t.cpf))}</div>
+  ${x.transportador ? `<div class="g" style="grid-template-columns:90fr 60fr 10fr 36fr">${campoLongo("Endereço", t.endereco, 42)}${campoLongo("Município", t.mun, 28)}${campo("UF", t.UF)}${campo("Inscrição estadual", t.ie)}</div>` : ""}
+  ${(x.volumes || []).map((o) => `<div class="g" style="grid-template-columns:repeat(6,1fr)">${campo("Quantidade", o.qVol)}${campoLongo("Espécie", o.esp, 14)}${campoLongo("Marca", o.marca, 14)}${campoLongo("Numeração", o.nVol, 14)}${campo("Peso bruto", peso(o.pesoB), "n")}${campo("Peso líquido", peso(o.pesoL), "n")}</div>`).join("")}`;
 }
+
+const rv = (rotulo, valor) => (valor === "" ? "<span></span>" : `<span class="rv"><span>${rotulo}</span><span>${esc(valor)}</span></span>`);
+const par = (a, b) => (a[1] === "" && b[1] === "" ? "" : `<div class="par">${rv(...a)}${rv(...b)}</div>`);
+
+// Tributos do item nas três colunas da NT, na ordem do modelo: bases (ICMS, IBS/CBS, IS, IPI) e pares ICMS/CBS, IBS UF/IPI, IBS MUN/IS.
+function tributosDoItem(it) {
+  const r = it.ibscbs?.regular, sn = it.ibscbs?.sn, is = it.is;
+  const p = (v) => (v == null ? "" : aliq(v));
+  const bases = [["ICMS", it.vBC], ["IBS / CBS", r?.vBC], ["IS", is?.vBC], ["IPI", it.vBCIPI]].filter(([, v]) => v != null).map(([rot, v]) => rv(rot, brl(v)));
+  const aliquotas = [
+    par(["ICMS", p(it.pICMS)], ["CBS", p(r?.cbs.p)]),
+    par(["IBS UF", p(r?.ibsUF.p)], ["IPI", p(it.pIPI)]),
+    par(["IBS MUN", p(r?.ibsMun.p)], ["IS", is?.adRem ? `R$ ${unitario(is.p)}` : p(is?.p)]),
+    sn ? rv("CBS Simples Nac.", aliq(sn.pCBSSN)) + rv("IBS Simples Nac.", aliq(sn.pIBSSN)) : ""].filter(Boolean);
+  const valores = [
+    par(["ICMS", brlOuVazio(it.vICMS)], ["CBS", brlOuVazio(r?.cbs.v)]),
+    par(["IBS UF", brlOuVazio(r?.ibsUF.v)], ["IPI", brlOuVazio(it.vIPI)]),
+    par(["IBS MUN", brlOuVazio(r?.ibsMun.v)], ["IS", brlOuVazio(is?.v)]),
+    sn ? rv("CBS Simples Nac.", brl(sn.vCBSSN)) + rv("IBS Simples Nac.", brl(sn.vIBSSN)) : ""].filter(Boolean);
+  return { bases, aliquotas, valores, linhas: Math.max(bases.length, aliquotas.length + (sn ? 1 : 0)) };
+}
+
+// Largura de cada coluna em partes de 190: a tabela acompanha a folha.
+const COLUNAS = [["Descrição do produto / serviço", 50], ["CST / CFOP", 15], ["Qtd / Un", 13], ["Vlr unit", 14], ["Vlr total", 15], ["Bases de cálculo", 20], ["Alíquotas", 29], ["Valor dos tributos", 34]];
+
+const codigosDoItem = (it) => [`[CÓD ${it.cProd}]`, `[NCM ${it.NCM}]`, it.ibscbs?.cClassTrib ? `[cClassTrib ${it.ibscbs.cClassTrib}]` : ""].filter(Boolean).join(" ");
 
 function itens(lista) {
-  const linhas = lista.map((it) => `<tr><td>${esc(it.cProd)}</td><td>${esc(it.xProd)}${it.infAdProd ? `<br><i>${esc(it.infAdProd)}</i>` : ""}${detalheIbsCbsIs(it)}</td><td>${esc(it.NCM)}</td><td>${esc(it.cst)}</td><td>${esc(it.CFOP)}</td><td>${esc(it.uCom)}</td><td class="n">${qtd(it.qCom)}</td><td class="n">${brl(it.vUnCom)}</td><td class="n">${brl(it.vProd)}</td><td class="n">${brl(it.vBC)}</td><td class="n">${brl(it.vICMS)}</td><td class="n">${brl(it.vIPI)}</td><td class="n">${brl(it.pICMS)}</td><td class="n">${brl(it.pIPI)}</td></tr>`).join("");
-  const cst = lista.some((it) => it.csosn) ? "O/CSOSN" : "O/CST";
+  const linhas = lista.map((it) => {
+    const t = tributosDoItem(it);
+    return `<tr><td>${esc(it.xProd)}${it.infAdProd ? `<br><i>${esc(it.infAdProd)}</i>` : ""}<br>${esc(codigosDoItem(it))}</td><td>${it.csosn ? "CSOSN" : "CST"} ${esc(it.cst)}<br>CFOP ${esc(it.CFOP)}</td><td class="n">${qtd(it.qCom)}<br>${esc(it.uCom)}</td><td class="n">${unitario(it.vUnCom)}</td><td class="n">${brl(it.vProd)}</td><td class="trib">${t.bases.join("")}</td><td class="trib">${t.aliquotas.join("")}</td><td class="trib">${t.valores.join("")}</td></tr>`;
+  }).join("");
   return `<div class="bloco">Dados dos produtos / serviços</div>
-  <div class="itensbox"><table class="itens" style="height:100%"><thead><tr><th>Código</th><th>Descrição do produto / serviço</th><th>NCM/SH</th><th>${cst}</th><th>CFOP</th><th>Un</th><th>Quant.</th><th>Valor unit.</th><th>Valor total</th><th>BC ICMS</th><th>Valor ICMS</th><th>Valor IPI</th><th>Alíq. ICMS</th><th>Alíq. IPI</th></tr></thead><tbody>${linhas}<tr class="fill" style="height:100%">${"<td></td>".repeat(14)}</tr></tbody></table></div>`;
+  <div class="itensbox"><table class="itens" style="height:100%"><colgroup>${COLUNAS.map(([, l]) => `<col style="width:${(l / 1.9).toFixed(2)}%">`).join("")}</colgroup><thead><tr>${COLUNAS.map(([c]) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${linhas}<tr class="fill" style="height:100%">${"<td></td>".repeat(COLUNAS.length)}</tr></tbody></table></div>`;
 }
 
 function adicionais(d) {
@@ -171,11 +206,17 @@ function adicionais(d) {
 // Quantas linhas um texto ocupa (estimativa folgada, em letras maiúsculas).
 const linhasDe = (textoLivre, porLinha) => String(textoLivre || "").split("\n").reduce((n, t) => n + Math.ceil(t.length / porLinha), 0);
 const ALTURA_LINHA_MM = 2.8;
-const alturaDoItem = (it) => 0.7 + ALTURA_LINHA_MM * (Math.max(1, linhasDe(it.xProd, 40)) + linhasDe(it.infAdProd, 44) + (it.ibscbs || it.is ? 2 : 0));
-/** Altura livre para os itens na folha A4: diminui com o quadro de IBS/CBS, a contingência e as informações complementares longas. */
+const CARACTERES_DESCRICAO = 29; // maiúsculas que cabem em uma linha da coluna de descrição
+const alturaDoItem = (it) => {
+  const descricao = Math.max(1, linhasDe(it.xProd, CARACTERES_DESCRICAO)) + linhasDe(it.infAdProd, 34) + linhasDe(codigosDoItem(it), 44);
+  return 0.9 + Math.max(ALTURA_LINHA_MM * Math.max(2, descricao), 2.5 * tributosDoItem(it).linhas);
+};
+/** Altura livre para os itens na folha A4: diminui com as linhas condicionadas, a contingência e as informações complementares longas. */
 function alturaParaItens(d) {
   const linhasExtras = Math.max(0, linhasDe(d.infCpl, 95) + linhasDe(d.infAdFisco, 95) + (d.homologacao ? 1 : 0) + (d.epec ? 5 : 0) - 8);
-  return 98 - (d.ibsCbsIs ? 20 : 0) - (d.epec ? 7 : 0) - linhasExtras * 3;
+  const t = d.transporte || {};
+  const quadrosExtras = [d.ibsCbsIs?.sn, d.ibsCbsIs?.mono, Object.keys(d.totais?.condicionados || {}).length, t.transportador].filter(Boolean).length + (t.volumes?.length || 0);
+  return ALTURA_BASE_ITENS_MM - quadrosExtras * 7.2 - (d.homologacao ? 7 : 0) - (d.epec ? 7 : 0) - linhasExtras * 3;
 }
 
 /** Separa os itens por folha, pela altura e no máximo ITENS_POR_FOLHA: item que não cabe empurrava uma folha sem cabeçalho. */
@@ -197,7 +238,7 @@ export function htmlDanfeNfe(d) {
   const lotes = itensPorFolha(d);
   const via = (nomeVia) => `<div class="via">${lotes.map((lote, i) => `<div class="folha">
     ${cabecalho(d, i + 1, lotes.length)}
-    ${destinatario(d)}${imposto(d)}${totalIbsCbsIs(d.ibsCbsIs)}${itens(lote)}${adicionais(d)}
+    ${destinatario(d)}${totais(d)}${transportador(d)}${itens(lote)}${adicionais(d)}
     ${d.epec ? `<div class="marca">CONTINGÊNCIA EPEC · ${esc(nomeVia)}</div>` : ""}
     ${d.homologacao ? `<div class="marca">SEM VALOR FISCAL</div>` : ""}
   </div>`).join("")}</div>`;

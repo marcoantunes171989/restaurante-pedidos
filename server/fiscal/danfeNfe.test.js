@@ -82,8 +82,8 @@ describe("htmlDanfeNfe (A4 retrato)", () => {
     const h = htmlDanfeNfe(dadosDanfeNfe({ xml: PROC, fonte: "autorizada" }));
     for (const t of ["DANFE", "DOCUMENTO AUXILIAR DA NOTA FISCAL ELETRÔNICA", "Nº 000.000.042", "SÉRIE 001", "FOLHA 1/1",
       "PROTOCOLO DE AUTORIZAÇÃO DE USO", "135260000000042", "Natureza da operação", "Venda de mercadoria", "11.222.333/0001-81",
-      "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL", "Av Paulista, 1000", "01310-100", "Valor total da nota", "135,00", "O/CSOSN", "NCM/SH", "CFOP",
-      "Alíq. ICMS", "9 - Sem Ocorrência de Transporte", "SEM VALOR FISCAL", "Fone: 1133334444", "<svg"]) expect(h).toContain(t);
+      "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL", "Av Paulista, 1000", "01310-100", "Valor total da nota", "135,00", "CST / CFOP", "CSOSN 0102", "CFOP 5102", "[NCM 21069090]",
+      "Bases de cálculo", "Alíquotas", "Valor dos tributos", "9 - Sem Ocorrência de Transporte", "SEM VALOR FISCAL", "Fone: 1133334444", "<svg"]) expect(h).toContain(t);
     expect(h).toContain(r.chave.match(/.{4}/g).join(" "));
     expect(h).not.toContain(EXPRESSAO_EPEC);
   });
@@ -95,11 +95,11 @@ describe("htmlDanfeNfe (A4 retrato)", () => {
   });
   it("divide os itens pela altura: nome comprido ocupa mais, e nenhuma folha passa do A4", () => {
     const item = (xProd) => ({ cProd: "1", xProd, NCM: "21069090" });
-    const curtos = Array.from({ length: 22 }, () => item("X-SALADA"));
+    const curtos = Array.from({ length: 12 }, () => item("X-SALADA"));
     const longos = Array.from({ length: 30 }, () => item("PRODUTO COM NOME BEM COMPRIDO QUE OCUPA DUAS LINHAS NO PAPEL"));
-    expect(itensPorFolha({ itens: curtos }).map((l) => l.length)).toEqual([22]);
+    expect(itensPorFolha({ itens: curtos }).map((l) => l.length)).toEqual([12]);
     const lotes = itensPorFolha({ itens: longos });
-    expect(lotes[0].length).toBeLessThan(22);
+    expect(lotes[0].length).toBeLessThan(12);
     expect(lotes.flat()).toHaveLength(30);
     expect(itensPorFolha({ itens: [] })).toEqual([[]]);
     expect(itensPorFolha({ itens: longos, infCpl: "TEXTO ".repeat(300) })[0].length).toBeLessThan(lotes[0].length);
@@ -118,8 +118,9 @@ describe("htmlDanfeNfe (A4 retrato)", () => {
     const d = dadosDanfeNfe({ xml: PROC, fonte: "autorizada" });
     d.itens = Array.from({ length: 30 }, () => d.itens[0]);
     const h = htmlDanfeNfe(d);
-    expect(h).toContain("FOLHA 1/2");
-    expect(h).toContain("FOLHA 2/2");
+    const folhas = itensPorFolha(d).length;
+    expect(folhas).toBeGreaterThan(1);
+    for (let i = 1; i <= folhas; i++) expect(h).toContain(`FOLHA ${i}/${folhas}`);
   });
 });
 
@@ -143,12 +144,15 @@ describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)"
   const nfeSn = montarXmlNFe(rSn.dados).xml;
   const PROC_SN = `<nfeProc versao="4.00">${nfeSn}<protNFe versao="4.00"><infProt><chNFe>${rSn.chave}</chNFe><dhRecbto>2026-11-16T15:30:05-03:00</dhRecbto><nProt>135260000000043</nProt><cStat>100</cStat></infProt></protNFe></nfeProc>`;
 
-  it("nota sem a Reforma (regime/loja ainda sem IBS/CBS): quadro novo não aparece", () => {
+  it("nota sem IBS/CBS no XML (MEI, por exemplo): leiaute novo com os campos em branco, nunca 0,00 inventado", () => {
     const d = dadosDanfeNfe({ xml: PROC, fonte: "autorizada" });
     expect(d.ibsCbsIs).toBeNull();
     expect(d.itens[0].ibscbs).toBeNull();
-    expect(htmlDanfeNfe(d)).not.toContain("Total do IBS/CBS/IS");
-    expect(htmlDanfeNfe(d)).toContain("Código do Regime Tributário (CRT)"); // v1.10: em toda nota
+    const h = htmlDanfeNfe(d);
+    for (const q of ["Total dos produtos e total da nota", "Total do ICMS / IPI", "Total do IBS / CBS / IS", "Código do regime tributário"]) expect(h).toContain(q);
+    for (const c of ["Valor da CBS", "Valor do IBS UF", "Valor do IBS Município", "Valor do Imposto Seletivo"]) expect(h).toContain(`${c}</span><span class="v"></span>`);
+    expect(h).not.toContain("cClassTrib");
+    expect(h).not.toContain("Simples Nac.");
   });
 
   it("v1.10: total da nota igual ao vNFTot e preço comercial pelo valor final, quando o XML traz", () => {
@@ -172,13 +176,37 @@ describe("DANFE A4: IBS/CBS/Imposto Seletivo (Reforma Tributária, NT 2026.010)"
 
   it("Simples Nacional: DANFE imprime CRT, regime de apuração reservado, quadro de totais e detalhe por item", () => {
     const h = htmlDanfeNfe(dadosDanfeNfe({ xml: PROC_SN, fonte: "autorizada" }));
-    expect(h).toContain("Código do Regime Tributário (CRT)");
-    expect(h).toContain("1 — Simples Nacional");
-    expect(h).toContain("Tipo de regime de apuração do IBS e da CBS");
-    expect(h).toContain("Total do IBS/CBS/IS");
-    expect(h).toContain("Valor do IBS (Simples)");
-    expect(h).toContain("Valor da CBS (Simples)");
-    expect(h).toContain("cClassTrib 200047");
+    expect(h).toContain("1 - Simples Nacional");
+    expect(h).toContain(`Tipo de regime de apuração do IBS e da CBS</span><span class="v"></span>`); // reservado: sem tag definida
+    expect(h).toContain("[cClassTrib 200047]");
+    // 135,00 × 0,9% e × 0,1%
+    expect(h).toContain(`Valor da CBS - Simples Nacional</span><span class="v">1,22</span>`);
+    expect(h).toContain(`Valor do IBS - Simples Nacional</span><span class="v">0,14</span>`);
+    expect(h).toContain(`Valor da CBS</span><span class="v"></span>`); // campo oficial não recebe o valor do Simples
+  });
+
+  it("regime regular: três colunas de tributos, alíquota efetiva na redução e IS", () => {
+    const grupo = `<IS><vBCIS>135.00</vBCIS><pIS>2.00</pIS><vIS>2.70</vIS></IS><IBSCBS><CST>200</CST><cClassTrib>200047</cClassTrib><gIBSCBS><vBC>130.00</vBC>
+      <gIBSUF><pIBSUF>0.05</pIBSUF><vIBSUF>0.06</vIBSUF></gIBSUF><gIBSMun><pIBSMun>0.05</pIBSMun><vIBSMun>0.07</vIBSMun></gIBSMun><vIBS>0.13</vIBS>
+      <gCBS><pCBS>9.00</pCBS><gRed><pRedAliq>40.00</pRedAliq><pAliqEfet>5.40</pAliqEfet></gRed><vCBS>7.02</vCBS></gCBS></gIBSCBS></IBSCBS>`;
+    const totalXml = `<ISTot><vIS>2.70</vIS></ISTot><IBSCBSTot><gIBS><gIBSUF><vIBSUF>0.06</vIBSUF></gIBSUF><gIBSMun><vIBSMun>0.07</vIBSMun></gIBSMun></gIBS><gCBS><vCBS>7.02</vCBS></gCBS></IBSCBSTot>`;
+    const d = dadosDanfeNfe({ xml: PROC.replace("</imposto>", `${grupo}</imposto>`).replace("</ICMSTot>", `</ICMSTot>${totalXml}`), fonte: "autorizada" });
+    const h = htmlDanfeNfe(d);
+    const linha = (r, v) => `<span>${r}</span><span>${v}</span>`;
+    for (const t of [linha("IBS / CBS", "130,00"), linha("IS", "135,00"), linha("CBS", "5,40%"), linha("IBS UF", "0,05%"), linha("IBS MUN", "0,05%"), linha("IS", "2,00%"),
+      linha("CBS", "7,02"), linha("IBS UF", "0,06"), linha("IBS MUN", "0,07"), linha("IS", "2,70")]) expect(h).toContain(t);
+    expect(h).not.toContain("9,00%"); // com redução, vale a alíquota efetiva
+    expect(h).toContain(`Valor da CBS</span><span class="v">7,02</span>`);
+    expect(h).toContain(`Valor do IBS Município</span><span class="v">0,07</span>`);
+  });
+
+  it("transportador, volumes e totais condicionados só quando constam do XML", () => {
+    const sem = htmlDanfeNfe(dadosDanfeNfe({ xml: PROC, fonte: "autorizada" }));
+    for (const t of ["FCP", "monofásico", "Peso bruto"]) expect(sem).not.toContain(t);
+    const xml = PROC.replace(/<transp>[\s\S]*<\/transp>/, "<transp><modFrete>0</modFrete><transporta><CNPJ>11222333000181</CNPJ><xNome>Transportes Exemplo</xNome><xMun>Birigui</xMun><UF>SP</UF></transporta><vol><qVol>3</qVol><esp>CAIXA</esp><pesoB>4.500</pesoB></vol></transp>")
+      .replace("<vFCP>0.00</vFCP>", "<vFCP>2.50</vFCP>");
+    const h = htmlDanfeNfe(dadosDanfeNfe({ xml, fonte: "autorizada" }));
+    for (const t of ["Transportes Exemplo", "Birigui", "CAIXA", "4,500", "Valor do FCP", "2,50"]) expect(h).toContain(t);
   });
 });
 
