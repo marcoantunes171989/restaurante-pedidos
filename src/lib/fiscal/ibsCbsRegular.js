@@ -8,7 +8,7 @@
 //    o destaque é só teste: não soma na nota.
 //  • Base = valor sem IBS/CBS − ICMS − PIS − COFINS (ADCT, art. 133).
 //  • O ICMS continua calculado sobre o preço cobrado, com IBS e CBS dentro (SEFAZ-SP, RC 33.083/2026). Outra UF: confirmar.
-//  • O imposto sai todo do vProd: vDesc e vOutro ficam como foram cobrados, e a impressão volta ao preço exato.
+//  • O imposto sai todo do vProd: vDesc, vFrete e vOutro ficam como foram cobrados, e a impressão volta ao preço exato.
 // ════════════════════════════════════════════════════════════
 
 // Alíquotas da lei por ano de emissão. 2027: LC 214/2025, arts. 344 e 347, e Resolução do Senado 61/2026 (CBS 10,5% − 0,1).
@@ -68,13 +68,13 @@ export function separarTributos(valorC, aliquotas) {
 
 /**
  * Item com o IBS/CBS calculado.
- * @param {object} item  item do XML com o preço cobrado ({ vProd, vDesc?, vOutro?, qCom, vUnCom, icms, pis, cofins })
+ * @param {object} item  item do XML com o preço cobrado ({ vProd, vDesc?, vFrete?, vOutro?, qCom, vUnCom, icms, pis, cofins })
  * @param {object} p     { crt: "2"|"3", classificacao: { cst, cClassTrib, cAtivSN }, aliquotas, pCBSSN }
  */
 export function itemComIbsCbsRegular(item, { crt, classificacao: c, aliquotas: a, pCBSSN = null }) {
   const regra = regraDoCClassTrib(c.cClassTrib);
   const excesso = String(crt) === "2";
-  const cobradoC = cent(item.vProd) - cent(item.vDesc) + cent(item.vOutro);
+  const cobradoC = cent(item.vProd) - cent(item.vDesc) + cent(item.vFrete) + cent(item.vOutro);
   // Com a CBS em cobrança, PIS e COFINS deixaram de existir no regime normal.
   const novo = a.cobranca && !excesso ? { ...item, pis: null, cofins: null } : { ...item };
   const foraDaBaseC = cent(item.icms?.vICMS) + cent(novo.pis?.v) + cent(novo.cofins?.v);

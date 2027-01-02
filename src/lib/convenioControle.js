@@ -2,6 +2,7 @@
 // motivos que impedem uma venda. As mesmas recusas de venda existem no banco
 // (migration 368); aqui servem para avisar antes e para montar as telas.
 import { normalizarDocumentoFiscal, validarDocumentoFiscal } from "./emitenteFiscalService";
+import { gorjetaNoLimite } from "./fiscal/gorjeta";
 
 export const CONDICOES_VENCIMENTO_CONVENIO = [
   { id: "dia_fixo", label: "Dia fixo do mês" },
@@ -113,8 +114,14 @@ const PARTES_DA_COMPOSICAO = ["subtotal", "taxaServico", "taxaEntrega", "acresci
 /** Soma a composição gravada de cada venda (desconto, cupom, taxas), para a nota bater com o que foi cobrado. */
 export function composicaoDasVendas(titulos, pagamentos) {
   const porId = new Map(pagamentos.map((p) => [p.id, p.composicao || {}]));
-  return Object.fromEntries(PARTES_DA_COMPOSICAO.map((parte) =>
+  const somas = Object.fromEntries(PARTES_DA_COMPOSICAO.map((parte) =>
     [parte, titulos.reduce((s, t) => s + emCentavos(porId.get(t.pagamentoId)?.[parte]), 0) / 100]));
+  // O limite de 10% da gorjeta vale para cada conta, não para a soma do lote.
+  const noLimite = titulos.reduce((s, t) => {
+    const c = porId.get(t.pagamentoId) || {};
+    return s + gorjetaNoLimite(emCentavos(c.taxaServico), emCentavos(c.subtotal) - emCentavos(c.descontoManual) - emCentavos(c.descontoCupom));
+  }, 0);
+  return { ...somas, gorjetaNoLimite: noLimite / 100 };
 }
 
 export const SITUACOES_EMPRESA = {

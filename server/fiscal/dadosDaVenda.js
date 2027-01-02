@@ -6,7 +6,7 @@
 //  número/série/ambiente da reserva, pedidos pagos e seus itens.
 //  O servidor confere a venda contra os pedidos antes de montar:
 //   - pedidos da reserva = pedidos da venda, todos da loja e PAGOS;
-//   - soma dos itens dos pedidos = valor dos produtos da venda;
+//   - soma dos itens dos pedidos = valor dos produtos da venda (gorjeta em item próprio à parte, até 10%);
 //   - valor da nota = valor reservado.
 //  Grava os dados uma vez (migration 184) — reenvios usam a mesma chave.
 // ════════════════════════════════════════════════════════════
@@ -14,6 +14,7 @@
 import { dadosNFeDaVenda } from "../../src/lib/fiscal/nfeDaVenda.js";
 import { centavosDoItem } from "../../src/lib/valorDoItem.js";
 import { tabelaIbpt } from "./ibptTabela.js";
+import { tetoDaGorjeta } from "../../src/lib/fiscal/gorjeta.js";
 import { resolverFiscalProduto, pendenciasFiscais } from "../../src/lib/fiscalService.js";
 
 const CANCELADOS = new Set(["cancelado", "cancelled", "canceled"]);
@@ -45,8 +46,13 @@ export function conferirVenda(doc, venda, pedidos, { permissivo = false } = {}) 
     if (CANCELADOS.has(String(p.status ?? "").toLowerCase())) continue;
     if (p.status_pagamento !== "pago") return "VENDA_NAO_PAGA";
   }
-  const somaItensVenda = venda.itens.reduce((s, it) => s + centavos(it.valorBruto), 0);
-  if (somaItensPedidos(pedidos) !== somaItensVenda || centavos(venda.totais.vProd) !== somaItensVenda) return "VENDA_DIVERGENTE";
+  const somar = (itens) => itens.reduce((s, it) => s + centavos(it.valorBruto), 0);
+  const gorjetas = venda.itens.filter((it) => it.gorjeta);
+  const somaProdutos = somar(venda.itens.filter((it) => !it.gorjeta));
+  const somaGorjeta = somar(gorjetas);
+  if (somaItensPedidos(pedidos) !== somaProdutos || centavos(venda.totais.vProd) !== somaProdutos + somaGorjeta) return "VENDA_DIVERGENTE";
+  // A gorjeta não está nos pedidos: um item só e nunca acima de 10% dos produtos (o excedente é tributado em outras despesas).
+  if (gorjetas.length > 1 || somaGorjeta > tetoDaGorjeta(somaProdutos, pedidos.length)) return "VENDA_DIVERGENTE";
   if (centavos(venda.totais.vNF) !== centavos(doc.valor_total)) return "VENDA_DIVERGENTE";
   return null;
 }
@@ -60,6 +66,7 @@ export function vendaComFiscalDoBanco(venda, cadastro) {
   if (!cadastro || !Array.isArray(cadastro.produtos)) return venda;
   const porId = new Map(cadastro.produtos.map((p) => [String(p.id), p]));
   const itens = venda.itens.map((it) => {
+    if (it.gorjeta) return it;
     const produto = porId.get(String(it.produtoId));
     if (!produto) return it;
     const fiscal = resolverFiscalProduto(produto, cadastro.ctx || {});
@@ -100,7 +107,7 @@ export async function dadosDaNota(doc, deps, agora = new Date(), { permissivo = 
     // Convênio (migration 258): referência das vendas consolidadas nesta nota, preenchida pelo caixa ao emitir.
     infCpl: doc.rascunho?.infCpl || "",
     // Tributos aproximados (Lei 12.741): alíquotas da loja pela API do IBPT ou, na falta, a tabela do estado.
-    ibpt: await (deps.tabelaIbpt || tabelaIbpt)(emitente.dados?.uf, { lojaId: doc.loja_id, ncms: venda.itens.map((it) => it.fiscal?.ncm) }),
+    ibpt: await (deps.tabelaIbpt || tabelaIbpt)(emitente.dados?.uf, { lojaId: doc.loja_id, ncms: venda.itens.filter((it) => !it.gorjeta).map((it) => it.fiscal?.ncm) }),
     // IBS/CBS do Simples: parâmetros da loja lidos do banco (migration 205); sem a função no banco, fica desligado.
     ibsCbsSn: deps.ibsCbsSn ? await deps.ibsCbsSn(doc.loja_id) : null,
     permissivo,

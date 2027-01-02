@@ -262,7 +262,7 @@ export const XNOME_DEST_HOMOLOGACAO = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO -
  * @param {object} d.ide     { cUF, cNF, natOp, mod, serie, nNF, dhEmi, tpAmb, cMunFG, cDV, tpEmis?, fuso?, indPres?, idDest?, indFinal?, finNFe?, verProc? }
  * @param {object} d.emit    { CNPJ|CPF, xNome, xFant?, IE, IM?, CNAE?(somente junto com IM), CRT, ender:{ xLgr, nro, xCpl?, xBairro, cMun, xMun, UF, CEP, fone? } }
  * @param {object} [d.dest]  { CPF|CNPJ, xNome?, ender?{xLgr,nro,xCpl,xBairro,cMun,xMun,UF,CEP,fone}, indIEDest?, IE? }
- * @param {object[]} d.itens [{ cProd, cEAN?, xProd, NCM, CEST?, CFOP, uCom, qCom, vUnCom, vProd, vDesc?, vOutro?, icms, pis, cofins, ibscbs? }]
+ * @param {object[]} d.itens [{ cProd, cEAN?, xProd, NCM, CEST?, CFOP, uCom, qCom, vUnCom, vProd, vFrete?, vDesc?, vOutro?, cBenef?, icms, pis, cofins, ibscbs? }]
  * @param {object} [d.transp]  { modFrete?, transporta?:{ CNPJ|CPF, xNome, IE?, xEnder?, xMun?, UF? } } — sem ele, modFrete 9
  * @param {object} [d.intermediador]  { CNPJ, idCadIntTran } — junto com ide.indIntermed = "1"
  * @param {object} d.pag     { detPag:[{ tPag, vPag, indPag?, xPag?, card?:{ tpIntegra, CNPJ?, tBand?, cAut? } }], vTroco? }
@@ -339,7 +339,7 @@ export function montarXmlNFe(d = {}) {
   }
 
   // Itens + totais
-  const tot = { vBC: 0, vICMS: 0, vProd: 0, vDesc: 0, vOutro: 0, vPIS: 0, vCOFINS: 0, vBCIBSCBS: 0, vIBSUF: 0, vIBSMun: 0, vCBS: 0, vTotTrib: 0 };
+  const tot = { vBC: 0, vICMS: 0, vProd: 0, vFrete: 0, vDesc: 0, vOutro: 0, vPIS: 0, vCOFINS: 0, vBCIBSCBS: 0, vIBSUF: 0, vIBSMun: 0, vCBS: 0, vTotTrib: 0 };
   let temIbsCbs = false;
   // A nota com IBS/CBS leva o total do item (vItem) e da nota (vNFTot), NT 2025.002 (rejeições 1004 e 1094). O que é "por fora"
   // (gIBSCBS, a partir do início da cobrança) soma aqui; o IBS e a CBS do Simples (gTribSN) já estão no preço e não somam.
@@ -362,18 +362,19 @@ export function montarXmlNFe(d = {}) {
     const cEAN = it.cEAN || "SEM GTIN";
     const descricao = i === 0 && Number(ide.tpAmb) === 2 ? XPROD_HOMOLOGACAO : it.xProd; // 1º item em homologação: texto oficial de teste
     const prod = t("cProd", it.cProd, { texto: true }) + t("cEAN", cEAN) + t("xProd", descricao, { texto: true, max: XPROD_MAX }) + t("NCM", it.NCM) +
-      t("CEST", it.CEST) + t("CFOP", it.CFOP) + t("uCom", it.uCom, { texto: true }) + t("qCom", qCom) + t("vUnCom", vUn) +
+      t("CEST", it.CEST) + t("cBenef", it.cBenef) + t("CFOP", it.CFOP) + t("uCom", it.uCom, { texto: true }) + t("qCom", qCom) + t("vUnCom", vUn) +
       t("vProd", dec(vProd)) + (d.valorFinal === true ? t("vUnComFinal", vUn) : "") + fim("vProdFinal", vProd) + t("cEANTrib", it.cEANTrib || cEAN) + t("uTrib", it.uTrib || it.uCom, { texto: true }) +
       t("qTrib", dec(it.qTrib ?? it.qCom, 4)) + t("vUnTrib", decUnit(it.vUnTrib ?? it.vUnCom)) +
+      (Number(it.vFrete) > 0 ? t("vFrete", dec(it.vFrete)) : "") +
       (Number(it.vDesc) > 0 ? t("vDesc", dec(it.vDesc)) + fim("vDescLiq", it.vDesc) + fim("vDescFinal", it.vDesc) : "") +
       (Number(it.vOutro) > 0 ? t("vOutro", dec(it.vOutro)) + fim("vOutroLiq", it.vOutro) + fim("vOutroFinal", it.vOutro) : "") +
       t("indTot", "1") + t("cAtivSN", it.cAtivSN);
     const temTotTrib = it.vTotTrib != null && it.vTotTrib !== "";
     if (temTotTrib) exigir(Number(it.vTotTrib) >= 0, `Item ${n}: valor aproximado dos tributos inválido.`);
     const imposto = (temTotTrib ? t("vTotTrib", dec(it.vTotTrib)) : "") + g("ICMS", grupoIcms(it.icms, n)) + grupoPisCofins("PIS", it.pis, n) + grupoPisCofins("COFINS", it.cofins, n) + grupoIbsCbs(it.ibscbs, n);
-    tot.vProd += vProd; tot.vDesc += Number(it.vDesc || 0); tot.vOutro += Number(it.vOutro || 0);
+    tot.vProd += vProd; tot.vFrete += Number(it.vFrete || 0); tot.vDesc += Number(it.vDesc || 0); tot.vOutro += Number(it.vOutro || 0);
     final.vProd += Math.round(vProd * 100); final.vDesc += Math.round(Number(it.vDesc || 0) * 100); final.vOutro += Math.round(Number(it.vOutro || 0) * 100);
-    const vItemC = Math.round(vProd * 100) - Math.round(Number(it.vDesc || 0) * 100) + Math.round(Number(it.vOutro || 0) * 100) + Math.round(Number(it.ibscbs?.porFora || 0) * 100);
+    const vItemC = Math.round(vProd * 100) - Math.round(Number(it.vDesc || 0) * 100) + Math.round(Number(it.vFrete || 0) * 100) + Math.round(Number(it.vOutro || 0) * 100) + Math.round(Number(it.ibscbs?.porFora || 0) * 100);
     vNFTotC += vItemC;
     if (temTotTrib) { tot.vTotTrib += Number(it.vTotTrib); temTotTribGeral = true; }
     if (it.icms?.grupo === "ICMS00" || (it.icms?.grupo === "ICMSSN900" && it.icms.vICMS !== undefined)) { tot.vBC += Number(it.icms.vBC || 0); tot.vICMS += Number(it.icms.vICMS || 0); }
@@ -393,11 +394,11 @@ export function montarXmlNFe(d = {}) {
   }).join("");
   if (!temIbsCbs) avisos.push("Grupo IBS/CBS (Reforma Tributária) não informado nos itens: conferir a obrigatoriedade para o regime da loja (NT 2025.002 e NT 2026.005).");
 
-  const vNF = Math.round((tot.vProd - tot.vDesc + tot.vOutro) * 100) / 100;
+  const vNF = Math.round((tot.vProd - tot.vDesc + tot.vFrete + tot.vOutro) * 100) / 100;
   exigir(vNF > 0, "Valor total da nota deve ser maior que zero.");
   const icmsTot = g("ICMSTot",
     t("vBC", dec(tot.vBC)) + t("vICMS", dec(tot.vICMS)) + t("vICMSDeson", "0.00") + t("vFCP", "0.00") + t("vBCST", "0.00") +
-    t("vST", "0.00") + t("vFCPST", "0.00") + t("vFCPSTRet", "0.00") + t("vProd", dec(tot.vProd)) + t("vFrete", "0.00") +
+    t("vST", "0.00") + t("vFCPST", "0.00") + t("vFCPSTRet", "0.00") + t("vProd", dec(tot.vProd)) + t("vFrete", dec(tot.vFrete)) +
     t("vSeg", "0.00") + t("vDesc", dec(tot.vDesc)) + t("vII", "0.00") + t("vIPI", "0.00") + t("vIPIDevol", "0.00") +
     t("vPIS", dec(tot.vPIS)) + t("vCOFINS", dec(tot.vCOFINS)) + t("vOutro", dec(tot.vOutro)) + t("vNF", dec(vNF)) + (temTotTribGeral ? t("vTotTrib", dec(tot.vTotTrib)) : ""));
   const ibsTot = temIbsCbs ? g("IBSCBSTot",
@@ -438,6 +439,7 @@ export function montarXmlNFe(d = {}) {
   const tr = d.transp?.transporta;
   const entregaDomicilio = mod === 65 && String(ide.indPres ?? "1") === "4";
   exigir(/^[012349]$/.test(modFrete), "Modalidade do frete inválida.");
+  exigir(!(tot.vFrete > 0 && modFrete === "9"), "Nota com valor de frete não pode dizer que não houve transporte (modalidade 9).");
   if (mod === 65 && !entregaDomicilio) exigir(modFrete === "9" && !tr, "NFC-e sem entrega a domicílio não informa frete nem transportador.");
   if (entregaDomicilio) exigir(d.dest?.ender, "NFC-e de entrega a domicílio exige o cliente identificado com endereço.");
   const transporta = tr ? g("transporta", (tr.CNPJ ? t("CNPJ", tr.CNPJ) : t("CPF", tr.CPF)) + t("xNome", tr.xNome, { texto: true, max: 60 }) + t("IE", tr.IE) +
@@ -451,5 +453,5 @@ export function montarXmlNFe(d = {}) {
   const infNFe = ideXml + emitXml + destXml + detXml + totalXml + transpXml + pagCompleto + intermedXml + infAdic + respTec;
   // Atributos em ordem canônica (C14N ordena por nome: Id antes de versao).
   const xml = `<NFe xmlns="${LEIAUTE.namespace}"><infNFe Id="NFe${chave}" versao="${LEIAUTE.versao}">${infNFe}</infNFe></NFe>`;
-  return { xml, chave, totais: { vProd: tot.vProd, vDesc: tot.vDesc, vOutro: tot.vOutro, vNF, vNFTot: cobrado, vPag: vPagTot, vTroco: troco }, avisos };
+  return { xml, chave, totais: { vProd: tot.vProd, vDesc: tot.vDesc, vFrete: tot.vFrete, vOutro: tot.vOutro, vNF, vNFTot: cobrado, vPag: vPagTot, vTroco: troco }, avisos };
 }

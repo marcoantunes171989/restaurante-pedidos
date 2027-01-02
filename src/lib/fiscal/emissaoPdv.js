@@ -18,6 +18,7 @@
 import { montarVendaFiscal, composicaoDaConta } from "./vendaFiscal.js";
 import { reservarDocumentoFiscal } from "./fiscalApi.js";
 import { montarDestinatario } from "./nfeDaVenda.js";
+import { regrasParaEmitente } from "./gorjeta.js";
 import { normalizarDocumentoFiscal } from "../emitenteFiscalService.js";
 import { validarAntesDeEmitir, problemaNfeForaDaUf, problemaEntregaForaDaUf } from "./validacaoPreEmissao.js";
 
@@ -186,7 +187,7 @@ export function upsertPasso(passos = [], novo) {
  */
 export async function emitirNotaDaVenda({
   supabase, emitente, pedidos = [], produtos = [], composicao = {}, pagamento = {}, formas = [],
-  config = {}, ctxFiscal = {}, cpf = "", modelo = 65, destinatario = null, entrega = false, entregaOpcoes = null, infCpl = "", ativo = EMISSAO_FISCAL_PDV_ATIVA, fetchFn, subtle, tentativa = 0, onPasso,
+  config = {}, ctxFiscal = {}, cpf = "", modelo = 65, destinatario = null, entrega = false, entregaOpcoes = null, infCpl = "", convenio = null, ativo = EMISSAO_FISCAL_PDV_ATIVA, fetchFn, subtle, tentativa = 0, onPasso,
 } = {}) {
   const passo = (p) => { try { onPasso?.({ hora: horaCurta(), ...p }); } catch { /* UI não pode derrubar a emissão */ } };
   const nfe = Number(modelo) === 55;
@@ -198,8 +199,8 @@ export async function emitirNotaDaVenda({
   let venda;
   try {
     venda = montarVendaFiscal({
-      pedidos, produtos, formas, ctxFiscal,
-      ajustes: composicao || {}, regras: config?.regras || {}, mapaMeios: config?.mapaMeios || {},
+      pedidos, produtos, formas, ctxFiscal, convenio: nfe ? convenio : null,
+      ajustes: composicao || {}, regras: regrasParaEmitente(config?.regras, emitente), mapaMeios: config?.mapaMeios || {},
       pagamento: { total: pagamento.total, troco: pagamento.troco, detalhes: pagamento.detalhes || [] },
     });
   } catch {
@@ -222,7 +223,7 @@ export async function emitirNotaDaVenda({
     passo({ chave: "validacao", estado: "alerta", titulo: "Dados fiscais com problema", detalhe: pre.texto });
     return { estado: "pendente", titulo: "Nota fiscal não emitida: dados fiscais com problema", detalhe: pre.texto };
   }
-  const ncmRuim = await problemasDeNcm(supabase, venda.itens);
+  const ncmRuim = await problemasDeNcm(supabase, venda.itens.filter((it) => !it.gorjeta));
   if (ncmRuim) {
     passo({ chave: "validacao", estado: "alerta", titulo: "Dados fiscais com problema", detalhe: ncmRuim });
     return { estado: "pendente", titulo: "Nota fiscal não emitida: dados fiscais com problema", detalhe: ncmRuim };

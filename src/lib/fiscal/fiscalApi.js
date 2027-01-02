@@ -18,7 +18,7 @@ const MENSAGENS = {
   AMBIENTE_INVALIDO: "Ambiente inválido (homologação ou produção).",
   NUMERO_INVALIDO: "Número inválido (1 a 999.999.999).",
   MAPA_INVALIDO: "Cada forma de pagamento precisa de um código de 2 dígitos.",
-  TAXA_INVALIDA: "Escolha se a taxa de serviço entra na nota (outras despesas) ou fica fora.",
+  TAXA_INVALIDA: "Escolha se a taxa de serviço entra na nota (outras despesas ou item próprio) ou fica fora. Se a escolha foi \"item próprio\", falta aplicar a migration 423 no banco.",
   IBSCBS_INVALIDO: "Confira os campos do IBS/CBS: CST com 3 números, cClassTrib com 6 e alíquotas em percentual.",
   ENTREGA_INVALIDA: "Confira a configuração da entrega: modalidade do frete e transportador.",
   CHAVE_IDEMPOTENCIA_OBRIGATORIA:"Venda sem identificador único para a nota.",

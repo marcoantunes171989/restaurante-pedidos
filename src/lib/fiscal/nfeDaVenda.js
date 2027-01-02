@@ -14,6 +14,7 @@ import { aplicaIbsCbsSn, pendenciasIbsCbsSn, problemasIbsCbsDosItens, itemComIbs
 import { transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 import { dataHoraFiscal } from "./nfeXml.js";
 import { informaValorFinal } from "./valorFinal.js";
+import { fiscalDaGorjeta, gorjetaPodeSerItem, textoDosAcrescimos } from "./gorjeta.js";
 import { UFS, codigoUf, normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, avisoInscricaoEstadual, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
 
 // Cadastros antigos podem guardar máscara (CEP 01001-000, IBGE, telefone), mas o leiaute só admite números.
@@ -190,6 +191,7 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
   if (!conferencia.ok) return falha(`Dados fiscais com problema: ${conferencia.texto}`);
   // O excesso de sublimite (CRT 2) recolhe o ICMS fora do Simples: usa CST, como o regime normal (rejeição 591).
   const simples = crt === "1" || crt === "4";
+  if (venda.itens?.some((it) => it.gorjeta) && !gorjetaPodeSerItem(e)) return falha("Gorjeta em item próprio só é emitida para empresa do Simples Nacional em SP.");
   const avisoIe = avisoInscricaoEstadual(e.uf, e.inscricaoEstadual);
   if (avisoIe) avisos.push(avisoIe);
 
@@ -199,7 +201,7 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
   const unidadesDiferentes = []; // itens com unidade tributável diferente da comercial (sem fator de conversão no cadastro)
   const credito = { total: 0, aliquotas: new Set() }; // CSOSN 101: crédito do Simples (texto obrigatório em infCpl)
   for (const it of venda.itens) {
-    const f = it.fiscal || {};
+    const f = it.gorjeta ? fiscalDaGorjeta(modelo) : it.fiscal || {};
     let icms;
     // Origem da mercadoria (0 a 8) do cadastro; sem ela, usa 0 (nacional) e avisa no fim.
     const origemValida = /^[0-8]$/.test(String(f.origemMercadoria ?? "").trim());
@@ -275,16 +277,18 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
     if (cofins.erro) return falha(cofins.erro);
     itens.push({
       // NCM e CEST do cadastro podem trazer pontos ("1006.30.11", "17.016.00"); o XML aceita só dígitos.
-      cProd: String(it.produtoId ?? it.seq), xProd: it.nome, NCM: apenasDigitos(f.ncm || ""), CEST: apenasDigitos(f.cest), CFOP: f.cfop,
+      cProd: it.gorjeta ? "GORJETA" : String(it.produtoId ?? it.seq), xProd: it.nome, NCM: apenasDigitos(f.ncm || ""), CEST: apenasDigitos(f.cest), CFOP: f.cfop,
       uCom, qCom: it.quantidade, vUnCom: it.valorUnitario, vProd: it.valorBruto,
       vDesc: it.vDesc, vOutro: it.vOutro, icms, pis, cofins,
+      ...(it.vFrete > 0 ? { vFrete: it.vFrete } : {}),
+      ...(it.gorjeta ? { gorjeta: true, cBenef: f.beneficioCbenef } : {}),
     });
   }
   // IBS/CBS (CRT 1, 2 e 3): parâmetros da loja, desligados por padrão (ver ibsCbsSimples.js). A ordem dos itens é a da venda.
   if (aplicaIbsCbsSn({ config: ibsCbsSn, crt, ambiente, data: dhEmi || agora })) {
     const quando = dhEmi || agora;
     const faltaSn = pendenciasIbsCbsSn(ibsCbsSn, crt, quando);
-    if (!faltaSn.length && !problemasIbsCbsDosItens(venda.itens, ibsCbsSn, crt).length) itens.forEach((x, i) => { itens[i] = itemComIbsCbs(x, ibsCbsSn, venda.itens[i]?.fiscal, { crt, data: quando }); });
+    if (!faltaSn.length && !problemasIbsCbsDosItens(venda.itens, ibsCbsSn, crt).length) itens.forEach((x, i) => { itens[i] = itemComIbsCbs(x, ibsCbsSn, x.gorjeta ? fiscalDaGorjeta(modelo) : venda.itens[i]?.fiscal, { crt, data: quando }); });
     else avisos.push(`IBS/CBS ligado, mas incompleto: falta ${faltaSn.join(", ") || "classificação de algum produto"}.`); // só chega aqui na manutenção
   } else if (crt === "3") {
     avisos.push("IBS/CBS não está ligado para esta loja, e no regime normal o destaque já é obrigatório: preencha com o contador (Parâmetros › Emissão).");
@@ -297,12 +301,13 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
 
   // Tributos aproximados (Lei 12.741/2012) pela tabela IBPT da UF da loja. Só informa
   // quando todos os itens têm alíquota; sem tabela, a nota segue sem o valor.
-  let infCplFinal = infCpl;
+  let infCplFinal = [infCpl, textoDosAcrescimos(venda.convenio?.acrescimos)].filter(Boolean).join(" ");
   if (ibpt) {
-    const trib = tributosAproximados(itens.map((x) => ({ NCM: x.NCM, base: x.vCobrado != null ? x.vCobrado - Number(x.vOutro || 0) : Number(x.vProd) - Number(x.vDesc || 0), orig: x.icms.orig })), ibpt, { agora });
+    const comTributo = itens.filter((x) => !x.gorjeta); // a gorjeta não tem NCM na tabela nem tributo a informar
+    const trib = tributosAproximados(comTributo.map((x) => ({ NCM: x.NCM, base: x.vCobrado != null ? x.vCobrado - Number(x.vOutro || 0) - Number(x.vFrete || 0) : Number(x.vProd) - Number(x.vDesc || 0), orig: x.icms.orig })), ibpt, { agora });
     if (trib.aplicavel) {
-      itens.forEach((x, i) => { x.vTotTrib = trib.itens[i]; });
-      infCplFinal = [infCpl, trib.texto].filter(Boolean).join(" ");
+      comTributo.forEach((x, i) => { x.vTotTrib = trib.itens[i]; });
+      infCplFinal = [infCplFinal, trib.texto].filter(Boolean).join(" ");
     } else if (trib.vencida) {
       avisos.push(`Tabela IBPT vencida em ${trib.vencida}: tributos aproximados (Lei 12.741/2012) não informados. Importe a tabela vigente.`);
     } else if (trib.semNcm.length) {
@@ -343,7 +348,9 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
     ...(["03", "04", "17"].includes(String(p.meio)) ? { card: { tpIntegra: "2" } } : {}),
   }));
   // Entrega: quem leva (própria loja ou terceiro) e, se a venda veio de marketplace, o intermediador. Só o que a loja cadastrou.
-  const transp = emEntrega ? transporteDaEntrega(entregaNfce, { documento: normalizarDocumentoFiscal(documento), emitente: e, quem: entregaOpcoes?.quem }) : null;
+  // NF-e do convênio com taxa de entrega: frete cobrado em vFrete e a modalidade de quem entrega, sem transportador.
+  const freteDoConvenio = Number(modelo) === 55 && Number(venda.totais?.vFrete) > 0 ? { modFrete: venda.convenio?.modFrete === "0" ? "0" : "3" } : null;
+  const transp = !emEntrega ? freteDoConvenio : transporteDaEntrega(entregaNfce, { documento: normalizarDocumentoFiscal(documento), emitente: e, quem: entregaOpcoes?.quem });
   if (transp?.erro) return falha(transp.erro);
   const intermed = emEntrega ? intermediadorDaEntrega(entregaNfce, entregaOpcoes?.intermediador) : null;
   if (intermed?.erro) return falha(intermed.erro);

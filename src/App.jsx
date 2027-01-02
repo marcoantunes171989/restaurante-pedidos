@@ -3244,6 +3244,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         composicao,
         pagamento: { total: valorNota, troco: 0, detalhes: [{ forma: "Convênio", valor: valorNota }] },
         config: configFiscalVenda, ctxFiscal, modelo: 55, infCpl,
+        convenio: { modFrete: configFiscalVenda?.entregaNfce?.modFrete },
         destinatario: { documento: emp.documentoTipo === "cpf" ? emp.cpf : emp.cnpj, nome: emp.razaoSocial, ie: emp.ie || "", ender: emp.endereco },
       });
       if (r?.documentoId && ["autorizada", "contingencia"].includes(r.estado)) {

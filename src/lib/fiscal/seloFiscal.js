@@ -8,6 +8,7 @@
 // ════════════════════════════════════════════════════════════
 
 import { montarVendaFiscal } from "./vendaFiscal.js";
+import { regrasParaEmitente } from "./gorjeta.js";
 
 /**
  * Chave de ativação da prévia (build-time), no padrão de PAYMENT_V2_ENABLED.
@@ -48,7 +49,7 @@ export function seloFiscalDaConta({
   try {
     venda = montarVendaFiscal({
       pedidos, produtos, formas, ctxFiscal, parcial: true,
-      ajustes: composicao || {}, regras: config?.regras || {}, mapaMeios: config?.mapaMeios || {},
+      ajustes: composicao || {}, regras: regrasParaEmitente(config?.regras, emitente), mapaMeios: config?.mapaMeios || {},
       pagamento: { total: composicao?.total, detalhes: pagamentos || [] },
     });
   } catch {

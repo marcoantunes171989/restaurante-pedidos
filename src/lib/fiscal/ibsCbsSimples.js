@@ -7,7 +7,7 @@
 //  Os 3 primeiros números do cClassTrib são o CST (Informe Técnico 2025.002); par diferente é a rejeição 1024.
 //
 //  PREMISSAS A CONFIRMAR (norma oficial não lida; ver Documentacao/Fiscal/27, seção 7):
-//   • base de cálculo do item = valor do produto − desconto + outras despesas;
+//   • base de cálculo do item = valor do produto − desconto + frete + outras despesas;
 //   • vBCIBSCBS dos totais = 0,00 quando só há o detalhamento do Simples;
 //   • data de início padrão 01/03/2027 (editável por loja). Em homologação, ligado já envia, para testar antes.
 // ════════════════════════════════════════════════════════════
@@ -114,14 +114,15 @@ const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 /**
  * Acrescenta cAtivSN e ibscbs a um item já montado do XML. O par CST/cClassTrib e a atividade do PRODUTO valem sobre os da loja.
- * @param {object} item    item do XML ({ vProd, vDesc?, vOutro?, … })
+ * @param {object} item    item do XML ({ vProd, vDesc?, vFrete?, vOutro?, gorjeta?, … })
  * @param {object} config  parâmetros da loja (já sem pendências)
  * @param {object} fiscal  fiscal resolvido do produto
  */
 export function itemComIbsCbsSn(item, config, fiscal = {}) {
   const x = normalizarIbsCbsSn(config);
-  const base = r2(Number(item.vProd || 0) - Number(item.vDesc || 0) + Number(item.vOutro || 0));
-  const pIBSSN = aliquota(x.pIBSSN), pCBSSN = aliquota(x.pCBSSN);
+  const base = r2(Number(item.vProd || 0) - Number(item.vDesc || 0) + Number(item.vOutro || 0) + Number(item.vFrete || 0));
+  // Gorjeta (cClassTrib 410019) fica fora da base: grupo presente, com alíquota zero.
+  const pIBSSN = item.gorjeta ? 0 : aliquota(x.pIBSSN), pCBSSN = item.gorjeta ? 0 : aliquota(x.pCBSSN);
   const c = classificacaoDoItem(x, fiscal);
   return {
     ...item,

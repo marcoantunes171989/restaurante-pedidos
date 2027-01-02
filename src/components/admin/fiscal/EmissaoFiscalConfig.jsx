@@ -532,8 +532,10 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
               <select id="emissao-taxa" value={taxa} onChange={(e) => setTaxa(e.target.value)} className={CLASSE_CAMPO}>
                 <option value="">Ainda não definido</option>
                 <option value="outras_despesas">Entra na nota como outras despesas</option>
+                <option value="item_separado">Gorjeta em item próprio (até 10%)</option>
                 <option value="fora_da_nota">Fica fora da nota</option>
               </select>
+              {taxa === "item_separado" && <p className="mt-1.5 text-[12px] text-[var(--pp-text-muted)]">Vale para empresa do Simples Nacional em SP, na NF-e e na NFC-e. Confirme com o contador: o serviço precisa ser opcional para o cliente. O que passar de 10% entra como outras despesas.</p>}
             </div>
             <PrimeButton type="submit" disabled={enviando === "pag"}>Salvar pagamentos</PrimeButton>
           </form>

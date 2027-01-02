@@ -250,6 +250,7 @@ export function problemasDosItens(itens = [], { crt = "", modelo = MODELO_NFCE }
     if (descricaoDoProduto(item?.nome) === "") acrescentar("DESCRICAO", "o nome não tem texto válido para a nota (use letras ou números).");
     if (!(Number(item?.quantidade) > 0)) acrescentar("QUANTIDADE", "quantidade deve ser maior que zero.");
     if (!(Number(item?.valorBruto) > 0)) acrescentar("VALOR", "valor deve ser maior que zero.");
+    if (item?.gorjeta) continue; // tributação fixa do emissor (gorjeta.js), sem cadastro de produto
     if (!/^\d{8}$/.test(somenteDigitos(fiscal.ncm))) acrescentar("NCM", `NCM "${fiscal.ncm || ""}" inválido: precisa ter 8 números.`);
 
     const cfop = String(fiscal.cfop ?? "").trim();
