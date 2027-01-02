@@ -43,7 +43,7 @@ export function MensagemDeResultado({ mensagem }) {
   const ehErro = mensagem.tipo === "erro";
   const classeCor = mensagem.tipo === "ok"
     ? "border-[var(--pp-border)] bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]"
-    : "border-[var(--pp-border)] bg-[var(--pp-danger-soft)] text-[var(--pp-danger)]";
+    : "border-[var(--pp-border)] bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]";
   return (
     <div
       role={ehErro ? "alert" : "status"}
@@ -76,7 +76,7 @@ export function CaixaDeInstalacao({ cap, temPrompt, processando, aoInstalar }) {
 
 const CLASSE_MARCADOR_POR_ESTADO = {
   ok: "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]",
-  bloqueado: "bg-[var(--pp-danger-soft)] text-[var(--pp-danger)]",
+  bloqueado: "bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]",
 };
 const CLASSE_MARCADOR_PENDENTE = "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]";
 
@@ -108,7 +108,7 @@ function LinhaDeStatus({ rotulo, valor, classeValor, estiloValor, primeira }) {
   );
 }
 
-const COR_BOA = "text-[var(--pp-success-text)]";
+const COR_BOA = "text-[var(--pp-success)]";
 
 // Bloco "só leitura" com o estado atual do aparelho.
 export function QuadroDeStatus({ cap, permissao, swAtivo }) {
@@ -229,7 +229,7 @@ export function BotoesDeAcao({ confirmandoRemocao, processando, inscrito, acaoEm
         onClick={aoPedirRemocao}
         type="button"
         disabled={travado}
-        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#C81E4A]/30 bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)] disabled:opacity-40">Remover este dispositivo</button>
+        className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#DC2626]/30 bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)] disabled:opacity-40">Remover este dispositivo</button>
     </div>
   );
 }

@@ -7,7 +7,7 @@ export const CORES = Object.freeze({
   vazio: "#F1F4F6",
   grade: "#E5E7EB",
   eixo: "#667085",
-  sucesso: "#2F9E52",
-  perigo: "#C81E4A",
+  sucesso: "#15803D",
+  perigo: "#DC2626",
   neutro: "#9CA3AF",
 });

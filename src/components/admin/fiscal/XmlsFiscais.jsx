@@ -14,8 +14,8 @@ import { AcaoDaLinha, AcoesDaLinha, BarraDaLista, CLASSE_LINHA, CLASSE_LISTA, Se
  * Também envia os XMLs por e-mail ou pelo compartilhamento do aparelho (WhatsApp).
  */
 
-const CLASSE_TEXTO_ERRO = "text-[#C81E4A]";
-const CLASSE_TEXTO_OK = "text-[#1F7A3D]";
+const CLASSE_TEXTO_ERRO = "text-[var(--pp-danger)]";
+const CLASSE_TEXTO_OK = "text-[var(--pp-success)]";
 
 const FORMATO_DATA_HORA = { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" };
 

@@ -1,9 +1,9 @@
 // Canais de venda: quanto cada um vende e cresce.
 import { controlePorCanal } from "../../../../lib/relatorios/analiseCanais.js";
 import { variacaoPct } from "../../../../lib/relatorios/analiseVendas.js";
-import { inteiro, reais } from "../../dashboard/formatos.js";
+import { inteiro, reais } from "../../../../components/painel/valores.js";
 import { noPeriodo, parDe, pontosDosPedidos } from "../base.js";
-import { plural } from "../formatos.js";
+import { plural } from "../../../../components/painel/formatos.js";
 
 function avisos(b, linhas) {
   const lista = [];

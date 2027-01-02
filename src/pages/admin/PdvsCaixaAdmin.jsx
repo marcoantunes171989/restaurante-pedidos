@@ -84,11 +84,11 @@ export default function PdvsCaixaAdmin({ pdvs = [], politica = null, api, lojaId
           </>)}>
           <div className="space-y-3">
             <CampoTexto rotulo="Número do PDV *" value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, "").slice(0, String(NUMERO_PDV_MAX).length))} inputMode="numeric" placeholder="Ex.: 1" autoFocus />
-            {erros.numero && <p className="-mt-2 text-xs text-[#C81E4A]">{erros.numero}</p>}
+            {erros.numero && <p className="-mt-2 text-xs text-[var(--pp-danger)]">{erros.numero}</p>}
             <CampoTexto rotulo="Código *" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ex.: 01" />
-            {erros.codigo && <p className="-mt-2 text-xs text-[#C81E4A]">{erros.codigo}</p>}
+            {erros.codigo && <p className="-mt-2 text-xs text-[var(--pp-danger)]">{erros.codigo}</p>}
             <CampoTexto rotulo="Nome *" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Caixa principal" />
-            {erros.nome && <p className="-mt-2 text-xs text-[#C81E4A]">{erros.nome}</p>}
+            {erros.nome && <p className="-mt-2 text-xs text-[var(--pp-danger)]">{erros.nome}</p>}
           </div>
         </PrimeModal>
       )}

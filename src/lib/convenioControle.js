@@ -125,10 +125,10 @@ export function composicaoDasVendas(titulos, pagamentos) {
 }
 
 export const SITUACOES_EMPRESA = {
-  ativa: { rotulo: "Ativa", classe: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]" },
+  ativa: { rotulo: "Ativa", classe: "border-[#15803D]/30 bg-[#15803D]/10 text-[var(--pp-success-text)]" },
   perto_limite: { rotulo: "Perto do limite", classe: "border-[#F38525]/40 bg-[#F38525]/10 text-[#012E46]" },
-  sem_limite: { rotulo: "Limite esgotado", classe: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
-  bloqueada: { rotulo: "Bloqueada · título vencido", classe: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
+  sem_limite: { rotulo: "Limite esgotado", classe: "border-[#DC2626]/30 bg-[#DC2626]/10 text-[var(--pp-danger-text)]" },
+  bloqueada: { rotulo: "Bloqueada · título vencido", classe: "border-[#DC2626]/30 bg-[#DC2626]/10 text-[var(--pp-danger-text)]" },
   inativa: { rotulo: "Inativa", classe: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" },
 };
 

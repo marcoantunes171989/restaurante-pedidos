@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { Cartao } from "../dashboard/Pecas.jsx";
-import { inteiro, reais } from "../dashboard/formatos.js";
+import { Cartao } from "../../../components/painel/Cartao.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
 import { Barras } from "../resultados/Painel.jsx";
-import { plural } from "../resultados/formatos.js";
-import { Aviso } from "../whatsapp/Pagina.jsx";
-import { Botao, Campo, Chave, Detalhe, Faixas, Linha, Quadro, Tela, Vazio } from "../operacao/Pecas.jsx";
-import { AvisoGeral, Excluir } from "./Pecas.jsx";
+import { plural } from "../../../components/painel/formatos.js";
+import { Aviso } from "../../../components/painel/Pagina.jsx";
+import { Botao, Campo, Chave, Detalhe, Faixas, Linha, Quadro, Tela, Vazio } from "../../../components/painel/Pecas.jsx";
+import { AvisoGeral, Excluir } from "../../../components/painel/PecasDeCadastro.jsx";
 import { vendasPorProduto } from "./vendas.js";
 
 const PRODUTO = ["produto", "produtos"];

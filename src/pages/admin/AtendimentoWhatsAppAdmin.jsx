@@ -5,11 +5,11 @@ import { formatarDuracao } from "../../lib/crmPassivo";
 import { idsDoFunil } from "../../lib/funilVendas";
 import { origemDoCliente } from "../../lib/origemClienteWhatsapp";
 import { whatsappAutomaticoApi, atendenteAssumiu, formatarNumeroWhats, pedidosDaConversa } from "../../lib/whatsappAutomatico";
-import { inteiro, reais } from "./dashboard/formatos.js";
+import { inteiro, reais } from "../../components/painel/valores.js";
 import Conversa from "./whatsapp/Conversa.jsx";
 import DadosDoCliente from "./whatsapp/DadosDoCliente.jsx";
 import ListaDeConversas from "./whatsapp/ListaDeConversas.jsx";
-import Pagina, { Aviso, Botao } from "./whatsapp/Pagina.jsx";
+import Pagina, { Aviso, Botao } from "../../components/painel/Pagina.jsx";
 import { FAIXAS, movimentoDeHoje, pedidosEmAndamento, precisaDeVoce, respostaSugerida } from "./whatsapp/conversas.js";
 
 // ════════════════════════════════════════════════════════════

@@ -62,11 +62,11 @@ export default function OperadoresCaixaAdmin({ operadores = [], api }) {
           </>)}>
           <div className="space-y-3">
             <CampoTexto rotulo="Código *" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ex.: 001" autoFocus autoComplete="off" />
-            {erros.codigo && <p className="-mt-2 text-xs text-[#C81E4A]">{erros.codigo}</p>}
+            {erros.codigo && <p className="-mt-2 text-xs text-[var(--pp-danger)]">{erros.codigo}</p>}
             <CampoTexto rotulo="Nome *" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Lucas Oliveira" autoComplete="off" />
-            {erros.nome && <p className="-mt-2 text-xs text-[#C81E4A]">{erros.nome}</p>}
+            {erros.nome && <p className="-mt-2 text-xs text-[var(--pp-danger)]">{erros.nome}</p>}
             <CampoTexto rotulo={editando.id ? "Nova senha (deixe vazio para manter)" : "Senha *"} type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Mínimo 4 caracteres" autoComplete="new-password" />
-            {erros.senha && <p className="-mt-2 text-xs text-[#C81E4A]">{erros.senha}</p>}
+            {erros.senha && <p className="-mt-2 text-xs text-[var(--pp-danger)]">{erros.senha}</p>}
           </div>
         </PrimeModal>
       )}

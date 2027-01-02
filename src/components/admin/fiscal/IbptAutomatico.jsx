@@ -76,7 +76,7 @@ export default function IbptAutomatico({ supabase, lojaId, aoMudar }) {
         {auto?.versao && <Situacao tom={auto.vencida ? "destaque" : "ok"}>{!auto.vencida ? "Ligada" : auto.toleradaAte ? `Em uso até ${auto.toleradaAte}` : "Tabela vencida"}</Situacao>}
       </div>
       {api.falha
-        ? <p role="alert" className="mt-2 text-sm font-semibold text-[#C81E4A]">{api.falha}</p>
+        ? <p role="alert" className="mt-2 text-sm font-semibold text-[var(--pp-danger)]">{api.falha}</p>
         : <CampoSimNao className="mt-3" testid="ibpt-integrar" rotulo="Integrar esta loja com a tabela IBPT?" valor={integrar} disabled={!!ocupado} onChange={mudar}
             ajuda="Sim: o sistema busca a tabela do seu estado sozinho, todo dia. Não: a nota usa a tabela importada do estado." />}
 
@@ -85,7 +85,7 @@ export default function IbptAutomatico({ supabase, lojaId, aoMudar }) {
           {api.vigenciaFim && <p>Tabela {api.versao}, válida até {api.vigenciaFim}.</p>}
           <p>{api.emUso ? `${cobertos} de ${ncms(api.emUso)} dos seus produtos com alíquota.` : "Nenhum produto ativo tem NCM cadastrado."}</p>
           {api.sucessoEm && <p className="text-xs text-[var(--pp-text-muted)]">Última atualização: {quando(api.sucessoEm)}. O sistema confere todo dia.</p>}
-          {api.erro && <p role="alert" className="font-semibold text-[#C81E4A]">{ERROS[api.erro] || "A última atualização não terminou. O sistema tenta de novo sozinho."}</p>}
+          {api.erro && <p role="alert" className="font-semibold text-[var(--pp-danger)]">{ERROS[api.erro] || "A última atualização não terminou. O sistema tenta de novo sozinho."}</p>}
           {api.semAliquota?.length > 0 && <p className="font-semibold text-[#8A5200]">O IBPT não tem alíquota para o NCM {api.semAliquota.join(", ")}: confira o código no cadastro do produto.</p>}
         </div>
       )}
@@ -130,7 +130,7 @@ export default function IbptAutomatico({ supabase, lojaId, aoMudar }) {
           {confirmar && <PrimeButton variante="ghost" onClick={() => setConfirmar(false)} disabled={!!ocupado}>Cancelar</PrimeButton>}
         </div>
       )}
-      {msg && <p role="status" className={`mt-3 text-sm font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
+      {msg && <p role="status" className={`mt-3 text-sm font-semibold ${msg.ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>{msg.texto}</p>}
     </section>
   );
 }

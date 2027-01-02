@@ -2,7 +2,7 @@ import { useState } from "react";
 import CampanhaAutomatica from "../../../components/admin/CampanhaAutomatica.jsx";
 import ModalCentral from "../../../components/ModalCentral.jsx";
 import { CAMPO_INPUT_CLS, EmptyState, FilterChip, PrimeButton } from "../../../components/Prime.jsx";
-import { baixarExcel } from "../resultados/exportar.js";
+import { baixarExcel } from "../../../components/painel/exportar.js";
 import { formatarTelefone, linkWhats } from "./clientes.js";
 
 const MODELOS = [

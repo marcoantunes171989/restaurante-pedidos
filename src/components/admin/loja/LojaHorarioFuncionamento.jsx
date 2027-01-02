@@ -13,7 +13,7 @@ import { DIAS, DIAS_ROTULO, validarGrade, gradeVazia } from "../../../lib/horari
 import { PrimeButton, BotaoIcone } from "../../Prime.jsx";
 
 const TIME = "rounded-lg border border-[var(--pp-border)] bg-white px-2 py-1.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46]";
-const TIME_ERR = "border-[#C81E4A] focus:border-[#C81E4A]";
+const TIME_ERR = "border-[var(--pp-danger)] focus:border-[var(--pp-danger)]";
 
 const gradeIgual = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
 
@@ -50,7 +50,7 @@ function DiaLinha({ dia, intervalos, erros, readOnly, onToggle, onSetIv, onAddIv
                     <BotaoIcone perigo onClick={() => onRemoveIv(dia, idx)} aria-label="Remover intervalo"><X className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
                   )}
                 </div>
-                {erro && <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+                {erro && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
               </div>
             );
           })}
@@ -120,7 +120,7 @@ function LojaHorarioFuncionamento({ value, onChange, modoUso = "ambos", readOnly
         <div className="mt-3">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <p className="text-xs font-semibold text-[var(--pp-text)]">{canalUnico === "externo" ? "Atendimento Externo" : "Atendimento Interno"}</p>
-            <span className="rounded-full bg-[rgba(47,158,82,0.12)] px-2 py-0.5 text-xs font-semibold text-[#1F7A3D]">Ativo</span>
+            <span className="rounded-full bg-[rgba(21,128,61,0.12)] px-2 py-0.5 text-xs font-semibold text-[var(--pp-success-text)]">Ativo</span>
             <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-xs font-semibold text-[var(--pp-text-muted)]">{canalUnico === "externo" ? "Interno desativado" : "Externo desativado"}</span>
           </div>
           <p className="mb-2 text-xs text-[var(--pp-text-muted)]">No modo <b>{modoUso === "externo" ? "Externo" : "Interno"}</b>, apenas o atendimento {canalUnico} está ativo. Para configurar os dois canais, mude o Modo de uso para <b>Ambos</b>.</p>

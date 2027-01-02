@@ -7,9 +7,9 @@ import { EmptyState, PrimeButton } from "../../../components/Prime.jsx";
 import { BarraDeLimite, SeloSituacao } from "./EmpresasConvenioAdmin";
 
 const PENDENCIAS = {
-  vencido: { texto: (v) => `${v} vencido sem pagamento`, acao: "Cobrar", cor: "text-[#C81E4A]" },
+  vencido: { texto: (v) => `${v} vencido sem pagamento`, acao: "Cobrar", cor: "text-[var(--pp-danger)]" },
   a_faturar: { texto: (v) => `${v} de ciclo encerrado ainda sem faturar`, acao: "Faturar", cor: "text-[#8A5200]" },
-  sem_limite: { texto: (v) => `limite esgotado (${v} em uso): novas vendas são recusadas`, acao: "Faturar", cor: "text-[#C81E4A]" },
+  sem_limite: { texto: (v) => `limite esgotado (${v} em uso): novas vendas são recusadas`, acao: "Faturar", cor: "text-[var(--pp-danger)]" },
   perto_limite: { texto: (v) => `perto do limite (${v} em uso)`, acao: "Ver vendas", cor: "text-[#8A5200]" },
 };
 const dataBr = (iso) => (iso ? iso.split("-").reverse().join("/") : "—");

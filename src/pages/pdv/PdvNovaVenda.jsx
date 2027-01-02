@@ -551,7 +551,7 @@ export default function PdvNovaVenda({
               {comanda && comandaOk && (
                 <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--pp-text-body)]" data-testid="nova-venda-comanda-vinculo">
                   <span className="inline-flex items-center rounded-full bg-[#012E46] px-2 py-0.5 text-xs font-semibold text-white">{comanda}</span>
-                  {situacaoCmd.cadastrada && <span className="inline-flex items-center gap-0.5 font-semibold text-[#1F7A3D]"><BadgeCheck size={13} aria-hidden="true" /> Cadastrada</span>}
+                  {situacaoCmd.cadastrada && <span className="inline-flex items-center gap-0.5 font-semibold text-[var(--pp-success)]"><BadgeCheck size={13} aria-hidden="true" /> Cadastrada</span>}
                   {contaExistente
                     ? <span>{contaExistente.mesmaConta ? <>Já tem conta aberta ({formatCurrency(contaExistente.total)}): os itens entram nela.</> : <>Esta comanda está em <b>{contaExistente.titulo}</b>; a venda balcão fica numa conta separada.</>}</span>
                     : <span>{carrinho.length ? "Itens vinculados a esta comanda." : "Os itens que você lançar ficam nesta comanda."}</span>}

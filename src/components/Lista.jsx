@@ -68,9 +68,9 @@ export function FiltroContado({ rotulo = "Situação", opcoes, valor, onMudar, p
 }
 
 const PONTO = {
-  ok: "bg-[#1F7A3D]",
+  ok: "bg-[var(--pp-success)]",
   destaque: "bg-[var(--pp-laranja)]",
-  erro: "bg-[#C81E4A]",
+  erro: "bg-[var(--pp-danger)]",
   acao: "bg-[#012E46]",
   neutro: "border-2 border-[var(--pp-text-muted)] bg-white",
 };
@@ -91,7 +91,7 @@ export function AcaoDaLinha({ perigo = false, className = "", children, ...rest 
       className={juntarClasses(
         "pp-controle-livre inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9",
         FOCO,
-        perigo ? "text-[#C81E4A] hover:bg-[rgba(200,30,74,0.06)]" : "text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]",
+        perigo ? "text-[var(--pp-danger)] hover:bg-[rgba(220,38,38,0.06)]" : "text-[#012E46] hover:bg-[rgba(1,46,70,0.06)]",
         className
       )}>
       {children}

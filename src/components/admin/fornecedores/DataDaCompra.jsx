@@ -14,7 +14,7 @@ export function CampoDataDaCompra({ valor, onMudar, hoje, primeiroVencimento = "
     <CampoRotulado rotulo="Data da compra *" className="sm:col-span-2">
       <input type="date" max={hoje} value={valor || ""} data-testid="data-da-compra" onChange={(e) => onMudar(e.target.value)} className={CAMPO_INPUT_CLS} />
       <p className={`${NOTA} ${APAGADO}`}>O dia em que você comprou. A despesa conta no mês em que cada parcela for paga.</p>
-      {erro && <p role="alert" className={`${NOTA} font-semibold text-[#C81E4A]`}>{erro}</p>}
+      {erro && <p role="alert" className={`${NOTA} font-semibold text-[var(--pp-danger)]`}>{erro}</p>}
       {aviso && <p role="status" className={`${NOTA} font-semibold text-[#012E46]`}>{aviso}</p>}
     </CampoRotulado>
   );
@@ -53,7 +53,7 @@ function JanelaDaData({ lojaId, serieId, atual, hoje, onFechar, onSalva }) {
   return (
     <PrimeModal titulo={atual ? "Corrigir data da compra" : "Informar data da compra"} maxWidth="max-w-md" onFechar={() => { if (!salvando) onFechar(); }}
       footer={<>
-        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-3 py-2 text-[13px] font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
         <PrimeButton variante="ghost" onClick={onFechar} disabled={salvando}>Voltar</PrimeButton>
         <PrimeButton onClick={salvar} carregando={salvando}>Salvar data</PrimeButton>
       </>}>

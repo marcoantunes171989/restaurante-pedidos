@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import { duracao } from "../dashboard/formatos.js";
+import { duracao } from "../../../components/painel/valores.js";
 
 /** O detalhe de uma linha: ao lado da tabela em tela larga; no lugar dela no tablet e no celular. */
 export default function Detalhe({ dados: d, acoes, fechar }) {

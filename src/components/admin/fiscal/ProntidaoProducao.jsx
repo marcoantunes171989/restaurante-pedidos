@@ -9,7 +9,7 @@ export default function ProntidaoProducao({ resultado }) {
     <section className="space-y-3" aria-labelledby="prontidao-prod" data-testid="prontidao-producao">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="prontidao-prod" className="text-lg font-semibold text-[#012E46]">Pronto para produção?</h2>
-        <span data-testid="prontidao-resumo" className={`text-[13px] font-semibold ${emProducao || pronto ? "text-[#1F7A3D]" : bloqueios ? "text-[#C81E4A]" : "text-[#8A5200]"}`}>
+        <span data-testid="prontidao-resumo" className={`text-[13px] font-semibold ${emProducao || pronto ? "text-[var(--pp-success)]" : bloqueios ? "text-[var(--pp-danger)]" : "text-[#8A5200]"}`}>
           {emProducao ? "Já em produção" : pronto ? "Pronta" : bloqueios ? `${bloqueios} item(ns) bloqueando` : `${avisos} aviso(s)`}
         </span>
       </div>
@@ -25,7 +25,7 @@ export default function ProntidaoProducao({ resultado }) {
           </li>
         ))}
       </ul>
-      {faltam.length === 0 && <p className="mt-2 text-xs font-semibold text-[#1F7A3D]">Tudo conferido. O passo 9 do assistente liga a produção (digite PRODUÇÃO para confirmar).</p>}
+      {faltam.length === 0 && <p className="mt-2 text-xs font-semibold text-[var(--pp-success)]">Tudo conferido. O passo 9 do assistente liga a produção (digite PRODUÇÃO para confirmar).</p>}
     </section>
   );
 }

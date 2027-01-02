@@ -195,7 +195,7 @@ export default function OrderDetailsDialog({
               <div>
                 <p className="text-sm font-semibold text-[var(--pp-text)]">Cancelar pedido?</p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--pp-text-body)]">Esta ação alterará o status do pedido e poderá afetar a operação dos setores.</p>
-                {erro && <p role="alert" className="mt-2 rounded-lg bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
+                {erro && <p role="alert" className="mt-2 rounded-lg bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
                 <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => { setConfirmando(false); setErro(""); }} disabled={cancelando}
                     className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-text-body)] transition hover:bg-[var(--pp-bg)] disabled:opacity-50">
@@ -210,7 +210,7 @@ export default function OrderDetailsDialog({
               </div>
             ) : (
               <button type="button" onClick={() => setConfirmando(true)}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--pp-danger)]/30 bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)]">
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--pp-danger-border)] bg-[var(--pp-surface)] text-sm font-semibold text-[var(--pp-danger)] transition hover:bg-[var(--pp-danger-soft)]">
                 <Ban aria-hidden="true" size={16} /> Cancelar pedido
               </button>
             )}

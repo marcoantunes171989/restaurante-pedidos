@@ -91,7 +91,7 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
     <section className="rounded-xl border border-[var(--pp-border)] bg-white p-4" aria-label="Aviso por WhatsApp" data-testid="aviso-sefaz">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-[15px] font-semibold text-[#012E46]"><MessageCircle size={16} aria-hidden="true" />Avisar no WhatsApp quando a SEFAZ cair</p>
-        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${estado.dados.config.ativo ? "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]" : "border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`} data-testid="aviso-estado">
+        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${estado.dados.config.ativo ? "border-[#15803D]/30 bg-[#EAF6EE] text-[var(--pp-success)]" : "border-[var(--pp-border)] text-[var(--pp-text-muted)]"}`} data-testid="aviso-estado">
           {estado.dados.config.ativo ? "Ligado" : "Desligado"}
         </span>
       </div>
@@ -120,7 +120,7 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
             <Plus size={14} aria-hidden="true" />Adicionar número
           </button>
         )}
-        {invalido && <p className="text-xs font-semibold text-[#C81E4A]" data-testid="aviso-numero-invalido">&quot;{invalido}&quot; não é um celular com DDD válido.</p>}
+        {invalido && <p className="text-xs font-semibold text-[var(--pp-danger)]" data-testid="aviso-numero-invalido">&quot;{invalido}&quot; não é um celular com DDD válido.</p>}
       </div>
 
       <fieldset className="mt-3">
@@ -162,7 +162,7 @@ export default function AvisoSefazWhatsapp({ lojaId, api }) {
         <PrimeButton disabled={ocupado || Boolean(invalido)} onClick={() => salvar(form.ativo)} variante="ghost">Salvar</PrimeButton>
         <PrimeButton disabled={ocupado || !salvo || !conectado} onClick={testar} variante="ghost">Enviar mensagem de teste</PrimeButton>
       </div>
-      {aviso.texto && <p role="status" data-testid="aviso-retorno" className={`mt-2 text-xs font-semibold ${aviso.tom === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
+      {aviso.texto && <p role="status" data-testid="aviso-retorno" className={`mt-2 text-xs font-semibold ${aviso.tom === "erro" ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{aviso.texto}</p>}
 
       {avisos.length > 0 && (
         <div className="mt-3" data-testid="aviso-historico">

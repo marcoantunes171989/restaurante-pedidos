@@ -12,7 +12,7 @@ Permissões não mudaram. Única migration: 421 (impressora do setor), aplicada 
 | Impressoras (era Setor Impressoras) | `setor-impressoras` | `Impressoras.jsx` |
 | Fila de impressão (era Impressões Setores) | `impressoes` | `FilaDeImpressao.jsx` |
 
-Tudo em `src/pages/admin/operacao/`. Peças comuns: `Pecas.jsx`. Busca, exportação e carga aos poucos: `lista.js`. Estilo: `operacao.css`, por cima do Dashboard (`dp-`), de Resultados (`rs-`) e do WhatsApp (`wz-`).
+Tudo em `src/pages/admin/operacao/`. Em `src/components/painel/`: peças comuns (`Pecas.jsx`), exportação e carga aos poucos (`lista.js`) e estilo (`estilos/quadro.css`).
 
 ## Regras
 - **Ids não mudaram**: só o nome no menu. Permissões, planos e links salvos continuam valendo.

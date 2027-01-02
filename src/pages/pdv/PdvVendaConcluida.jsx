@@ -68,10 +68,10 @@ export default function PdvVendaConcluida({ venda, notaJaNaJanela, aoImprimirNot
           <p className="mt-3 rounded-xl bg-[#EEF4F7] py-2 text-3xl font-semibold tabular-nums text-[#012E46]">{formatCurrency(venda.total)}</p>
           {venda.troco > 0 && <Troco valor={formatCurrency(venda.troco)} className="mt-2 text-left" data-testid="sucesso-troco" />}
           {venda.desconto > 0 && (
-            <p className="mt-2 text-xs font-semibold text-[#1F7A3D]">Cupom {venda.cupom} · −{formatCurrency(venda.desconto)}</p>
+            <p className="mt-2 text-xs font-semibold text-[var(--pp-success)]">Cupom {venda.cupom} · −{formatCurrency(venda.desconto)}</p>
           )}
           {venda.pontosGanhos > 0 && (
-            <p className="mt-1 text-xs font-semibold text-[#1F7A3D]">Cliente ganhou {venda.pontosGanhos} pontos</p>
+            <p className="mt-1 text-xs font-semibold text-[var(--pp-success)]">Cliente ganhou {venda.pontosGanhos} pontos</p>
           )}
           {pagamentosCupom?.some((p) => p.pagador) && <QuemPagou pagamentos={pagamentosCupom} />}
           {mostraAvisoDaNota && <AvisoNotaFiscal nota={notaFiscal} onImprimir={aoImprimirNota} />}

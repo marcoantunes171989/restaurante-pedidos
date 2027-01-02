@@ -194,7 +194,7 @@ export default function CaixaSessaoAdmin({ administrador = false, caixaAberto, a
           {variosAbertos && <h3 className="text-[15px] font-semibold text-[#012E46]" data-testid="caixa-em-foco">{nomeDoCaixa(caixaAberto, pdvs)}</h3>}
           <section className={`grid grid-cols-2 divide-x divide-y divide-[var(--pp-border)] overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white lg:divide-y-0 ${administrador ? "lg:grid-cols-4" : ""}`}>
             <MetricaCaixa rotulo="Aberto em" valor={caixaAberto.abertoEmISO ? new Date(caixaAberto.abertoEmISO).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"} sub={[nomePdv(caixaAberto.pdvId), nomeOperador(caixaAberto.operadorAberturaId)].filter(Boolean).join(" · ") || "sessão atual"} />
-            {administrador && <MetricaCaixa rotulo="Total vendido" valor={formatCurrency(vendas)} sub={`${quantidadeDeVendas} venda(s)${totalEstornado > 0 ? ` · estornado ${formatCurrency(totalEstornado)}` : ""}`} cor="text-[#1F7A3D]" />}
+            {administrador && <MetricaCaixa rotulo="Total vendido" valor={formatCurrency(vendas)} sub={`${quantidadeDeVendas} venda(s)${totalEstornado > 0 ? ` · estornado ${formatCurrency(totalEstornado)}` : ""}`} cor="text-[var(--pp-success)]" />}
             <MetricaCaixa rotulo="Suprimentos − Sangrias" valor={formatCurrency(suprimentos - sangrias)} sub={`+${formatCurrency(suprimentos)} / −${formatCurrency(sangrias)}`} />
             {administrador && <MetricaCaixa rotulo="Esperado em dinheiro" valor={formatCurrency(esperadoDinheiro)} sub="abertura + dinheiro − sangria" />}
           </section>
@@ -230,7 +230,7 @@ export default function CaixaSessaoAdmin({ administrador = false, caixaAberto, a
               <div className="max-h-64 overflow-y-auto">
                 {movimentos.filter((m) => administrador || m.tipo === "sangria" || m.tipo === "suprimento").reverse().map((m) => (
                   <div key={m.id} className="flex items-center gap-3 border-t border-[var(--pp-border)] px-4 py-2 text-[13px] first:border-t-0">
-                    <span className={`w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-semibold capitalize ${m.tipo === "venda" ? "bg-[#ECFDF3] text-[#1F7A3D]" : m.tipo === "suprimento" ? "bg-[#012E46]/[0.07] text-[#012E46]" : saiDoCaixa(m) ? "bg-[#FFF4E5] text-[#B45309]" : "bg-[#F2F4F7] text-[#475467]"}`}>{m.tipo}</span>
+                    <span className={`w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-semibold capitalize ${m.tipo === "venda" ? "bg-[#ECFDF3] text-[var(--pp-success)]" : m.tipo === "suprimento" ? "bg-[#012E46]/[0.07] text-[#012E46]" : saiDoCaixa(m) ? "bg-[#FFF4E5] text-[#B45309]" : "bg-[#F2F4F7] text-[#475467]"}`}>{m.tipo}</span>
                     <span className="min-w-0 flex-1 pp-cabe text-[var(--pp-text-muted)]">{m.descricao || "—"}</span>
                     <span className={`font-semibold tabular-nums ${saiDoCaixa(m) ? "text-[#B45309]" : "text-[var(--pp-text)]"}`}>{saiDoCaixa(m) ? "−" : "+"}{formatCurrency(m.valor)}</span>
                     {m.tipo === "sangria" || m.tipo === "suprimento"
@@ -299,7 +299,7 @@ export default function CaixaSessaoAdmin({ administrador = false, caixaAberto, a
             {EMISSAO_FISCAL_PDV_ATIVA && <ResumoFiscalCaixa mostraValor={administrador} supabase={supabase} lojaId={caixaAberto?.lojaId ?? null} desdeIso={caixaAberto?.abertoEmISO ?? null} />}
             <CampoMoeda rotulo="Valor contado (dinheiro na gaveta)" value={contado} onChange={setContado} autoFocus />
             {administrador && diferencaContada != null && (
-              <p className={`text-center text-[13px] font-semibold ${diferencaContada < 0 ? "text-[#C81E4A]" : diferencaContada > 0 ? "text-[#B45309]" : "text-[#1F7A3D]"}`}>Diferença: {formatCurrency(diferencaContada)}</p>
+              <p className={`text-center text-[13px] font-semibold ${diferencaContada < 0 ? "text-[var(--pp-danger)]" : diferencaContada > 0 ? "text-[#B45309]" : "text-[var(--pp-success)]"}`}>Diferença: {formatCurrency(diferencaContada)}</p>
             )}
             {controla && <CredenciaisOperador operadores={operadores} valor={credFechamento} onChange={setCredFechamento} rotulo="Operador" autoFocus={false} />}
             {!controla && mostraSeletorOperador && (

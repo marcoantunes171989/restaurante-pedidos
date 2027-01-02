@@ -30,7 +30,7 @@ function Indicador({ rotulo, children, numerico = true }) {
 /** Pílula que resume a situação das NFC-e e abre/fecha o resumo do turno. */
 function ChipFiscal({ alertas, aoClicar }) {
   const temAlerta = alertas > 0;
-  const corDaPilula = temAlerta ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#E6F4EA] text-[#1F7A3D]";
+  const corDaPilula = temAlerta ? "bg-[#FEF3E2] text-[var(--pp-laranja)]" : "bg-[#E6F4EA] text-[var(--pp-success)]";
   const legenda = temAlerta ? `NFC-e: ${alertas} com problema` : "NFC-e pronta";
   const bolinha = <span aria-hidden="true" className={BOLINHA} />;
   const pilula = (

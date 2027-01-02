@@ -6,11 +6,11 @@ import { avaliarFuncionamentoLoja, gradeDoCanal, normalizarFuncionamento } from 
 import { mascaraTelefone } from "../../../lib/masks";
 import { numeroDeTexto } from "../../../lib/valorEmReais.js";
 import { numeroWhatsAppValido } from "../../../lib/whatsappPedido";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Alerta, Botao, Campo, Chave, Escolhas, Faixas, Pares, Tela, Vazio } from "../operacao/Pecas.jsx";
-import { Aviso } from "../whatsapp/Pagina.jsx";
-import { CampoReais } from "./Pecas.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Alerta, Botao, Campo, Chave, Escolhas, Faixas, Pares, Tela, Vazio } from "../../../components/painel/Pecas.jsx";
+import { Aviso } from "../../../components/painel/Pagina.jsx";
+import { CampoReais } from "../../../components/painel/PecasDeCadastro.jsx";
 import { gerarQr, imprimirQrDasMesas } from "./qrDasMesas.js";
 
 const DIAS = [["seg", "Segunda"], ["ter", "Terça"], ["qua", "Quarta"], ["qui", "Quinta"], ["sex", "Sexta"], ["sab", "Sábado"], ["dom", "Domingo"]];

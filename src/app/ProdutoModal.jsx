@@ -411,8 +411,8 @@ export function ProdutoModal({ produto, onFechar, onAdicionar, grupos = [], opco
               let selo = SELO_OPCIONAL;
               if (grupo.obrigatorio) {
                 selo = faltam
-                  ? { tom: "bg-[var(--client-error-soft)] text-[var(--client-error)]", texto: "Obrigatório", icone: <TriangleAlert aria-hidden="true" size={15} className="shrink-0" /> }
-                  : { tom: "bg-[var(--client-success-soft)] text-[var(--client-success)]", texto: "Concluído", icone: <Check aria-hidden="true" size={13} strokeWidth={3} /> };
+                  ? { tom: "bg-[var(--client-error-soft)] text-[var(--client-error-text)]", texto: "Obrigatório", icone: <TriangleAlert aria-hidden="true" size={15} className="shrink-0" /> }
+                  : { tom: "bg-[var(--client-success-soft)] text-[var(--client-success-text)]", texto: "Concluído", icone: <Check aria-hidden="true" size={13} strokeWidth={3} /> };
               }
               return (
                 <div key={grupo.id} id={`pm-grupo-${grupo.id}`}>

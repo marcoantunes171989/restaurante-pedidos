@@ -16,7 +16,7 @@ export function ModalBaixaFechamento({ baixa, aoAlterarBaixa, aoConfirmar, forma
   return (
     <PrimeModal titulo="Dar baixa no fechamento" onFechar={fechar} maxWidth="max-w-sm"
       footer={<>
-        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-3 py-2 text-[13px] font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
         <PrimeButton variante="ghost" onClick={fechar}>Cancelar</PrimeButton>
         <PrimeButton onClick={aoConfirmar} disabled={!diaDePagamentoValido(data, hojeISO())}>Confirmar baixa</PrimeButton>
       </>}>

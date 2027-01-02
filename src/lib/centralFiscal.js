@@ -15,9 +15,9 @@ export const SEGMENTOS_FISCAIS = ["Restaurante", "Hamburgueria", "Pizzaria", "A�
 // Rótulo/estilo de cada status de regra/versão.
 export const STATUS_REGRA = {
   rascunho:    { rot: "Rascunho",    cls: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#012E46]" },
-  publicada:   { rot: "Publicada",   cls: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]" },
+  publicada:   { rot: "Publicada",   cls: "border-[#15803D]/30 bg-[#15803D]/10 text-[var(--pp-success-text)]" },
   substituida: { rot: "Substituída", cls: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]" },
-  inativa:     { rot: "Inativa",     cls: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]" },
+  inativa:     { rot: "Inativa",     cls: "border-[#DC2626]/30 bg-[#DC2626]/10 text-[var(--pp-danger-text)]" },
 };
 
 // Campos exibidos/comparados na config fiscal da loja (ordem e rótulo).

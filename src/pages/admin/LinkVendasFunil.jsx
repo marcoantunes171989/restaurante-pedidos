@@ -46,7 +46,7 @@ export default function LinkVendasFunil({ numero, roboLigado }) {
               <p className="text-xs text-[var(--pp-text-muted)]">WhatsApp {formatarNumeroWhats(numero)}. A pessoa envia: <strong className="text-[var(--pp-text)]">{textoDoLink(canal)}</strong></p>
               <p data-testid="link-vendas" className="select-all break-all rounded-xl bg-[rgba(1,46,70,0.06)] px-3 py-2 text-[13px] text-[var(--pp-text-body)]">{link}</p>
               <div className="flex flex-wrap gap-2"><PrimeButton onClick={copiar}>Copiar link</PrimeButton><PrimeButton variante="ghost" onClick={baixar}>Baixar QR Code</PrimeButton></div>
-              <p aria-live="polite" className="min-h-[1rem] text-xs font-semibold text-[#3F6420]">{aviso}</p>
+              <p aria-live="polite" className="min-h-[1rem] text-xs font-semibold text-[var(--pp-success)]">{aviso}</p>
             </div>
           </div>
         </>

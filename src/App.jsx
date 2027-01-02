@@ -1686,9 +1686,9 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           className="w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-white p-7 text-center"
         >
           <div
-            className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-[#FEF3F2]"
+            className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-[var(--pp-danger-soft)]"
           >
-            <LockKeyhole size={28} className="text-[#B42318]" aria-hidden="true" />
+            <LockKeyhole size={28} className="text-[var(--pp-danger)]" aria-hidden="true" />
           </div>
           <h1 className="page-title text-xl font-semibold text-[#182230]">{bloqueioEmpresa.titulo}</h1>
           <p className="mt-3 whitespace-pre-line text-sm leading-6 text-[#475467]">
@@ -1826,14 +1826,14 @@ export default function RestaurantePedidoApp() { // componente raiz do app
           <div
             role="alert"
             aria-live="assertive"
-            className={`pp-anim-fade fixed inset-x-0 top-0 z-[9999] w-full border-b-2 bg-white px-4 py-3 text-[var(--pp-text)] ${message.type === "error" ? "border-[#C81E4A]" : "border-[#1F7A3D]"}`}
+            className={`pp-anim-fade fixed inset-x-0 top-0 z-[9999] w-full border-b-2 bg-white px-4 py-3 text-[var(--pp-text)] ${message.type === "error" ? "border-[var(--pp-danger)]" : "border-[var(--pp-success)]"}`}
           >
             <div
               className="mx-auto flex max-w-5xl items-center gap-3"
             >
               {message.type === "error"
-                ? <AlertTriangle aria-hidden="true" size={22} className="shrink-0 text-[#C81E4A]" />
-                : <CheckCircle2 aria-hidden="true" size={22} className="shrink-0 text-[#1F7A3D]" />}
+                ? <AlertTriangle aria-hidden="true" size={22} className="shrink-0 text-[var(--pp-danger)]" />
+                : <CheckCircle2 aria-hidden="true" size={22} className="shrink-0 text-[var(--pp-success)]" />}
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{message.type === "error" ? "Atenção necessária" : "Operação concluída"}</p>
                 <p className="text-sm">{message.text}</p>
@@ -2181,7 +2181,7 @@ function LancamentoModal({
   return (
     <PrimeModal titulo={tituloModal} subtitulo={descricaoContexto} onFechar={onFechar}
       footer={<>
-        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-3 py-2 text-[13px] font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
         <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
         <PrimeButton onClick={() => valido && onSalvar(envio())} disabled={!valido} carregando={salvando}>{salvando ? "Salvando…" : (contextoReceber || contextoPagar ? "Salvar conta" : "Salvar lançamento")}</PrimeButton>
       </>}>
@@ -2231,7 +2231,7 @@ function LancamentoModal({
           {nova && f.repeticao === "parcelada" && <>
             <div><label htmlFor="lancamento-parcelas" className={lbl}>Número de parcelas *</label>
               <input id="lancamento-parcelas" inputMode="numeric" value={f.parcelas} onChange={(e) => set("parcelas", e.target.value.replace(/\D/g, "").slice(0, 2))} className={inp} />
-              {(Number(f.parcelas) < 2 || Number(f.parcelas) > PARCELAS_MAXIMO) && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">De 2 a {PARCELAS_MAXIMO} parcelas.</p>}
+              {(Number(f.parcelas) < 2 || Number(f.parcelas) > PARCELAS_MAXIMO) && <p className="mt-1 text-[12px] font-semibold text-[var(--pp-danger)]">De 2 a {PARCELAS_MAXIMO} parcelas.</p>}
             </div>
             <Segmentado rotulo="O valor informado é" opcoes={[["total", "O total"], ["parcela", "Cada parcela"]]} valor={f.valorDe} onMudar={(v) => set("valorDe", v)} />
           </>}
@@ -2243,9 +2243,9 @@ function LancamentoModal({
           <div>
             <label htmlFor="app-data-de-vencimento" className={lbl}>{nova ? "Primeiro vencimento *" : `Data de vencimento${emSerie ? " *" : ""}`}</label>
             <input id="app-data-de-vencimento" type="date" value={f.vencimento || ""} onChange={(e) => set("vencimento", e.target.value)} className={inp} />
-            {emSerie && f.vencimento && !vencimentoValido && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">Data muito distante. Confira o ano.</p>}
+            {emSerie && f.vencimento && !vencimentoValido && <p className="mt-1 text-[12px] font-semibold text-[var(--pp-danger)]">Data muito distante. Confira o ano.</p>}
           </div>
-          {nova && f.repeticao === "recorrente" && <p className="self-center text-[12px] text-[var(--pp-text-muted)] sm:col-span-2">{nascem && <b data-testid="previa-da-recorrente" className={nascem.vencidas ? "text-[#C81E4A]" : "text-[var(--pp-text)]"}>{nascem.contas === 1 ? "Será criada 1 conta pendente" : `Serão criadas ${nascem.contas} contas pendentes`}{nascem.vencidas ? `, ${nascem.vencidas} já ${nascem.vencidas === 1 ? "vencida" : "vencidas"}` : ""}. </b>}As próximas contas aparecem sozinhas, com até 60 dias de antecedência. Para parar, cancele uma conta escolhendo “Esta e as próximas”.</p>}
+          {nova && f.repeticao === "recorrente" && <p className="self-center text-[12px] text-[var(--pp-text-muted)] sm:col-span-2">{nascem && <b data-testid="previa-da-recorrente" className={nascem.vencidas ? "text-[var(--pp-danger)]" : "text-[var(--pp-text)]"}>{nascem.contas === 1 ? "Será criada 1 conta pendente" : `Serão criadas ${nascem.contas} contas pendentes`}{nascem.vencidas ? `, ${nascem.vencidas} já ${nascem.vencidas === 1 ? "vencida" : "vencidas"}` : ""}. </b>}As próximas contas aparecem sozinhas, com até 60 dias de antecedência. Para parar, cancele uma conta escolhendo “Esta e as próximas”.</p>}
           {nova && previa && <p data-testid="previa-das-parcelas" className="text-[13px] text-[var(--pp-text-body)] sm:col-span-2">
             {previa.maiores ? <><b>{previa.maiores} de {formatCurrency(previa.valorMaior)}</b> e <b>{previa.parcelas - previa.maiores} de {formatCurrency(previa.valor)}</b></> : <b>{previa.parcelas} parcelas de {formatCurrency(previa.valor)}</b>}. Total {formatCurrency(previa.total)}. A última vence em {previa.ultima.split("-").reverse().join("/")}. Todas nascem pendentes.
           </p>}
@@ -2254,7 +2254,7 @@ function LancamentoModal({
             <div>
               <label className={lbl} htmlFor="lancamento-data-pagamento">{ehEntrada ? "Data do recebimento" : "Data do pagamento"}{antigaSemDia ? "" : " *"}</label>
               <input id="lancamento-data-pagamento" type="date" max={hoje} value={f.dataPagamento || ""} onChange={(e) => set("dataPagamento", e.target.value)} className={inp} />
-              {f.dataPagamento && !diaValido && <p className="mt-1 text-[12px] font-semibold text-[#C81E4A]">{f.dataPagamento > hoje ? "Não pode ser depois de hoje." : "Data muito antiga. Confira o ano."}</p>}
+              {f.dataPagamento && !diaValido && <p className="mt-1 text-[12px] font-semibold text-[var(--pp-danger)]">{f.dataPagamento > hoje ? "Não pode ser depois de hoje." : "Data muito antiga. Confira o ano."}</p>}
               {antigaSemDia && !f.dataPagamento && <p className="mt-1 text-[12px] text-[var(--pp-text-muted)]">Sem o dia, vale a data do lançamento.</p>}
             </div>
           )}
@@ -2463,7 +2463,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
   const cartoesDeContas = () => {
     const r = resumoDasContas(base);
     return [
-      { rotulo: "Vencidas", valor: r.vencidas.valor, cor: r.vencidas.valor > 0 ? "#C81E4A" : null },
+      { rotulo: "Vencidas", valor: r.vencidas.valor, cor: r.vencidas.valor > 0 ? "#DC2626" : null },
       { rotulo: "Vencem em até 7 dias", valor: r.semana.valor, apoio: r.hoje > 0 ? `${formatCurrency(r.hoje)} hoje` : null },
       { rotulo: modo === "receber" ? "Total a receber" : "Total a pagar", valor: r.abertas.valor, apoio: qtdDeContas(r.abertas.qtd) },
       { rotulo: modo === "receber" ? "Recebido neste mês" : "Pago neste mês", valor: r.pagasNoMes.valor, apoio: qtdDeContas(r.pagasNoMes.qtd) },
@@ -2475,7 +2475,7 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
       { rotulo: "Vendas recebidas", valor: m.vendas + m.cartao, apoio: m.convenioNaoConferido ? "há convênio não conferido, somado inteiro" : m.cartao > 0 ? `${formatCurrency(m.cartao)} de cartão, sem a taxa` : null },
       { rotulo: "Outras receitas", valor: m.outras + m.convenio, apoio: m.convenio > 0 ? `${formatCurrency(m.convenio)} de convênio` : null },
       { rotulo: "Despesas pagas", valor: m.despesas },
-      { rotulo: "Entrou menos saiu", valor: m.sobra, cor: m.sobra < 0 ? "#C81E4A" : null, apoio: "não é saldo do banco" },
+      { rotulo: "Entrou menos saiu", valor: m.sobra, cor: m.sobra < 0 ? "#DC2626" : null, apoio: "não é saldo do banco" },
       { rotulo: "A receber", valor: pendentes("receita"), apoio: "total em aberto" },
       { rotulo: "A pagar", valor: pendentes("despesa"), apoio: "total em aberto" },
     ];
@@ -2497,10 +2497,10 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
           <PrimeButton onClick={() => setModalAberto(novoVazio())}>{rotuloNovo}</PrimeButton>
         </div>} />
 
-      {falhaAoLer && <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página.</div>}
+      {falhaAoLer && <div role="alert" className="rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-4 py-2.5 text-sm font-semibold text-[var(--pp-danger-text)]">Não foi possível carregar os lançamentos. Os valores abaixo estão incompletos: recarregue a página.</div>}
       {series === "falhou" && !falhaAoLer && !carregando && <div role="status" className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.10)] px-4 py-2.5 text-sm font-semibold text-[#012E46]">As próximas contas que se repetem não puderam ser criadas agora. Recarregue a página para tentar de novo.</div>}
       {/* Fixo na tela: numa lista longa, o aviso no topo da página não era visto. */}
-      {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`fixed inset-x-4 top-4 z-[210] mx-auto max-w-xl rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[#EFB9C6] bg-[#FDECEF] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.m}</div>}
+      {msg && <div role={msg.t === "error" ? "alert" : "status"} className={`fixed inset-x-4 top-4 z-[210] mx-auto max-w-xl rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.t === "error" ? "border-[#EFB9C6] bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]" : "border-[var(--pp-success-border)] bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]"}`}>{msg.m}</div>}
 
       {semFiltro && <div role="alert" className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.10)] px-4 py-2.5 text-sm font-semibold text-[#012E46]">Não foi possível filtrar por fornecedor. Os valores abaixo são de todas as contas: recarregue a página.</div>}
       {modo === "pagar" && temFornecedores && (
@@ -2558,16 +2558,16 @@ function LancamentosAdmin({ lojaId = null, orders = [], modo = "todos", comForne
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="page-title text-base font-semibold text-[var(--pp-text)]">Receitas × Despesas — últimos 6 meses</h3>
             <div className="flex items-center gap-4 text-xs text-[var(--pp-text-muted)]">
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#5E8C31]" /> Receitas (com vendas)</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#C81E4A]" /> Despesas</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--pp-success)]" /> Receitas (com vendas)</span>
+              <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--pp-danger)]" /> Despesas</span>
             </div>
           </div>
           <div className="mt-5 flex items-end justify-between gap-2" style={{ height: 148 }}>
             {meses.map((m) => (
               <div key={m.key} className="flex flex-1 flex-col items-center justify-end gap-1.5">
                 <div className="flex items-end justify-center gap-1">
-                  <div style={{ height: barH(m.rec) }} className="w-3.5 rounded-t bg-[#5E8C31]" title={`Receitas: ${formatCurrency(m.rec)}`} />
-                  <div style={{ height: barH(m.desp) }} className="w-3.5 rounded-t bg-[#C81E4A]" title={`Despesas: ${formatCurrency(m.desp)}`} />
+                  <div style={{ height: barH(m.rec) }} className="w-3.5 rounded-t bg-[var(--pp-success)]" title={`Receitas: ${formatCurrency(m.rec)}`} />
+                  <div style={{ height: barH(m.desp) }} className="w-3.5 rounded-t bg-[var(--pp-danger)]" title={`Despesas: ${formatCurrency(m.desp)}`} />
                 </div>
                 <span className="text-xs font-semibold uppercase text-[var(--pp-text-muted)]">{m.label.replace(".", "")}</span>
               </div>
@@ -2694,7 +2694,7 @@ function ClienteConvenioDetalhe({ empresa, clienteEditando, onSalvo, onBloquear,
         <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.autorizouDescontoFolha} onChange={(e) => set("autorizouDescontoFolha", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Cliente autorizou o desconto em folha (termo assinado)</label>
         <label className="flex items-center gap-2 text-[13px] text-[var(--pp-text)]"><input type="checkbox" checked={f.podeComprarDependentes} onChange={(e) => set("podeComprarDependentes", e.target.checked)} className="h-4 w-4 accent-[#012E46]" />Pode comprar para dependentes</label>
       </div>
-      {erro && <p className="mb-3 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p className="mb-3 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--pp-border)] pt-4">
         {clienteEditando && (
@@ -3347,7 +3347,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     <main className="space-y-5">
       <PageHeader titulo="Convênio"
         descricao="Empresas que pagam depois, em um fechamento único. Os títulos entram em Contas a receber ao fechar a conta com a forma Convênio. O limite do cliente é renovado no dia de fechamento da empresa." />
-      {msg && <div role={msg.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.tipo === "erro" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.12)] text-[#3F6420]"}`}>{msg.texto}</div>}
+      {msg && <div role={msg.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.tipo === "erro" ? "border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] text-[var(--pp-danger-text)]" : "border-[rgba(21,128,61,0.3)] bg-[rgba(21,128,61,0.12)] text-[var(--pp-success-text)]"}`}>{msg.texto}</div>}
 
       <FiltroContado rotulo="Seções do convênio" valor={aba} onMudar={setAba}
         opcoes={[["controle", "Controle"], ["clientes", "Clientes"], ["titulos", "Fechamento"], ["relatorio", "Relatório"]]} />
@@ -3402,7 +3402,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                           </div>
                           <div className="w-full sm:w-52">
                             <p className="text-[13px] text-[var(--pp-text)]">{formatCurrency(resumoCli.usadoCiclo)} {resumoCli.limite != null ? `de ${formatCurrency(resumoCli.limite)}` : "sem limite"}<span className="text-[var(--pp-text-muted)]">, {resumoCli.compras} compra{resumoCli.compras === 1 ? "" : "s"}</span></p>
-                            {resumoCli.limite != null && <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#E5EAED]"><div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 90 ? "#C81E4A" : pct >= 70 ? "#F38525" : "#012E46" }} /></div>}
+                            {resumoCli.limite != null && <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#E5EAED]"><div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 90 ? "#DC2626" : pct >= 70 ? "#F38525" : "#012E46" }} /></div>}
                           </div>
                           <div className="sm:w-36"><Situacao tom={tom}>{nomeSituacao}{situacao === "bloqueado" && c.motivoBloqueioConvenio ? `: ${c.motivoBloqueioConvenio}` : ""}</Situacao></div>
                           <AcoesDaLinha>
@@ -3575,7 +3575,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           <Numeros rotulo="Resumo do convênio" itens={[
             { rotulo: "A fechar no período", valor: formatCurrency(totalAbertoPeriodo) },
             { rotulo: "Faturado a receber", valor: formatCurrency(totalFaturadoNfe) },
-            { rotulo: "Vencido", valor: formatCurrency(vencidoTab.total), cor: vencidoTab.total > 0 ? "#C81E4A" : null, apoio: vencidoTab.semFechamento > 0 ? `${formatCurrency(vencidoTab.semFechamento)} sem fechamento` : null },
+            { rotulo: "Vencido", valor: formatCurrency(vencidoTab.total), cor: vencidoTab.total > 0 ? "#DC2626" : null, apoio: vencidoTab.semFechamento > 0 ? `${formatCurrency(vencidoTab.semFechamento)} sem fechamento` : null },
             { rotulo: `Recebido em ${mesAtualNome}`, valor: formatCurrency(totalRecebidoMes) },
           ]} />
 
@@ -3795,6 +3795,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
   const abrirRelatorio = (sub) => { setAdminSection("relatorios"); onRelatorioSubChange(sub); };
   // O pedido que uma tela faz à outra ao abrir (uma conversa, uma comanda, uma oportunidade) e o que é igual em cada módulo.
   const [pedidoDaTela, setPedidoDaTela] = useState(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- descarta o pedido que era para outra tela quando a tela muda
   useEffect(() => { setPedidoDaTela((p) => (p?.para === ativo ? p : null)); }, [ativo]);
   const irCom = (id, pedido = null) => { setPedidoDaTela(pedido && { ...pedido, para: id }); setAdminSection(id); };
   const telasDoGrupo = (nome) => (menu.find((g) => g.grupo === nome)?.itens || []).map((i) => [i.id, i.label]);
@@ -4246,7 +4247,7 @@ function AdicionaisEditor({ value = [], onChange }) {
           {value.map((a, i) => (
             <div key={i} className={LINHA_ITEM_BRANCA}>
               <span className="min-w-0 break-words text-sm font-semibold text-[var(--pp-text)]">{a.nome}</span>
-              <span className="flex shrink-0 items-center gap-2 text-sm"><span className="font-semibold text-[#1F7A3D]">{(Number(a.preco) || 0) > 0 ? formatCurrency(Number(a.preco)) : "Grátis"}</span>
+              <span className="flex shrink-0 items-center gap-2 text-sm"><span className="font-semibold text-[var(--pp-success)]">{(Number(a.preco) || 0) > 0 ? formatCurrency(Number(a.preco)) : "Grátis"}</span>
                 <BotaoIcone perigo aria-label={`Remover ${a.nome}`} onClick={() => onChange(value.filter((_, idx) => idx !== i))}><X className="h-4 w-4" aria-hidden="true" /></BotaoIcone></span>
             </div>
           ))}
@@ -4372,8 +4373,8 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
           </div>
         </div>
       </div>
-      {previa && <p className="text-xs font-semibold text-[#1F7A3D]"><Check className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Arquivo selecionado — será enviado ao salvar.</p>}
-      {(erroArquivo || erroUpload) && <p role="alert" className="text-xs font-semibold text-[#C81E4A]"><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroArquivo || erroUpload}</p>}
+      {previa && <p className="text-xs font-semibold text-[var(--pp-success)]"><Check className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />Arquivo selecionado — será enviado ao salvar.</p>}
+      {(erroArquivo || erroUpload) && <p role="alert" className="text-xs font-semibold text-[var(--pp-danger)]"><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroArquivo || erroUpload}</p>}
     </div>
   );
 }
@@ -4578,7 +4579,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   // ── helpers de render (funções, não componentes: seguras p/ lint) ──
   // before:-inset-2 aumenta a área de toque sem aumentar o desenho.
   const toggle = (on, onClick, rotulo) => (
-    <button type="button" role="switch" aria-checked={!!on} aria-label={rotulo} onClick={onClick} className={`relative h-7 w-12 shrink-0 rounded-full transition before:absolute before:-inset-2 before:content-[''] ${on ? "bg-[#2F9E52]" : "bg-[var(--pp-border)]"}`}>
+    <button type="button" role="switch" aria-checked={!!on} aria-label={rotulo} onClick={onClick} className={`relative h-7 w-12 shrink-0 rounded-full transition before:absolute before:-inset-2 before:content-[''] ${on ? "bg-[var(--pp-success)]" : "bg-[var(--pp-border)]"}`}>
       <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
     </button>
   );
@@ -4665,7 +4666,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               {f.description && <p className="mt-0.5 pp-cabe text-xs text-[var(--pp-text-muted)]">{f.description}</p>}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
-              <button type="button" onClick={() => set("active", !f.active)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${f.active ? "border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.1)] text-[#1F7A3D]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>{f.active ? <><Check className="h-3.5 w-3.5" aria-hidden="true" /> Produto ativo</> : "Inativo"}</button>
+              <button type="button" onClick={() => set("active", !f.active)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${f.active ? "border-[rgba(21,128,61,0.3)] bg-[rgba(21,128,61,0.1)] text-[var(--pp-success-text)]" : "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]"}`}>{f.active ? <><Check className="h-3.5 w-3.5" aria-hidden="true" /> Produto ativo</> : "Inativo"}</button>
               <span className={`${SELO_FISCAL_BASE} ${fiscalPreparado ? SELO_FISCAL_PRONTO : CHIP_NEUTRO}`}><FileText className="h-3.5 w-3.5" aria-hidden="true" />{fiscalPreparado ? "Fiscal preparado" : "Fiscal pendente"}</span>
             </div></div>
 
@@ -4712,7 +4713,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div><label htmlFor="app-custo" className={PP_LBL}>Custo</label><EntradaReais prefixo id="app-custo" valor={numeroDaMoeda(f.cost)} aoMudar={(v) => set("cost", moedaDoNumero(v))} className={PP_INP} /></div>
                 <div><label htmlFor="app-preco-promocional" className={PP_LBL}>Preço promocional</label><EntradaReais prefixo id="app-preco-promocional" valor={numeroDaMoeda(f.precoPromo)} aoMudar={(v) => set("precoPromo", moedaDoNumero(v))} className={PP_INP} /></div>
-                <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.07)] px-4 py-2 text-center"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Margem estimada</p><p className="text-lg font-semibold tabular-nums text-[#1F7A3D]">{precoNum > 0 && custoNum > 0 ? `${margem.toFixed(0)}% · ${formatCurrency(lucro)}` : "—"}</p></div>
+                <div className="rounded-xl border border-[rgba(21,128,61,0.3)] bg-[rgba(21,128,61,0.07)] px-4 py-2 text-center"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Margem estimada</p><p className="text-lg font-semibold tabular-nums text-[var(--pp-success)]">{precoNum > 0 && custoNum > 0 ? `${margem.toFixed(0)}% · ${formatCurrency(lucro)}` : "—"}</p></div>
               </div>
             </>)}
             {secao(<Package className="h-4 w-4" aria-hidden="true" />, "Controle de estoque", "Gerencie o estoque e receba alertas quando o produto estiver com baixo estoque.", <>
@@ -4721,7 +4722,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <div><label htmlFor="app-estoque-atual" className={PP_LBL}>Estoque atual</label><input id="app-estoque-atual" value={f.estoque} onChange={(e) => set("estoque", e.target.value.replace(/\D/g, ""))} placeholder="0" className={PP_INP} /></div>
                 <div><label htmlFor="app-estoque-minimo-alerta" className={PP_LBL}>Estoque mínimo — alerta</label><input id="app-estoque-minimo-alerta" value={f.estoqueMinimo} onChange={(e) => set("estoqueMinimo", e.target.value.replace(/\D/g, ""))} placeholder="0" disabled={!f.controlaEstoque} className={`${PP_INP} disabled:opacity-50`} /></div>
-                <div className={`${CAIXA_ESTOQUE_BASE} ${estoqueSaudavel ? CAIXA_ESTOQUE_OK : CAIXA_ESTOQUE_BAIXO}`}><p className={`text-xs font-semibold ${estoqueSaudavel ? "text-[#1F7A3D]" : "text-[#012E46]"}`}><ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className={TEXTO_MUTED_11}>{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
+                <div className={`${CAIXA_ESTOQUE_BASE} ${estoqueSaudavel ? CAIXA_ESTOQUE_OK : CAIXA_ESTOQUE_BAIXO}`}><p className={`text-xs font-semibold ${estoqueSaudavel ? "text-[var(--pp-success)]" : "text-[#012E46]"}`}><ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{estoqueSaudavel ? "Estoque saudável" : "Estoque baixo"}</p><p className={TEXTO_MUTED_11}>{estoqueSaudavel ? "Níveis dentro do esperado." : "Abaixo do mínimo."}</p></div>
               </div>
             </>)}
             {mais("Regras de preço e estoque", "Ajustes avançados; o padrão atende a maioria das lojas.",
@@ -4817,13 +4818,13 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                         {/* Excluir o grupo apaga as opções dele: pede um segundo toque. */}
                         <button type="button" aria-label={grupoExcluindo === chaveGrupo(g) ? `Confirmar exclusão do grupo ${g.nome}` : `Excluir o grupo ${g.nome}`} onBlur={() => setGrupoExcluindo(null)}
                           onClick={() => { if (grupoExcluindo === chaveGrupo(g)) { removeGrupo(g); setGrupoExcluindo(null); } else setGrupoExcluindo(chaveGrupo(g)); }}
-                          className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-semibold transition ${grupoExcluindo === chaveGrupo(g) ? "border-[#C81E4A] bg-[#C81E4A] text-white" : "border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]"}`}>{grupoExcluindo === chaveGrupo(g) ? "Excluir grupo?" : <Trash2 className="h-4 w-4 mx-auto" aria-hidden="true" />}</button>
+                          className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-semibold transition ${grupoExcluindo === chaveGrupo(g) ? "border-[var(--pp-danger)] bg-[var(--pp-danger)] text-white" : "border-[rgba(220,38,38,0.24)] bg-white text-[var(--pp-danger)] hover:bg-[rgba(220,38,38,0.08)]"}`}>{grupoExcluindo === chaveGrupo(g) ? "Excluir grupo?" : <Trash2 className="h-4 w-4 mx-auto" aria-hidden="true" />}</button>
                       </div>
                       <div className="mt-2.5 space-y-1.5">
                         {ops.map((o) => (
                           <div key={ehEdicao ? o.id : o._tid} className="flex items-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2">
                             <span className="min-w-0 flex-1 break-words text-sm text-[var(--pp-text)]">{o.nome}</span>
-                            <span className="text-xs font-semibold text-[#1F7A3D]">{o.precoDelta > 0 ? `+ ${formatCurrency(o.precoDelta)}` : (o.precoDelta < 0 ? formatCurrency(o.precoDelta) : "Grátis")}</span>
+                            <span className="text-xs font-semibold text-[var(--pp-success)]">{o.precoDelta > 0 ? `+ ${formatCurrency(o.precoDelta)}` : (o.precoDelta < 0 ? formatCurrency(o.precoDelta) : "Grátis")}</span>
                             <BotaoIcone perigo aria-label={`Remover a opção ${o.nome}`} onClick={() => removeOpcaoG(g, o)}><Trash2 className="h-4 w-4" aria-hidden="true" /></BotaoIcone>
                           </div>
                         ))}
@@ -4987,7 +4988,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
         {/* Rodapé */}
         <div className={`shrink-0 space-y-1.5 border-t border-[var(--pp-border)] px-3 sm:px-6 ${baixa ? "py-1.5" : "py-2.5 sm:py-3"}`} style={{ paddingBottom: `max(${baixa ? 6 : 10}px, env(safe-area-inset-bottom))` }}>
           {!valido && !baixa && <button type="button" onClick={() => setAba("geral")} className="block min-h-8 text-left text-xs font-semibold text-[#8A5200] underline-offset-2 hover:underline" data-testid="produto-faltam">Falta preencher: {faltam.join(", ")}.</button>}
-          {erroUpload && <p className="text-xs font-semibold text-[#C81E4A]"><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroUpload}</p>}
+          {erroUpload && <p className="text-xs font-semibold text-[var(--pp-danger)]"><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroUpload}</p>}
           <div
             className="flex gap-2"
           >

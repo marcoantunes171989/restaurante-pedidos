@@ -173,7 +173,7 @@ export default function useIfoodPedidos({
   });
 
   const avisoNota = emissao.resultado && (
-        <div role="status" className={`flex flex-wrap items-center gap-2 text-[13px] font-semibold ${emissao.resultado.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>
+        <div role="status" className={`flex flex-wrap items-center gap-2 text-[13px] font-semibold ${emissao.resultado.ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>
           <span>{emissao.resultado.texto}</span>
           {emissao.resultado.documentoId && <button type="button" className={botaoLeve} onClick={emissao.imprimir}>Imprimir nota fiscal</button>}
         </div>
@@ -204,7 +204,7 @@ export default function useIfoodPedidos({
             ufEmitente={fiscal.emitente?.uf} ocupado={emissao.ocupado} onEmitir={emissao.emitir}
             impressorasNfce={emissao.impressorasNfce} impressorasNfe={emissao.impressorasNfe}
           />
-          {emissao.resultado && !emissao.resultado.ok && <p role="alert" className="mt-2 text-[12px] font-semibold text-[#C81E4A]">{emissao.resultado.texto}</p>}
+          {emissao.resultado && !emissao.resultado.ok && <p role="alert" className="mt-2 text-[12px] font-semibold text-[var(--pp-danger)]">{emissao.resultado.texto}</p>}
         </PrimeModal>
       )}
     </>

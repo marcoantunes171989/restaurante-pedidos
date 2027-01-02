@@ -134,11 +134,11 @@ describe("PdvIdentificarCliente — aviso de cadastro", () => {
 
     await tela.digitarTelefone("11912345678");
     expect(aviso().className).toContain("bg-[#F2FBF5]");
-    expect(aviso().className).toContain("text-[#1F7A3D]");
+    expect(aviso().className).toContain("text-[var(--pp-success-text)]");
 
     await tela.digitarTelefone("11900000000");
     expect(aviso().className).toContain("bg-[var(--pp-bg)]");
-    expect(aviso().className).not.toContain("text-[#1F7A3D]");
+    expect(aviso().className).not.toContain("text-[var(--pp-success-text)]");
   });
 });
 

@@ -10,7 +10,7 @@ O item "CRM" do menu virou três telas. Servidor, migrations e permissões não 
 | Oportunidades (era aba Funil de vendas) | `whatsapp-oportunidades` | `whatsapp/OportunidadesWhatsapp.jsx`, `JanelasDeOportunidade.jsx`, contas em `src/lib/crmFunil.js` |
 | Configurações | `whatsapp-config` | `WhatsAppConfigAdmin.jsx`, uma seção por arquivo em `whatsapp/config/` |
 
-Tudo em `src/pages/admin/`. Moldura e botões: `whatsapp/Pagina.jsx`. Estilo: `whatsapp/whatsapp.css`, por cima do Dashboard (`dp-`) e de Resultados (`rs-`).
+Tudo em `src/pages/admin/`. Moldura e botões: `src/components/painel/Pagina.jsx`. Estilo: `painel/estilos/formulario.css` (`wz-`), por cima de `base.css` (`dp-`) e `pesquisa.css` (`rs-`).
 
 ## Regras
 - **Plano e ajustes por empresa**: Desempenho e Oportunidades seguem a liberação de `whatsapp-crm` (`SEGUE_A_TELA` em `plans.js`).

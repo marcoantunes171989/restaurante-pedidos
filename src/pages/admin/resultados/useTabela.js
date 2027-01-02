@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { filtrosDe, ordenar, pesquisar } from "./pesquisa.js";
+import { filtrosDe, ordenar, pesquisar } from "../../../components/painel/pesquisa.js";
 
 const PRIMEIRAS = 10;
 const A_CADA_VEZ = 30;

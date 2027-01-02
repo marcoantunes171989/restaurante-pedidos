@@ -6,7 +6,7 @@ const rotuloDeBloco = "mb-1.5 text-xs font-semibold uppercase tracking-wide text
 
 const CAIXAS = {
   aviso: { Icone: TriangleAlert, fundo: "border-[#F5DFA3] bg-[#FFFBEB]", tinta: "text-[#012E46]" },
-  dica: { Icone: Lightbulb, fundo: "border-[#BFE3CB] bg-[#F2FBF5]", tinta: "text-[#1F7A3D]" },
+  dica: { Icone: Lightbulb, fundo: "border-[#BFE3CB] bg-[#F2FBF5]", tinta: "text-[var(--pp-success)]" },
 };
 
 /** Desenha um bloco do manual conforme o seu `tipo`; tipo desconhecido não aparece. */

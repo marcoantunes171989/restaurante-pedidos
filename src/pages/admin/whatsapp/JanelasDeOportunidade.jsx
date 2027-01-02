@@ -51,7 +51,7 @@ export function JanelaOportunidade({ op, etapas, motivos, rotina, agora, lojaId,
         </div>
       )}>
       {perdendo && (
-        <div className="space-y-2 rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.05)] p-3">
+        <div className="space-y-2 rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.05)] p-3">
           <label className={rotulo}>Por que perdeu?
             <select value={motivo} onChange={(e) => setMotivo(e.target.value)} className={`${campo} mt-1`}>
               <option value="">Escolha o motivo</option>

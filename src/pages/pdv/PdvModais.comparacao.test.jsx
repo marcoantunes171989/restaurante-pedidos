@@ -213,7 +213,7 @@ function BlocoDaComanda({ aviso, comanda, onComanda, situacao, codigo, prefixoLo
         <p className='text-xs font-semibold text-[var(--pp-danger)]' role='alert' data-testid='modal-comanda-erro'>{situacao.texto}</p>
       )}
       {digitou && situacao.ok && (
-        <p className='inline-flex items-center gap-1 text-xs font-semibold text-[#1F7A3D]' data-testid='modal-comanda-ok'>
+        <p className='inline-flex items-center gap-1 text-xs font-semibold text-[var(--pp-success)]' data-testid='modal-comanda-ok'>
           <BadgeCheck size={13} aria-hidden='true' /> {codigo}{situacao.cadastrada ? ' · Cadastrada' : ''}
         </p>
       )}
@@ -291,7 +291,7 @@ function JanelaIncluirProduto({
     return (
       <JanelaBase titulo='Pontuar nesta compra?' subtitulo={produtoAguardandoPontos.produto.name} onFechar={onFechar} acoes={botoesDaPergunta}>
         <p
-          className='rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] px-3 py-3 text-sm font-semibold text-[#1F7A3D]'
+          className='rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] px-3 py-3 text-sm font-semibold text-[var(--pp-success-text)]'
         >
           Este produto pontua no programa de fidelidade.
           Deseja identificar o cliente para acumular pontos?
@@ -425,7 +425,7 @@ const classeDaMesa = (marcada, situacao) => {
 /** Legenda só com o que existe na lista (sem "Ocupada" quando nenhuma mesa está ocupada). */
 function LegendaDasMesas({ temLivre, temOcupada }) {
   const entradas = [
-    temLivre && ['Disponível', 'bg-[#2F9E52]', 'text-[#1F7A3D]'],
+    temLivre && ['Disponível', 'bg-[var(--pp-success)]', 'text-[var(--pp-success)]'],
     temOcupada && ['Ocupada', 'bg-[#F38525]', 'text-[#012E46]'],
   ].filter(Boolean)
   if (!entradas.length) return null;

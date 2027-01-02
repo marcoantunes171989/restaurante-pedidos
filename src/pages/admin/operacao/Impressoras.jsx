@@ -4,9 +4,9 @@ import { imprimirViaAcbr } from "../../../lib/fiscal/acbrEscPos";
 import { listarImpressorasDoSistema } from "../../../lib/fiscal/qzTray";
 import { TIPOS_IMPRESSORA, htmlTesteImpressora, impressoraDoProduto, rotuloTipoImpressora } from "../../../lib/impressaoCozinha";
 import { abrirCupomTermico } from "../../pdv/pdvCuponsTermicos";
-import { inteiro } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Alerta, Botao, Campo, Chave, Detalhe, Escolhas, Faixas, Linha, Quadro, Tela, Vazio } from "./Pecas.jsx";
+import { inteiro } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Alerta, Botao, Campo, Chave, Detalhe, Escolhas, Faixas, Linha, Quadro, Tela, Vazio } from "../../../components/painel/Pecas.jsx";
 import { tempo } from "./comandas.js";
 
 const UNIDADE = ["impressora", "impressoras"];

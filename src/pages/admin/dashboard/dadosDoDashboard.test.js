@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { blocosDoPeriodo, contasPorVencimento, janelaDoPeriodo, montarDadosDoDashboard, motivoDoCancelamento, pontosDeAtencao } from "./dadosDoDashboard.js";
-import { duracao, media, pct, reais, variacao } from "./formatos.js";
+import { duracao, media, pct, reais, variacao } from "../../../components/painel/valores.js";
 import { lerNotasDesde } from "../../../lib/fiscal/notasFiscais.js";
 import { resumoVendas } from "../../../lib/relatorios/analiseVendas.js";
 import { buscarNotas } from "./useDadosAoVivo.js";

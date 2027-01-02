@@ -87,7 +87,7 @@ export function CadastroRecipientes({ config, onMudar, lerDaBalanca }) {
           {lista.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-1.5 py-1.5" data-testid="linha-recipiente">
               <span className="min-w-0 flex-[1_1_9rem] pp-cabe text-sm font-semibold text-[var(--pp-text)]">
-                {r.nome} · {gramas(r.taraKg)}{ativo?.id === r.id && <span className="ml-1.5 text-xs text-[#1F7A3D]">em uso</span>}
+                {r.nome} · {gramas(r.taraKg)}{ativo?.id === r.id && <span className="ml-1.5 text-xs text-[var(--pp-success)]">em uso</span>}
               </span>
               {excluindo === r.id ? (
                 <>

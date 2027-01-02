@@ -61,7 +61,7 @@ export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, 
         <LinhaConfig titulo="Meta de faturamento" descricao="Valor esperado em cada mês. Mês em branco fica sem meta."
           detalhe="No Dashboard, o valor do mês é dividido igualmente pelos dias e somado no período escolhido.">
           {estado.fase === "carregando" && <CarregandoTexto rotulo="Carregando metas…" />}
-          {estado.fase === "erro" && <p role="alert" className="text-[13px] font-semibold text-[#C81E4A]">{estado.texto}</p>}
+          {estado.fase === "erro" && <p role="alert" className="text-[13px] font-semibold text-[var(--pp-danger)]">{estado.texto}</p>}
           {estado.fase === "pronto" && (
             <>
               <div className="flex items-center gap-3">
@@ -78,7 +78,7 @@ export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, 
                   </label>
                 ))}
               </div>
-              {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
+              {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{aviso.texto}</p>}
               {podeEditar ? (
                 <div className="flex flex-wrap items-center justify-end gap-3">
                   {alterado && (

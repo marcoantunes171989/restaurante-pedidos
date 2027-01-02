@@ -3,7 +3,7 @@
 // preparo, success = pronto; docs/design-tokens.md) e diz o status por
 // palavra, nunca só por cor.
 const ESTILO_POR_ETAPA = {
-  novo: { rotulo: "Novo", fundo: "bg-[var(--pp-info-soft)]", texto: "text-[var(--pp-info)]" },
+  novo: { rotulo: "Novo", fundo: "bg-[var(--pp-petroleo-soft)]", texto: "text-[var(--pp-petroleo)]" },
   preparo: { rotulo: "Em preparo", fundo: "bg-[var(--pp-warning-soft)]", texto: "text-[var(--pp-warning-text)]" },
   pronto: { rotulo: "Pronto", fundo: "bg-[var(--pp-success-soft)]", texto: "text-[var(--pp-success-text)]" },
 };

@@ -13,7 +13,7 @@ export default function FiscalModalShell({ titulo, sub, erro, salvando, onFechar
       onFechar={onFechar}
       rodape={(
         <div className="space-y-2">
-          {erro && <p className="text-xs font-semibold text-[#C81E4A]" role="alert">{erro}</p>}
+          {erro && <p className="text-xs font-semibold text-[var(--pp-danger)]" role="alert">{erro}</p>}
           <div className="flex gap-2 sm:justify-end">
             <PrimeButton onClick={onFechar} variante="ghost">Cancelar</PrimeButton>
             <PrimeButton onClick={onSalvar} disabled={!podeSalvar} carregando={salvando}

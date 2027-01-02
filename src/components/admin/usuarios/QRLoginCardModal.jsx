@@ -119,7 +119,7 @@ export default function QRLoginCardModal({ usuario, nomeEmpresa, onFechar }) {
               <input type="file" accept="image/png,image/jpeg" onChange={aoEscolherArquivo} className="hidden" />
             </label>
             {imgUrl && <PrimeButton onClick={() => { setImgUrl(""); setUrlInput(""); }} variante="danger">Remover imagem</PrimeButton>}
-            {erroImg && <p className="text-xs font-semibold text-[#C81E4A]">{erroImg}</p>}
+            {erroImg && <p className="text-xs font-semibold text-[var(--pp-danger)]">{erroImg}</p>}
           </div>
         </div>
     </PrimeModal>

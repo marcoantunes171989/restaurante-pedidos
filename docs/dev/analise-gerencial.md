@@ -3,7 +3,7 @@
 Responde se as vendas melhoraram ou pioraram em relação ao período anterior, e por quê. O Dashboard mostra como a loja está. Abre em **7 dias**.
 
 - Leitura dos dados e período: `src/pages/admin/AnaliseGerencial.jsx`.
-- Cálculo: `analise/dadosDaAnalise.js` (puro, com testes). Tela: `analise/AnalisePainel.jsx`, `GraficoDePares.jsx`, `analise.css`, sobre a base visual do Dashboard (`dashboardPainel.css`, `Pecas.jsx`, `formatos.js`).
+- Cálculo: `analise/dadosDaAnalise.js` (puro, com testes). Tela: `analise/AnalisePainel.jsx`, `GraficoDePares.jsx`, `analise.css`, sobre a base visual do Dashboard (`src/components/painel/estilos/base.css`, `Pecas.jsx`, `formatos.js`).
 - Turnos: `src/lib/turnosDoDia.js`; cadastro em Parâmetros › Análise de vendas (`components/admin/TurnosDoDia.jsx`).
 
 ## Regras

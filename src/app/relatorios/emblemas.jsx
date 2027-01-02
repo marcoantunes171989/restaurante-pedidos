@@ -13,7 +13,7 @@ function Pilula({ cor, children }) {
   );
 }
 
-const INDICADOR_CUPOM_CORES = { cancelada: "#C81E4A", reimpressa: LARANJA, enviada: "#2F9E52", fiscal: PETROLEO, naoFiscal: "#8A7D73" };
+const INDICADOR_CUPOM_CORES = { cancelada: "#DC2626", reimpressa: LARANJA, enviada: "#15803D", fiscal: PETROLEO, naoFiscal: "#8A7D73" };
 
 export function BadgeCupom({ tipo, children }) {
   return <Pilula cor={INDICADOR_CUPOM_CORES[tipo] || INDICADOR_CUPOM_CORES.naoFiscal}>{children}</Pilula>;
@@ -21,7 +21,7 @@ export function BadgeCupom({ tipo, children }) {
 
 // Anomalia: azul = informativo, laranja = atenção, vermelho = crítico e verde
 // reservado para "sem anomalias".
-const ANOMALIA_CORES = { azul: "#012E46", laranja: "#F38525", vermelho: "#C81E4A", verde: "#2F9E52" };
+const ANOMALIA_CORES = { azul: "#012E46", laranja: "#F38525", vermelho: "#DC2626", verde: "#15803D" };
 
 export function BadgeAnomalia({ cor, children }) {
   const hex = ANOMALIA_CORES[cor] || ANOMALIA_CORES.laranja;

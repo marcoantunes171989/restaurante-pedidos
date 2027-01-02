@@ -6,7 +6,7 @@ export const FASES_DO_PREPARO = ["Recebido", "Em preparo", "Pronto", "Entregue"]
 export const CLASSE_FAIXA_POR_TOM = {
   info: "border-[var(--client-info-border)] bg-[var(--client-info-soft)] text-[var(--client-info)]",
   warning: "border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] text-[var(--client-warning)]",
-  success: "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success)]",
+  success: "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success-text)]",
 };
 
 // Botão principal (enviar/escanear).

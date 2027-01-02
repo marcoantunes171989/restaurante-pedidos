@@ -24,7 +24,7 @@ function pinturaDaMesa(rotulo, rotuloCurto, [dot, border, card, texto, chip]) {
 // Verde livre, laranja em consumo, amarelo aguardando pagamento, petróleo com borda laranja
 // chamando garçom e laranja claro no pagamento parcial.
 export const PINTURA_DAS_MESAS = {
-  livre: pinturaDaMesa("Disponível", "Disponível", ["bg-[#2F9E52]", "border-[#BFE3CB]", "bg-[#F2FBF5]", "text-[#1F7A3D]", "bg-[#DFF3E6] text-[#1F7A3D]"]),
+  livre: pinturaDaMesa("Disponível", "Disponível", ["bg-[var(--pp-success)]", "border-[#BFE3CB]", "bg-[#F2FBF5]", "text-[var(--pp-success)]", "bg-[#DFF3E6] text-[var(--pp-success-text)]"]),
   ocupada: pinturaDaMesa("Ocupada", "Ocupada", [LARANJA, "border-[#F7D9BB]", "bg-[#FFF7EF]", PETROLEO, "bg-[#FCE8D4] text-[#012E46]"]),
   pendente: pinturaDaMesa("Aguardando pagamento", "Conta pedida", [LARANJA, "border-[#F5DFA3]", "bg-[#FFFBEB]", PETROLEO, "bg-[#FBEFC4] text-[#012E46]"]),
   chamando: pinturaDaMesa("Chamando garçom", "Chamando", [LARANJA, "border-2 border-[#F38525]", "bg-[#012E46]", "text-white", "bg-[#F38525] text-[#012E46]"]),
@@ -38,11 +38,11 @@ function aparenciaDoStatus(rotulo, fundo, cor = "#012E46") {
 }
 
 // O Tailwind só gera classes escritas por extenso, então elas ficam listadas aqui:
-// bg-[#E0F0F4] bg-[#FCE8D4] bg-[#DFF3E6] bg-[#EDF0F4] bg-[#FBE3E9] text-[#012E46] text-[#1F7A3D] text-[#52606D] text-[#A3183A].
+// bg-[#E0F0F4] bg-[#FCE8D4] bg-[#DFF3E6] bg-[#EDF0F4] bg-[#FBE3E9] text-[#012E46] text-[var(--pp-success)] text-[#52606D] text-[#A3183A].
 export const APARENCIA_POR_STATUS = {
   received: aparenciaDoStatus("Recebido", "#E0F0F4"),
   preparing: aparenciaDoStatus("Em preparo", "#FCE8D4"),
-  ready: aparenciaDoStatus("Pronto", "#DFF3E6", "#1F7A3D"),
+  ready: aparenciaDoStatus("Pronto", "#DFF3E6", "#166534"),
   delivered: aparenciaDoStatus("Entregue", "#EDF0F4", "#52606D"),
   cancelled: aparenciaDoStatus("Cancelado", "#FBE3E9", "#A3183A"),
 };

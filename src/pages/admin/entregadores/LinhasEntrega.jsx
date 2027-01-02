@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { formatarMinutos } from "../../../lib/entregadoresApi";
 import { formatarQuantidade, hora, itensDoPedido, numeroDoPedido, produtosAgrupados, temposDaEntrega, valorDaEntrega } from "../../../lib/relatorios/analiseEntregas.js";
-import { reais } from "../dashboard/formatos.js";
-import { Botao, Itens, Linha } from "../operacao/Pecas.jsx";
+import { reais } from "../../../components/painel/valores.js";
+import { Botao, Itens, Linha } from "../../../components/painel/Pecas.jsx";
 import TrajetoEntrega from "./TrajetoEntrega.jsx";
 
 const dataCurta = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });

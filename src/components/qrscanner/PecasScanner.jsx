@@ -81,8 +81,8 @@ function EstadoIniciando({ mensagem }) {
 function EstadoSucesso({ ehLogin, codigo }) {
   return (
     <>
-      <CircleCheck aria-hidden="true" size={56} className="text-[#1F7A3D]" />
-      <p className="text-lg font-semibold text-[#1F7A3D]">{ehLogin ? "QR de login lido!" : "Comanda lida!"}</p>
+      <CircleCheck aria-hidden="true" size={56} className="text-[var(--pp-success)]" />
+      <p className="text-lg font-semibold text-[var(--pp-success)]">{ehLogin ? "QR de login lido!" : "Comanda lida!"}</p>
       {!ehLogin && <p className="text-2xl font-semibold tabular-nums text-[var(--pp-text)]">{codigo}</p>}
       <p className="text-[13px] text-[var(--pp-text-muted)]">{ehLogin ? "Entrando no sistema..." : "Enviando pedido para a cozinha..."}</p>
     </>
@@ -92,7 +92,7 @@ function EstadoSucesso({ ehLogin, codigo }) {
 function EstadoErro({ mensagem, aoTentarDeNovo, aoFechar }) {
   return (
     <>
-      <TriangleAlert aria-hidden="true" size={40} className="text-[#C81E4A]" />
+      <TriangleAlert aria-hidden="true" size={40} className="text-[var(--pp-danger)]" />
       <p
         className="text-sm text-[var(--pp-text)] leading-6 whitespace-pre-line"
       >{mensagem}</p>
@@ -152,7 +152,7 @@ export function DigitacaoManual({ valor, erro, aoDigitar, aoConfirmar }) {
         >
           Confirmar</button>
       </div>
-      {erro && <p className="mt-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p className="mt-2 text-[13px] font-semibold text-[var(--pp-danger)]">{erro}</p>}
     </div>
   );
 }
@@ -166,10 +166,10 @@ export function Rodape({ ehLogin, prefixoLoja, lendo }) {
       <p className="text-xs text-[var(--pp-text-muted)]">{dica}</p>
       {lendo && (
         <span
-          className="flex items-center gap-1.5 text-xs text-[#1F7A3D]"
+          className="flex items-center gap-1.5 text-xs text-[var(--pp-success)]"
         >
           <span
-            className="h-2 w-2 rounded-full bg-[#1F7A3D] animate-pulse"
+            className="h-2 w-2 rounded-full bg-[var(--pp-success)] animate-pulse"
           />
           Câmera ativa
         </span>

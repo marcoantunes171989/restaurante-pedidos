@@ -86,7 +86,7 @@ export function ListaEventos({ rows, excluindo, onExcluir }) {
   return (
     <Lista>
       {rows.map((ev) => (
-        <Linha key={ev.id} titulo={<span className="text-[#C81E4A]">{rotuloEventoAcesso(ev.eventType)}</span>}
+        <Linha key={ev.id} titulo={<span className="text-[var(--pp-danger)]">{rotuloEventoAcesso(ev.eventType)}</span>}
           linhas={[juntar(ev.usuarioNome || ev.metadata?.email, formatarDataHora(ev.createdAt)), ev.description]}
           acoes={(
             <AcaoDaLinha perigo aria-label="Excluir evento" disabled={excluindo} onClick={() => onExcluir(ev)}>Excluir</AcaoDaLinha>

@@ -26,9 +26,9 @@ const formatarMoeda = (valor) => Number(valor || 0).toLocaleString("pt-BR", { st
 
 // Cor do tempo restante e da barra: vermelho quando está acabando, laranja fora do prazo regular, verde no resto.
 function coresDoPrazo({ urgente, extemporaneo }) {
-  if (urgente) return { texto: "text-[#C81E4A]", fundo: "bg-[#C81E4A]" };
+  if (urgente) return { texto: "text-[var(--pp-danger)]", fundo: "bg-[var(--pp-danger)]" };
   if (extemporaneo) return { texto: CLASSE_LARANJA, fundo: "bg-[var(--pp-laranja)]" };
-  return { texto: "text-[#1F7A3D]", fundo: "bg-[#1F7A3D]" };
+  return { texto: "text-[var(--pp-success)]", fundo: "bg-[var(--pp-success)]" };
 }
 
 function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extemporaneo, ocupado, aberto, onAbrir, onConfirmar, onFechar, resultado }) {
@@ -106,7 +106,7 @@ function LinhaCancelamento({ regras, nota, restanteMs, limite, prazoMin, extempo
         <p
           role="status"
           data-testid="resultado-cancelamento"
-          className={`px-4 pb-3 text-[13px] font-semibold ${resultado.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}
+          className={`px-4 pb-3 text-[13px] font-semibold ${resultado.ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}
         >{resultado.texto}</p>
       )}
     </li>
@@ -201,13 +201,13 @@ export default function CancelamentoNota({ supabase, lojaInfo, regras, onCancela
   const idsNaLista = new Set(elegiveis.map((e) => e.nota.id));
   const concluidas = Object.entries(resultados).filter(([id, r]) => r.ok && !idsNaLista.has(id));
   const { carregando: buscando, erro: falhaNaBusca } = estado;
-  const avisosConcluidos = concluidas.map(([id, r]) => <p key={id} role="status" className="text-sm font-semibold text-[#1F7A3D]" data-testid="canc-concluido">{r.texto}</p>);
+  const avisosConcluidos = concluidas.map(([id, r]) => <p key={id} role="status" className="text-sm font-semibold text-[var(--pp-success)]" data-testid="canc-concluido">{r.texto}</p>);
 
   return (
     <section className="space-y-4" aria-label={`Cancelar ${regras.sigla}`} data-testid={regras.id}>
       <p className={`text-[13px] leading-5 ${CLASSE_TEXTO_MUDO}`} data-testid="canc-regra">{regras.regra(estado.uf)}</p>
       {buscando && <CarregandoTexto />}
-      {falhaNaBusca && <p className="text-sm font-semibold text-[#C81E4A]" data-testid="canc-erro">{falhaNaBusca}</p>}
+      {falhaNaBusca && <p className="text-sm font-semibold text-[var(--pp-danger)]" data-testid="canc-erro">{falhaNaBusca}</p>}
       {!buscando && !falhaNaBusca && (
         <Fragment>
           {avisosConcluidos}

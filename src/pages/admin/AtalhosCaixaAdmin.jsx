@@ -246,8 +246,8 @@ export default function AtalhosCaixaAdmin({ lojaInfo }) {
         acao={<PrimeButton onClick={restaurarPadrao} disabled={!temPersonalizacao} variante="ghost">Restaurar padrão</PrimeButton>}
       />
 
-      {erro && <p className="text-sm font-semibold text-[#C81E4A]" role="alert">{erro}</p>}
-      {aviso && !erro && <p className="text-sm font-semibold text-[#1F7A3D]" role="status">{aviso}</p>}
+      {erro && <p className="text-sm font-semibold text-[var(--pp-danger)]" role="alert">{erro}</p>}
+      {aviso && !erro && <p className="text-sm font-semibold text-[var(--pp-success)]" role="status">{aviso}</p>}
       <p className="text-sm text-[var(--pp-text)]" aria-live="polite">
         {selecao ? <>Escolha no teclado a nova tecla para <b className="font-semibold">{acaoSelecionadaLabel}</b>. Clique de novo na ação para cancelar.</> : "Para trocar, clique na tecla de uma ação da lista e depois na nova tecla."}
       </p>

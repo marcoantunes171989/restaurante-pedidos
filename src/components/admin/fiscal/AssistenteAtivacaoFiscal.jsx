@@ -93,7 +93,7 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
         <div className="rounded-xl border border-[#012E46] bg-white px-4 py-3" data-testid="passo-producao">
           <p className="text-[13px] font-semibold text-[var(--pp-text)]">9. Ligar em produção (nota com valor fiscal)</p>
           {producao.emProducao ? (
-            <p className="text-xs font-semibold text-[#1F7A3D]">Ligada em produção.</p>
+            <p className="text-xs font-semibold text-[var(--pp-success)]">Ligada em produção.</p>
           ) : producao.liberada ? (
             <p className="text-xs text-[var(--pp-text-muted)]">Homologação validada: pode ligar.</p>
           ) : (
@@ -106,8 +106,8 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
             !confirmandoProd ? (
               <PrimeButton className="mt-2" disabled={!producao.liberada} onClick={() => setConfirmandoProd(true)}>Ligar em produção</PrimeButton>
             ) : (
-              <div role="alertdialog" aria-label="Confirmar ligar produção" className="mt-2 rounded-xl border border-[#F5C2CD] bg-[#FDECEF] p-3">
-                <p className="text-[13px] font-semibold text-[#C81E4A]">Atenção: a partir daqui as notas têm VALOR FISCAL.</p>
+              <div role="alertdialog" aria-label="Confirmar ligar produção" className="mt-2 rounded-xl border border-[var(--pp-danger-border)] bg-[var(--pp-danger-soft)] p-3">
+                <p className="text-[13px] font-semibold text-[var(--pp-danger)]">Atenção: a partir daqui as notas têm VALOR FISCAL.</p>
                 <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">Cada venda vai gerar uma nota de verdade na SEFAZ, com impostos. Confirme com o contador antes. Para confirmar, digite {PALAVRA_PRODUCAO}.</p>
                 <input aria-label="Digite PRODUÇÃO para confirmar" value={palavra} onChange={(e) => setPalavra(e.target.value)} className="mt-2 min-h-10 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px]" />
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -119,7 +119,7 @@ export default function AssistenteAtivacaoFiscal({ resultado, onIr, onLigar, pro
           )}
         </div>
       )}
-      {msg && <p role="status" className={`mt-2 text-xs font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
+      {msg && <p role="status" className={`mt-2 text-xs font-semibold ${msg.ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>{msg.texto}</p>}
       {!ligada && <p className="mt-3 text-xs text-[var(--pp-text-muted)]">Produção (nota com valor fiscal) só é liberada depois dos testes em homologação.</p>}
     </section>
   );

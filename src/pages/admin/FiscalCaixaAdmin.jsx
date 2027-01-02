@@ -22,7 +22,7 @@ import { criarBufferLeitorCartao } from "../../lib/leitorCartao";
 // ════════════════════════════════════════════════════════════
 const PETROLEO = "#012E46";
 
-const CAMPO_ERRO = "!border-[#C81E4A]";
+const CAMPO_ERRO = "!border-[var(--pp-danger)]";
 
 const ICONES_CARGO = { ShieldCheck, BadgeCheck, Building2, User };
 function IconeCargo({ nome, className }) {
@@ -55,7 +55,7 @@ function Opcao({ selecionada, onClick, children, className = "" }) {
   );
 }
 
-const Erro = ({ children }) => <p className="mt-1 text-xs text-[#C81E4A]" role="alert">{children}</p>;
+const Erro = ({ children }) => <p className="mt-1 text-xs text-[var(--pp-danger)]" role="alert">{children}</p>;
 const Ajuda = ({ children }) => <p className="mb-2 text-xs text-[var(--pp-text-muted)]">{children}</p>;
 const Rotulo = ({ icone: Icone, children }) => (
   <p className={`${CAMPO_LABEL_CLS} flex items-center gap-1.5`}><Icone className="h-3.5 w-3.5" aria-hidden="true" /> {children}</p>
@@ -252,13 +252,13 @@ function AutorizadorFormModal({ modo, autorizador, lojaInfo, isSuperAdmin, lojas
               <p className="text-xs text-[var(--pp-text-muted)]">Autorizadores inativos não conseguem liberar nada no caixa.</p>
             </div>
             <button type="button" role="switch" aria-checked={form.ativo} aria-label="Autorizador ativo" onClick={() => patch("ativo", !form.ativo)}
-              className={`relative h-6 w-11 shrink-0 rounded-full transition ${form.ativo ? "bg-[#2F9E52]" : "bg-[#CBD5DA]"}`}>
+              className={`relative h-6 w-11 shrink-0 rounded-full transition ${form.ativo ? "bg-[var(--pp-success)]" : "bg-[#CBD5DA]"}`}>
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${form.ativo ? "left-[22px]" : "left-0.5"}`} />
             </button>
           </div>
         )}
 
-        {erroServidor && <div className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm text-[#C81E4A]" role="alert">{erroServidor}</div>}
+        {erroServidor && <div className="rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.06)] px-4 py-3 text-sm text-[var(--pp-danger-text)]" role="alert">{erroServidor}</div>}
       </div>
     </PrimeModal>
   );
@@ -312,7 +312,7 @@ function TestarLiberacaoModal({ lojaId, onFechar }) {
         </div>
       )}
       {resultado && (
-        <div className={`mt-3 flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${resultado.ok ? "border-[#BFE3CB] bg-[#F2FBF5] text-[#1F7A3D]" : "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] text-[#C81E4A]"}`} role="status">
+        <div className={`mt-3 flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${resultado.ok ? "border-[#BFE3CB] bg-[#F2FBF5] text-[var(--pp-success-text)]" : "border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.06)] text-[var(--pp-danger-text)]"}`} role="status">
           {resultado.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> : <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />}
           {resultado.ok ? `Liberado — ${resultado.autorizador?.nome} (${rotuloCargo(resultado.autorizador?.cargo)})` : resultado.code === "TOO_MANY_ATTEMPTS" ? PIN_BLOQUEADO : "Credencial não encontrada."}
         </div>
@@ -372,7 +372,7 @@ export default function FiscalCaixaAdmin({ lojaInfo, isSuperAdmin = false, lojas
       <PageHeader titulo="Fiscal de caixa" descricao="Quem pode liberar ações do caixa (estorno, desconto e acréscimo acima do limite), por PIN ou cartão com QR."
         acao={<PrimeButton onClick={() => setModal({ modo: "novo" })}>Novo autorizador</PrimeButton>} />
 
-      {erro && <div className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm text-[#C81E4A]" role="alert">{erro}</div>}
+      {erro && <div className="rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.06)] px-4 py-3 text-sm text-[var(--pp-danger-text)]" role="alert">{erro}</div>}
 
       {carregando ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-[var(--pp-border)] bg-white py-10 text-sm text-[var(--pp-text-muted)]">

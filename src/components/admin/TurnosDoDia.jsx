@@ -67,7 +67,7 @@ export default function TurnosDoDia({ supabase, lojaId, podeEditar = false }) {
                   ))}
                 </fieldset>
               ))}
-              {aviso && <p role={aviso.erro ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.erro ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
+              {aviso && <p role={aviso.erro ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.erro ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{aviso.texto}</p>}
               {podeEditar ? (
                 <div className="flex flex-wrap items-center justify-end gap-3">
                   {!iguais(turnos, TURNOS_PADRAO) && <PrimeButton variante="ghost" className="mr-auto" disabled={salvando} onClick={() => trocar(TURNOS_PADRAO)}>Usar horários padrão</PrimeButton>}

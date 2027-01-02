@@ -8,26 +8,26 @@ import { etapasDaEmissao, progressoDaEmissao, SEGUNDOS_PARA_AVISAR_DEMORA } from
 // Paleta igual à do AvisoNotaFiscal (src/components/fiscal/AvisoNotaFiscal.jsx):
 // verde para autorizada, âmbar para contingência/alerta, vermelho para erro e petróleo para o que ainda corre.
 const TOM_RESULTADO = {
-  autorizada: "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]",
+  autorizada: "border-[#15803D]/30 bg-[#EAF6EE] text-[var(--pp-success)]",
   contingencia: "border-[#B26A00]/30 bg-[#FFF5E5] text-[#8A5200]",
   pendente: "border-[#B26A00]/30 bg-[#FFF5E5] text-[#8A5200]",
-  erro: "border-[#B42318]/30 bg-[#FDECEA] text-[#B42318]",
+  erro: "border-[#DC2626]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]",
 };
 const ICONE_RESULTADO = { autorizada: IconCheck, contingencia: IconAlerta, pendente: IconAlerta, erro: IconFechar };
 // Selo do topo e barra de progresso acompanham a situação geral.
 const COR_SITUACAO = {
   correndo: "bg-[#012E46]",
-  autorizada: "bg-[#1F7A3D]",
+  autorizada: "bg-[var(--pp-success)]",
   contingencia: "bg-[#B26A00]",
   pendente: "bg-[#B26A00]",
-  erro: "bg-[#B42318]",
+  erro: "bg-[var(--pp-danger)]",
 };
 const BADGE_ETAPA = {
   aguardando: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
   andamento: "bg-[#012E46] text-white",
-  ok: "bg-[#1F7A3D] text-white",
+  ok: "bg-[var(--pp-success)] text-white",
   alerta: "bg-[#B26A00] text-white",
-  erro: "bg-[#B42318] text-white",
+  erro: "bg-[var(--pp-danger)] text-white",
 };
 const ICONE_ETAPA = { andamento: IconSpinner, ok: IconCheck, alerta: IconAlerta, erro: IconFechar };
 
@@ -35,7 +35,7 @@ function LinhaEtapa({ etapa, ordem, ultima, resumida }) {
   const Icone = ICONE_ETAPA[etapa.estado];
   const emDestaque = etapa.estado === "andamento";
   const aguardando = etapa.estado === "aguardando";
-  const trilho = ultima ? "" : `pb-2 before:absolute before:left-[23px] before:top-10 before:-bottom-2 before:w-px ${etapa.estado === "ok" ? "before:bg-[#1F7A3D]/40" : "before:bg-[var(--pp-border)]"}`;
+  const trilho = ultima ? "" : `pb-2 before:absolute before:left-[23px] before:top-10 before:-bottom-2 before:w-px ${etapa.estado === "ok" ? "before:bg-[#15803D]/40" : "before:bg-[var(--pp-border)]"}`;
   return (
     <li className={`relative ${trilho}`} data-passo={etapa.chave} data-estado={etapa.estado} aria-current={emDestaque ? "step" : undefined}>
       <div className={`flex gap-3 rounded-xl border px-2 py-2 ${emDestaque ? "border-[#012E46]/20 bg-[#012E46]/[0.04]" : "border-transparent"}`}>

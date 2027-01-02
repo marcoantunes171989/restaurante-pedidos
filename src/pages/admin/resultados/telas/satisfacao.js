@@ -2,9 +2,9 @@
 import { PERGUNTAS_DA_PESQUISA, mediaNotasValidas, mediasPorPergunta, resumoDoNps, rotuloDoCanal, telefoneMascarado, temasMaisFrequentes } from "../../../../app/relatorios/satisfacaoAnalise.js";
 import { pedidoCombinaBuscaCompleta } from "../../../../lib/buscaPedido.js";
 import { rotulosDasEtiquetas } from "../../../../lib/etiquetasAvaliacao";
-import { inteiro, pct } from "../../dashboard/formatos.js";
+import { inteiro, pct } from "../../../../components/painel/valores.js";
 import { dozeMeses, mediaDe, noPeriodo } from "../base.js";
-import { nota, plural } from "../formatos.js";
+import { nota, plural } from "../../../../components/painel/formatos.js";
 import { quandoCurto } from "./pedidos.js";
 
 const NOTA_BOA = 4;

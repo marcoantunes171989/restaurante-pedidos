@@ -11,7 +11,7 @@ import { embedGoogleMaps, haQuantoTempo, linkGoogleMaps, linkRotaGoogleMaps } fr
 import { carregarGoogleMaps, temChaveGoogleMaps } from "../../../lib/googleMaps";
 import { hora } from "../../../lib/relatorios/analiseEntregas.js";
 import { CarregandoTexto } from "../../../components/Estados.jsx";
-import { Botao, Quadro, Vazio } from "../operacao/Pecas.jsx";
+import { Botao, Quadro, Vazio } from "../../../components/painel/Pecas.jsx";
 
 const CORES_MAPA = [CORES.laranja, CORES.petroleo, CORES.rampa[2], CORES.sucesso, CORES.rampa[0], CORES.perigo];
 const corDe = (i) => CORES_MAPA[i % CORES_MAPA.length];
@@ -133,13 +133,13 @@ function OrdemEntregas({ entregador, cor }) {
         return (
           <li key={en.id} className={`flex items-start gap-2 rounded-xl px-2 py-1.5 ${agora ? "bg-[#F0F4F6]" : ""}`} data-testid="ordem-entrega">
             <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold"
-              style={feito ? { background: "#DFF3E6", color: "#1F7A3D" } : { background: agora ? cor : "#FFFFFF", color: agora ? "#FFFFFF" : cor, border: `2px solid ${cor}` }}>
+              style={feito ? { background: "#DFF3E6", color: "#166534" } : { background: agora ? cor : "#FFFFFF", color: agora ? "#FFFFFF" : cor, border: `2px solid ${cor}` }}>
               {feito ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] font-semibold text-[#1F2933]">
                 Pedido {en.numero || String(en.id).slice(-4)}, {en.cliente || "Cliente"}
-                <span className={`ml-1.5 text-[13px] font-semibold ${feito ? "text-[#1F7A3D]" : agora ? "text-[#012E46]" : "text-[#667085]"}`}>
+                <span className={`ml-1.5 text-[13px] font-semibold ${feito ? "text-[var(--pp-success)]" : agora ? "text-[#012E46]" : "text-[#667085]"}`}>
                   {feito ? `entregue ${hora(en.entregueEm)}` : agora ? "próxima" : "falta"}
                 </span>
               </span>
@@ -232,7 +232,7 @@ export default function MapaEntregasAoVivo({ lojaId = null, carregar = mapaEntre
             </ul>
           </div>
         )}
-        {erro && <p role="alert" className="mt-2 text-xs font-semibold text-[#B42318]">{erro}</p>}
+        {erro && <p role="alert" className="mt-2 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
       </div>
     </Quadro>
   );

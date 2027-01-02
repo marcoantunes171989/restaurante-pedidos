@@ -46,8 +46,8 @@ export function CompararVersaoModal({ imp, nova, api, onFechar }) {
         {(mudancas.length ? mudancas : difs).map(({ c, a, b, mudou }) => (
           <div key={c.k} className={`grid grid-cols-[1.2fr_1fr_1fr] border-t border-[var(--pp-border)] text-[13px] ${mudou ? "bg-[#FEF3E2]" : ""}`}>
             <div className="px-3 py-2 font-semibold text-[var(--pp-text)]">{c.label}</div>
-            <div className={`px-3 py-2 ${mudou ? "text-[#C81E4A] line-through" : "text-[var(--pp-text-body)]"}`}>{a}</div>
-            <div className={`px-3 py-2 font-semibold ${mudou ? "text-[#1F7A3D]" : "text-[var(--pp-text-body)]"}`}>{b}</div>
+            <div className={`px-3 py-2 ${mudou ? "text-[var(--pp-danger)] line-through" : "text-[var(--pp-text-body)]"}`}>{a}</div>
+            <div className={`px-3 py-2 font-semibold ${mudou ? "text-[var(--pp-success)]" : "text-[var(--pp-text-body)]"}`}>{b}</div>
           </div>
         ))}
       </div>

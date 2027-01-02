@@ -71,7 +71,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
   if (estado.carregando) return <CarregandoTexto rotulo="Carregando painel fiscal…" />;
-  if (estado.erro || !calc) return <p role="alert" className="text-sm font-semibold text-[#C81E4A]">{estado.erro || "Sem dados."}</p>;
+  if (estado.erro || !calc) return <p role="alert" className="text-sm font-semibold text-[var(--pp-danger)]">{estado.erro || "Sem dados."}</p>;
 
   const { ativacao, alertas, ind, status } = calc;
   const amb = estado.dados.emitente?.nfceAmbiente;
@@ -90,7 +90,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
       <div data-testid="painel-indicadores">
         <Numeros rotulo="Notas fiscais" itens={[
           { rotulo: "Autorizado hoje", valor: brl(ind.valorHoje), apoio: ind.hoje === 1 ? "1 nota hoje" : `${ind.hoje} notas hoje` },
-          { rotulo: "Com problema em 7 dias", valor: ind.comProblema, cor: ind.comProblema ? "#C81E4A" : null },
+          { rotulo: "Com problema em 7 dias", valor: ind.comProblema, cor: ind.comProblema ? "#DC2626" : null },
           { rotulo: "Em contingência", valor: ind.emContingencia, apoio: ind.emContingencia ? "aguardando envio à SEFAZ" : null },
         ]} />
       </div>
@@ -101,7 +101,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
           <ul className={CLASSE_LISTA}>
             {alertas.map((a) => (
               <li key={a.id} className={CLASSE_LINHA}>
-                <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]"><span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${a.nivel === "erro" ? "bg-[#C81E4A]" : "bg-[var(--pp-laranja)]"}`} aria-hidden="true" />{a.nivel === "erro" && <b className="font-semibold text-[#C81E4A]">Urgente: </b>}{a.texto}</p>
+                <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]"><span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${a.nivel === "erro" ? "bg-[var(--pp-danger)]" : "bg-[var(--pp-laranja)]"}`} aria-hidden="true" />{a.nivel === "erro" && <b className="font-semibold text-[var(--pp-danger)]">Urgente: </b>}{a.texto}</p>
                 <PrimeButton variante="ghost" compacto onClick={() => onIr(destinoDoAlerta(a.destino))}>{ROTULO_DO_ALERTA[a.destino] || "Ver notas"}</PrimeButton>
               </li>
             ))}

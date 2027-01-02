@@ -116,7 +116,7 @@ export function AdminUserActions({ currentUser, isSuperAdmin, lojaInfo, onSair }
           </div>
           <div className="p-1.5">
             <button type="button" role="menuitem" onClick={sair}
-              className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-[#C81E4A] transition-colors hover:bg-[#FDF2F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C81E4A]">
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-[var(--pp-danger)] transition-colors hover:bg-[#FDF2F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--pp-danger)]">
               <LogOut className="h-4 w-4" aria-hidden="true" /> Sair do sistema
             </button>
           </div>

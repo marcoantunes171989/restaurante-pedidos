@@ -6,7 +6,7 @@
 // cartão segue o padrão claro do admin.
 
 const COR_VARIACAO = {
-  claro: { alta: "#1F7A3D", queda: "#C81E4A" },
+  claro: { alta: "#15803D", queda: "#DC2626" },
   escuro: { alta: "#34D399", queda: "#F87171" },
 };
 

@@ -45,7 +45,7 @@ export default function PedidoRapido({ pedido, onFechar }) {
         <div className="space-y-2 px-4 py-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${st.chip}`}>{st.label}</span>
-            <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${pago ? "bg-[#DFF3E6] text-[#1F7A3D]" : "bg-[#FCE8D4] text-[#012E46]"}`}>{pago ? "Pago" : "Em aberto"}</span>
+            <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase ${pago ? "bg-[#DFF3E6] text-[var(--pp-success-text)]" : "bg-[#FCE8D4] text-[#012E46]"}`}>{pago ? "Pago" : "Em aberto"}</span>
             {entrega && <span className="rounded-md bg-[#E0F0F4] px-2 py-0.5 text-[10px] font-semibold text-[#012E46]">{entrega}</span>}
           </div>
           <dl className="divide-y divide-[var(--pp-border)]">

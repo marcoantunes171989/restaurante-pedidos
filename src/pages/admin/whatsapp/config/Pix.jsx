@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { TIPOS_CHAVE_PIX, gerarPixCopiaECola, textoPix } from "../../../../../supabase/functions/whatsapp-evolution/pix.js";
-import { reais } from "../../dashboard/formatos.js";
-import { Botao } from "../Pagina.jsx";
+import { reais } from "../../../../components/painel/valores.js";
+import { Botao } from "../../../../components/painel/Pagina.jsx";
 import { Campo, ComoRecebe, Titulo } from "./Pecas.jsx";
 import { asaasLigado, pixValido } from "./validacao.js";
 

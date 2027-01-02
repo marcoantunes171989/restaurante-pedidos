@@ -66,7 +66,7 @@ const abriu = nomeOperador(c.operadorAberturaId), fechou = nomeOperador(c.operad
                     </div>
                     {valor("Esperado", c.valorEsperado)}
                     {valor("Contado", c.valorFechamento)}
-                    {valor("Diferença", c.diferenca, diferenca < 0 ? "text-[#C81E4A]" : diferenca > 0 ? "text-[#8A5200]" : "text-[#1F7A3D]")}
+                    {valor("Diferença", c.diferenca, diferenca < 0 ? "text-[var(--pp-danger)]" : diferenca > 0 ? "text-[#8A5200]" : "text-[var(--pp-success)]")}
                     <div className="flex justify-end sm:w-28">
                       {c.tesourariaStatus === "conferido" ? <Situacao tom="ok">Conferido</Situacao>
                         : regras !== null && !regras?.confere ? <Situacao tom="destaque">A conferir</Situacao>

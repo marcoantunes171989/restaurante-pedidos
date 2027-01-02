@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParametrosCaixa } from "../../../hooks/useParametrosCaixa";
 import { supabase } from "../../../lib/supabase";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Botao, Campo, Chave, Detalhe, Faixas, Itens, Pares, Passos, Quadro, Tela, Vazio } from "./Pecas.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Botao, Campo, Chave, Detalhe, Faixas, Itens, Pares, Passos, Quadro, Tela, Vazio } from "../../../components/painel/Pecas.jsx";
 import { esperaDoChamado, estaAberto, PEDIU } from "./chamados.js";
 import { SITUACOES, montarComanda, situacaoDosPedidos, tempo } from "./comandas.js";
 

@@ -60,8 +60,8 @@ export function Total({ rotulo, valor, className = "", ...resto }) {
 const AVISOS = {
   info: "border-[var(--pp-border)] bg-[#F7F9FA] text-[#012E46]",
   alerta: "border-[#F5DFA3] bg-[#FFFBEB] text-[#6B4200]",
-  erro: "border-[#F5C2C0] bg-[#FEF3F2] text-[var(--pp-danger)]",
-  ok: "border-[#BBE5C8] bg-[#ECF8F0] text-[#1F7A3D]",
+  erro: "border-[#F5C2C0] bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]",
+  ok: "border-[#BBE5C8] bg-[#ECF8F0] text-[var(--pp-success)]",
 };
 export function Aviso({ tipo = "info", icone = null, className = "", children, ...resto }) {
   return (
@@ -108,7 +108,7 @@ export function BarraDeTela({ titulo, tecla, selo, apoio, children }) {
 /** Quanto falta, em destaque, com o total e o já pago ao lado. Os valores chegam formatados. */
 export function ResumoDaConta({ rotuloFalta = "Falta pagar", rotuloQuitada = "Conta quitada", rotuloPago = "Já pago", falta, total, pago, percentual = 0, quitado = false, className = "" }) {
   return (
-    <section aria-label="Resumo da conta" className={`shrink-0 overflow-hidden rounded-xl text-white ${quitado ? "bg-[#1F7A3D]" : "bg-[#012E46]"} ${className}`}>
+    <section aria-label="Resumo da conta" className={`shrink-0 overflow-hidden rounded-xl text-white ${quitado ? "bg-[var(--pp-success)]" : "bg-[#012E46]"} ${className}`}>
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-3 py-2.5 sm:px-4">
         <div aria-live="polite">
           <p className={`text-[13px] font-semibold ${quitado ? "text-white" : "text-[#F38525]"}`}>{quitado ? rotuloQuitada : rotuloFalta}</p>

@@ -71,7 +71,7 @@ const CLASSE_ROTULO_DE_BLOCO = 'mb-1.5 text-[11px] font-semibold uppercase track
 
 const ESTILOS_DE_DESTAQUE = {
   aviso: { Icone: TriangleAlert, fundo: 'border-[#F5DFA3] bg-[#FFFBEB]', tinta: 'text-[#012E46]' },
-  dica: { Icone: Lightbulb, fundo: 'border-[#BFE3CB] bg-[#F2FBF5]', tinta: 'text-[#1F7A3D]' },
+  dica: { Icone: Lightbulb, fundo: 'border-[#BFE3CB] bg-[#F2FBF5]', tinta: 'text-[var(--pp-success)]' },
 }
 
 function Antiga({ contexto = {}, onFechar }) {

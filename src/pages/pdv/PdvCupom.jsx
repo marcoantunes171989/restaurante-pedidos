@@ -138,7 +138,7 @@ export default function PdvCupom({
         {ehValido && (
           <div className="mt-3 rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] p-3 sm:p-4" data-testid="cupom-valido">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-[#1F7A3D]">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-success)]">
                 <CheckCircle2 size={18} aria-hidden="true" /> Cupom válido · {resumoCupom(statusUi)}
               </p>
               {statusUi.descricao && <p className="text-xs font-semibold text-[var(--pp-text-muted)]">Campanha: {statusUi.descricao}</p>}

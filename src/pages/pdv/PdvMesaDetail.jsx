@@ -30,7 +30,7 @@ function TopoDaFicha({ nomeDaMesa }) {
     <div className="shrink-0 border-b border-[var(--pp-border)] bg-white px-3 py-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="pp-cabe text-lg font-semibold tracking-tight text-[#012E46]">{nomeDaMesa}</h2>
-        <span className="shrink-0 rounded-full bg-[#DFF3E6] px-2.5 py-0.5 text-xs font-semibold text-[#1F7A3D]">Disponível</span>
+        <span className="shrink-0 rounded-full bg-[#DFF3E6] px-2.5 py-0.5 text-xs font-semibold text-[var(--pp-success-text)]">Disponível</span>
       </div>
       <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Livre para receber um novo cliente</p>
     </div>

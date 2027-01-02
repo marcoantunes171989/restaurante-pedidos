@@ -76,7 +76,7 @@ export default function FornecedorForm({ lojaId, fornecedor = null, nomeInicial 
           {pergunta.acoes.map(([rotulo, aoClicar], i) => <PrimeButton key={rotulo} variante={i < pergunta.acoes.length - 1 ? "ghost" : "blue"} disabled={salvando} onClick={aoClicar}>{rotulo}</PrimeButton>)}
         </div>
       ) : (<>
-        {erro && <p role="alert" className="w-full break-words rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="w-full break-words rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-3 py-2 text-[13px] font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
         <PrimeButton variante="ghost" onClick={onFechar} disabled={salvando}>{naConta ? "Voltar" : "Cancelar"}</PrimeButton>
         <PrimeButton onClick={salvar} carregando={salvando}>{salvando ? "Salvando…" : naConta ? "Salvar e usar" : "Salvar fornecedor"}</PrimeButton>
       </>)}>

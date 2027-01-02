@@ -24,7 +24,7 @@ tabela com busca, filtros, ordem, Excel e PDF. Abre em **30 dias**. Os ids e end
 - Clientes: só compra paga, com nome ou telefone. "Sumiu" é quem está há mais de 30 dias sem comprar.
 - Estoque: situação de agora; só saídas e vendas seguem o período. O sistema não registra perda com valor: a tela mostra "Custo do que vendeu".
 - Aviso com "Ver" abre a lista já filtrada (`abrir: { aba, filtro }`), e some para quem não tem acesso à tela de destino.
-- `Pesquisa.jsx` e `exportar.js` servem para as próximas telas do painel com pesquisa (produtos, clientes, financeiro).
+- `Pesquisa.jsx`, `pesquisa.js`, `exportar.js` e `formatos.js` ficam em `src/components/painel/` e servem para as próximas telas do painel com pesquisa (produtos, clientes, financeiro).
 - Satisfação: junta as respostas do cardápio (`tab_pesquisa_satisfacao`) e do WhatsApp (`tab_whatsapp_pesquisa`, uma nota só, contada como
   experiência geral). Abre em **Tudo**. Quem só comentou entra na lista como "Sem nota" e fica fora das médias. A tabela avisa quantas
   estão fora do período e quantas enviadas no WhatsApp ninguém respondeu.

@@ -28,8 +28,8 @@ const ESTILO_FINANCEIRO = {
 const ESTILO_DA_VARIANTE = {
   neutral: { fundoIcone: "bg-[var(--pp-bg)]", corIcone: "text-[var(--pp-text-muted)]", borda: "" },
   primary: { fundoIcone: "bg-[var(--pp-primary-soft)]", corIcone: "text-[var(--pp-primary-text)]", borda: "" },
-  info: { fundoIcone: "bg-[var(--pp-info-soft)]", corIcone: "text-[var(--pp-info)]", borda: "" },
-  success: { fundoIcone: "bg-[var(--pp-success-soft)]", corIcone: "text-[var(--pp-success-text)]", borda: "" },
+  info: { fundoIcone: "bg-[var(--pp-petroleo-soft)]", corIcone: "text-[var(--pp-petroleo)]", borda: "" },
+  success: { fundoIcone: "bg-[var(--pp-success-soft)]", corIcone: "text-[var(--pp-success)]", borda: "" },
   warning: { fundoIcone: "bg-[var(--pp-warning-soft)]", corIcone: "text-[var(--pp-warning-text)]", borda: "" },
   financial: ESTILO_FINANCEIRO,
 };

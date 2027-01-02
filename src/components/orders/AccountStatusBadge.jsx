@@ -3,7 +3,7 @@
 // OrderStatusBadge.jsx: aguardando = âmbar, em aberto = azul, pago = verde.
 const ESTILO_POR_CATEGORIA = {
   aguardando: { rotulo: "Aguardando", fundo: "bg-[var(--pp-warning-soft)]", texto: "text-[var(--pp-warning-text)]" },
-  em_aberto: { rotulo: "Em aberto", fundo: "bg-[var(--pp-info-soft)]", texto: "text-[var(--pp-info)]" },
+  em_aberto: { rotulo: "Em aberto", fundo: "bg-[var(--pp-petroleo-soft)]", texto: "text-[var(--pp-petroleo)]" },
   pago: { rotulo: "Pago", fundo: "bg-[var(--pp-success-soft)]", texto: "text-[var(--pp-success-text)]" },
 };
 

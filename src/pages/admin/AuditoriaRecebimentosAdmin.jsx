@@ -20,11 +20,11 @@ import DetalheDoRecebimento, { AvisoDaAuditoria } from "./financeiro/DetalheDoRe
 import { useConsulta } from "./relatorios/useConsulta.js";
 
 const COLUNAS = "xl:grid-cols-[7.5rem_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,1.5fr)_6.5rem_8.5rem]";
-const TONS = { neutro: "bg-[#E8EDF0] text-[#012E46]", atencao: "bg-[#FFF4E5] text-[#012E46]", perigo: "bg-[#FDECEF] text-[#A0173B]" };
+const TONS = { neutro: "bg-[#E8EDF0] text-[#012E46]", atencao: "bg-[#FFF4E5] text-[#012E46]", perigo: "bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]" };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 function Situacao({ r, ocupado, onValidar }) {
-  if (r.situacao === "validado") return <p className="text-[13px] font-semibold text-[#1F7A3D]">Validado<span className="block text-xs font-normal text-[var(--pp-text-muted)]">{[r.validadoPor, dataHora(r.validadoEm)].filter(Boolean).join(", ")}</span></p>;
+  if (r.situacao === "validado") return <p className="text-[13px] font-semibold text-[var(--pp-success)]">Validado<span className="block text-xs font-normal text-[var(--pp-text-muted)]">{[r.validadoPor, dataHora(r.validadoEm)].filter(Boolean).join(", ")}</span></p>;
   if (r.situacao === "aguarda") return <p className="text-[13px] text-[var(--pp-text-muted)]">Aguarda tesouraria</p>;
   if (r.proprio) return <p className="text-[13px] text-[var(--pp-text-muted)]">Outra pessoa precisa validar</p>;
   return (
@@ -52,8 +52,8 @@ function CaixasDoPeriodo({ caixas, ocupado, onValidarJuntos, onValidarComObserva
               {c.conferido
                 ? <>
                   {c.tesouraria
-                    ? <><p className="font-semibold text-[#A0173B]">Tesouraria não bateu. {textoDaDiferenca(c.tesouraria)}</p>{c.tesouraria.justificativa && <p className="break-words text-[var(--pp-text)]">Justificativa: {c.tesouraria.justificativa}</p>}</>
-                    : <p className="font-semibold text-[#1F7A3D]">Tesouraria conferida</p>}
+                    ? <><p className="font-semibold text-[var(--pp-danger)]">Tesouraria não bateu. {textoDaDiferenca(c.tesouraria)}</p>{c.tesouraria.justificativa && <p className="break-words text-[var(--pp-text)]">Justificativa: {c.tesouraria.justificativa}</p>}</>
+                    : <p className="font-semibold text-[var(--pp-success)]">Tesouraria conferida</p>}
                   <p className="text-xs text-[var(--pp-text-muted)]">{[c.conferidoPor && `Por ${c.conferidoPor}`, dataHora(c.conferidoEm)].filter(Boolean).join(", ")}</p>
                 </>
                 : <><p className="font-semibold text-[var(--pp-text)]">{c.aberto ? "Aguardando o fechamento" : "Aguardando a tesouraria"}</p><p className="text-xs text-[var(--pp-text-muted)]">A validação libera depois da conferência</p></>}
@@ -207,7 +207,7 @@ export default function AuditoriaRecebimentosAdmin({ supabase, lojaId, onTesoura
           <div ref={lista}>
           <Cartao titulo="Recebimentos" descricao="Pagamento parcial e fechamento da conta aparecem separados, cada um com o que entrou naquele momento."
             acao={sequencia && (
-              <p data-testid="auditoria-sequencia" role={sequencia.completa ? undefined : "alert"} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold ${sequencia.completa ? "bg-[#ECFDF3] text-[#1F7A3D]" : "bg-[#FDECEF] text-[#A0173B]"}`}>
+              <p data-testid="auditoria-sequencia" role={sequencia.completa ? undefined : "alert"} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold ${sequencia.completa ? "bg-[#ECFDF3] text-[var(--pp-success)]" : "bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]"}`}>
                 {sequencia.completa ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />}{sequencia.texto}
               </p>
             )}>

@@ -75,7 +75,7 @@ function FichaDaMesaLivre({ mesa }) {
           className='flex items-center justify-between gap-2'
         >
           <h2 className='pp-cabe text-[15px] font-semibold tracking-tight text-[var(--pp-text)]'>{mesa.label}</h2>
-          <span className='shrink-0 rounded-md bg-[#DFF3E6] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#1F7A3D]'>Disponível</span>
+          <span className='shrink-0 rounded-md bg-[#DFF3E6] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[var(--pp-success-text)]'>Disponível</span>
         </div>
         <p className='mt-0.5 text-[10px] font-semibold text-[var(--pp-text-muted)]'>Livre para receber um novo cliente</p>
       </div>

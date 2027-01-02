@@ -1,6 +1,6 @@
 // Peças usadas pelos quadros do Dashboard e da Análise Gerencial.
-import { variacaoPct } from "../../../lib/relatorios/analiseVendas.js";
-import { pct, reais } from "./formatos.js";
+import { variacaoPct } from "../../lib/relatorios/analiseVendas.js";
+import { pct, reais } from "./valores.js";
 
 const SEM_DADOS = "Sem dados no período.";
 

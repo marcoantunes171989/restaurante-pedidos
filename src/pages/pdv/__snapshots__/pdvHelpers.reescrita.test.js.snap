@@ -761,7 +761,7 @@ exports[`caracterização pdvHelpers > pedidos 18`] = `0`;
 
 exports[`caracterização pdvHelpers > pedidos 19`] = `
 {
-  "chip": "bg-[#DFF3E6] text-[#1F7A3D]",
+  "chip": "bg-[#DFF3E6] text-[#166534]",
   "label": "Pronto",
 }
 `;

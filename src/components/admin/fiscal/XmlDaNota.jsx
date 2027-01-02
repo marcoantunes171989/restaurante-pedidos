@@ -124,12 +124,12 @@ export default function XmlDaNota({ buscar, nota, onFechar }) {
     >
       <CabecalhoDoXml titulo={`XML da ${siglaDoModelo} nº ${nota.numero}`} podeAgir={!!leituraDoXml.dados} aoBaixar={baixar} aoCopiar={copiarXml} aoFechar={onFechar} />
       {aviso && (
-        <p role="status" className="mt-1 text-xs font-semibold text-[#1F7A3D]">{aviso}</p>
+        <p role="status" className="mt-1 text-xs font-semibold text-[var(--pp-success)]">{aviso}</p>
       )}
       {leituraDoXml.carregando && <CarregandoTexto rotulo="Carregando o XML…" className="mt-2" />}
-      {leituraDoXml.erro && <p className="mt-2 text-xs font-semibold text-[#C81E4A]" data-testid="xml-erro">{leituraDoXml.erro}</p>}
+      {leituraDoXml.erro && <p className="mt-2 text-xs font-semibold text-[var(--pp-danger)]" data-testid="xml-erro">{leituraDoXml.erro}</p>}
       {analise.erro && (
-        <p className="mt-2 text-xs font-semibold text-[#C81E4A]">{analise.erro} Você ainda pode baixar o arquivo.</p>
+        <p className="mt-2 text-xs font-semibold text-[var(--pp-danger)]">{analise.erro} Você ainda pode baixar o arquivo.</p>
       )}
 
       {leituraDoXml.dados && !analise.erro && (

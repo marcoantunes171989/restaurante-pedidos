@@ -44,7 +44,7 @@ const ABAS_EMISSAO = [
 ];
 // Seção para onde cada atalho do assistente leva (a aba precisa estar visível antes de rolar até ela).
 const ABA_DO_ALVO = { "emissao-cert": "certificado", "emissao-csc": "certificado", "emissao-series": "series", "emissao-pag": "pagamentos" };
-const COR_DO_CERTIFICADO = { ok: "text-[#1F7A3D]", vencendo: "text-[#012E46]", vencido: "text-[#C81E4A]", ausente: "text-[var(--pp-text-muted)]" };
+const COR_DO_CERTIFICADO = { ok: "text-[var(--pp-success)]", vencendo: "text-[#012E46]", vencido: "text-[var(--pp-danger)]", ausente: "text-[var(--pp-text-muted)]" };
 const MSG_SEM_CADASTRO_FISCAL = "Cadastro fiscal da empresa não encontrado.";
 const SERIE_INICIAL = { modelo: 65, serie: "1", proximoNumero: "1" };
 const CSC_VAZIO = { idCsc: "", codigo: "" };
@@ -59,7 +59,7 @@ const soDigitos = (texto, maximo) => texto.replace(/\D/g, "").slice(0, maximo);
 
 function Aviso({ msg }) {
   if (!msg) return null;
-  return <p role="status" className={`mt-2 text-[13px] font-semibold ${msg.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{msg.texto}</p>;
+  return <p role="status" className={`mt-2 text-[13px] font-semibold ${msg.tipo === "erro" ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{msg.texto}</p>;
 }
 
 function TituloDaSecao({ id, children }) {
@@ -78,7 +78,7 @@ function BlocoCsc({ ambiente, cadastrado, valor, onMudar, onEnviar, enviando }) 
     <BlocoAmbiente ambiente={ambiente}>
       <p className="mb-2 text-xs">
         {cadastrado
-          ? <span className="font-semibold text-[#1F7A3D]">Cadastrado (id {cadastrado.idCsc})</span>
+          ? <span className="font-semibold text-[var(--pp-success)]">Cadastrado (id {cadastrado.idCsc})</span>
           : <span className={CLASSE_TEXTO_MUDO}>Não cadastrado</span>}
       </p>
       <form onSubmit={(ev) => onEnviar(ev, ambiente)} className="grid gap-2 sm:grid-cols-[6rem_1fr_auto] sm:items-end">
@@ -403,7 +403,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
 
   if (lojaId == null) return <p className={`text-[13px] ${CLASSE_TEXTO_MUDO}`}>Selecione uma empresa.</p>;
   if (carregando) return <CarregandoTexto />;
-  if (erroCarga) return <div className={CLASSE_SECAO}><p className="text-[13px] font-semibold text-[#C81E4A]">{erroCarga}</p></div>;
+  if (erroCarga) return <div className={CLASSE_SECAO}><p className="text-[13px] font-semibold text-[var(--pp-danger)]">{erroCarga}</p></div>;
 
   const certificado = credenciais.find((c) => c.tipo === "certificado_a1") || null;
   const situacao = situacaoCertificado(certificado);

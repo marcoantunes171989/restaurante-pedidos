@@ -1,9 +1,9 @@
 // WhatsApp › Desempenho: rapidez, robô e equipe, motivos e a lista de conversas do período. Funções puras.
 import { MOTIVOS, MOTIVO_POR_ID, enriquecer, formatarDuracao, mediana, resumoPassivo } from "../../../lib/crmPassivo";
 import { alertaIa, formatarPct } from "../../../lib/iaIndicadores";
-import { inteiro, pct } from "../dashboard/formatos.js";
+import { inteiro, pct } from "../../../components/painel/valores.js";
 import { noPeriodo, porHora } from "../resultados/base.js";
-import { plural } from "../resultados/formatos.js";
+import { plural } from "../../../components/painel/formatos.js";
 import { diaEHora, nomeDe } from "./conversas.js";
 
 const SEM_MOTIVO = "Não marcado";

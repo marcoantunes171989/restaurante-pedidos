@@ -2,9 +2,9 @@
 import { analisarClientes } from "../../../../app/relatorios/analiseClientes.js";
 import { chaveDoCliente } from "../../../../lib/chaveDoCliente.js";
 import { ehPago, totalPedido } from "../../../../lib/relatorios/analiseVendas.js";
-import { inteiro, pct, reais } from "../../dashboard/formatos.js";
+import { inteiro, pct, reais } from "../../../../components/painel/valores.js";
 import { dozeMeses, noPeriodo, pagosDoHistorico } from "../base.js";
-import { plural } from "../formatos.js";
+import { plural } from "../../../../components/painel/formatos.js";
 
 const DIAS_SEM_COMPRAR = 30;
 const SITUACOES = { novo: "Novo", recorrente: "Frequente", recuperado: "Voltou", ativo: "Uma compra", risco: "Esfriando", inativo: "Sumiu", semDados: "Sem data" };

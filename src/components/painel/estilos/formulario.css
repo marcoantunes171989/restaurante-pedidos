@@ -1,6 +1,7 @@
 /* Telas do WhatsApp (docs/dev/whatsapp-telas.md): usa a base do Dashboard (dp-) e de Resultados (rs-) e só acrescenta o que é dele. */
 .wz-aviso{padding:10px 14px!important;border-radius:12px;background:#F0F4F6;font-weight:600}
-.wz .wz-perigo{color:#B4234D}
+.wz .wz-perigo{color:var(--pp-danger-text)}
+.dp :is(.wz-aviso.dp-ruim,:is(.wz-pedido,.wz-oportunidade) .dp-ruim){color:var(--pp-danger-text)}
 .wz :is(input,select,textarea).wz-campo.wz-campo{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:0 14px;border:0!important;border-radius:12px;background-color:#F0F4F6!important;box-shadow:none!important;color:#22323D}
 .wz textarea.wz-campo.wz-campo{padding:10px 14px;line-height:1.5;resize:vertical}
 .wz select.wz-campo.wz-campo{padding-right:32px;color:var(--pp-petroleo);font-weight:600}
@@ -45,7 +46,7 @@
 .wz-nome .dp-detalhe{flex:none}
 .wz-previa{display:-webkit-box!important;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .wz-nova .wz-previa{font-weight:600;color:var(--pp-petroleo)}
-.dp .wz-espera{font-weight:600;color:var(--pp-petroleo)}.dp .wz-passou{font-weight:600;color:#B4234D}
+.dp .wz-espera{font-weight:600;color:var(--pp-petroleo)}.dp .wz-passou{font-weight:600;color:var(--pp-danger)}
 .wz-topo{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px 12px 20px;border-bottom:1px solid #EDF1F3}
 .wz-quem{flex:1;min-width:130px;overflow-wrap:anywhere}
 .wz-topo-acoes{display:flex;gap:10px}

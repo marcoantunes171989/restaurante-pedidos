@@ -20,7 +20,7 @@ export function AvisoGps({ status }) {
   const aviso = AVISO_GPS[status?.estado];
   if (!aviso) return null;
   const [texto, tom] = aviso;
-  const cor = tom === "ok" ? "bg-[#DFF3E6] text-[#1F7A3D]" : tom === "erro" ? "bg-[#FEF3F2] text-[#B42318]" : "bg-[#F1F4F6] text-[var(--pp-text-body)]";
+  const cor = tom === "ok" ? "bg-[#DFF3E6] text-[var(--pp-success-text)]" : tom === "erro" ? "bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]" : "bg-[#F1F4F6] text-[var(--pp-text-body)]";
   return (
     <p role="status" data-testid="aviso-gps" className={`flex items-start gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium ${cor}`}>
       <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -64,7 +64,7 @@ export function CardEntrega({ pedido, onConfirmado }) {
           <p className="text-base font-semibold text-[var(--pp-text)]">Pedido #{numero}</p>
           <p className="text-xs text-[var(--pp-text-muted)]">{pedido.cliente || "Cliente"}{pedido.clienteTelefone ? ` · ${pedido.clienteTelefone}` : ""}</p>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${entregue ? "bg-[#DFF3E6] text-[#1F7A3D]" : "bg-[#FCE8D4] text-[#012E46]"}`}>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${entregue ? "bg-[#DFF3E6] text-[var(--pp-success-text)]" : "bg-[#FCE8D4] text-[#012E46]"}`}>
           {entregue ? `Entregue ${hora(pedido.entregueClienteEm)}` : "Em rota"}
         </span>
       </div>
@@ -90,8 +90,8 @@ export function CardEntrega({ pedido, onConfirmado }) {
           </PrimeButton>
         </div>
       )}
-      {bloqueado && <p className="mt-3 rounded-xl bg-[#FEF3F2] px-3 py-2 text-xs font-semibold text-[#B42318]">Tentativas esgotadas. Fale com a loja.</p>}
-      {aviso && <p role={aviso.ok ? "status" : "alert"} className={`mt-2 text-xs font-semibold ${aviso.ok ? "text-[#1F7A3D]" : "text-[#B42318]"}`}>{aviso.texto}</p>}
+      {bloqueado && <p className="mt-3 rounded-xl bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger-text)]">Tentativas esgotadas. Fale com a loja.</p>}
+      {aviso && <p role={aviso.ok ? "status" : "alert"} className={`mt-2 text-xs font-semibold ${aviso.ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>{aviso.texto}</p>}
     </article>
   );
 }
@@ -128,7 +128,7 @@ export default function OpEntregas() {
         <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--pp-text)]"><Bike size={20} className="text-[#012E46]" aria-hidden="true" /> Minhas entregas</h2>
         <BotaoIcone onClick={recarregar} aria-label="Atualizar"><RefreshCw size={16} aria-hidden="true" /></BotaoIcone>
       </div>
-      {erro && <p role="alert" className="rounded-xl bg-[#FEF3F2] px-3 py-2 text-xs font-semibold text-[#B42318]">{erro}</p>}
+      {erro && <p role="alert" className="rounded-xl bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
       <AvisoGps status={gps} />
       {lista === null ? (
         <CarregandoTexto rotulo="Buscando suas entregas…" className="py-8" />
@@ -143,7 +143,7 @@ export default function OpEntregas() {
           {emRota.map((p) => <CardEntrega key={p.id} pedido={p} onConfirmado={recarregar} />)}
           {entregues.length > 0 && (
             <div className="pt-2">
-              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-text-body)]"><CheckCircle2 size={16} className="text-[#1F7A3D]" aria-hidden="true" /> Entregues hoje: {entregues.length}{media != null ? ` · média de rota ${media} min` : ""}</p>
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-text-body)]"><CheckCircle2 size={16} className="text-[var(--pp-success)]" aria-hidden="true" /> Entregues hoje: {entregues.length}{media != null ? ` · média de rota ${media} min` : ""}</p>
               <div className="space-y-3">{entregues.map((p) => <CardEntrega key={p.id} pedido={p} />)}</div>
             </div>
           )}

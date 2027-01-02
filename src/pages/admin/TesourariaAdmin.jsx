@@ -25,9 +25,9 @@ const VENDAS_POR_VEZ = 10;
 const diaEHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
 const nomeDoCaixa = (c) => c.codigo || `Caixa ${c.id}`;
 const comSinal = (v) => (v > 0 ? `+ ${formatCurrency(v)}` : v < 0 ? `− ${formatCurrency(-v)}` : formatCurrency(0));
-const corDaDiferenca = (v) => (v < 0 ? "text-[#C81E4A]" : v > 0 ? "text-[#B45309]" : "text-[#1F7A3D]");
+const corDaDiferenca = (v) => (v < 0 ? "text-[var(--pp-danger)]" : v > 0 ? "text-[#B45309]" : "text-[var(--pp-success)]");
 const Vazio = ({ children }) => <p className="px-4 py-5 text-sm text-[var(--pp-text-muted)]">{children}</p>;
-const Erro = ({ children }) => (children ? <p role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-sm font-semibold text-[#C81E4A]">{children}</p> : null);
+const Erro = ({ children }) => (children ? <p role="alert" className="rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-4 py-2.5 text-sm font-semibold text-[var(--pp-danger-text)]">{children}</p> : null);
 
 function dadosDoCaixa(c) {
   return [c.pdv, c.operador && `operador ${c.operador}`, `fechou em ${diaEHora(c.fechadoEm)}`].filter(Boolean).join(" · ");
@@ -193,7 +193,7 @@ function Resultado({ resultado: r, onResultado: setR, supabase, formasPagamento,
 
   return (
     <div className="space-y-4">
-      {aviso && <p role="status" className="rounded-xl border border-[#C3D5B2] bg-[#EFF5E9] px-4 py-2.5 text-sm font-semibold text-[#3F6420]">{aviso}</p>}
+      {aviso && <p role="status" className="rounded-xl border border-[var(--pp-success-border)] bg-[var(--pp-success-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--pp-success-text)]">{aviso}</p>}
       <Comparacao resumo={resumo} semContagem={semContagem} />
       {!semContagem && <QuebraDoCaixa supabase={supabase} caixaId={r.caixaId} conferido={conferido} diferenca={resumo.diferenca} />}
       {r.estornos > 0 && <p className="text-sm text-[var(--pp-text-muted)]">O valor do sistema já desconta {formatCurrency(r.estornos)} de estornos feitos neste caixa.</p>}

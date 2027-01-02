@@ -27,19 +27,27 @@ Procure aqui antes de criar. Se não existir, proponha o componente comum em vez
 
 ## Visual de referência
 
-Hoje ficam dentro dos módulos. Serão levados para `src/components/`; até lá, importe de onde estão e não copie.
+Ficam em `src/components/painel/`. Toda tela redesenhada usa estas peças.
 
-| Peça | O que é | Arquivo em `src/pages/admin/` |
+| Peça | O que é | Arquivo |
 |---|---|---|
-| `Tela` | Moldura: título, troca de tela e ações | `operacao/Pecas.jsx` |
-| `Faixas` | Números do topo que filtram | `operacao/Pecas.jsx` |
-| `Quadro` | Quadro com busca, Excel e PDF | `operacao/Pecas.jsx` |
-| `Linha` | Item de lista com situação e ações | `operacao/Pecas.jsx` |
-| `Detalhe` | Detalhe ao lado da lista | `operacao/Pecas.jsx` |
-| `Alerta` | Aviso com a ação que resolve | `operacao/Pecas.jsx` |
-| `Campo`, `Chave`, `Escolhas` | Formulário | `operacao/Pecas.jsx` |
-| `Excluir` | Confirmação de exclusão | `gestao/Pecas.jsx` |
-| `Botao`, `Aviso` | Botão e retorno de ação | `whatsapp/Pagina.jsx` |
+| `Tela` | Moldura: título, troca de tela e ações | `Pecas.jsx` |
+| `Faixas` | Números do topo que filtram | `Pecas.jsx` |
+| `Quadro` | Quadro com busca, Excel e PDF | `Pecas.jsx` |
+| `Linha`, `Itens`, `Pares`, `VerMais` | Lista e seus detalhes | `Pecas.jsx` |
+| `Detalhe` | Detalhe ao lado da lista | `Pecas.jsx` |
+| `Alerta` | Aviso com a ação que resolve | `Pecas.jsx` |
+| `Campo`, `Chave`, `Escolhas` | Formulário | `Pecas.jsx` |
+| `CampoReais`, `Excluir`, `AvisoGeral`, `Foto` | Cadastro | `PecasDeCadastro.jsx` |
+| `Pagina`, `Botao`, `Aviso` | Moldura simples, botão e retorno de ação | `Pagina.jsx` |
+| `Cartao`, `Mudanca`, `ListaDeBarras` | Quadro de número e comparação | `Cartao.jsx` |
+| `GraficoBarras` | Barras com destaque na escolhida | `GraficoBarras.jsx` |
+| `Pesquisa`, `Alternar`, `Filtro`, `BotoesDeExportar` | Tabela com busca, filtro, ordem e exportação | `Pesquisa.jsx` |
+| `exportarLista`, `useAosPoucos` | Exportar e mostrar aos poucos | `lista.js` |
+| Dinheiro, percentual, datas e duração | Textos dos números | `valores.js`, `formatos.js` |
+
+Estilos em `painel/estilos/`, nesta ordem: `base` (`dp-`), `pesquisa` (`rs-`), `formulario` (`wz-`), `quadro` (`op-`) e
+`cadastro` (`ge-`). O que serve a uma tela só fica no CSS dela.
 
 ## Regras
 

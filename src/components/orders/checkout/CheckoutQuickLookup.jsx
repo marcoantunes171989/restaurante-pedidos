@@ -18,7 +18,7 @@ function Indicador({ icon: Icon, label, valor, destaque }) {
         <Icon aria-hidden="true" size={17} />
       </span>
       <span className="min-w-0 flex-1 pp-cabe text-sm text-[var(--pp-text-body)]">{label}</span>
-      <span className={`shrink-0 text-right text-sm font-semibold tabular-nums ${destaque ? "text-[var(--pp-success-text)]" : "text-[var(--pp-text)]"}`}>{valor}</span>
+      <span className={`shrink-0 text-right text-sm font-semibold tabular-nums ${destaque ? "text-[var(--pp-success)]" : "text-[var(--pp-text)]"}`}>{valor}</span>
     </div>
   );
 }

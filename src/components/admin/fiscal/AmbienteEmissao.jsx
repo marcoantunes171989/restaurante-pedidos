@@ -60,13 +60,13 @@ export default function AmbienteEmissao({ nfceAmbiente, producao = null, series 
 
       {resumo && (
         <div role="alertdialog" aria-label={`Confirmar troca para ${AMBIENTES[destino].rotulo}`} data-testid="troca-confirmacao"
-          className={`mt-3 rounded-xl border p-3 ${destino === "producao" ? "border-[#F5C2CD] bg-[#FDECEF]" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"}`}>
-          <p className={`text-[13px] font-semibold ${destino === "producao" ? "text-[#C81E4A]" : "text-[var(--pp-text)]"}`}>{resumo.titulo}</p>
+          className={`mt-3 rounded-xl border p-3 ${destino === "producao" ? "border-[var(--pp-danger-border)] bg-[var(--pp-danger-soft)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)]"}`}>
+          <p className={`text-[13px] font-semibold ${destino === "producao" ? "text-[var(--pp-danger)]" : "text-[var(--pp-text)]"}`}>{resumo.titulo}</p>
           <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">{resumo.aviso}</p>
           <p className="mt-1 text-xs font-semibold text-[var(--pp-text)]" data-testid="troca-proximo">{resumo.proximo}</p>
           {resumo.bloqueio && (
             <div className="mt-2" data-testid="troca-bloqueio">
-              <p className="text-xs font-semibold text-[#C81E4A]">Ainda não dá para mudar. Falta:</p>
+              <p className="text-xs font-semibold text-[var(--pp-danger)]">Ainda não dá para mudar. Falta:</p>
               {Array.isArray(resumo.bloqueio)
                 ? <ul className="mt-0.5 list-disc pl-4 text-xs text-[var(--pp-text-body)]">{resumo.bloqueio.map((f) => <li key={f}>{f}</li>)}</ul>
                 : <p className="text-xs text-[var(--pp-text-body)]">{resumo.bloqueio}</p>}
@@ -89,7 +89,7 @@ export default function AmbienteEmissao({ nfceAmbiente, producao = null, series 
           </div>
         </div>
       )}
-      {msg && <p role="status" data-testid="troca-msg" className={`mt-2 text-xs font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
+      {msg && <p role="status" data-testid="troca-msg" className={`mt-2 text-xs font-semibold ${msg.ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>{msg.texto}</p>}
     </section>
   );
 }

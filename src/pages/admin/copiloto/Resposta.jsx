@@ -1,8 +1,8 @@
 // A resposta de uma pergunta: a conclusão, o gráfico ou a lista, o que fazer e para onde ir.
 import { useState } from "react";
 import { telefoneWhats } from "../../../lib/crmWhatsapp.js";
-import GraficoBarras from "../dashboard/GraficoBarras.jsx";
-import { reais } from "../dashboard/formatos.js";
+import GraficoBarras from "../../../components/painel/GraficoBarras.jsx";
+import { reais } from "../../../components/painel/valores.js";
 import { useResposta } from "./useResposta.js";
 
 const CLIENTES_A_VISTA = 5;

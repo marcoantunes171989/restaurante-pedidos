@@ -56,7 +56,7 @@ export default function PerguntaEstornoDaNota({ supabase, documentoId, motivo = 
                   <span className="block text-xs text-[var(--pp-text-muted)]">{[v.cliente, (v.pedidos || []).join(", ")].filter(Boolean).join(" · ")}</span>
                 </span>
                 {estornadas.includes(v.vendaId)
-                  ? <span className="text-[13px] font-semibold text-[#1F7A3D]">Estornada</span>
+                  ? <span className="text-[13px] font-semibold text-[var(--pp-success)]">Estornada</span>
                   : <PrimeButton data-testid={`estornar-venda-${v.vendaId}`} onClick={() => setEstornando(v.vendaId)} >Estornar venda</PrimeButton>}
               </li>
             ))}

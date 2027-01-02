@@ -1,7 +1,7 @@
 // Exportar e mostrar aos poucos as listas de Operação.
 import { useState } from "react";
-import { abrirPdf, baixarExcel } from "../resultados/exportar.js";
-import { plural } from "../resultados/formatos.js";
+import { abrirPdf, baixarExcel } from "./exportar.js";
+import { plural } from "./formatos.js";
 
 /** Leva para Excel ou PDF o que está na tela, com a busca usada. Devolve false se o navegador bloqueou a janela. */
 export function exportarLista(formato, { titulo, unidade, colunas, linhas, loja = "Restaurante", busca = "" }) {

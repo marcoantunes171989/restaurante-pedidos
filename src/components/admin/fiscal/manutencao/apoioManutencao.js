@@ -5,7 +5,7 @@ export const CLASSE_ACAO_ESCURA = `${BASE_DO_BOTAO} bg-[#012E46] text-white hove
 export const CLASSE_ACAO_CLARA = `${BASE_DO_BOTAO} border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:border-[#012E46] disabled:opacity-45`;
 export const CLASSE_ROTULO_MINUSCULO = "text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 export const CLASSE_TITULO_DE_COLUNA = "px-2 py-1 font-semibold text-[var(--pp-text-muted)]";
-export const CLASSE_COR_ERRO = "text-[#C81E4A]";
+export const CLASSE_COR_ERRO = "text-[var(--pp-danger)]";
 
 export const TEXTO_FALHA_AO_ABRIR = "Não foi possível abrir a manutenção desta nota.";
 export const TEXTO_FALHA_AO_GRAVAR = "Não foi possível gravar.";

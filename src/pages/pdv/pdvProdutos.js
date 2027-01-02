@@ -83,7 +83,7 @@ export function acoesDeProduto({
       setModal(null);
       if (opts.pontuar && fidelidadeAtiva && !clienteIdentificado) {
         setModal("identificar");
-        setAvisoCliente({ texto: "Identifique o cliente para pontuar nesta compra", tom: "text-[#1F7A3D]" });
+        setAvisoCliente({ texto: "Identifique o cliente para pontuar nesta compra", tom: "text-[var(--pp-success)]" });
       }
       return true;
     });

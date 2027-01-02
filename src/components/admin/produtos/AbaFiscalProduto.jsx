@@ -9,7 +9,7 @@ export function SituacaoFiscal({ resumo }) {
   const { pronto, semRegra, problemas } = resumo;
   const Icone = pronto ? CircleCheck : CircleAlert;
   return (
-    <div role="status" data-testid="produto-situacao-fiscal" className={`flex items-start gap-3 rounded-xl px-4 py-3 text-sm ${pronto ? "bg-[#EAF6EE] text-[#1F7A3D]" : "bg-[#FEF3E2] text-[#8A5200]"}`}>
+    <div role="status" data-testid="produto-situacao-fiscal" className={`flex items-start gap-3 rounded-xl px-4 py-3 text-sm ${pronto ? "bg-[#EAF6EE] text-[var(--pp-success)]" : "bg-[#FEF3E2] text-[#8A5200]"}`}>
       <Icone className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
       <div className="min-w-0">
         <p className="font-semibold">{pronto ? "Pronto para nota" : "Ainda não sai em nota fiscal"}</p>

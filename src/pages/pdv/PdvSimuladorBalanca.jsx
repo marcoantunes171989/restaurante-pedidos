@@ -53,7 +53,7 @@ function situacaoDoVisor({ pesoKg, oscilando, capacidadeKg }) {
   if (oscilando) return { id: "oscilando", texto: "Oscilando…", cor: "text-[#A84A05]" };
   if (pesoKg < 0) return { id: "negativo", texto: "Peso negativo", cor: "text-[var(--pp-danger)]" };
   if (pesoKg > capacidadeKg) return { id: "sobrecarga", texto: `Sobrecarga (máx. ${capacidadeKg} kg)`, cor: "text-[var(--pp-danger)]" };
-  return { id: "estavel", texto: "Estável", cor: "text-[#1F7A3D]" };
+  return { id: "estavel", texto: "Estável", cor: "text-[var(--pp-success)]" };
 }
 
 function Dado({ rotulo, valor, id, forte = false }) {

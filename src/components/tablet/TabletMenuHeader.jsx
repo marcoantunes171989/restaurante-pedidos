@@ -6,7 +6,7 @@ import { Receipt, ShoppingCart } from "lucide-react";
 const TONS_DO_BOTAO_PEDIDOS = {
   info: { btn: "border-[var(--client-info-border)] bg-[var(--client-info-soft)] text-[var(--client-info)]", dot: "bg-[var(--client-info)]" },
   warning: { btn: "border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] text-[var(--client-warning)]", dot: "bg-[var(--client-warning)]" },
-  success: { btn: "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success)]", dot: "bg-[var(--client-success)]" },
+  success: { btn: "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success-text)]", dot: "bg-[var(--client-success)]" },
 };
 
 // Etapa atual do mini-stepper (Recebido, Preparo, Pronto, Entregue) pelo texto do status.

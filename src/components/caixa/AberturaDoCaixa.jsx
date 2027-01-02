@@ -69,7 +69,7 @@ export default function AberturaDoCaixa({
         >
           <div className="text-center" data-testid="aviso-caixa-aberto" role="status">
             <p className="flex items-center justify-center gap-2 text-base font-semibold text-[#012E46]">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-[#1F7A3D]" aria-hidden="true" /> Caixa aberto. Pode começar a vender.
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--pp-success)]" aria-hidden="true" /> Caixa aberto. Pode começar a vender.
             </p>
             <p className="mt-1 text-[13px] text-[var(--pp-text-muted)]">
               {[avisoAberto.operadorNome, avisoAberto.pdvNome, `abertura ${formatCurrency(avisoAberto.valor)}`].filter(Boolean).join(" · ")}

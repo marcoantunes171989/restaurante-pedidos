@@ -6,9 +6,9 @@ import { QrCode, CreditCard, Banknote, Ticket, ArrowLeftRight, Wallet, Check, St
 // lógica de múltiplas formas já usada no card do caixa (usePagamentoConta).
 function estiloForma(nome) {
   const n = (nome || "").toLowerCase();
-  if (n.includes("ponto")) return { Icon: Star, cor: "text-[var(--pp-success-text)]" };
+  if (n.includes("ponto")) return { Icon: Star, cor: "text-[var(--pp-success)]" };
   if (n.includes("pix")) return { Icon: QrCode, cor: "text-[var(--op-nav-accent)]" };
-  if (n.includes("dinheiro") || n.includes("espécie") || n.includes("especie")) return { Icon: Banknote, cor: "text-[var(--pp-success-text)]" };
+  if (n.includes("dinheiro") || n.includes("espécie") || n.includes("especie")) return { Icon: Banknote, cor: "text-[var(--pp-success)]" };
   if (n.includes("voucher") || n.includes("vale") || n.includes("ticket")) return { Icon: Ticket, cor: "text-[var(--pp-primary-text)]" };
   if (n.includes("misto")) return { Icon: ArrowLeftRight, cor: "text-[var(--pp-primary-text)]" };
   if (n.includes("créd") || n.includes("cred") || n.includes("déb") || n.includes("deb") || n.includes("cart")) return { Icon: CreditCard, cor: "text-[var(--op-nav-accent)]" };

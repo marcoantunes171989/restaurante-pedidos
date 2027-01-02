@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { SLA_OPCOES } from "../../../../lib/crmPassivo";
 import { MENSAGEM_PADRAO, estaAberto, textoForaHorario } from "../../../../lib/horarioAtendimento";
 import { ATRASOS, MENSAGEM_PADRAO as PESQUISA_PADRAO, previaPesquisa } from "../../../../lib/pesquisaSatisfacao";
-import { Botao } from "../Pagina.jsx";
+import { Botao } from "../../../../components/painel/Pagina.jsx";
 import { Campo, Chave, ComoRecebe, Opcoes, Titulo } from "./Pecas.jsx";
 import { linkDaPesquisaInvalido } from "./validacao.js";
 

@@ -61,7 +61,7 @@ export default function DetalheDaVenda({ supabase, vendaId, onFechar, onMudou })
   return (
     <ModalCentral ariaLabel="Detalhe da venda" titulo={v ? `Venda de ${formatCurrency(v.total)}` : "Venda"}
       subtitulo={v ? `${dataHora(v.vendido_em)} · ${(v.pedidos_ids || []).join(", ")}` : null} colunas={v ? 2 : 1} tamanho="xl" onFechar={onFechar}
-      badges={estorno ? <span className="rounded-full bg-[#FDECEF] px-2.5 py-1 text-xs font-semibold text-[#C81E4A]">Estornada</span> : null}
+      badges={estorno ? <span className="rounded-full bg-[var(--pp-danger-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--pp-danger-text)]">Estornada</span> : null}
       rodape={podeEstornar ? (
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
           <PrimeButton data-testid="estornar-venda" onClick={() => setEstornando(true)}

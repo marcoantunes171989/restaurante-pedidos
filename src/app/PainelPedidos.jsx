@@ -18,7 +18,7 @@ const COLUNAS_DO_PAINEL = [
 const VISUAL_DA_COLUNA = {
   received: { col: "border-[#9BB4C0] bg-[#E8EDF0]", text: TEXTO_PETROLEO, num: "bg-[#012E46] text-white", bar: "bg-[#012E46]", Icone: Hourglass, progress: 25 },
   preparing: { col: "border-[#F4D27A] bg-[#FFF7E0]", text: "text-[#7A5200]", num: "bg-[#F38525] text-[#012E46]", bar: FUNDO_LARANJA, Icone: ChefHat, progress: 65 },
-  ready: { col: "border-[#86EFAC] bg-[#ECFDF3]", text: "text-[#047857]", num: "bg-[#1F7A3D] text-white", bar: "bg-[#1F7A3D]", Icone: CircleCheck, progress: 100 },
+  ready: { col: "border-[#86EFAC] bg-[#ECFDF3]", text: "text-[#047857]", num: "bg-[var(--pp-success)] text-white", bar: "bg-[var(--pp-success)]", Icone: CircleCheck, progress: 100 },
 };
 
 const horaAgora = () =>
@@ -157,7 +157,7 @@ function CabecalhoDoPainel({ nomeLoja, hora, total }) {
           <p className="font-semibold text-[#047857]" style={{ fontSize: "clamp(12px,1vw,16px)" }}>
             Total ativo
           </p>
-          <p className="font-semibold text-[#1F7A3D]" style={{ fontSize: "clamp(18px,2.5vw,36px)" }}>
+          <p className="font-semibold text-[var(--pp-success)]" style={{ fontSize: "clamp(18px,2.5vw,36px)" }}>
             {total}
           </p>
         </div>
@@ -174,7 +174,7 @@ function FaixaDeTempo({ coluna, pedido, agora, estimativaMin }) {
     const decorrido = agora - new Date(pedido.preparoEmISO).getTime();
     const noPrazo = decorrido <= estimativaMs;
     const restante = estimativaMs - decorrido;
-    const corTexto = noPrazo ? "#7A5200" : "#B42318";
+    const corTexto = noPrazo ? "#7A5200" : "#DC2626";
     return (
       <div
         className={`mb-[0.8vh] flex items-center justify-between rounded-[0.8vw] px-[1vw] py-[0.5vh] border ${noPrazo ? "bg-[#FFF7E0] border-[#F4D27A]" : "bg-[#FFF1F2] border-[#FDA4AF]"}`}
@@ -238,7 +238,7 @@ function CartaoDoPedido({ pedido, coluna, visual, agora, estimativaMin }) {
 
   return (
     <article
-      className={`relative flex-shrink-0 overflow-hidden rounded-[1.5vw] border border-[var(--pp-border)] bg-white transition-all duration-300 ${prontoParaRetirar ? "ring-2 ring-[#16A34A]/50" : ""}`}
+      className={`relative flex-shrink-0 overflow-hidden rounded-[1.5vw] border border-[var(--pp-border)] bg-white transition-all duration-300 ${prontoParaRetirar ? "ring-2 ring-[#15803D]/50" : ""}`}
       style={{ padding: "clamp(8px,1.2vh,18px) clamp(8px,1.2vw,18px)" }}
     >
       {/* Linha superior: senha + horário + selo RETIRAR */}
@@ -263,7 +263,7 @@ function CartaoDoPedido({ pedido, coluna, visual, agora, estimativaMin }) {
         </div>
         {prontoParaRetirar && (
           <span
-            className="shrink-0 animate-pulse rounded-full bg-[#1F7A3D] font-semibold text-white"
+            className="shrink-0 animate-pulse rounded-full bg-[var(--pp-success)] font-semibold text-white"
             style={{ padding: "clamp(2px,0.4vh,6px) clamp(6px,0.8vw,12px)", fontSize: "clamp(12px,1.05vw,16px)" }}
           >
             RETIRAR

@@ -1,8 +1,8 @@
 // Estoque: o que repor, quanto dura e onde o dinheiro está parado. Só produto com controle de estoque entra nas contas.
 import { custoDasVendas, diasDoPeriodo, linhasDoEstoque, resumoDoEstoque, unidadesVendidas } from "../../../../app/relatorios/estoqueAnalise.js";
-import { inteiro, quantidade, reais } from "../../dashboard/formatos.js";
+import { inteiro, quantidade, reais } from "../../../../components/painel/valores.js";
 import { noPeriodo, somar } from "../base.js";
-import { dias, plural } from "../formatos.js";
+import { dias, plural } from "../../../../components/painel/formatos.js";
 
 const SITUACOES = { critico: "Repor", atencao: "Repor", excesso: "Sobrando", semMovimento: "Parado", normal: "Em dia", semControle: "Sem controle" };
 const POUCOS_DIAS = 7;

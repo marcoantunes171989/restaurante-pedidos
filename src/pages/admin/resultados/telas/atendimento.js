@@ -4,9 +4,9 @@ import { mediaDoTempo, tempoAteACozinha, tempoDeFechamento, tempoDePreparo } fro
 import { comandaVisivel, rotuloMesa } from "../../../../lib/numeroPedido.js";
 import { pedidoCombinaBuscaCompleta } from "../../../../lib/buscaPedido.js";
 import { chaveDia } from "../../../../lib/relatorios/analiseVendas.js";
-import { duracao, inteiro } from "../../dashboard/formatos.js";
+import { duracao, inteiro } from "../../../../components/painel/valores.js";
 import { mediaDe, porHora } from "../base.js";
-import { plural } from "../formatos.js";
+import { plural } from "../../../../components/painel/formatos.js";
 import { quandoCurto } from "./pedidos.js";
 
 const DEMOROU = 120; // minutos

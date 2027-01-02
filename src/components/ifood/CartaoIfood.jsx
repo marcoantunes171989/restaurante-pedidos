@@ -18,7 +18,7 @@ export default function CartaoIfood({ pedido: p, coluna, agora, produtos, ocupad
   const cancelado = p.status === "cancelado";
   const nomeDoBotao = p.tipo === "DELIVERY" ? (p.entregue_por === "MERCHANT" ? "Saiu para entrega" : "Entregue ao motoboy") : "Entregue ao cliente";
   return (
-    <article className={`rounded-xl border bg-white p-3 ${p.estorno_pendente ? "border-[#C81E4A]" : "border-[var(--pp-border)]"}`} data-testid="cartao-ifood">
+    <article className={`rounded-xl border bg-white p-3 ${p.estorno_pendente ? "border-[var(--pp-danger)]" : "border-[var(--pp-border)]"}`} data-testid="cartao-ifood">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-[#012E46]">#{p.numero_ifood || p.id}{p.teste && <span className={`${chip} ml-1.5`}>teste</span>}</p>
@@ -27,7 +27,7 @@ export default function CartaoIfood({ pedido: p, coluna, agora, produtos, ocupad
         <div className="shrink-0 text-right">
           <p className="text-[14px] font-semibold tabular-nums text-[var(--pp-text)]">{brl(p.total)}</p>
           {prazo
-            ? <p className={`text-[12px] font-semibold tabular-nums ${prazo.urgente ? "text-[#C81E4A]" : "text-[var(--pp-text-muted)]"}`}>aceitar em {prazo.texto}</p>
+            ? <p className={`text-[12px] font-semibold tabular-nums ${prazo.urgente ? "text-[var(--pp-danger)]" : "text-[var(--pp-text-muted)]"}`}>aceitar em {prazo.texto}</p>
             : <p className="text-[12px] text-[var(--pp-text-muted)]">{hora(p.criado_em)}</p>}
         </div>
       </div>
@@ -36,7 +36,7 @@ export default function CartaoIfood({ pedido: p, coluna, agora, produtos, ocupad
         <span className={chip}>{rotuloEntrega(p)}</span>
         {p.codigo_retirada && <span className={chip}>código {p.codigo_retirada}</span>}
         {p.agendado_para && <span className={chip}>agendado {hora(p.agendado_para)}</span>}
-        {cancelado && <span className={`${chip} !border-[#C81E4A] !text-[#C81E4A]`}>cancelado</span>}
+        {cancelado && <span className={`${chip} !border-[var(--pp-danger)] !text-[var(--pp-danger)]`}>cancelado</span>}
       </div>
       <ul className="mt-2 space-y-1 border-t border-[var(--pp-border)] pt-2">
         {(p.itens || []).map((it, i) => (
@@ -49,11 +49,11 @@ export default function CartaoIfood({ pedido: p, coluna, agora, produtos, ocupad
         ))}
       </ul>
       {p.observacao && <p className="mt-2 text-[12px] font-semibold text-[#8A5200]">{p.observacao}</p>}
-      <p className={`mt-2 text-[12px] font-semibold ${p.pagamento_tipo === "online" ? "text-[#1F7A3D]" : "text-[#8A5200]"}`}>{rotuloPagamento(p)}</p>
-      {p.aviso && <p role="status" className="mt-1 text-[12px] font-semibold text-[#C81E4A]">{p.aviso}</p>}
+      <p className={`mt-2 text-[12px] font-semibold ${p.pagamento_tipo === "online" ? "text-[var(--pp-success)]" : "text-[#8A5200]"}`}>{rotuloPagamento(p)}</p>
+      {p.aviso && <p role="status" className="mt-1 text-[12px] font-semibold text-[var(--pp-danger)]">{p.aviso}</p>}
       {p.estorno_pendente && (
         <div className="mt-1.5">
-          <p className="text-[12px] font-semibold text-[#C81E4A]">A venda já estava fechada: faça o estorno em Vendas e cancele a nota, se houver.</p>
+          <p className="text-[12px] font-semibold text-[var(--pp-danger)]">A venda já estava fechada: faça o estorno em Vendas e cancele a nota, se houver.</p>
           <button type="button" className={`${botaoLeve} mt-1`} disabled={ocupado || !podeReceber} onClick={() => onEstornoResolvido(p)}>Já estornei</button>
         </div>
       )}
@@ -81,7 +81,7 @@ export default function CartaoIfood({ pedido: p, coluna, agora, produtos, ocupad
       )}
       {coluna === "finalizados" && !cancelado && p.pago_em && (
         temNota
-          ? <p className="mt-2 text-[12px] font-semibold text-[#1F7A3D]">Nota fiscal registrada</p>
+          ? <p className="mt-2 text-[12px] font-semibold text-[var(--pp-success)]">Nota fiscal registrada</p>
           : emissaoLigada && <button type="button" className={`${botaoLeve} mt-3 w-full`} disabled={ocupado} onClick={() => onNota(p)}>Emitir NFC-e / NF-e</button>
       )}
     </article>

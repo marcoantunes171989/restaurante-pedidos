@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Botao, Chave, Faixas, Linha, Quadro, Tela, Vazio, VerMais } from "../operacao/Pecas.jsx";
-import { useAosPoucos } from "../operacao/lista.js";
-import { Foto } from "./Pecas.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Botao, Chave, Faixas, Linha, Quadro, Tela, Vazio, VerMais } from "../../../components/painel/Pecas.jsx";
+import { useAosPoucos } from "../../../components/painel/lista.js";
+import { Foto } from "../../../components/painel/PecasDeCadastro.jsx";
 
 const noQr = (p) => p.visivelQr !== false;
 

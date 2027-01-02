@@ -197,7 +197,7 @@ export default function UsuarioAcessoAdmin({ users = [], accesses = [], toggleUs
                         </span>
                       </span>
                       <span className="shrink-0 text-right">
-                        <span className={`text-[13px] font-semibold tabular-nums ${temAcesso(u) ? "text-[#012E46]" : "text-[#C81E4A]"}`}>
+                        <span className={`text-[13px] font-semibold tabular-nums ${temAcesso(u) ? "text-[#012E46]" : "text-[var(--pp-danger)]"}`}>
                           {liberadas}/{totalAtivas} telas
                         </span>
                         {inativas.length > 0 && <span className="mt-0.5 block text-xs text-[var(--pp-text-muted)]">+ {inativas.length} inativa{inativas.length === 1 ? "" : "s"}</span>}

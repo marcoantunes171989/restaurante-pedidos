@@ -33,8 +33,8 @@ export default function CheckoutSummary({ subtotal, taxa, entrega = 0, percentua
             <dd className="tabular-nums font-semibold text-[var(--pp-danger)]">{formatCurrency(desconto)}</dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt className="inline-flex items-center gap-1.5 text-[var(--pp-success-text)]"><PlusCircle aria-hidden="true" size={15} /> Acréscimos</dt>
-            <dd className="tabular-nums font-semibold text-[var(--pp-success-text)]">{formatCurrency(acrescimo)}</dd>
+            <dt className="inline-flex items-center gap-1.5 text-[var(--pp-success)]"><PlusCircle aria-hidden="true" size={15} /> Acréscimos</dt>
+            <dd className="tabular-nums font-semibold text-[var(--pp-success)]">{formatCurrency(acrescimo)}</dd>
           </div>
         </dl>
       </div>
@@ -50,7 +50,7 @@ export default function CheckoutSummary({ subtotal, taxa, entrega = 0, percentua
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">Saldo restante</span>
-            <span className={`text-lg font-semibold tabular-nums ${Math.abs(restante) < 0.01 ? "text-[var(--pp-success-text)]" : "text-[var(--pp-primary-text)]"}`}>{formatCurrency(restante)}</span>
+            <span className={`text-lg font-semibold tabular-nums ${Math.abs(restante) < 0.01 ? "text-[var(--pp-success)]" : "text-[var(--pp-primary-text)]"}`}>{formatCurrency(restante)}</span>
           </div>
         </div>
       </div>

@@ -156,7 +156,7 @@ export default function PdvNotaFiscalCampos({ valor, onChange, nfceDisponivel = 
             </div>
           </label>
           {nfe && <p className="mt-0.5 text-xs text-[var(--pp-text-muted)]">Digite o CNPJ: o nome, o endereço e a Inscrição Estadual são preenchidos sozinhos.</p>}
-          {cnpjEstado.erro && <p role="status" className="mt-1 text-xs font-semibold text-[#B42318]">{cnpjEstado.erro}</p>}
+          {cnpjEstado.erro && <p role="status" className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{cnpjEstado.erro}</p>}
           {cnpjEstado.aviso && <p role="status" className="mt-1 text-xs font-semibold text-[#8A5200]">{cnpjEstado.aviso}</p>}
         </div>
       )}

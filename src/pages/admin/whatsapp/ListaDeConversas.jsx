@@ -1,5 +1,5 @@
 import { FAIXAS, agrupar, apoioDaConversa, nomeDe, procurar, tempoDaConversa } from "./conversas.js";
-import { plural } from "../resultados/formatos.js";
+import { plural } from "../../../components/painel/formatos.js";
 
 const CLASSE = { passou: " wz-passou", espera: " wz-espera" };
 

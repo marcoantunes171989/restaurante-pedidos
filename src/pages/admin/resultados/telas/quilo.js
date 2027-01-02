@@ -1,8 +1,8 @@
 // Vendas por quilo: só para loja com produto vendido por peso.
 import { pratosDosPedidos, relatorioVendasPorQuilo } from "../../../../lib/relatorios/vendasPorQuilo.js";
-import { inteiro, reais } from "../../dashboard/formatos.js";
+import { inteiro, reais } from "../../../../components/painel/valores.js";
 import { noPeriodo } from "../base.js";
-import { gramas, kg, plural } from "../formatos.js";
+import { gramas, kg, plural } from "../../../../components/painel/formatos.js";
 
 const FAIXAS = [["Até 300 g", 0.3], ["300 a 500 g", 0.5], ["500 a 700 g", 0.7], ["Mais de 700 g", Infinity]];
 const horario = (rotulo) => { const h = Number.parseInt(rotulo, 10); return `${h}h às ${(h + 1) % 24}h`; };

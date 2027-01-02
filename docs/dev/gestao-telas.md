@@ -15,7 +15,7 @@ Permissões não mudaram e não há migration nova. Tudo em `src/pages/admin/ges
 | Entregadores | `entregadores` | `Entregadores.jsx`, mapa, alertas e trajeto em `../entregadores/` |
 | iFood | `ifood` | `Ifood.jsx`. O caixa continua com o `CartaoIfood` |
 
-Peças comuns: `Pecas.jsx` e `gestao.css`, por cima das de Operação (`docs/dev/operacao-telas.md`).
+Peças comuns: `PecasDeCadastro.jsx` e `estilos/cadastro.css`, em `src/components/painel/`, por cima das de Operação (`docs/dev/operacao-telas.md`).
 
 ## Regras
 - **Ids não mudaram**: só o nome no menu.

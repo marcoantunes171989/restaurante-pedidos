@@ -62,7 +62,7 @@ function Aparelho({ d, liberada, empresa, onRemover }) {
           ) : (
             <p className="pp-cabe text-sm font-semibold text-[var(--pp-text)]">{d.nome || "Aparelho sem nome"}</p>
           )}
-          {erro && <p role="alert" className="mt-1 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+          {erro && <p role="alert" className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
           <p className="break-words text-[13px] text-[var(--pp-text-muted)]">
             {d.userEmail || "Usuário não identificado"} · {empresa} · {d.standalone ? "App instalado" : "Navegador"}, versão {d.versao || "não informada"}
           </p>
@@ -101,7 +101,7 @@ function ConfirmarRemocao({ aparelho, onFechar }) {
       <p className="text-sm leading-6 text-[var(--pp-text-body)]">
         Remover o registro de <b className="text-[var(--pp-text)]">{aparelho.nome || "aparelho sem nome"}</b>? Ele volta a aparecer quando o app for aberto nele.
       </p>
-      {erro && <p role="alert" className="mt-3 rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p role="alert" className="mt-3 rounded-xl bg-[rgba(220,38,38,0.08)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
     </PrimeModal>
   );
 }

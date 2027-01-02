@@ -4,12 +4,12 @@ import { useParametrosCaixa } from "../../../hooks/useParametrosCaixa";
 import { rotuloPeriodoSelecionado } from "../../../lib/periodos.js";
 import { intervaloPeriodo } from "../../../lib/relatorios/analiseVendas.js";
 import { supabase } from "../../../lib/supabase";
-import { Cartao } from "../dashboard/Pecas.jsx";
-import { inteiro, pct, reais } from "../dashboard/formatos.js";
+import { Cartao } from "../../../components/painel/Cartao.jsx";
+import { inteiro, pct, reais } from "../../../components/painel/valores.js";
 import { Barras } from "../resultados/Painel.jsx";
-import { plural } from "../resultados/formatos.js";
-import { Botao, Faixas, Linha, Quadro, Tela, Vazio, VerMais } from "./Pecas.jsx";
-import { useAosPoucos } from "./lista.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Botao, Faixas, Linha, Quadro, Tela, Vazio, VerMais } from "../../../components/painel/Pecas.jsx";
+import { useAosPoucos } from "../../../components/painel/lista.js";
 import { ATENCAO, CRITICO, PEDIU, TIPOS, emMinutos, prepararChamados, quadrosDosChamados, resumoDosAtendidos } from "./chamados.js";
 import { montarComanda, nomeDaMesa } from "./comandas.js";
 

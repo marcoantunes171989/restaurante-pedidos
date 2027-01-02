@@ -38,7 +38,7 @@ function Risco({ risco }) {
 // Número do resumo; `ruim` diz se subir é má notícia (define a cor da variação).
 function Indicador({ rotulo, valor, delta = null, ruim = false, apoio = "" }) {
   const subiu = delta != null && delta >= 0;
-  const cor = delta === 0 ? "text-[var(--pp-text-muted)]" : subiu === ruim ? "text-[#A0173B]" : "text-[#3F6420]";
+  const cor = delta === 0 ? "text-[var(--pp-text-muted)]" : subiu === ruim ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]";
   return (
     <div className="min-w-0">
       <p className={ROTULO}>{rotulo}</p>
@@ -210,7 +210,7 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
         <div>
           {erro ? (
             <div role="alert" className="py-8 text-center">
-              <p className="text-sm font-semibold text-[#C81E4A]">Não foi possível carregar os registros de auditoria.</p>
+              <p className="text-sm font-semibold text-[var(--pp-danger)]">Não foi possível carregar os registros de auditoria.</p>
               <PrimeButton variante="ghost" className="mt-3" onClick={atualizar}>Tentar novamente</PrimeButton>
             </div>
           ) : atualizando ? (
@@ -226,7 +226,7 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
                   <li key={e.id} data-testid="evento-linha">
                     <button type="button" onClick={() => setSelId(e.id)} className={`flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#F7F9FA]`}>
                       <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm font-semibold text-[var(--pp-text)]">{e.acao}<Risco risco={e.risco} />{e.analisado && <span className="text-xs font-semibold text-[#3F6420]">Analisado</span>}</span>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm font-semibold text-[var(--pp-text)]">{e.acao}<Risco risco={e.risco} />{e.analisado && <span className="text-xs font-semibold text-[var(--pp-success)]">Analisado</span>}</span>
                         <span className="block break-words text-[13px] text-[var(--pp-text-muted)]">{[e.usuarioNome, e.perfil, e.entidadeLabel, fmtDataHora(e.quandoISO)].filter((v) => v && v !== "—").join(" · ")}</span>
                         {e.resumo !== "—" && <span className="line-clamp-2 break-words text-[13px] text-[var(--pp-text-body)]">{e.resumo}</span>}
                         <span className="block break-words text-[13px] text-[var(--pp-text-muted)]">{[e.origem, e.ip, e.dispositivo].filter((v) => v && v !== "—").join(" · ")}</span>
@@ -256,7 +256,7 @@ export default function AuditoriaAdmin({ logs = [], lojas = [], onAtualizar = nu
           subtitulo={fmtDataHora(selecionado.quandoISO)} onFechar={() => { setSelId(null); setErroMarcar(false); }}
           rodape={(
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-              {erroMarcar && <p role="alert" className="text-xs font-semibold text-[#C81E4A] sm:mr-auto">Não foi possível salvar agora.</p>}
+              {erroMarcar && <p role="alert" className="text-xs font-semibold text-[var(--pp-danger)] sm:mr-auto">Não foi possível salvar agora.</p>}
               <PrimeButton variante="ghost" onClick={() => copiar(selecionado)}><Copy size={15} aria-hidden="true" />{copiado ? "Copiado!" : "Copiar registro"}</PrimeButton>
               <PrimeButton onClick={() => marcar(selecionado)} disabled={selecionado.analisado || marcando}>
                 {selecionado.analisado ? "Analisado" : marcando ? "Salvando…" : "Marcar como analisado"}

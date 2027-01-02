@@ -68,7 +68,7 @@ export default function FornecedoresAdmin({ lojaId, periodoDaVolta = null, onVer
             className={`-mb-px min-h-11 border-b-2 px-4 text-sm font-semibold transition ${visao === id ? "border-[var(--pp-destaque)] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[#012E46]"}`}>{nome}</button>
         ))}
       </div>
-      {feito && <p role="status" className="rounded-xl border border-[#C3D5B2] bg-[#EFF5E9] px-4 py-2.5 text-sm font-semibold text-[#3F6420]">{feito.texto}</p>}
+      {feito && <p role="status" className="rounded-xl border border-[var(--pp-success-border)] bg-[var(--pp-success-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--pp-success-text)]">{feito.texto}</p>}
       {visao === "resumo" ? <ResumoFornecedores lojaId={lojaId} periodo={periodo} onPeriodo={setPeriodo} onVerContas={(escolha) => onVerContas({ ...escolha, periodo })} />
         : situacao === "carregando" ? <CarregandoTexto rotulo="Carregando fornecedores…" />
         : situacao !== "ok" ? <p role="alert" className="rounded-xl border border-[rgba(243,133,37,0.35)] bg-[rgba(243,133,37,0.10)] px-4 py-2.5 text-sm font-semibold text-[#012E46]">{AVISOS[situacao]}</p>

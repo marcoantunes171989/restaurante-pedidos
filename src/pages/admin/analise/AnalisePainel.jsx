@@ -1,10 +1,10 @@
 import FiltroPeriodo from "../../../components/FiltroPeriodo.jsx";
 import { variacaoPct } from "../../../lib/relatorios/analiseVendas.js";
-import GraficoBarras from "../dashboard/GraficoBarras.jsx";
-import { Cartao, Mudanca } from "../dashboard/Pecas.jsx";
-import { SEM_VALOR, inteiro, pct, reais } from "../dashboard/formatos.js";
+import GraficoBarras from "../../../components/painel/GraficoBarras.jsx";
+import { Cartao, Mudanca } from "../../../components/painel/Cartao.jsx";
+import { SEM_VALOR, inteiro, pct, reais } from "../../../components/painel/valores.js";
 import GraficoDePares from "./GraficoDePares.jsx";
-import "../dashboard/dashboardPainel.css";
+import "../../../components/painel/estilos/base.css";
 import "./analise.css";
 
 const SEM_VENDA = "Nenhuma venda paga no período.";

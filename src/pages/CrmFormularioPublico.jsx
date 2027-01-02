@@ -60,7 +60,7 @@ export default function CrmFormularioPublico({ codigo = codigoDoCaminho(window.l
               <input type="checkbox" checked={f.aceite} onChange={muda("aceite")} className="mt-0.5 h-5 w-5 shrink-0" />
               Aceito que {form.loja} use estes dados para entrar em contato comigo.
             </label>
-            {erro && <p role="alert" className="rounded-xl bg-[rgba(200,30,74,0.08)] px-3 py-2 text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
+            {erro && <p role="alert" className="rounded-xl bg-[rgba(220,38,38,0.08)] px-3 py-2 text-[13px] font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
             <button type="submit" disabled={!completo || enviando} className="min-h-[48px] w-full rounded-xl bg-[#012E46] px-4 text-sm font-semibold text-white disabled:opacity-40">{enviando ? "Enviando…" : "Enviar"}</button>
           </form>
         )}

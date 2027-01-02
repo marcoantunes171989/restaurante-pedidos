@@ -11,7 +11,7 @@ export function NomeNaNotaFiscal({ nomeProduto }) {
     <p className="mt-1 text-[11px] text-[var(--pp-text-muted)]" data-testid="nome-na-nota">
       {nomeNaNota
         ? <>Na nota fiscal sairá: <b className="text-[var(--pp-text)]">{nomeNaNota}</b> (ajustado ao padrão da SEFAZ; o cardápio mantém o nome acima).</>
-        : <span className="font-semibold text-[#C81E4A]">Este nome não tem texto válido para a nota fiscal: use letras ou números.</span>}
+        : <span className="font-semibold text-[var(--pp-danger)]">Este nome não tem texto válido para a nota fiscal: use letras ou números.</span>}
     </p>
   );
 }

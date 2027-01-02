@@ -2,9 +2,9 @@
 import { abaixoDoMinimo, composicaoDoFaturamento, margemDosPedidos, mapaDeProdutos, pedidosNoIntervalo, porCanal, resumoVendas } from "../../../../lib/relatorios/analiseVendas.js";
 import { compararGrupos } from "../../../../lib/relatorios/comparativoVendas.js";
 import { porTurno } from "../../../../lib/turnosDoDia.js";
-import { inteiro, reais } from "../../dashboard/formatos.js";
+import { inteiro, reais } from "../../../../components/painel/valores.js";
 import { blocosDoFechamento, dozeMeses, noPeriodo, pagosDoHistorico, parDe, pontosDosPedidos } from "../base.js";
-import { plural } from "../formatos.js";
+import { plural } from "../../../../components/painel/formatos.js";
 import { clientesSumidos } from "./clientes.js";
 
 /** O que tem custo cadastrado separado do que não tem: assim produtos − custo = lucro. */

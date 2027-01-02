@@ -7,7 +7,7 @@ const CLASSE = {
   rotulo: ROTULO,
   telefone: `${CAMPO} !pl-9 tabular-nums`,
   nome: CAMPO,
-  achou: "flex items-center gap-1.5 rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] px-3 py-2 text-xs font-semibold text-[#1F7A3D]",
+  achou: "flex items-center gap-1.5 rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] px-3 py-2 text-xs font-semibold text-[var(--pp-success-text)]",
   semCadastro: "flex items-center gap-1.5 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs font-semibold text-[#1F2933]",
 };
 const ICONE_DA_BUSCA = "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--pp-text-muted)]";

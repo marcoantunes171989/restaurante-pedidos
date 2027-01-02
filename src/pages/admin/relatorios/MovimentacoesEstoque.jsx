@@ -4,10 +4,10 @@ import { AvisoErro, Carregando, Vazio } from "../../../components/graficos/Grafi
 import {
   TIPOS_MOVIMENTO, ajustarEstoque, buscarMovimentos, dataHora, intervaloIso, justificativaDoMovimento, mensagemDoHistorico, todasAsLinhas, variacaoDoMovimento,
 } from "../../../lib/relatorios/historicos.js";
-import { inteiro, quantidade } from "../dashboard/formatos.js";
-import { abrirPdf, baixarExcel } from "../resultados/exportar.js";
-import { plural } from "../resultados/formatos.js";
-import Pesquisa from "../resultados/Pesquisa.jsx";
+import { inteiro, quantidade } from "../../../components/painel/valores.js";
+import { abrirPdf, baixarExcel } from "../../../components/painel/exportar.js";
+import { plural } from "../../../components/painel/formatos.js";
+import Pesquisa from "../../../components/painel/Pesquisa.jsx";
 import { useConsulta } from "./useConsulta.js";
 import { PrimeButton } from "../../../components/Prime.jsx";
 
@@ -125,7 +125,7 @@ function AjusteDeEstoque({ supabase, produtos, produtoInicial = "", onFechar, on
         <textarea aria-label="Justificativa" value={motivo} maxLength={200} rows={3} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: contagem do dia, perda, entrada de mercadoria"
           className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white p-3 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
       </label>
-      {erro && <p role="alert" className="text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p role="alert" className="text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
     </ModalCentral>
   );
 }

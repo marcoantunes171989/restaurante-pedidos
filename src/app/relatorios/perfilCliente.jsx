@@ -127,7 +127,7 @@ export function ClientePerfilPainel({ cliente, onFechar, onWhatsApp, onCopiarTel
       badges={<>
         {c.classificacao === "vip" && <BadgeCliente mapa={CLIENTE_TIER} chave="vip" />}
         <BadgeCliente mapa={CLIENTE_STATUS} chave={c.status} />
-        {c.frequente && <BadgeCliente mapa={{ frequente: { label: "Frequente", cor: "#2F9E52" } }} chave="frequente" />}
+        {c.frequente && <BadgeCliente mapa={{ frequente: { label: "Frequente", cor: "#15803D" } }} chave="frequente" />}
       </>}
       acoes={<>
         <IconAcaoCliente icone={<MessageCircle className="h-4 w-4" />} label={c.telefone ? "Enviar WhatsApp" : semTelefone} disabled={!telefoneOk} onClick={() => onWhatsApp(c)} />

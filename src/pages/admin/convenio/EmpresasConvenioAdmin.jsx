@@ -25,7 +25,7 @@ export function SeloSituacao({ situacao }) {
 
 export function BarraDeLimite({ resumo }) {
   const pct = Math.min(100, resumo.percentualUsado ?? 0);
-  const cor = pct >= 90 ? "bg-[#C81E4A]" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
+  const cor = pct >= 90 ? "bg-[var(--pp-danger)]" : pct >= 70 ? "bg-[#F38525]" : "bg-[#012E46]";
   return (
     <>
       <p className="text-[13px] text-[var(--pp-text)]">
@@ -121,12 +121,12 @@ export default function EmpresasConvenioAdmin({ lojaId = null }) {
     <main className="space-y-5">
       <PageHeader titulo="Empresas de convênio" descricao="Empresas que compram a prazo, com limite, dia de fechamento e forma de cobrança."
         acao={<PrimeButton onClick={() => { setMsg(null); setEmEdicao({ ...VAZIO_EMPRESA_CONVENIO, lojaId }); }}>Nova empresa</PrimeButton>} />
-      {msg && <p role={msg.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.tipo === "erro" ? "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] text-[#C81E4A]" : "border-[#C3D5B2] bg-[#EFF5E9] text-[#3F6420]"}`}>{msg.texto}</p>}
+      {msg && <p role={msg.tipo === "erro" ? "alert" : "status"} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${msg.tipo === "erro" ? "border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] text-[var(--pp-danger-text)]" : "border-[var(--pp-success-border)] bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]"}`}>{msg.texto}</p>}
 
       <Numeros rotulo="Resumo das empresas" itens={[
         { rotulo: "Usado, a faturar", valor: formatCurrency(total("usadoCiclo")) },
         { rotulo: "Faturado a receber", valor: formatCurrency(total("aReceber")) },
-        { rotulo: "Vencido", valor: formatCurrency(total("vencido")), cor: total("vencido") > 0 ? "#C81E4A" : null },
+        { rotulo: "Vencido", valor: formatCurrency(total("vencido")), cor: total("vencido") > 0 ? "#DC2626" : null },
       ]} />
 
       <BarraDaLista>

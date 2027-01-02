@@ -1,9 +1,9 @@
 // Textos e classes usados pela janela de configuração de notificações.
 
 export const CLASSE_AVISO_POR_TIPO = {
-  erro: "bg-[var(--pp-danger-soft)] text-[var(--pp-danger)]",
+  erro: "bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]",
   warn: "bg-[var(--pp-warning-soft)] text-[var(--pp-warning-text)]",
-  info: "bg-[var(--pp-info-soft)] text-[var(--pp-info)]",
+  info: "bg-[var(--pp-info-soft)] text-[var(--pp-info-text)]",
   ok: "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]",
 };
 

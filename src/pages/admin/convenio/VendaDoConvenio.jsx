@@ -83,7 +83,7 @@ function DadosDoCupom({ nota, danfe, titulo = "Cupom fiscal" }) {
         {protocolo && <Dado rotulo="Protocolo">{protocolo}</Dado>}
       </dl>
       <ChaveAcessoNota nota={nota} />
-      {nota.status === "rejeitado" && nota.xMotivo && <p className="mt-2 text-[13px] text-[#C81E4A]">{nota.xMotivo}</p>}
+      {nota.status === "rejeitado" && nota.xMotivo && <p className="mt-2 text-[13px] text-[var(--pp-danger)]">{nota.xMotivo}</p>}
     </section>
   );
 }
@@ -167,13 +167,13 @@ export default function VendaDoConvenio({ titulo, lote = null, notas = [], clien
           </div>
           {dividida && <p className="text-[13px] text-[var(--pp-text-muted)]">O cupom é da venda inteira, de {formatCurrency(totalDoCupom)}. O restante foi pago em outra forma.</p>}
           {cupom?.nota && <DadosDoCupom nota={cupom.nota} danfe={cupom.danfe} />}
-          {cupom?.erro && <p role="alert" className="text-sm text-[#C81E4A]">{cupom.erro}</p>}
+          {cupom?.erro && <p role="alert" className="text-sm text-[var(--pp-danger)]">{cupom.erro}</p>}
           {!titulo.notaIndividualId && !notaVale(cupom?.nota) && <p className="text-sm text-[var(--pp-text)]">{textoSemCupom(lote)}</p>}
-          {erro && !ehPapel && <p role="alert" className="text-sm text-[#C81E4A]">{erro}</p>}
+          {erro && !ehPapel && <p role="alert" className="text-sm text-[var(--pp-danger)]">{erro}</p>}
           {ehPapel ? <PapelDoCupom danfe={cupom.danfe} /> : !erro && <ItensDoPedido pedidos={pedidos} />}
           {doLote?.nota && <DadosDoCupom titulo="NF-e do lote" nota={doLote.nota} danfe={doLote.danfe} />}
-          {doLote?.erro && <p role="alert" className="text-sm text-[#C81E4A]">{doLote.erro}</p>}
-          {aviso && <p role="alert" className="text-sm text-[#C81E4A]">{aviso}</p>}
+          {doLote?.erro && <p role="alert" className="text-sm text-[var(--pp-danger)]">{doLote.erro}</p>}
+          {aviso && <p role="alert" className="text-sm text-[var(--pp-danger)]">{aviso}</p>}
         </div>
       )}
     </PrimeModal>

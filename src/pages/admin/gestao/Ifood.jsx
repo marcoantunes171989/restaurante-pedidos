@@ -4,9 +4,9 @@ import useIfoodPedidos from "../../../components/ifood/useIfoodPedidos.jsx";
 import { buscarConfigFiscalVenda, salvarConfigFiscalVenda } from "../../../lib/fiscal/fiscalApi";
 import { chamarIfood, ehFormaIfood, hora, prazoDeAceite, rotuloEntrega, rotuloPagamento } from "../../../lib/ifood";
 import { inserirFormaPagamento } from "../../../lib/supabase";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { Alerta, Botao, Faixas, Linha, Quadro, Tela, Vazio } from "../operacao/Pecas.jsx";
-import { AvisoGeral } from "./Pecas.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { Alerta, Botao, Faixas, Linha, Quadro, Tela, Vazio } from "../../../components/painel/Pecas.jsx";
+import { AvisoGeral } from "../../../components/painel/PecasDeCadastro.jsx";
 
 const SITUACAO = { novos: ["Esperando aceite", "atencao"], preparo: ["Na cozinha", ""], prontos: ["Pronto", "bom"], finalizados: ["Finalizado", ""] };
 const TITULOS = { andamento: "Pedidos do iFood", novos: "Esperando aceite", preparo: "Na cozinha", prontos: "Prontos", finalizados: "Finalizados nas últimas 24 horas" };

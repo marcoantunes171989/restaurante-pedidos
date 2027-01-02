@@ -21,9 +21,9 @@ const ATUALIZA_MS = 60 * 1000;
 
 // Estado sem problema fica neutro: só o que precisa de atenção ganha cor de fundo.
 const TOM = {
-  operando: { tom: "ok", caixa: "border-[var(--pp-border)] bg-white", ponto: "bg-[#1F7A3D]" },
+  operando: { tom: "ok", caixa: "border-[var(--pp-border)] bg-white", ponto: "bg-[var(--pp-success)]" },
   instavel: { tom: "destaque", caixa: "border-[#F2C36B] bg-[#FEF3E2]", ponto: "bg-[var(--pp-laranja)]" },
-  indisponivel: { tom: "erro", caixa: "border-[#C81E4A]/40 bg-[#FDECEF]", ponto: "bg-[#C81E4A]" },
+  indisponivel: { tom: "erro", caixa: "border-[#DC2626]/40 bg-[var(--pp-danger-soft)]", ponto: "bg-[var(--pp-danger)]" },
   sem_dados: { tom: "neutro", caixa: "border-[var(--pp-border)] bg-white", ponto: "border-2 border-[var(--pp-text-muted)] bg-white" },
 };
 const TITULO = "text-lg font-semibold text-[#012E46]";
@@ -106,7 +106,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
   if (!dados) {
     return (
       <div data-testid="monitor-sefaz">
-        <p role={erro ? "alert" : "status"} className={`text-sm ${erro ? "font-semibold text-[#C81E4A]" : "text-[var(--pp-text-muted)]"}`}>{erro || "Consultando as SEFAZ…"}</p>
+        <p role={erro ? "alert" : "status"} className={`text-sm ${erro ? "font-semibold text-[var(--pp-danger)]" : "text-[var(--pp-text-muted)]"}`}>{erro || "Consultando as SEFAZ…"}</p>
         {erro && <PrimeButton onClick={() => carregar()} compacto className="mt-2">Tentar de novo</PrimeButton>}
       </div>
     );
@@ -139,7 +139,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
       {avisoApi && lojaInfo?.id != null && <AvisoSefazWhatsapp key={lojaInfo.id} lojaId={lojaInfo.id} api={avisoApi} />}
 
       {contingencia.ativa.length > 0 && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#C81E4A]/40 bg-[#FDECEF] px-4 py-3 text-[#C81E4A]" role="alert" data-testid="monitor-contingencia-ativa">
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#DC2626]/40 bg-[var(--pp-danger-soft)] px-4 py-3 text-[var(--pp-danger-text)]" role="alert" data-testid="monitor-contingencia-ativa">
           <Siren size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <div>
             <p className="text-[13px] font-semibold">Contingência ativa (NF-e)</p>
@@ -159,7 +159,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
                 className={`pp-controle-livre inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-[13px] font-semibold sm:min-h-[34px] ${ativo ? "bg-[#012E46] text-white" : "text-[var(--pp-text)] hover:bg-[rgba(1,46,70,0.06)]"}`}>
                 {d.nome}
                 {problemas > 0 && (
-                  <span className="min-w-5 rounded-full bg-[#C81E4A] px-1.5 text-center text-xs font-semibold text-white"
+                  <span className="min-w-5 rounded-full bg-[var(--pp-danger)] px-1.5 text-center text-xs font-semibold text-white"
                     title={`${problemas} estado(s) instável ou indisponível`} data-testid={`balao-${d.id}`}>{problemas}</span>
                 )}
               </button>
@@ -180,7 +180,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
 
       <div data-testid="monitor-totais">
         <Numeros rotulo="Estados por situação" itens={["operando", "instavel", "indisponivel", "sem_dados"].map((s) => ({
-          rotulo: STATUS[s].rotulo, valor: totais[s], cor: totais[s] > 0 ? { instavel: "#8A5200", indisponivel: "#C81E4A" }[s] : null, apoio: totais[s] === 1 ? "estado" : "estados",
+          rotulo: STATUS[s].rotulo, valor: totais[s], cor: totais[s] > 0 ? { instavel: "#8A5200", indisponivel: "#DC2626" }[s] : null, apoio: totais[s] === 1 ? "estado" : "estados",
         }))} />
       </div>
 
@@ -192,7 +192,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
             Só quem precisa de atenção
           </label>
         </div>
-        {visiveis.length === 0 && <p className="mt-2 text-[13px] text-[#1F7A3D]">Todos os estados operando.</p>}
+        {visiveis.length === 0 && <p className="mt-2 text-[13px] text-[var(--pp-success)]">Todos os estados operando.</p>}
         <ul className="grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9">
           {visiveis.map((l) => (
             <li key={l.uf}>
@@ -201,7 +201,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
                 className={`w-full rounded-xl border px-2.5 py-2 text-left ${TOM[l.status].caixa} ${ufAberta === l.uf ? "ring-2 ring-[#012E46]" : ""}`}>
                 <span className="flex items-center justify-between gap-1">
                   <span className="text-[15px] font-semibold text-[var(--pp-text)]">{l.uf}</span>
-                  {l.contingencia ? <Siren size={14} className="text-[#C81E4A]" aria-hidden="true" /> : <span className={`h-2.5 w-2.5 rounded-full ${TOM[l.status].ponto}`} aria-hidden="true" />}
+                  {l.contingencia ? <Siren size={14} className="text-[var(--pp-danger)]" aria-hidden="true" /> : <span className={`h-2.5 w-2.5 rounded-full ${TOM[l.status].ponto}`} aria-hidden="true" />}
                 </span>
                 <span className="block pp-cabe text-xs text-[var(--pp-text)]">{STATUS[l.status].rotulo}</span>
               </button>
@@ -216,7 +216,7 @@ export default function MonitorSefaz({ supabase, lojaInfo, lojas = [], isSuperAd
             </div>
             <p className="mt-1 text-[13px] text-[var(--pp-text)]">{orientacao(documento, aberta)}</p>
             {aberta.motivo && <p className="mt-1 text-xs text-[var(--pp-text)]">{aberta.motivo}</p>}
-            {aberta.contingencia && <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{aberta.contingencia.texto}</p>}
+            {aberta.contingencia && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{aberta.contingencia.texto}</p>}
             {aberta.agendada && <p className="mt-1 text-xs font-semibold text-[#8A5300]">Contingência agendada: {aberta.agendada.texto}</p>}
             <p className="mt-1 text-xs text-[var(--pp-text-muted)]">
               {aberta.fonte ? `${ROTULO_FONTE[aberta.fonte]} · lido às ${hora(aberta.coletadoEm)}${aberta.desde ? ` · nesta situação desde ${diaHora(aberta.desde)}` : ""}` : "Ainda não há leitura desta SEFAZ."}

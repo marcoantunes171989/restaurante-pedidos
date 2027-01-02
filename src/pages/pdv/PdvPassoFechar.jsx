@@ -34,9 +34,9 @@ function ComposicaoDoTotal(props) {
       <LinhaResumo rotulo="Subtotal" valor={formatCurrency(subtotal)} />
       {taxaPct > 0 && <LinhaResumo rotulo={rotuloTaxa} valor={formatCurrency(taxaValor)} />}
       {taxaEntrega > 0 && <LinhaResumo rotulo="Taxa de entrega" valor={formatCurrency(taxaEntrega)} />}
-      {acrescimo > 0 && <Ajuste rotulo="Acréscimo" valor={`+${formatCurrency(acrescimo)}`} cor="text-[#1F7A3D]" />}
+      {acrescimo > 0 && <Ajuste rotulo="Acréscimo" valor={`+${formatCurrency(acrescimo)}`} cor="text-[var(--pp-success)]" />}
       {descontoManual > 0 && <Ajuste rotulo="Desconto" valor={`−${formatCurrency(descontoManual)}`} cor="text-[var(--pp-danger)]" />}
-      {descontoCupom > 0 && <Ajuste rotulo={`Cupom ${cupomCodigo}`} valor={`−${formatCurrency(descontoCupom)}`} cor="text-[#1F7A3D]" />}
+      {descontoCupom > 0 && <Ajuste rotulo={`Cupom ${cupomCodigo}`} valor={`−${formatCurrency(descontoCupom)}`} cor="text-[var(--pp-success)]" />}
       <Total rotulo="Total a pagar" valor={formatCurrency(total)} />
     </div>
   );
@@ -51,7 +51,7 @@ function Recebimentos({ pagamentos, recebido, troco, pontosGanhar }) {
       ))}
       <div className="border-t border-[var(--pp-border)] pt-1.5"><LinhaResumo rotulo="Recebido" valor={formatCurrency(recebido)} /></div>
       {troco > 0 && <Troco rotulo="Troco" valor={formatCurrency(troco)} />}
-      {pontosGanhar > 0 && <Ajuste rotulo="Pontos ao cliente" valor={pontosGanhar} cor="text-[#1F7A3D]" />}
+      {pontosGanhar > 0 && <Ajuste rotulo="Pontos ao cliente" valor={pontosGanhar} cor="text-[var(--pp-success)]" />}
     </div>
   );
 }

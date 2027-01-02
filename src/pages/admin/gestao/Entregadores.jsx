@@ -8,17 +8,17 @@ import { chaveEntregador, distribuicaoRota, entregasEmRota, entregasNoIntervalo,
 import { intervaloAnterior, intervaloPeriodo } from "../../../lib/relatorios/analiseVendas.js";
 import { AvisoGps, CardEntrega } from "../../operacional/OpEntregas.jsx";
 import { useEnvioGps } from "../../operacional/useEnvioGps.js";
-import { Cartao } from "../dashboard/Pecas.jsx";
-import { inteiro, pct, reais } from "../dashboard/formatos.js";
+import { Cartao } from "../../../components/painel/Cartao.jsx";
+import { inteiro, pct, reais } from "../../../components/painel/valores.js";
 import AlertasEntregas from "../entregadores/AlertasEntregas.jsx";
 import { EntregaNaRua, EntregasDoPeriodo } from "../entregadores/LinhasEntrega.jsx";
 import MapaEntregasAoVivo from "../entregadores/MapaEntregasAoVivo.jsx";
 import { Barras } from "../resultados/Painel.jsx";
 import TabelaDaTela from "../resultados/TabelaDaTela.jsx";
-import { plural } from "../resultados/formatos.js";
-import { Botao, Campo, Chave, Detalhe, Faixas, Linha, Pares, Quadro, Tela, Vazio } from "../operacao/Pecas.jsx";
-import { Aviso } from "../whatsapp/Pagina.jsx";
-import { AvisoGeral } from "./Pecas.jsx";
+import { plural } from "../../../components/painel/formatos.js";
+import { Botao, Campo, Chave, Detalhe, Faixas, Linha, Pares, Quadro, Tela, Vazio } from "../../../components/painel/Pecas.jsx";
+import { Aviso } from "../../../components/painel/Pagina.jsx";
+import { AvisoGeral } from "../../../components/painel/PecasDeCadastro.jsx";
 
 const ENTREGAS = ["entrega", "entregas"];
 const PRAZO = 45;

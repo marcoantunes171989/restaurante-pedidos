@@ -5,9 +5,9 @@ import { LARANJA, PETROLEO } from "../../lib/estilosAdmin.js";
 // A sexta cor da paleta (#012E46) fica de fora: BadgeCupom tipo="fiscal" a usa
 // à parte para o caso informativo (custo sem cadastro não é nível de estoque).
 export const ESTOQUE_STATUS = {
-  normal: { label: "Normal", cor: "#2F9E52" },
+  normal: { label: "Normal", cor: "#15803D" },
   atencao: { label: "Atenção", cor: LARANJA },
-  critico: { label: "Crítico", cor: "#C81E4A" },
+  critico: { label: "Crítico", cor: "#DC2626" },
   excesso: { label: "Excesso", cor: "#5591B0" },
   semMovimento: { label: "Sem movimento", cor: "#64748B" },
   semControle: { label: "Sem controle", cor: "#5B6472" },
@@ -24,15 +24,15 @@ export const CLIENTE_TIER = {
 
 export const CLIENTE_STATUS = {
   novo: { label: "Novo", cor: PETROLEO },
-  recorrente: { label: "Recorrente", cor: "#2F9E52" },
+  recorrente: { label: "Recorrente", cor: "#15803D" },
   recuperado: { label: "Recuperado", cor: "#2A6F92" },
   risco: { label: "Em risco", cor: LARANJA },
-  inativo: { label: "Inativo", cor: "#C81E4A" },
+  inativo: { label: "Inativo", cor: "#DC2626" },
   ativo: { label: "Ativo", cor: "#5591B0" },
   semDados: { label: "—", cor: "#667085" },
 };
 
 // Cor do indicador de score de relacionamento (0–100) por classificação.
 export const SCORE_CLASSIFICACAO_CORES = {
-  VIP: "#8B5CF6", Frequente: "#2F9E52", "Em crescimento": "#012E46", "Em risco": "#F38525", Inativo: "#C81E4A",
+  VIP: "#8B5CF6", Frequente: "#15803D", "Em crescimento": "#012E46", "Em risco": "#F38525", Inativo: "#DC2626",
 };

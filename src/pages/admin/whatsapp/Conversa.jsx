@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { ROTULO_ORIGEM } from "../../../lib/whatsappAutomatico";
-import { Aviso, Botao } from "./Pagina.jsx";
+import { Aviso, Botao } from "../../../components/painel/Pagina.jsx";
 import { comDias, concluida, hora, nomeDe, tempoDaConversa } from "./conversas.js";
 
 function Balao({ m }) {

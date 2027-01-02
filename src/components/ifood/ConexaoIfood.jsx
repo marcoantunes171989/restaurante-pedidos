@@ -23,7 +23,7 @@ function Passo({ numero, titulo, children }) {
 function Item({ ok, titulo, ajuda }) {
   return (
     <li className="flex gap-2">
-      {ok ? <Check size={16} className="mt-0.5 shrink-0 text-[#1F7A3D]" aria-label="certo" /> : <X size={16} className="mt-0.5 shrink-0 text-[#C81E4A]" aria-label="falta" />}
+      {ok ? <Check size={16} className="mt-0.5 shrink-0 text-[var(--pp-success)]" aria-label="certo" /> : <X size={16} className="mt-0.5 shrink-0 text-[var(--pp-danger)]" aria-label="falta" />}
       <span>
         <span className="font-semibold text-[var(--pp-text)]">{titulo}</span>
         {!ok && ajuda && <span className="block text-[12px]">{ajuda}</span>}
@@ -100,7 +100,7 @@ export default function ConexaoIfood({
         <Passo numero={3} titulo="Teste a conexão">
           <button type="button" className={botaoLeve} disabled={testando || !id} onClick={testar}>{testando ? "Testando…" : "Testar conexão"}</button>
           {!credenciais && <p className="text-[12px] font-semibold text-[#8A5200]">O sistema ainda não tem as chaves do iFood no servidor: fale com o suporte do Pedido Prime.</p>}
-          {teste?.erro && <p role="alert" className="text-[12px] font-semibold text-[#C81E4A]">{teste.erro}</p>}
+          {teste?.erro && <p role="alert" className="text-[12px] font-semibold text-[var(--pp-danger)]">{teste.erro}</p>}
           {teste?.itens && (
             <ul className="space-y-1.5" data-testid="teste-ifood">
               {teste.itens.map((i) => <Item key={i.id} {...i} />)}
@@ -123,7 +123,7 @@ export default function ConexaoIfood({
           {forma("formaCartaoId", "Cartão na entrega")}
           {permiteTeste && <button type="button" className={botaoLeve} disabled={ocupado} onClick={onSimular}>Criar pedido de teste</button>}
         </Passo>
-        {erro && <p role="alert" className="text-[12px] font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="text-[12px] font-semibold text-[var(--pp-danger)]">{erro}</p>}
       </div>
     </PrimeModal>
   );

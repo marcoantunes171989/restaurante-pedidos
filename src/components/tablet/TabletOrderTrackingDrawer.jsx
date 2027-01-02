@@ -9,7 +9,7 @@ import { textoDoPercentual } from "../../lib/parametrosCaixa";
 const ETAPAS_DO_PEDIDO = ["Recebido", "Em preparo", "Pronto", "Entregue"];
 
 const TOM_DO_STATUS = {
-  success: "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success)]",
+  success: "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success-text)]",
   warning: "border-[var(--client-warning-border)] bg-[var(--client-warning-soft)] text-[var(--client-warning)]",
   info: "border-[var(--client-info-border)] bg-[var(--client-info-soft)] text-[var(--client-info)]",
 };

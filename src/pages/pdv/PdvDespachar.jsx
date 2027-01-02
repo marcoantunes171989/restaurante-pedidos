@@ -82,7 +82,7 @@ export default function PdvDespachar({ pedido, pedidos, onFechar, onDespachado, 
         </button>
       ) : <Bike size={18} aria-hidden="true" className="shrink-0 text-[#012E46]" />}>
       <div>
-        {erro && <p role="alert" className="mb-2 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="mb-2 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
 
         {!escolhido && listaPedidos.length >= 4 && <OrdersBusca valor={busca} onChange={setBusca} chips={false} className="mb-2" placeholder="Buscar pedido por Pedido Nº, cliente, item…" />}
 

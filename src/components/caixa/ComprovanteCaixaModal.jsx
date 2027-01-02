@@ -30,7 +30,7 @@ export default function ComprovanteCaixaModal({ titulo, html, impressoras = [], 
         </>
       )}
     >
-      {falhou && <p role="alert" className="mb-2 text-center text-[13px] font-semibold text-[#C81E4A]">O comprovante não saiu. Permita pop-ups e toque em Imprimir.</p>}
+      {falhou && <p role="alert" className="mb-2 text-center text-[13px] font-semibold text-[var(--pp-danger)]">O comprovante não saiu. Permita pop-ups e toque em Imprimir.</p>}
       {/* No celular a moldura avança sobre a margem da janela: a folha de 80mm precisa de ~302px. */}
       <div className="-mx-4 rounded-xl bg-[var(--pp-bg)] p-1 sm:mx-0 sm:p-2">
         <iframe

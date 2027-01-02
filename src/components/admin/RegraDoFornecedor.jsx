@@ -33,7 +33,7 @@ export default function RegraDoFornecedor({ lojaId }) {
       <LinhaConfig testid="regra-fornecedor" titulo={TITULO} descricao="Mostra para quem foi cada pagamento. Vale para compra, salário, aluguel e imposto."
         detalhe={<>Com <strong>Sim</strong>, a despesa nova só é salva com fornecedor. A antiga pede o fornecedor quando for editada; dar baixa e cancelar seguem livres. Com <strong>Não</strong>, o campo fica opcional.</>}>
         <EscolhaUnica rotulo={TITULO} opcoes={OPCOES} valor={exigir} disabled={salvando} onChange={escolher} />
-        {erro && <p role="alert" className="text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="text-[13px] font-semibold text-[var(--pp-danger)]">{erro}</p>}
       </LinhaConfig>
     </GrupoConfig>
   );

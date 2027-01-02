@@ -61,7 +61,7 @@ export function BotaoAcao({ icone: Icone = null, children, ativo = false, onClic
       className={cx(
         "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition sm:min-h-[40px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F38525] disabled:cursor-not-allowed disabled:opacity-40",
         ativo
-          ? perigo ? "border-[#C81E4A] bg-[#FDF2F5] text-[#C81E4A]" : "border-[#012E46] bg-[#E8EDF0] text-[#012E46]"
+          ? perigo ? "border-[var(--pp-danger)] bg-[#FDF2F5] text-[var(--pp-danger)]" : "border-[#012E46] bg-[#E8EDF0] text-[#012E46]"
           : "border-[var(--pp-border)] bg-white text-[#344054] hover:bg-[#F8FAFC]",
       )}>
       {Icone && <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />}
@@ -80,7 +80,7 @@ export function Variacao({ valor, comparadoA = "", inverter = false, dica = "" }
   const arredondado = Math.round(valor);
   const bom = inverter ? arredondado < 0 : arredondado > 0;
   const Icone = arredondado === 0 ? Minus : arredondado > 0 ? ArrowUpRight : ArrowDownRight;
-  const cor = arredondado === 0 ? "#667085" : bom ? "#1F7A3D" : CORES.perigo;
+  const cor = arredondado === 0 ? "#667085" : bom ? "#15803D" : CORES.perigo;
   return (
     <p className="flex flex-wrap items-center gap-x-1 text-[13px] font-semibold leading-snug" style={{ color: cor }} title={dica || undefined}>
       <span className="inline-flex items-center gap-0.5">
@@ -164,9 +164,9 @@ export function Carregando({ rotulo = "Carregando dados de vendas…" }) {
 
 export function AvisoErro({ mensagem, onTentar = null }) {
   return (
-    <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-[#C81E4A]/40 bg-[#FDF2F5] p-4 sm:flex-row sm:items-center sm:justify-between">
+    <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-[#DC2626]/40 bg-[#FDF2F5] p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-2.5">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#C81E4A]" aria-hidden="true" />
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--pp-danger)]" aria-hidden="true" />
         <p className="text-sm font-semibold text-[#7A1230]">{mensagem}</p>
       </div>
       {onTentar && <BotaoAcao icone={RefreshCw} onClick={onTentar}>Tentar novamente</BotaoAcao>}

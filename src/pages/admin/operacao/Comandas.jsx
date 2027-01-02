@@ -6,12 +6,12 @@ import { rotuloNumeroPedido } from "../../../lib/numeroPedido";
 import { rotuloPeriodoSelecionado } from "../../../lib/periodos.js";
 import { intervaloPeriodo } from "../../../lib/relatorios/analiseVendas.js";
 import { supabase } from "../../../lib/supabase";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { baixarExcel } from "../resultados/exportar.js";
-import { plural } from "../resultados/formatos.js";
-import { BotoesDeExportar } from "../resultados/Pesquisa.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { baixarExcel } from "../../../components/painel/exportar.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { BotoesDeExportar } from "../../../components/painel/Pesquisa.jsx";
 import TabelaDaTela from "../resultados/TabelaDaTela.jsx";
-import { Botao, Detalhe, Faixas, Itens, Pares, Passos, Tela } from "./Pecas.jsx";
+import { Botao, Detalhe, Faixas, Itens, Pares, Passos, Tela } from "../../../components/painel/Pecas.jsx";
 import { SITUACOES, etapasDaComanda, montarComanda, nomeDaMesa, resumoDosItens, tempo } from "./comandas.js";
 import { abrirPdfDaComanda } from "./pdfDaComanda.js";
 

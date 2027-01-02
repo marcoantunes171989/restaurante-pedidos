@@ -19,7 +19,7 @@ export function VinculosNcmModal({ acao, itens = [], feitos = 0, onFechar }) {
       titulo={feitos > 0 ? `${feitos} ${verboFeito} · ${itens.length} mantido(s)` : `Não é possível ${verbo}`}
       subtitulo={`${itens.length} NCM(${itens.length === 1 ? "" : "s"}) em uso por ${totalProd} produto(s) ${feitos > 0 ? "permanecem" : "não pode(m) ser removidos"}.`}
       onFechar={onFechar}>
-      {feitos > 0 && <p className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] px-3 py-2 text-xs font-semibold text-[#1F7A3D]">{feitos} NCM(s) sem vínculo {verboFeito} com sucesso. Os {itens.length} abaixo continuam selecionados por terem produtos vinculados.</p>}
+      {feitos > 0 && <p className="rounded-xl border border-[rgba(21,128,61,0.3)] bg-[rgba(21,128,61,0.06)] px-3 py-2 text-xs font-semibold text-[var(--pp-success-text)]">{feitos} NCM(s) sem vínculo {verboFeito} com sucesso. Os {itens.length} abaixo continuam selecionados por terem produtos vinculados.</p>}
       <p className="rounded-xl border border-[#F8D9A8] bg-[#FEF3E2] px-3 py-2 text-xs font-semibold text-[#012E46]">Para {verbo} estes, primeiro desvincule (ou troque o NCM) dos produtos abaixo — na aba Produtos ou pela Atualização em lote.</p>
       {itens.map(({ ncm, produtos }) => (
         <div key={ncm.id} className="rounded-xl border border-[var(--pp-border)] bg-white p-3">

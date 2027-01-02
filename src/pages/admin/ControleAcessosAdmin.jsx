@@ -175,7 +175,7 @@ function AlertasRecentes({ alertas, onVerSeguranca }) {
       <ul className="space-y-1">
         {alertas.slice(0, 3).map((ev) => (
           <li key={ev.id} className="text-[13px] text-[var(--pp-text)]">
-            <span className="font-semibold text-[#C81E4A]">{rotuloEventoAcesso(ev.eventType)}</span> · {ev.usuarioNome || "Usuário"} · <span className="text-[var(--pp-text-muted)]">{formatarDataHora(ev.createdAt)}</span>
+            <span className="font-semibold text-[var(--pp-danger)]">{rotuloEventoAcesso(ev.eventType)}</span> · {ev.usuarioNome || "Usuário"} · <span className="text-[var(--pp-text-muted)]">{formatarDataHora(ev.createdAt)}</span>
           </li>
         ))}
       </ul>
@@ -227,8 +227,8 @@ const ESPERA_TEMPO_REAL_MS = 450;
 const MODULO_INDISPONIVEL = /function .* does not exist|relation .* does not exist|forbidden/i;
 const TEXTO_MODULO_INDISPONIVEL = "Módulo ainda não disponível. Aplique as atualizações 098–103 do banco.";
 
-const CLASSE_ERRO = "mt-3 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-4 py-3 text-sm font-semibold text-[#012E46]";
-const CLASSE_AVISO = "mt-3 rounded-xl border border-[rgba(94,140,49,0.3)] bg-[rgba(94,140,49,0.08)] px-4 py-3 text-sm font-semibold text-[#012E46]";
+const CLASSE_ERRO = "mt-3 rounded-xl border border-[rgba(220,38,38,0.25)] bg-[rgba(220,38,38,0.06)] px-4 py-3 text-sm font-semibold text-[#012E46]";
+const CLASSE_AVISO = "mt-3 rounded-xl border border-[rgba(21,128,61,0.3)] bg-[rgba(21,128,61,0.08)] px-4 py-3 text-sm font-semibold text-[#012E46]";
 
 // Alertas do painel: as últimas 24 horas até agora.
 function janelaAlertas() {

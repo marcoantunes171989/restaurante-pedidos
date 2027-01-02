@@ -201,7 +201,7 @@ grupo('impressão da cozinha: rótulos, cupom de teste e detalhes do roteamento'
 
   grupo('rótulos', () => {
     caso('status conhecido tem texto e cor próprios; desconhecido ou ausente usa o neutro', () => {
-      esperar(rotuloStatus('erro')).toEqual({ label: 'Erro', chip: 'bg-[#FDE8E8] text-[#B42318]' })
+      esperar(rotuloStatus('erro')).toEqual({ label: 'Erro', chip: 'bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]' })
       esperar(rotuloStatus('outro')).toEqual({ label: 'outro', chip: CLASSES_CHIP_NEUTRO })
       esperar(rotuloStatus()).toEqual({ label: '—', chip: CLASSES_CHIP_NEUTRO })
     })

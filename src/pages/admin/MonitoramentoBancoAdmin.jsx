@@ -174,7 +174,7 @@ export default function MonitoramentoBancoAdmin() {
       />
 
       {erro && (
-        <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-[13px] font-semibold text-[#C81E4A]">
+        <div role="alert" className="rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-danger-text)]">
           {erro}
         </div>
       )}
@@ -182,7 +182,7 @@ export default function MonitoramentoBancoAdmin() {
       {!dados ? (
         !erro && <CarregandoTexto />
       ) : !dados.ok ? (
-        <div className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-3 text-sm font-semibold text-[#C81E4A]">
+        <div className="rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-4 py-3 text-sm font-semibold text-[var(--pp-danger-text)]">
           {ERROS[dados.error] || ERROS.METRICAS_INDISPONIVEIS}
         </div>
       ) : (
@@ -197,7 +197,7 @@ export default function MonitoramentoBancoAdmin() {
 
         <Numeros rotulo="Situação do banco" itens={[
           { rotulo: "Usuários online", valor: dados.usuariosOnline ?? "—" },
-          { rotulo: "Conexões", valor: `${dados.conexoesAtivas ?? "—"} / ${dados.conexoesMax ?? "—"}`, cor: uso !== null && uso >= USO_ALTO ? "#C81E4A" : undefined, apoio: uso === null ? "" : `${uso}% em uso` },
+          { rotulo: "Conexões", valor: `${dados.conexoesAtivas ?? "—"} / ${dados.conexoesMax ?? "—"}`, cor: uso !== null && uso >= USO_ALTO ? "#DC2626" : undefined, apoio: uso === null ? "" : `${uso}% em uso` },
           { rotulo: "Tamanho", valor: formatarBytes(dados.tamanhoBytes) },
           { rotulo: "Tabelas", valor: dados.tabelas ?? "—" },
           { rotulo: "Ligado há", valor: formatarUptime(dados.uptimeSegundos) },

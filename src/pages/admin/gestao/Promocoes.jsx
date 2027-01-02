@@ -2,11 +2,11 @@ import { useState } from "react";
 import SeletorDiasSemana from "../../../components/common/SeletorDiasSemana.jsx";
 import { horaCurta } from "../../../lib/periodos.js";
 import { TIPOS_PROMOCAO, promoResumoDesconto, relogioDaLoja, rotuloDoTipo } from "../../../app/promocaoRegras.js";
-import { inteiro } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Aviso } from "../whatsapp/Pagina.jsx";
-import { Botao, Campo, Chave, Detalhe, Faixas, Linha, Quadro, Tela, Vazio } from "../operacao/Pecas.jsx";
-import { AvisoGeral, CampoReais, Excluir } from "./Pecas.jsx";
+import { inteiro } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Aviso } from "../../../components/painel/Pagina.jsx";
+import { Botao, Campo, Chave, Detalhe, Faixas, Linha, Quadro, Tela, Vazio } from "../../../components/painel/Pecas.jsx";
+import { AvisoGeral, CampoReais, Excluir } from "../../../components/painel/PecasDeCadastro.jsx";
 import { data, erroDaPromocao, situacaoDaPromocao } from "./promocoes.js";
 import { numeroDeTexto } from "../../../lib/valorEmReais.js";
 

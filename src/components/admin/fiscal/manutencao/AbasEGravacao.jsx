@@ -52,7 +52,7 @@ export function AbaDoLog({ log, carregando }) {
 }
 
 export function ResultadoDaGravacao({ resultado }) {
-  const cor = resultado.ok ? "text-[#1F7A3D]" : CLASSE_COR_ERRO;
+  const cor = resultado.ok ? "text-[var(--pp-success)]" : CLASSE_COR_ERRO;
   return <p role="status" data-testid="manutencao-resultado" className={`mt-2 text-xs font-semibold ${cor}`}>{resultado.texto}</p>;
 }
 

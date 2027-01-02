@@ -1,8 +1,8 @@
 // Peças das telas de Operação: números que filtram, quadro com busca e exportação, linha com ações e detalhe ao lado.
-import "./operacao.css";
+import "./estilos/quadro.css";
 import { useEffect, useId, useRef } from "react";
-import { BotoesDeExportar } from "../resultados/Pesquisa.jsx";
-import Pagina, { Botao } from "../whatsapp/Pagina.jsx";
+import { BotoesDeExportar } from "./Pesquisa.jsx";
+import Pagina, { Botao } from "./Pagina.jsx";
 import { exportarLista } from "./lista.js";
 
 export { Botao };

@@ -1,6 +1,6 @@
-import "../dashboard/dashboardPainel.css";
-import "../resultados/resultados.css";
-import "./whatsapp.css";
+import "./estilos/base.css";
+import "./estilos/pesquisa.css";
+import "./estilos/formulario.css";
 
 const TIPOS = { ghost: "", principal: " rs-principal", danger: " wz-perigo" };
 

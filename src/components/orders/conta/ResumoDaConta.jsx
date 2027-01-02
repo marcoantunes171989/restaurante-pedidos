@@ -52,7 +52,7 @@ export function DetalhesDosValores({ itens, sub, entrega, percentual, taxa, tota
         <LinhaDoResumo rotulo="Subtotal" valor={sub} />
         {entrega > 0 && <LinhaDoResumo rotulo="Taxa de entrega" valor={entrega} />}
         {percentual > 0 && <LinhaDoResumo rotulo={`Taxa de serviço (${textoDoPercentual(percentual)}%)`} valor={taxa} />}
-        <div className="flex flex-wrap justify-between gap-x-2 text-sm font-semibold"><span className="text-[var(--pp-text)]">Total</span><span className="tabular-nums text-[var(--pp-success-text)]">{formatCurrency(total)}</span></div>
+        <div className="flex flex-wrap justify-between gap-x-2 text-sm font-semibold"><span className="text-[var(--pp-text)]">Total</span><span className="tabular-nums text-[var(--pp-success)]">{formatCurrency(total)}</span></div>
       </div>
     </>
   );

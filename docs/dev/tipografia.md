@@ -130,7 +130,7 @@ só a letra; ícone, botão, fundo e borda seguem na cor da marca.
 | Texto sobre fundo claro | Cor |
 |---|---|
 | Laranja (aviso, destaque) | `#012E46` (`--pp-laranja-texto`); cardápio do cliente ainda `#A84A05` |
-| Verde (situação) | `#1F7A3D` (`--pp-verde-texto`) |
+| Verde (situação) | `#15803D` (`--pp-verde-texto`) |
 | Cinza de apoio | `#5B6577` (`--pp-text-muted`) |
 | Dica do campo | `#667085` (`--pp-dica-texto`) |
 | Marrom do tablet | `#71655E` (`--client-text-muted`) |

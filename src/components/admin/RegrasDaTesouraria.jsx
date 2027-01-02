@@ -42,7 +42,7 @@ export default function RegrasDaTesouraria({ supabase, lojaId }) {
   const linhas = REGRAS.map((r) => (
     <LinhaConfig key={r.id} testid={`regra-${r.id}`} titulo={r.titulo} descricao={r.descricao} detalhe={r.detalhe}>
       <EscolhaUnica rotulo={r.titulo} opcoes={opcoes(r.id)} valor={regras[r.id]} disabled={salvando} onChange={(ligada) => escolher(r.id, ligada)} />
-      {erro?.id === r.id && <p role="alert" className="text-[13px] font-semibold text-[#C81E4A]">{erro.texto}</p>}
+      {erro?.id === r.id && <p role="alert" className="text-[13px] font-semibold text-[var(--pp-danger)]">{erro.texto}</p>}
     </LinhaConfig>
   ));
   return <>{linhas}<LimiteDeQuebra supabase={supabase} lojaId={lojaId} /></>;

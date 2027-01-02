@@ -1,4 +1,4 @@
-/* Copiloto IA (docs/dev/copiloto-ia.md): usa a base de dashboardPainel.css e só acrescenta o que é dele. */
+/* Copiloto IA (docs/dev/copiloto-ia.md): usa a base de components/painel/estilos/base.css e só acrescenta o que é dele. */
 .ci{flex:1;display:flex;flex-direction:column}
 .ci .dp-pagina{flex:1;display:flex;flex-direction:column;box-sizing:border-box;width:100%}
 .ci :is(h3,.ci-titulo){margin:0;color:var(--pp-petroleo);font-family:var(--pp-fonte-titulo);font-weight:600}

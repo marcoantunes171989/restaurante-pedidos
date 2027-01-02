@@ -59,7 +59,7 @@ export default function PainelNota({ venda, supabase, nfceDisponivel, nfeDisponi
       <PdvNotaFiscalCampos valor={nota} onChange={(v) => { setNota(v); setErro(""); }} permiteBalcao={false} ajudas={ajudas} nfceDisponivel={nfceDisponivel} nfeDisponivel={nfeDisponivel}
         entregaDisponivel={entregaDisponivel} entregaConfig={entregaConfig} pedidoDeEntrega={/entreg/i.test(venda.mesa || "")}
         pedidoComEndereco={endereco ? { endereco, cliente: "" } : null} />
-      {erro && <p role="alert" className="mt-2 text-xs font-semibold text-[#C81E4A]" data-testid="erro-nota">{erro}</p>}
+      {erro && <p role="alert" className="mt-2 text-xs font-semibold text-[var(--pp-danger)]" data-testid="erro-nota">{erro}</p>}
       <PrimeButton className="mt-3 w-full sm:w-auto" disabled={tipo !== "nfce" && tipo !== "nfe"} carregando={ocupado} onClick={emitir} data-testid="btn-emitir-venda">
         {ocupado ? "Emitindo…" : tipo === "nfe" ? "Emitir NF-e" : "Emitir NFC-e"}
       </PrimeButton>

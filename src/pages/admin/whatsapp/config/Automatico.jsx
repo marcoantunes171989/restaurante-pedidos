@@ -1,7 +1,7 @@
 // Robô e IA, avisos do pedido e respostas prontas: o que o sistema escreve pelo WhatsApp.
 import { useState } from "react";
 import { MARCADORES_AVISO, MODELOS_AVISO, textoAvisoStatus, textoLembretePagamento } from "../../../../../supabase/functions/whatsapp-evolution/robo.js";
-import { Botao } from "../Pagina.jsx";
+import { Botao } from "../../../../components/painel/Pagina.jsx";
 import { Campo, Chave, ComoRecebe, Opcoes, Titulo } from "./Pecas.jsx";
 
 const LEMBRETES = [[0, "Desligado"], [3, "3 min"], [5, "5 min"], [10, "10 min"], [15, "15 min"]];

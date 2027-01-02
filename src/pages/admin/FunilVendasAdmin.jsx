@@ -24,7 +24,7 @@ const ATUALIZAR_MS = 20_000; // os cartões andam sozinhos quando o robô conver
 
 const ICONES = { para_contatar: UserPlus, contatado: Clock, apresentado: MessagesSquare, horario: Star, agendado: CalendarCheck, humano: BellRing, proposta: Handshake, convertido: Trophy, encerrado: Archive };
 // Laranja no topo: a etapa depende de você. Cinza: fim do funil.
-const TOPO = { voce: "bg-[#012E46] border-[#F38525]", robo: "bg-[#012E46] border-[#5B7F93]", ganho: "bg-[#3F6420] border-[#8DB861]", fim: "bg-[#4A5560] border-[#8B959E]" };
+const TOPO = { voce: "bg-[#012E46] border-[#F38525]", robo: "bg-[#012E46] border-[#5B7F93]", ganho: "bg-[var(--pp-success)] border-[#8DB861]", fim: "bg-[#4A5560] border-[#8B959E]" };
 const LEGENDA = [["voce", "Depende de você"], ["robo", "O robô cuida"], ["ganho", "Venda fechada"], ["fim", "Encerrados"]];
 
 function CartaoCliente({ l, agenda, retornoAtivo, onAbrir }) {
@@ -35,10 +35,10 @@ function CartaoCliente({ l, agenda, retornoAtivo, onAbrir }) {
       <span className="block break-words text-sm font-semibold text-[var(--pp-text)]">{nomeDe(l)}</span>
       {l.nome && l.estabelecimento && <span className="block break-words text-xs text-[var(--pp-text-body)]">{l.nome}</span>}
       <span className="block text-xs text-[var(--pp-text-muted)]">{[l.segmento, l.cidade].filter(Boolean).join(" · ") || formatarTelefone(l.telefone)}</span>
-      {reuniao && <span className={`mt-1 block text-xs font-semibold ${reuniao.passou ? "text-[#8A5200]" : "text-[#3F6420]"}`}>{rotuloHorario(reuniao.inicio)}{reuniao.passou ? " · informe o resultado" : ""}</span>}
-      {l.estado === "convertido" && l.valor_fechado != null && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">{reais(l.valor_fechado)}</span>}
+      {reuniao && <span className={`mt-1 block text-xs font-semibold ${reuniao.passou ? "text-[#8A5200]" : "text-[var(--pp-success)]"}`}>{rotuloHorario(reuniao.inicio)}{reuniao.passou ? " · informe o resultado" : ""}</span>}
+      {l.estado === "convertido" && l.valor_fechado != null && <span className="mt-1 block text-xs font-semibold text-[var(--pp-success)]">{reais(l.valor_fechado)}</span>}
       {l.estado === "encerrado" && l.motivo_perda && <span className="mt-1 block text-xs text-[var(--pp-text-muted)]">{l.motivo_perda}</span>}
-      {demoAte(l) && <span className="mt-1 block text-xs font-semibold text-[#3F6420]">Demonstração até {demoAte(l)}</span>}
+      {demoAte(l) && <span className="mt-1 block text-xs font-semibold text-[var(--pp-success)]">Demonstração até {demoAte(l)}</span>}
       {retorno && <span className="mt-1 block text-xs text-[var(--pp-text-body)]">{retorno}</span>}
       {l.motivo_equipe && <span className={`mt-1 block text-xs font-semibold ${l.estado === "encerrado" ? "text-[var(--pp-text-muted)]" : "text-[#8A5200]"}`}>{l.motivo_equipe}</span>}
     </button>
@@ -104,7 +104,7 @@ function Botao({ titulo, ligado, dica, ocupado, onMudar }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-2">
       <div className="min-w-0 flex-[1_1_12rem]">
-        <p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}: <span className={ligado ? "text-[#3F6420]" : "text-[var(--pp-text-muted)]"}>{ligado ? "ligado" : "desligado"}</span></p>
+        <p className="text-[13px] font-semibold text-[var(--pp-text)]">{titulo}: <span className={ligado ? "text-[var(--pp-success)]" : "text-[var(--pp-text-muted)]"}>{ligado ? "ligado" : "desligado"}</span></p>
         <p className="text-xs text-[var(--pp-text-muted)]">{dica}</p>
       </div>
       {ligado && confirmando ? (
@@ -267,7 +267,7 @@ export default function FunilVendasAdmin({ lojaId, api = funilVendasApi }) {
         <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-[13px]">
           <span className="font-semibold text-[var(--pp-text)]">Robôs e envios</span>
           {[["Loja", zap?.robo_ativo === true], ["Funil", roboFunil], ["1ª mensagem", config.auto_ativo], ["Retorno", config.retorno_ativo]].map(([r, on]) => (
-            <span key={r} className="flex items-center gap-1.5 text-xs text-[var(--pp-text-body)]"><span className={`h-2 w-2 rounded-full ${on ? "bg-[#5E8C31]" : "bg-[#8B959E]"}`} aria-hidden="true" />{r}: {on ? "ligado" : "desligado"}</span>
+            <span key={r} className="flex items-center gap-1.5 text-xs text-[var(--pp-text-body)]"><span className={`h-2 w-2 rounded-full ${on ? "bg-[var(--pp-success)]" : "bg-[#8B959E]"}`} aria-hidden="true" />{r}: {on ? "ligado" : "desligado"}</span>
           ))}
           <span className="ml-auto text-xs font-semibold text-[#012E46] underline">{robosAbertos ? "Recolher" : "Alterar"}</span>
         </summary>

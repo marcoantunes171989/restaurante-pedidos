@@ -38,7 +38,7 @@ export function BaixaDoNumero({ nota, baixa }) {
 export function ExplicacaoDoStatus({ explicacao }) {
   const erro = explicacao.tom === "erro";
   return (
-    <div className={`mt-2 rounded-lg border px-3 py-2 ${erro ? "border-[#F5C2CD] bg-[#FDECEF]" : "border-[#F8D9A8] bg-[#FEF3E2]"}`} data-testid="explicacao-nota">
+    <div className={`mt-2 rounded-lg border px-3 py-2 ${erro ? "border-[var(--pp-danger-border)] bg-[var(--pp-danger-soft)]" : "border-[#F8D9A8] bg-[#FEF3E2]"}`} data-testid="explicacao-nota">
       <p className={`text-[13px] font-semibold ${erro ? CLASSE_COR_FALHA : "text-[#8A5200]"}`}>{explicacao.titulo}</p>
       <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">{explicacao.causa}</p>
       {explicacao.passos.length > 0 && (
@@ -57,7 +57,7 @@ export function AcoesDestaTela({ tentativas }) {
       <ol className="mt-1 space-y-1.5" data-testid="tentativas-lista">
         {tentativas.map((acao, i) => (
           <li key={`${acao.quando}-${i}`} className="flex gap-2 text-xs">
-            <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${acao.ok ? "bg-[#1F7A3D]" : "bg-[#C81E4A]"}`} aria-hidden="true" />
+            <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${acao.ok ? "bg-[var(--pp-success)]" : "bg-[var(--pp-danger)]"}`} aria-hidden="true" />
             <span className="min-w-0">
               <span className="font-semibold text-[var(--pp-text)]">{acao.acao}</span>
               <span className="text-[var(--pp-text-muted)]"> · {dataHoraCurta(acao.quando)}</span>

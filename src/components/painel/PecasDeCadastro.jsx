@@ -1,11 +1,11 @@
 // Peças das telas de Gestão, por cima das de Operação.
-import "./gestao.css";
+import "./estilos/cadastro.css";
 import { useState } from "react";
-import ConfirmModal from "../../../components/ConfirmModal.jsx";
-import EntradaReais from "../../../components/EntradaReais.jsx";
-import { fallbackImage } from "../../../lib/fallbackImage.js";
-import { semFoto } from "../../../lib/listaProdutos.js";
-import { Aviso } from "../whatsapp/Pagina.jsx";
+import ConfirmModal from "../ConfirmModal.jsx";
+import EntradaReais from "../EntradaReais.jsx";
+import { fallbackImage } from "../../lib/fallbackImage.js";
+import { semFoto } from "../../lib/listaProdutos.js";
+import { Aviso } from "./Pagina.jsx";
 
 /** Miniatura do produto; sem foto, a inicial do nome. */
 export function Foto({ produto }) {

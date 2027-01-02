@@ -113,7 +113,7 @@ export default function PdvVincularConvenio({
 
           {digitos.length >= 10 && (
             encontrado ? (
-              <p className="flex items-center gap-1.5 rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] px-2.5 py-2 text-xs font-semibold text-[#1F7A3D]">
+              <p className="flex items-center gap-1.5 rounded-xl border border-[#BFE3CB] bg-[#F2FBF5] px-2.5 py-2 text-xs font-semibold text-[var(--pp-success-text)]">
                 <BadgeCheck size={14} className="shrink-0" aria-hidden="true" />
                 Cliente já cadastrado{encontrado.nome ? ` · ${encontrado.nome}` : ""}
                 {jaVinculada && <span className="ml-auto shrink-0">já é {jaVinculada.nomeFantasia || jaVinculada.razaoSocial}</span>}
@@ -152,7 +152,7 @@ export default function PdvVincularConvenio({
           </div>
 
           {erro && (
-            <p className="rounded-xl border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-2.5 py-2 text-xs font-semibold text-[var(--pp-danger)]">
+            <p className="rounded-xl border border-[var(--pp-danger-border)] bg-[var(--pp-danger-soft)] px-2.5 py-2 text-xs font-semibold text-[var(--pp-danger-text)]">
               {erro}
             </p>
           )}

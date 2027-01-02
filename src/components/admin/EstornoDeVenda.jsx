@@ -64,7 +64,7 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
         </div>
       )}>
       {feito ? (
-        <p role="status" data-testid="estorno-feito" className="rounded-xl bg-[#E8F5EC] px-3 py-3 text-[13px] font-semibold text-[#1F7A3D]">Venda estornada. O registro original foi mantido no histórico.</p>
+        <p role="status" data-testid="estorno-feito" className="rounded-xl bg-[#E8F5EC] px-3 py-3 text-[13px] font-semibold text-[var(--pp-success)]">Venda estornada. O registro original foi mantido no histórico.</p>
       ) : erro ? <AvisoErro mensagem={mensagemDoEstorno(erro)} onTentar={atualizar} /> : !plano ? <Carregando rotulo="Conferindo a venda…" /> : ausente ? (
         <p className="text-[13px] text-[var(--pp-text-muted)]">O estorno fica disponível depois da atualização do banco de dados.</p>
       ) : (
@@ -100,7 +100,7 @@ export default function EstornoDeVenda({ supabase, vendaId, motivoInicial = "", 
               </label>
             </>
           )}
-          {falha && <p role="alert" className="text-xs font-semibold text-[#C81E4A]">{falha}</p>}
+          {falha && <p role="alert" className="text-xs font-semibold text-[var(--pp-danger)]">{falha}</p>}
         </>
       )}
     </ModalCentral>

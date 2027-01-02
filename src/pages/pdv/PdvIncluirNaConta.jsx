@@ -195,7 +195,7 @@ export default function PdvIncluirNaConta({
       </section>
 
       {perguntaPontos && carrinho.length > 0 && (
-        <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-[#1F7A3D]">
+        <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-[var(--pp-success)]">
           <input type="checkbox" checked={pontuar} onChange={(e) => setPontuar(e.target.checked)} />
           Identificar o cliente para pontuar nesta compra
         </label>

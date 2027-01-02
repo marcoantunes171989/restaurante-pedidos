@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { AvisoErro, Carregando, Vazio } from "../../../components/graficos/Graficos.jsx";
 import { CABECALHO_VENDAS, CANAIS, buscarVendas, dataHora, intervaloIso, linhaCsvDaVenda, mensagemDoHistorico, textoDaNota, textoDasFormas, todasAsLinhas } from "../../../lib/relatorios/historicos.js";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { abrirPdf, baixarExcel } from "../resultados/exportar.js";
-import { plural } from "../resultados/formatos.js";
-import Pesquisa from "../resultados/Pesquisa.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { abrirPdf, baixarExcel } from "../../../components/painel/exportar.js";
+import { plural } from "../../../components/painel/formatos.js";
+import Pesquisa from "../../../components/painel/Pesquisa.jsx";
 import DetalheDaVenda from "./DetalheDaVenda.jsx";
 import { useConsulta } from "./useConsulta.js";
 

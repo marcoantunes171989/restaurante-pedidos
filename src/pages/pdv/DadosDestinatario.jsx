@@ -46,7 +46,7 @@ export default function DadosDestinatario({ valor, onChange, nfe }) {
       {nfe && <label className="col-span-2 block"><span className={rotulo}>Inscrição Estadual (se tiver)</span><input className={campo} inputMode="numeric" value={valor.ie} onChange={muda("ie")} /></label>}
       <label className="block"><span className={rotulo}>CEP</span><input className={campo} inputMode="numeric" maxLength={9} value={valor.CEP} onChange={digitarCep} /></label>
       <label className="block"><span className={rotulo}>Número</span><input className={campo} value={valor.nro} onChange={muda("nro")} /></label>
-      {(cep.buscando || cep.erro) && <p role="status" className={`col-span-2 text-xs font-semibold ${cep.erro ? "text-[#B42318]" : "text-[var(--pp-text-body)]"}`}>{cep.erro || "Buscando o endereço…"}</p>}
+      {(cep.buscando || cep.erro) && <p role="status" className={`col-span-2 text-xs font-semibold ${cep.erro ? "text-[var(--pp-danger)]" : "text-[var(--pp-text-body)]"}`}>{cep.erro || "Buscando o endereço…"}</p>}
       <label className="col-span-2 block"><span className={rotulo}>Rua</span><input className={campo} value={valor.xLgr} onChange={muda("xLgr")} /></label>
       <label className="block"><span className={rotulo}>Bairro</span><input className={campo} value={valor.xBairro} onChange={muda("xBairro")} /></label>
       <label className="block"><span className={rotulo}>Complemento</span><input className={campo} value={valor.xCpl} onChange={muda("xCpl")} /></label>

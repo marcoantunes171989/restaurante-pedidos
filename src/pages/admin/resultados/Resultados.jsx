@@ -6,16 +6,16 @@ import { rotuloPeriodoSelecionado } from "../../../lib/periodos.js";
 import { enviadasSemResposta } from "../../../lib/relatorios/historicos.js";
 import { useConsulta } from "../relatorios/useConsulta.js";
 import { montarBase } from "./base.js";
-import { baixarExcel } from "./exportar.js";
+import { baixarExcel } from "../../../components/painel/exportar.js";
 import Painel from "./Painel.jsx";
-import { Alternar } from "./Pesquisa.jsx";
+import { Alternar } from "../../../components/painel/Pesquisa.jsx";
 import TabelaDaTela from "./TabelaDaTela.jsx";
 import HistoricoVendas from "../relatorios/HistoricoVendas.jsx";
 import MovimentacoesEstoque from "../relatorios/MovimentacoesEstoque.jsx";
 import JanelasDaLinha from "./JanelasDaLinha.jsx";
 import { MONTAR, folhasDoFechamento } from "./telas/index.js";
-import "../dashboard/dashboardPainel.css";
-import "./resultados.css";
+import "../../../components/painel/estilos/base.css";
+import "../../../components/painel/estilos/pesquisa.css";
 
 /** A segunda lista de algumas telas, lida do banco. */
 const OUTRA_LISTA = {

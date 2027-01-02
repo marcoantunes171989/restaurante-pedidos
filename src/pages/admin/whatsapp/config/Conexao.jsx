@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { confirmar } from "../../../../lib/confirmar.js";
 import { formatarNumeroWhats } from "../../../../lib/whatsappAutomatico";
-import { Botao } from "../Pagina.jsx";
+import { Botao } from "../../../../components/painel/Pagina.jsx";
 import { Campo, Titulo } from "./Pecas.jsx";
 
 const PASSOS = "No celular, abra o WhatsApp, toque em Dispositivos conectados e em Conectar dispositivo.";

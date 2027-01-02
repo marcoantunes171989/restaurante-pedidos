@@ -13,7 +13,7 @@ import Paginacao from "../../Paginacao.jsx";
 import { EmptyState } from "../../Prime.jsx";
 
 const POR_PAGINA = 50;
-const VERMELHO = "#C81E4A";
+const VERMELHO = "#DC2626";
 const COLUNAS = [["comprado", "Comprado"], ["pago", "Pago"], ["aPagar", "A pagar"], ["vencido", "Vencido"], ["semana", "Próximos 7 dias"]];
 const dinheiro = (centavos) => formatCurrency(centavos / 100);
 

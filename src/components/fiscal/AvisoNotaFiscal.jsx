@@ -3,12 +3,12 @@ import { IconImpressora, IconSpinner } from "../PrimeIcons";
 // E8: situação da nota fiscal da venda depois do pagamento (PDV e caixa Operacional).
 const TOM_NOTA = {
   emitindo: "border-[var(--pp-border)] bg-white text-[var(--pp-text-body)]",
-  autorizada: "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]",
+  autorizada: "border-[#15803D]/30 bg-[#EAF6EE] text-[var(--pp-success)]",
   contingencia: "border-[#B26A00]/30 bg-[#FFF5E5] text-[#8A5200]",
   pendente: "border-[#B26A00]/30 bg-[#FFF5E5] text-[#8A5200]",
   desligada: "border-[#B26A00]/30 bg-[#FFF5E5] text-[#8A5200]", // nota não emitida por configuração (simulação, não habilitada…)
   balcao: "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-body)]", // Venda Balcão: sem nota por escolha do caixa
-  erro: "border-[#B42318]/30 bg-[#FDECEA] text-[#B42318]",
+  erro: "border-[#DC2626]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]",
 };
 
 export default function AvisoNotaFiscal({ nota, onImprimir, className = "mt-3" }) {

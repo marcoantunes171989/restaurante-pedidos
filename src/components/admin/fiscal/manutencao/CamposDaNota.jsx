@@ -25,7 +25,7 @@ function CelulaDeCampo({ cel, valor, erro, mudou, onMudar }) {
 
   let cores = "border-[var(--pp-border)] bg-white focus:border-[#012E46]";
   if (mudou) cores = "border-[#F38525] bg-[#FEF3E2]";
-  if (erro) cores = "border-[#C81E4A] bg-[#FDECEF]";
+  if (erro) cores = "border-[var(--pp-danger)] bg-[var(--pp-danger-soft)]";
 
   const atributos = {
     value: valor,

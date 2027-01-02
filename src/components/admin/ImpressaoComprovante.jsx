@@ -44,7 +44,7 @@ export default function ImpressaoComprovante({ supabase, lojaId }) {
       descricao="O que o PDV faz quando o pagamento é concluído, em todos os caixas da empresa."
       detalhe={<>Com <strong>Perguntar</strong>, o PDV mostra “Deseja imprimir o comprovante?” e, no Sim, abre a prévia. Com <strong>Imprimir direto</strong>, o comprovante sai sozinho.</>}>
       <EscolhaUnica rotulo="Impressão do comprovante de compra" opcoes={OPCOES} valor={modo} disabled={salvando} onChange={escolher} />
-      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
+      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{aviso.texto}</p>}
     </LinhaConfig>
   );
 }

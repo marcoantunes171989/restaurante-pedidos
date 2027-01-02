@@ -10,7 +10,7 @@ export default function ListaDeCorrecoes({ correcoes }) {
         <li key={k.id} data-testid="correcao" className="px-4 py-3 text-sm">
           <div className="flex items-start justify-between gap-3">
             <p className="min-w-0 break-words font-semibold text-[var(--pp-text)]">
-              <span className="line-through decoration-[#C81E4A]">{k.de}</span> <span aria-hidden="true">→</span><span className="sr-only">passou para</span> {k.para}
+              <span className="line-through decoration-[var(--pp-danger)]">{k.de}</span> <span aria-hidden="true">→</span><span className="sr-only">passou para</span> {k.para}
             </p>
             <span className="shrink-0 font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(k.valor)}</span>
           </div>

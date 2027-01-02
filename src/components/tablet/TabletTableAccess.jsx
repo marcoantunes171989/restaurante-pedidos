@@ -17,7 +17,7 @@ const ATRASO_SUCESSO_MS = 550;
 const AREA_PADRAO = "Outras mesas";
 
 const CLASSE_ALERTA_ERRO =
-  "flex items-center justify-center gap-1.5 rounded-xl bg-[var(--client-error-soft)] px-3 py-2 text-xs font-semibold text-[var(--client-error)]";
+  "flex items-center justify-center gap-1.5 rounded-xl bg-[var(--client-error-soft)] px-3 py-2 text-xs font-semibold text-[var(--client-error-text)]";
 const CLASSE_CAMPO_FOCO =
   "outline-none transition focus:border-[var(--client-primary)] focus:ring-[3px] focus:ring-[var(--client-focus-primary)]";
 

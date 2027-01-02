@@ -104,7 +104,7 @@ export default function IbsCbsSimplesConfig({ crt = "1", supabase, lojaId, confi
         </p>
         <PrimeButton type="submit" carregando={salvando}>{salvando ? "Salvando…" : "Salvar IBS/CBS"}</PrimeButton>
       </form>
-      {msg && <p role="status" className={`mt-2 text-[13px] font-semibold ${msg.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{msg.texto}</p>}
+      {msg && <p role="status" className={`mt-2 text-[13px] font-semibold ${msg.ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>{msg.texto}</p>}
     </section>
   );
 }

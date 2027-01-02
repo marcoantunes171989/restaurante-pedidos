@@ -328,7 +328,7 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
       case "ja_estava":
         return <>{blocoPrato(st.prato)}<p className="mt-2 rounded-lg bg-[#FFFBEB] px-2 py-1.5 text-[12px] font-semibold text-[#012E46]" role="alert">A balança não esvaziou desde o último prato lançado — pode ser o mesmo prato. Tire o prato da balança e coloque o próximo, ou confira e aperte Enter para lançar este peso.</p></>;
       case "conferindo": return <>{blocoPrato(st.prato)}<p className="mt-2 text-[12px] font-semibold text-[var(--pp-text-muted)]">Peso parou — conferindo…</p></>;
-      case "lancar": return <>{blocoPrato(st.prato)}<p className="mt-2 text-[13px] font-semibold text-[#1F7A3D]" data-testid="lancando">Lançando na comanda…</p></>;
+      case "lancar": return <>{blocoPrato(st.prato)}<p className="mt-2 text-[13px] font-semibold text-[var(--pp-success)]" data-testid="lancando">Lançando na comanda…</p></>;
       default: return aviso("Lendo a balança…");
     }
   }
@@ -503,8 +503,8 @@ export default function PdvPesarPrato({ products = [], produtoFixo = null, lojaI
               <CadastroRecipientes config={config} onMudar={salvar} lerDaBalanca={lerPesoDaTara} />
               {leitura.estado === "erro" && (leitura.codigo === "NENHUMA_PORTA"
                 ? <p className="rounded-xl border border-[#F5DFA3] bg-[#FFFBEB] px-3 py-2 text-xs font-semibold text-[#012E46]" role="alert" data-testid="aviso-balanca">{leitura.mensagem}</p>
-                : <p className="rounded-xl border border-[#F5C2C0] bg-[#FEF3F2] px-3 py-2 text-xs font-semibold text-[var(--pp-danger)]" role="alert" data-testid="erro-balanca">{leitura.mensagem}</p>)}
-              {leitura.estado === "parado" && leitura.aviso && <p className="text-xs font-semibold text-[#1F7A3D]" data-testid="ok-balanca">{leitura.aviso}</p>}
+                : <p className="rounded-xl border border-[#F5C2C0] bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger-text)]" role="alert" data-testid="erro-balanca">{leitura.mensagem}</p>)}
+              {leitura.estado === "parado" && leitura.aviso && <p className="text-xs font-semibold text-[var(--pp-success)]" data-testid="ok-balanca">{leitura.aviso}</p>}
             </div>
           )}
 

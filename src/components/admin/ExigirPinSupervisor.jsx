@@ -47,13 +47,13 @@ export default function ExigirPinSupervisor({ supabase, lojaId }) {
       </>}>
       <EscolhaUnica rotulo="Utiliza PIN para cancelamento como obrigatório?" opcoes={OPCOES} valor={cfg.exigir} disabled={salvando} onChange={escolher} />
       {!cfg.temSupervisor && (
-        <p role="status" className={`text-[13px] ${cfg.exigir ? "font-semibold text-[#C81E4A]" : "text-[var(--pp-text-muted)]"}`} data-testid="aviso-sem-supervisor">
+        <p role="status" className={`text-[13px] ${cfg.exigir ? "font-semibold text-[var(--pp-danger)]" : "text-[var(--pp-text-muted)]"}`} data-testid="aviso-sem-supervisor">
           {cfg.exigir
             ? "Nenhum supervisor ou fiscal de caixa com PIN cadastrado: ninguém consegue liberar cancelamentos. Cadastre um em Financeiro › Fiscal de Caixa ou escolha Não."
             : "Nenhum supervisor ou fiscal de caixa com PIN cadastrado ainda: cadastre um para poder escolher Sim."}
         </p>
       )}
-      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
+      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{aviso.texto}</p>}
     </LinhaConfig>
   );
 }

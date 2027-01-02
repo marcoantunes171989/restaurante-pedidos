@@ -153,7 +153,7 @@ export default function CadastroComandasManual({ prefixoLoja = "CMD", comandasRe
       <div className="mt-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3" aria-live="polite" data-testid="cadastro-previa">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full bg-[#012E46] px-2 py-0.5 font-semibold text-white" data-testid="cadastro-qtd-novas">{novos.length} nova(s)</span>
-          {repetidos.length > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-semibold text-[#1F7A3D]"><BadgeCheck size={12} aria-hidden="true" /> {repetidos.length} já cadastrada(s)</span>}
+          {repetidos.length > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-semibold text-[var(--pp-success)]"><BadgeCheck size={12} aria-hidden="true" /> {repetidos.length} já cadastrada(s)</span>}
           {modo === "faixa" && candidatos.length > 0 && <span className="text-[var(--pp-text-muted)]">{candidatos[0]} … {candidatos[candidatos.length - 1]}</span>}
         </div>
         {modo !== "faixa" && candidatos.length > 0 && (
@@ -175,7 +175,7 @@ export default function CadastroComandasManual({ prefixoLoja = "CMD", comandasRe
 
       <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
         {resultado ? (
-          <p className={`text-sm font-semibold ${resultado.ok ? "text-[#1F7A3D]" : "text-[var(--pp-danger)]"}`} role="status" data-testid="cadastro-resultado">{resultado.texto}</p>
+          <p className={`text-sm font-semibold ${resultado.ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`} role="status" data-testid="cadastro-resultado">{resultado.texto}</p>
         ) : <span />}
         <button type="button" onClick={cadastrar} disabled={!novos.length || salvando} data-testid="cadastro-salvar"
           className="min-h-11 rounded-xl bg-[#012E46] px-5 text-sm font-semibold text-white disabled:opacity-45">

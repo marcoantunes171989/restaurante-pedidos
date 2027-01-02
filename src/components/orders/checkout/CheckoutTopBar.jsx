@@ -58,7 +58,7 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
       {/* Estado da operação + data/hora (centro, some no mobile estreito) */}
       <div className="ml-auto hidden items-center gap-3 md:flex lg:mx-auto lg:ml-0">
         <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
-          online ? "border-[var(--pp-success)]/25 bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
+          online ? "border-[var(--pp-success-border)] bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
         }`}>
           <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
             {online && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--pp-success)] opacity-75" />}
@@ -88,7 +88,7 @@ export default function CheckoutTopBar({ usuarioNome = "", nivelAcesso = "", cai
           </div>
         </div>
         <button type="button" onClick={onFechar} aria-label="Fechar PDV e voltar à lista" title="Voltar à lista"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] text-[var(--pp-text-body)] transition-colors hover:border-[var(--pp-danger)]/30 hover:bg-[var(--pp-danger-soft)] hover:text-[var(--pp-danger)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]">
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] text-[var(--pp-text-body)] transition-colors hover:border-[var(--pp-danger-border)] hover:bg-[var(--pp-danger-soft)] hover:text-[var(--pp-danger)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]">
           <X aria-hidden="true" size={19} />
         </button>
       </div>

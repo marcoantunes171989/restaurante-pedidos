@@ -1,9 +1,9 @@
 // Vendas por PDV: quanto cada caixa recebeu e como.
 import { porFormaPagamento } from "../../../../lib/relatorios/analiseVendas.js";
 import { SEM_PDV, vendasPorPdv } from "../../../../lib/relatorios/vendasPorPdv.js";
-import { inteiro, pct, reais } from "../../dashboard/formatos.js";
+import { inteiro, pct, reais } from "../../../../components/painel/valores.js";
 import { parDe, pontosDosPedidos, porHora } from "../base.js";
-import { plural } from "../formatos.js";
+import { plural } from "../../../../components/painel/formatos.js";
 
 const FORMAS_NA_TABELA = 4;
 const daForma = (linha, forma) => linha.formas.find((f) => f.forma === forma)?.valor || 0;

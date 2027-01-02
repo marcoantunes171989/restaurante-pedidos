@@ -7,7 +7,7 @@ export const CLASSE_BOTAO_VERDE = `rounded-xl btn-verde bg-[var(--pp-success)] t
 
 /** Quanto falta ou sobra, com a cor do estado. */
 function descreverDiferenca(restante) {
-  if (Math.abs(restante) < 0.01) return { texto: "Valor confere", confere: true, cor: "text-[var(--pp-success-text)]" };
+  if (Math.abs(restante) < 0.01) return { texto: "Valor confere", confere: true, cor: "text-[var(--pp-success)]" };
   if (restante > 0) return { texto: `Falta ${formatCurrency(restante)}`, cor: "text-[var(--pp-warning-text)]" };
   return { texto: `Excede ${formatCurrency(-restante)}`, cor: "text-[var(--pp-danger)]" };
 }

@@ -25,11 +25,11 @@ function SituacaoDaConta({ l }) {
 function Vencimento({ l }) {
   const texto = textoDoVencimento(l);
   if (!texto) return null;
-  return <span className={`block text-xs font-semibold ${texto.startsWith("Venceu") ? "text-[#C81E4A]" : "text-[var(--pp-text-muted)]"}`}>{texto}</span>;
+  return <span className={`block text-xs font-semibold ${texto.startsWith("Venceu") ? "text-[var(--pp-danger)]" : "text-[var(--pp-text-muted)]"}`}>{texto}</span>;
 }
 
 function Valor({ l }) {
-  return <span className={`whitespace-nowrap font-semibold tabular-nums ${l.tipo === "receita" ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</span>;
+  return <span className={`whitespace-nowrap font-semibold tabular-nums ${l.tipo === "receita" ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>{l.tipo === "receita" ? "+" : "−"} {formatCurrency(l.valor)}</span>;
 }
 
 function Selo({ titulo, children }) {
@@ -65,7 +65,7 @@ export default function ListaDeLancamentos({ grupos, porVencimento = false, forn
           <section key={g.id} aria-label={g.rotulo || "Lançamentos"}>
             {g.rotulo && (
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-[var(--pp-border)] bg-[#F4F7F8] px-4 py-2">
-                <h3 className={`text-sm font-semibold ${g.id === "vencidas" ? "text-[#C81E4A]" : "text-[#012E46]"}`}>{g.rotulo}</h3>
+                <h3 className={`text-sm font-semibold ${g.id === "vencidas" ? "text-[var(--pp-danger)]" : "text-[#012E46]"}`}>{g.rotulo}</h3>
                 <p className="text-xs text-[var(--pp-text-muted)]">{contas(g.linhas.length)} · <b className="tabular-nums text-[var(--pp-text)]">{formatCurrency(g.total)}</b></p>
               </div>
             )}
@@ -105,7 +105,7 @@ export default function ListaDeLancamentos({ grupos, porVencimento = false, forn
               <Fragment key={g.id}>
                 {g.rotulo && (
                   <tr className="bg-[#F4F7F8]">
-                    <th scope="rowgroup" colSpan={3} className={g.id === "vencidas" ? "text-[#C81E4A]" : "text-[#012E46]"}>{g.rotulo}</th>
+                    <th scope="rowgroup" colSpan={3} className={g.id === "vencidas" ? "text-[var(--pp-danger)]" : "text-[#012E46]"}>{g.rotulo}</th>
                     <td colSpan={3} className="whitespace-nowrap text-right text-xs text-[var(--pp-text-muted)]">{contas(g.linhas.length)} · <b className="tabular-nums text-[var(--pp-text)]">{formatCurrency(g.total)}</b></td>
                   </tr>
                 )}

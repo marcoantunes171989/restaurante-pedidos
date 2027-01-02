@@ -4,8 +4,8 @@ Tela `src/pages/admin/DashboardGerencial.jsx`. Ordem: Vendas (valor, comparaçã
 
 - Leitura dos dados e período: `DashboardGerencial.jsx` + `dashboard/useDadosAoVivo.js`.
 - Cálculo: `dashboard/dadosDoDashboard.js` e `dashboard/graficosDoPainel.js` (puros, com testes que refazem os números).
-- Tela: `dashboard/DashboardPainel.jsx`, `GraficoBarras.jsx`, `Pecas.jsx`, `dashboardPainel.css`.
-- Textos dos números: `dashboard/formatos.js`.
+- Tela: `dashboard/DashboardPainel.jsx`, com `GraficoBarras.jsx`, `Cartao.jsx` e `estilos/base.css` de `src/components/painel/`.
+- Textos dos números: `src/components/painel/valores.js`.
 - `dadosDoDashboard.js` ainda calcula o que só as abas mostravam (fluxo, clientes, cancelamentos por motivo, formas de pagamento, notas por dia): está coberto por testes e pode servir a outra tela.
 
 ## Gráficos

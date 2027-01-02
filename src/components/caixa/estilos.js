@@ -8,7 +8,7 @@ const VARIANTES = {
   // Laranja com letra petróleo: a ação que move dinheiro (confirmar, receber, informar).
   destaque: "bg-[#F38525] text-[#012E46]",
   secundario: "border border-[var(--pp-border)] bg-white text-[#012E46] hover:border-[#012E46]/40 hover:bg-[#F7F9FA]",
-  perigo: "border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] text-[var(--pp-danger)] hover:border-[var(--pp-danger)]",
+  perigo: "border border-[var(--pp-danger-border)] bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)] hover:border-[var(--pp-danger)]",
 };
 const TAMANHOS = {
   // 44 px no toque; 36 px só dentro de linha/lista no computador.

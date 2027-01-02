@@ -12,9 +12,9 @@ import { hora } from "../../../lib/relatorios/analiseEntregas.js";
 import { CarregandoTexto } from "../../../components/Estados.jsx";
 
 const TOM = {
-  perto: { cor: "#1F7A3D", fundo: "#DFF3E6", Icone: CheckCircle2 },
+  perto: { cor: "#15803D", fundo: "#DFF3E6", Icone: CheckCircle2 },
   atencao: { cor: "#F38525", fundo: "rgba(243,133,37,0.12)", Icone: TriangleAlert },
-  longe: { cor: "#C81E4A", fundo: "#FDF2F5", Icone: TriangleAlert },
+  longe: { cor: "#DC2626", fundo: "#FDF2F5", Icone: TriangleAlert },
   neutro: { cor: "#344054", fundo: "#F1F4F6", Icone: MapPinned },
 };
 
@@ -37,7 +37,7 @@ function DesenhoTrajeto({ pontos, comprovante, destino }) {
       {pontos.length > 1 && <polyline points={linha} fill="none" stroke="#012E46" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
       {pontos.length > 0 && <g><circle cx={sx} cy={sy} r="6" fill="#FFFFFF" stroke="#012E46" strokeWidth="3" /><text x={sx + 9} y={sy + 4} fontSize="14" fill="#475467">saída</text></g>}
       {destino && (() => { const [x, y] = p2(destino); return <g><rect x={x - 5} y={y - 5} width="10" height="10" fill="#FFFFFF" stroke="#F38525" strokeWidth="3" /><text x={x + 9} y={y + 4} fontSize="14" fill="#475467">endereço</text></g>; })()}
-      {comprovante && (() => { const [x, y] = p2(comprovante); return <g><circle cx={x} cy={y} r="7" fill="#1F7A3D" stroke="#FFFFFF" strokeWidth="2" /><text x={x + 10} y={y - 6} fontSize="14" fill="#1F7A3D">código</text></g>; })()}
+      {comprovante && (() => { const [x, y] = p2(comprovante); return <g><circle cx={x} cy={y} r="7" fill="#15803D" stroke="#FFFFFF" strokeWidth="2" /><text x={x + 10} y={y - 6} fontSize="14" fill="#15803D">código</text></g>; })()}
     </svg>
   );
 }
@@ -55,8 +55,8 @@ function MapaTrajetoGoogle({ pontos, comprovante, destino, onFalha }) {
       if (pontos[0]) new gm.Marker({ map: mapa, position: pontos[0], title: "Saída", label: { text: "S", color: "#FFFFFF" }, icon: { path: gm.SymbolPath.CIRCLE, scale: 10, fillColor: "#012E46", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 2 } });
       if (destino) new gm.Marker({ map: mapa, position: destino, title: "Endereço do cliente" });
       if (comprovante) {
-        new gm.Marker({ map: mapa, position: comprovante, title: "Onde o código foi digitado", label: { text: "✓", color: "#FFFFFF" }, icon: { path: gm.SymbolPath.CIRCLE, scale: 11, fillColor: "#1F7A3D", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 2 } });
-        if (comprovante.precisao > 10) new gm.Circle({ map: mapa, center: comprovante, radius: comprovante.precisao, strokeOpacity: 0, fillColor: "#1F7A3D", fillOpacity: 0.12 });
+        new gm.Marker({ map: mapa, position: comprovante, title: "Onde o código foi digitado", label: { text: "✓", color: "#FFFFFF" }, icon: { path: gm.SymbolPath.CIRCLE, scale: 11, fillColor: "#15803D", fillOpacity: 1, strokeColor: "#FFFFFF", strokeWeight: 2 } });
+        if (comprovante.precisao > 10) new gm.Circle({ map: mapa, center: comprovante, radius: comprovante.precisao, strokeOpacity: 0, fillColor: "#15803D", fillOpacity: 0.12 });
       }
       [...pontos, comprovante, destino].filter(Boolean).forEach((p) => limites.extend(p));
       if (!limites.isEmpty()) mapa.fitBounds(limites, 40);

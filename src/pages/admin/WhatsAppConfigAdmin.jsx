@@ -7,8 +7,8 @@ import { PedidoPeloCardapio, Privacidade } from "./whatsapp/config/Cardapio.jsx"
 import Conexao from "./whatsapp/config/Conexao.jsx";
 import Pix from "./whatsapp/config/Pix.jsx";
 import { asaasLigado, linkDaPesquisaInvalido, linkDoCardapioInvalido, pixValido } from "./whatsapp/config/validacao.js";
-import Pagina, { Aviso, Botao } from "./whatsapp/Pagina.jsx";
-import { plural } from "./resultados/formatos.js";
+import Pagina, { Aviso, Botao } from "../../components/painel/Pagina.jsx";
+import { plural } from "../../components/painel/formatos.js";
 
 // ════════════════════════════════════════════════════════════
 //  WhatsApp › Configurações (docs/dev/whatsapp-telas.md): lista de seções e, ao lado, a escolhida.

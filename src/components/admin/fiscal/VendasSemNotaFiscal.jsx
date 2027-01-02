@@ -66,12 +66,12 @@ export default function VendasSemNotaFiscal({ supabase, lojaInfo, orders = [], p
       </BarraDaLista>
       <p className="text-[13px] text-[var(--pp-text-muted)]">A lei exige a nota na venda. Antes de deixar alguma sem emitir, confirme com o contador.</p>
 
-      {dados.erro && <p className="text-sm font-semibold text-[#C81E4A]" data-testid="vsn-erro">{dados.erro}</p>}
+      {dados.erro && <p className="text-sm font-semibold text-[var(--pp-danger)]" data-testid="vsn-erro">{dados.erro}</p>}
       {dados.avisoRegistro && <p className="text-sm font-semibold text-[#012E46]" data-testid="vsn-sem-registro">{dados.avisoRegistro}</p>}
       {!dados.carregando && !fiscal.carregando && !emissaoLigada && <p className="text-sm font-semibold text-[#012E46]" data-testid="vsn-sem-emissao">A emissão de NFC-e e de NF-e desta empresa não está ligada (Parâmetros › Dados da Empresa / Emissão). Ligue antes de emitir.</p>}
       {dados.carregando && <p className="text-sm text-[var(--pp-text-muted)]">Conferindo quais vendas já têm nota…</p>}
       {resultado && (
-        <div ref={recado} role="status" className={`flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm font-semibold ${resultado.ok ? "border-[#1F7A3D]/30 bg-[#EAF6EE] text-[#1F7A3D]" : "border-[#F5C2CD] bg-[#FDECEF] text-[#C81E4A]"}`}>
+        <div ref={recado} role="status" className={`flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm font-semibold ${resultado.ok ? "border-[#15803D]/30 bg-[#EAF6EE] text-[var(--pp-success-text)]" : "border-[var(--pp-danger-border)] bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]"}`}>
           <span data-testid="resultado-emissao">{resultado.texto}</span>
           {resultado.documentoId && <PrimeButton variante="ghost" onClick={imprimir} data-testid="btn-imprimir-nota">Imprimir nota fiscal</PrimeButton>}
         </div>

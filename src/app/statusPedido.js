@@ -10,8 +10,8 @@ export const statusMap = {
     title: "Pedido finalizado",
     order: 3,
     progress: 100,
-    dot: "bg-[#16A34A]",
-    chip: "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)] border-[#16A34A]/20",
+    dot: "bg-[var(--pp-success)]",
+    chip: "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)] border-[#15803D]/20",
   },
   delivered: {
     label: "Entregue",
@@ -26,7 +26,7 @@ export const statusMap = {
     title: "Pedido cancelado",
     order: 5,
     progress: 0,
-    dot: "bg-[#DC2626]",
-    chip: "bg-[var(--pp-danger-soft)] text-[#DC2626] border-[#DC2626]/20",
+    dot: "bg-[var(--pp-danger)]",
+    chip: "bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)] border-[#DC2626]/20",
   },
 };

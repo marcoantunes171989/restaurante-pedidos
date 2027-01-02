@@ -3,7 +3,7 @@
 // pronto; docs/design-tokens.md). Fica em arquivo próprio, sem componentes,
 // para não misturar exports de constante e de componente no mesmo módulo.
 export const STATUS_ACCENT = {
-  novo: "var(--pp-info)",
+  novo: "var(--pp-petroleo)",
   preparo: "var(--pp-warning)",
   pronto: "var(--pp-success)",
 };

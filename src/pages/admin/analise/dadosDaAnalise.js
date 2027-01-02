@@ -4,7 +4,7 @@ import { chaveDia, intervaloPeriodo, pedidosNoIntervalo, porCanal, porFormaPagam
 import { altasEQuedas, comparar, compararGrupos, textoDoIntervalo } from "../../../lib/relatorios/comparativoVendas.js";
 import { porTurno } from "../../../lib/turnosDoDia.js";
 import { baseDeComparacao, janelaDoPeriodo, resultadoAnterior, resultadoDoPeriodo } from "../dashboard/dadosDoDashboard.js";
-import { inteiro, quantidade, reais } from "../dashboard/formatos.js";
+import { inteiro, quantidade, reais } from "../../../components/painel/valores.js";
 
 const SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const DIAS_DO_BLOCO = 7;

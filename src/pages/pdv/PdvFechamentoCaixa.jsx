@@ -165,7 +165,7 @@ export default function PdvFechamentoCaixa({
                     <span className="flex w-full items-center gap-2">
                       <span className="shrink-0 text-xs opacity-70">{i + 1}</span>
                       <span className="min-w-0 flex-1 pp-cabe">{forma}</span>
-                      {jaInformada && !ativa && <CheckCircle2 size={15} className="shrink-0 text-[#1F7A3D]" aria-hidden="true" />}
+                      {jaInformada && !ativa && <CheckCircle2 size={15} className="shrink-0 text-[var(--pp-success)]" aria-hidden="true" />}
                     </span>
                     <span className={`text-xs font-medium ${ativa ? "text-white/75" : "text-[var(--pp-text-muted)]"}`}>
                       {jaInformada ? formatCurrency(informados[forma]) : ehObrigatoria(forma) ? "obrigatório" : "opcional"}
@@ -257,7 +257,7 @@ function Passo({ ok, atual, numero, titulo, detalhe }) {
   return (
     <li className="flex items-center gap-2" aria-current={atual ? "step" : undefined}>
       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-        ok ? "bg-[var(--pp-success)]/15 text-[var(--pp-success)]" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
+        ok ? "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : atual ? "bg-[#012E46] text-white" : "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]"
       }`}>
         {ok ? <CheckCircle2 size={14} aria-hidden="true" /> : numero}
       </span>

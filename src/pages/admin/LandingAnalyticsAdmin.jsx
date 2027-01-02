@@ -269,7 +269,7 @@ function LandingAnalyticsAdmin() {
       <FiltroPeriodo valor={periodo} onMudar={voltarAoInicio(setPeriodo)} ini={ini} fim={fim} onIni={voltarAoInicio(setIni)} onFim={voltarAoInicio(setFim)} className="lg:w-fit" />
 
       {error && (
-        <div role="alert" className="rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] p-4 text-sm font-semibold text-[#A0173B]">
+        <div role="alert" className="rounded-xl border border-[rgba(220,38,38,0.25)] bg-[rgba(220,38,38,0.06)] p-4 text-sm font-semibold text-[var(--pp-danger-text)]">
           <p>Não foi possível carregar a audiência.</p>
           <p className="mt-1 font-normal">{error}</p>
           <PrimeButton variante="ghost" className="mt-3" onClick={() => load()}>Tentar novamente</PrimeButton>

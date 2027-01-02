@@ -79,7 +79,7 @@ function indicadoresDaComanda({ c, variacaoPct, mediaTicketGeral, mediaItensGera
   if (historicoCliente && historicoCliente.totalPedidos >= 10) selos.push({ texto: "Cliente frequente", cor: "#8B5CF6" });
   const preparos = pedidos.filter((o) => o.preparoEmISO && o.prontoEmISO).map((o) => minutosEntreISO(o.preparoEmISO, o.prontoEmISO));
   const mediaPreparo = preparos.length ? preparos.reduce((s, v) => s + v, 0) / preparos.length : null;
-  if (mediaPreparo != null && mediaPreparoGeral > 0 && mediaPreparo > mediaPreparoGeral * 1.3) selos.push({ texto: "Tempo de preparo elevado", cor: "#EF4444" });
+  if (mediaPreparo != null && mediaPreparoGeral > 0 && mediaPreparo > mediaPreparoGeral * 1.3) selos.push({ texto: "Tempo de preparo elevado", cor: "#DC2626" });
   if (mediaItensGeral > 0 && c.itens > mediaItensGeral * 1.5) selos.push({ texto: "Comanda longa", cor: PETROLEO });
   return selos;
 }
@@ -140,7 +140,7 @@ export function ModalDetalheComanda({
     ["Subtotal", formatCurrency(subtotal)], ["Desconto", "—"], ["Acréscimos", "—"],
     ["Taxa de serviço", formatCurrency(c.valor - subtotal)], ["Taxa de entrega", "—"],
   ];
-  const corDoLucro = lucroEstimado == null ? "text-[#94A3B8]" : lucroEstimado >= 0 ? "text-[#1F7A3D]" : "text-[#C81E4A]";
+  const corDoLucro = lucroEstimado == null ? "text-[#94A3B8]" : lucroEstimado >= 0 ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]";
   const auditoria = [
     ["Criado por", "—"], ["Alterado por", "—"], ["Cancelado por", "—"],
     ["Reimpresso por", "—"], ["Última alteração", dataHora(c.fim)], ["Qtde. reimpressões", "—"],

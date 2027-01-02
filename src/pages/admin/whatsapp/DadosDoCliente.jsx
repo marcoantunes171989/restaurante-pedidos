@@ -5,8 +5,8 @@ import { MOTIVOS } from "../../../lib/crmPassivo";
 import { rotuloNumeroPedido } from "../../../lib/numeroPedido";
 import { ehPago, totalPedido } from "../../../lib/relatorios/analiseVendas.js";
 import { formatarNumeroWhats } from "../../../lib/whatsappAutomatico";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { Botao } from "./Pagina.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { Botao } from "../../../components/painel/Pagina.jsx";
 import { costumaPedir, etapaDoPedido, nomeDe, pedidoEncerrado, situacaoDoCardapio, totalDoPedido } from "./conversas.js";
 
 /** "De onde fala" (migration 251): só chega aqui se o administrador geral liberou a loja. */

@@ -26,7 +26,7 @@ export default function EscolhaDoCaixa({ abertos, atualId = null, pdvs = [], ope
                   <span className="block text-[13px] text-[var(--pp-text-muted)]">{detalheDoCaixa(c, operadores)}</span>
                 </span>
                 {atual
-                  ? <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-[#1F7A3D]"><Check size={16} aria-hidden="true" /> Em uso aqui</span>
+                  ? <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-[var(--pp-success)]"><Check size={16} aria-hidden="true" /> Em uso aqui</span>
                   : <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-[#012E46]" />}
               </button>
             </li>

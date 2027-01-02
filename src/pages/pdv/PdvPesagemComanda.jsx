@@ -462,7 +462,7 @@ export default function PdvPesagemComanda({
   else if (st.fase === "conferindo") estadoBalanca = { texto: "Peso parou — conferindo…", tom: "neutro" };
   else if (st.fase === "registrado" || st.fase === "ja_estava") estadoBalanca = { texto: "Prato registrado — pode retirar da balança", tom: "ok" };
   else if (st.fase === "erro") estadoBalanca = { texto: MOTIVOS_PESO[st.motivo] || MOTIVOS_PESO.INVALIDA, tom: "erro" };
-  const corEstado = estadoBalanca.tom === "erro" ? "text-[var(--pp-danger)]" : estadoBalanca.tom === "ok" ? "text-[#1F7A3D]" : "text-[var(--pp-text-muted)]";
+  const corEstado = estadoBalanca.tom === "erro" ? "text-[var(--pp-danger)]" : estadoBalanca.tom === "ok" ? "text-[var(--pp-success)]" : "text-[var(--pp-text-muted)]";
 
 
   return (
@@ -601,7 +601,7 @@ export default function PdvPesagemComanda({
           )}
           {comandaOk && (
             <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--pp-text-body)]" data-testid="pesagem-comanda-vinculo">
-              {situacao.cadastrada && <span className="inline-flex items-center gap-0.5 font-semibold text-[#1F7A3D]" data-testid="pesagem-comanda-cadastrada"><BadgeCheck size={13} aria-hidden="true" /> Cadastrada</span>}
+              {situacao.cadastrada && <span className="inline-flex items-center gap-0.5 font-semibold text-[var(--pp-success)]" data-testid="pesagem-comanda-cadastrada"><BadgeCheck size={13} aria-hidden="true" /> Cadastrada</span>}
               {contaExistente ? <span>Conta aberta: {formatCurrency(contaExistente.total)} — os itens somam nela.</span> : <span>Comanda nova.</span>}
             </p>
           )}

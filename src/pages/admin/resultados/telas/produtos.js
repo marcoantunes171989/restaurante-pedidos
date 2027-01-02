@@ -1,9 +1,9 @@
 // Produtos: o que vende, quanto sobra e o que precisa de atenção.
 import { paresDeProdutos, porCategoria, rankingProdutos, subtotalPedido, variacaoPct } from "../../../../lib/relatorios/analiseVendas.js";
 import { MARGEM_BAIXA } from "../../copiloto/motor.js";
-import { pct, quantidade } from "../../dashboard/formatos.js";
+import { pct, quantidade } from "../../../../components/painel/valores.js";
 import { noPeriodo, parDe, pontosDosPedidos } from "../base.js";
-import { plural } from "../formatos.js";
+import { plural } from "../../../../components/painel/formatos.js";
 
 const VENDEM_BEM = 10;
 const MINIMO_JUNTOS = 3;

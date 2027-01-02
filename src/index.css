@@ -305,18 +305,19 @@ body.pp-scroll-locked {
   --pp-text-body: var(--pp-text);
   --pp-text-muted: #5B6577;
 
-  /* Status do fluxo de pedidos: usar SÓ para status de pedido (recebido,
-     preparo, pronto, cancelado), com a mesma semântica nas três
-     superfícies — nunca como cor decorativa. */
-  --pp-danger: #C81E4A;
-  --pp-info: var(--pp-petroleo);
-  --pp-success: #2F9E52;
+  /* Situação (docs/design-system/COLOR_PALETTE.md): sucesso, erro, atenção e
+     informação, nunca como decoração. Pedido recebido e conta em aberto são
+     andamento, não informação: usam --pp-petroleo. */
+  --pp-danger: #DC2626;
+  --pp-info: #2563EB;
+  --pp-success: #15803D;
   --pp-warning: var(--pp-laranja);
 
   /* Fundos suaves (10-12%) de selos e chips de status. */
-  --pp-danger-soft: rgba(200, 30, 74, 0.10);
-  --pp-info-soft: rgba(1, 46, 70, 0.10);
-  --pp-success-soft: rgba(47, 158, 82, 0.10);
+  --pp-danger-soft: rgba(220, 38, 38, 0.10);
+  --pp-info-soft: rgba(37, 99, 235, 0.10);
+  --pp-petroleo-soft: rgba(1, 46, 70, 0.10);
+  --pp-success-soft: rgba(21, 128, 61, 0.10);
   --pp-warning-soft: #FFF4E5;
 
   /* Variantes para a cor usada como TEXTO sobre fundo claro (links,
@@ -324,7 +325,12 @@ body.pp-scroll-locked {
      4.5:1 como texto; estas passam AA. */
   --pp-brand-text: #6B5015;    /* 6.1:1 */
   --pp-primary-text: var(--pp-petroleo);
-  --pp-success-text: #1F7A3D;  /* 5.4:1 */
+  /* Letra sobre o fundo suave da própria cor, onde o tom cheio fica abaixo de 4.5:1. */
+  --pp-danger-text: #B91C1C;   /* 5.5:1 */
+  --pp-info-text: #1D4ED8;     /* 5.8:1 */
+  --pp-success-text: #166534;  /* 6.2:1 */
+  --pp-danger-border: rgba(220, 38, 38, 0.30);
+  --pp-success-border: rgba(21, 128, 61, 0.30);
   --pp-warning-text: var(--pp-petroleo);
 
   /* ---- 6.5 Tela de login (--login-*) ---------------------------------
@@ -332,7 +338,7 @@ body.pp-scroll-locked {
      texto, cinza claro nas bordas; a ação usa petróleo e o erro, crimson
      (fora da paleta, por ser semântico). */
 
-  --login-error: #B4234D;
+  --login-error: #DC2626;
 
   /* ---- 6.6 Cliente (--client-*) --------------------------------------
      Cardápio digital, produto, carrinho, checkout, pagamento e
@@ -373,7 +379,8 @@ body.pp-scroll-locked {
   --client-info-border: #9BB4C0;
   --client-info-soft: #E8EDF0;
 
-  --client-success: #17824B;
+  --client-success: #15803D;
+  --client-success-text: #166534;
   --client-success-border: #B8DFC7;
   --client-success-soft: #E7F5EC;
 
@@ -384,9 +391,10 @@ body.pp-scroll-locked {
   --client-disabled-border: #DDE2E8;
   --client-disabled-text: #98A2B3;
 
-  --client-error: #B4234D;
-  --client-error-border: #E8AEC1;
-  --client-error-soft: #FBE7EE;
+  --client-error: #DC2626;
+  --client-error-text: #B91C1C;
+  --client-error-border: #F5C2C2;
+  --client-error-soft: #FDECEC;
 
   --client-focus-primary: rgba(1, 46, 70, 0.22);
   --client-shadow-floating: 0 18px 48px rgba(1, 46, 70, 0.14);
@@ -414,10 +422,10 @@ body.pp-scroll-locked {
   --client-copper: #F38525;
   --client-copper-text: #A84A05;
   --client-divider: #E8EDF2;
-  --client-error: #B4234D;
-  --client-error-border: #E8AEC1;
-  --client-error-soft: #FBE7EE;
-  --client-error-text: #901D3E;
+  --client-error: #DC2626;
+  --client-error-border: #F5C2C2;
+  --client-error-soft: #FDECEC;
+  --client-error-text: #B91C1C;
 
   --client-focus: rgba(1, 46, 70, 0.28);
   --client-info-border: #9BB4C0;
@@ -443,7 +451,7 @@ body.pp-scroll-locked {
   --client-shadow-cta: 0 8px 20px rgba(1, 46, 70, 0.22);
   --client-shadow-footer: 0 -6px 20px rgba(1, 46, 70, 0.06);
 
-  --client-success: #17824B;
+  --client-success: #15803D;
   --client-surface: #FFFFFF;
   --client-surface-secondary: #EAF0F5;
   --client-text-label: #3B4A5A;
@@ -543,19 +551,19 @@ body.pp-scroll-locked {
 
 /* Verde de sucesso/confirmação para ações positivas (confirmar, marcar pronto,
    retirada, entregue): fundo liso, sem degradê, com texto branco legível
-   (5,4:1). Hover e pressionado só escurecem. */
+   (5:1). Hover e pressionado só escurecem. */
 .btn-verde {
-  background-color: #1F7A3D !important;
+  background-color: var(--pp-success) !important;
   background-image: none;
   text-shadow: none;
 }
 
 .btn-verde:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-color: #1A6934 !important;
+  background-color: #166534 !important;
 }
 
 .btn-verde:active:not(:disabled):not([aria-disabled="true"]) {
-  background-color: #155629 !important;
+  background-color: #14532D !important;
 }
 
 /* Desligado: cinza com texto legível. O verde apagado escondia o rótulo, que
@@ -572,7 +580,7 @@ body.pp-scroll-locked {
 /* Variante calma: faixa clicável (revela detalhe) que não muda no hover; o
    retorno visual fica no :active do .btn-verde. */
 .btn-verde.btn-verde--calmo:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-color: #1F7A3D !important;
+  background-color: var(--pp-success) !important;
 }
 
 /* Azul petróleo: fundo sólido do chrome operacional (--op-nav-accent). O
@@ -995,7 +1003,7 @@ html.pp-login-travada .pp-login-main::-webkit-scrollbar {
 }
 
 [data-theme="light"] .tema-claro-area .hover\:bg-red-400:hover {
-  background-color: #EF4444 !important;
+  background-color: #B91C1C !important;
 }
 
 /* Sucesso, confirmar e ativar: --pp-success. */
@@ -1070,11 +1078,13 @@ html.pp-login-travada .pp-login-main::-webkit-scrollbar {
 }
 
 /* Preenchimento sólido por classe hex (bg-[#012E46] petróleo, bg-[#F38525]
-   laranja, bg-[#C81E4A]...) com text-white mantém o branco. Sem isto o
+   laranja) ou por token de situação com text-white mantém o branco. Sem isto o
    remapeamento genérico de .text-white para grafite deixava escuro sobre
    escuro em toggles ativos, selos e chips selecionados. Espelha a regra dos
    fundos --client-*. Fundos translúcidos (/10, /12...) levam texto colorido
    e ficam de fora. */
+[data-theme="light"] .tema-claro-area [class*="bg-[var(--pp-danger)]"].text-white,
+[data-theme="light"] .tema-claro-area [class*="bg-[var(--pp-success)]"].text-white,
 [data-theme="light"] .tema-claro-area [class*="bg-[#"].text-white {
   color: #FFFFFF !important;
 }

@@ -16,7 +16,7 @@ export default function PdvExcluirItem({ item, removendo = false, onExcluir, onF
           <button type="button" onClick={onFechar} className={`${botao} border border-[var(--pp-border)] bg-white text-[#012E46]`}>
             Cancelar
           </button>
-          <button type="button" disabled={removendo} onClick={onExcluir} className={`${botao} bg-[#C81E4A] text-white hover:bg-[#A8183E]`}>
+          <button type="button" disabled={removendo} onClick={onExcluir} className={`${botao} bg-[var(--pp-danger)] text-white hover:bg-[#A8183E]`}>
             {removendo ? "Removendo…" : "Excluir"}
           </button>
         </div>

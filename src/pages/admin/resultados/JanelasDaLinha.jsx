@@ -9,7 +9,7 @@ import { ClientePerfilPainel } from "../../../app/relatorios/perfilCliente.jsx";
 import { chaveDoCliente } from "../../../lib/chaveDoCliente.js";
 import { mediaDe } from "./base.js";
 import Detalhe from "./Detalhe.jsx";
-import { baixarExcel } from "./exportar.js";
+import { baixarExcel } from "../../../components/painel/exportar.js";
 import { detalheDoCliente } from "./telas/clientes.js";
 import { detalheDoPedido, montarPedidos } from "./telas/pedidos.js";
 

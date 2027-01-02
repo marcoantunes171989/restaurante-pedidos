@@ -51,7 +51,7 @@ function BotaoSairDoCombo({ item, onRemover }) {
       onClick={() => onRemover(item)}
       title="Sair do combo"
       aria-label={`Remover ${item.name} do combo`}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)] text-xs font-semibold text-[var(--client-error)] transition hover:brightness-95"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--client-error-border)] bg-[var(--client-error-soft)] text-xs font-semibold text-[var(--client-error-text)] transition hover:brightness-95"
     >
       <X
         aria-hidden="true"
@@ -129,8 +129,8 @@ export function ResumoDeValores({ subtotal, taxaPercentual, serviceFee, economia
 export function AvisoDoCarrinho({ message }) {
   const ehErro = message.type === "error";
   const classeCor = ehErro
-    ? "border-[var(--client-error-border)] bg-[var(--client-error-soft)] text-[var(--client-error)]"
-    : "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success)]";
+    ? "border-[var(--client-error-border)] bg-[var(--client-error-soft)] text-[var(--client-error-text)]"
+    : "border-[var(--client-success-border)] bg-[var(--client-success-soft)] text-[var(--client-success-text)]";
   return (
     <div role={ehErro ? "alert" : "status"} className={`rounded-xl border p-3 text-xs font-semibold ${classeCor}`}>
       {message.text}

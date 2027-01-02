@@ -87,7 +87,7 @@ export function AvisoAtualizado() {
     <div role="status" aria-live="polite" data-testid="aviso-sistema-atualizado"
       className="pointer-events-none fixed inset-x-0 z-[2147483000] mx-auto flex w-[calc(100%-24px)] max-w-md items-center gap-3 rounded-2xl bg-[#012E46] px-4 py-3 text-white shadow-[0_8px_24px_rgba(1,46,70,0.25)]"
       style={{ top: "calc(12px + env(safe-area-inset-top))" }}>
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1F7A3D]" aria-hidden="true"><Check size={14} /></span>
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--pp-success)]" aria-hidden="true"><Check size={14} /></span>
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-semibold">Sistema atualizado</p>
         <p className="text-[12px] text-white/80">Esta tela já está na versão nova ({info.para}).</p>

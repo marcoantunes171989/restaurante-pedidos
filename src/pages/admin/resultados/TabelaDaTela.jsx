@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import { abrirPdf, baixarExcel } from "./exportar.js";
-import { plural } from "./formatos.js";
-import { criterios } from "./pesquisa.js";
+import { abrirPdf, baixarExcel } from "../../../components/painel/exportar.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { criterios } from "../../../components/painel/pesquisa.js";
 import { useTabela } from "./useTabela.js";
-import Pesquisa from "./Pesquisa.jsx";
+import Pesquisa from "../../../components/painel/Pesquisa.jsx";
 
 /** A tabela de uma tela de Resultados ou do WhatsApp: busca, filtros, ordem e exportação. `sobre(semPeriodo)`: [["Empresa", …], ["Período", …]]. */
 export default function TabelaDaTela({ tabela, filtroInicial, aba, sobre, abas, abrirLinha, aberta }) {

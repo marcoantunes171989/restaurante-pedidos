@@ -3,6 +3,6 @@
 // motivo de orderStatusColors.js.
 export const CATEGORIA_ACCENT = {
   aguardando: "var(--pp-warning)",
-  em_aberto: "var(--pp-info)",
+  em_aberto: "var(--pp-petroleo)",
   pago: "var(--pp-success)",
 };

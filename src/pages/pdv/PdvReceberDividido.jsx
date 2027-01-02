@@ -67,12 +67,12 @@ function LinhaDoProduto({ item, marcado, soOQueFalta, aoAlternar }) {
       <span className="min-w-0">
         <span className={`block pp-cabe text-[13px] font-semibold ${item.quitado ? "text-[var(--pp-text-muted)] line-through" : "text-[var(--pp-text)]"}`}>{item.quantity}x {item.name}</span>
         {!item.quitado && item.paga > 0 && (
-          <span className="block text-xs font-semibold text-[#1F7A3D]">Já pago {rotuloFracao(item.paga)} · falta {rotuloFracao(item.aberta)}</span>
+          <span className="block text-xs font-semibold text-[var(--pp-success)]">Já pago {rotuloFracao(item.paga)} · falta {rotuloFracao(item.aberta)}</span>
         )}
       </span>
       {!item.quitado
         ? <span className="shrink-0 text-[13px] font-semibold tabular-nums">{formatCurrency(soOQueFalta ? item.totalAberto : item.total)}</span>
-        : <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#1F7A3D]"><Check size={14} aria-hidden="true" /> Pago</span>}
+        : <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--pp-success)]"><Check size={14} aria-hidden="true" /> Pago</span>}
     </button>
   );
 }
@@ -90,7 +90,7 @@ function GradeDePartes({ partes, selecionada, onSelecionar }) {
             <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">Parte {p.numero}{sel ? " · recebendo" : ""}</span>
             <span className="block text-base font-semibold tabular-nums text-[var(--pp-text)]">{formatCurrency(p.valor)}</span>
             {p.quitada
-              ? <span className="flex items-center gap-1 text-xs font-semibold text-[#1F7A3D]"><Check size={14} aria-hidden="true" /> Pago · {p.forma}</span>
+              ? <span className="flex items-center gap-1 text-xs font-semibold text-[var(--pp-success)]"><Check size={14} aria-hidden="true" /> Pago · {p.forma}</span>
               : <span className="block text-xs font-semibold text-[var(--pp-text-muted)]">Pendente</span>}
           </button>
         );
@@ -365,7 +365,7 @@ export default function PdvReceberDividido({
           <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-2">
             {quitada ? (
               <Cartao className="text-center">
-                <CheckCircle2 size={40} className="mx-auto text-[#1F7A3D]" aria-hidden="true" />
+                <CheckCircle2 size={40} className="mx-auto text-[var(--pp-success)]" aria-hidden="true" />
                 <p className="mt-2 text-base font-semibold text-[#012E46]">Todas as partes foram pagas</p>
                 <p className="text-[13px] text-[var(--pp-text-muted)]">Volte para finalizar a venda.</p>
               </Cartao>

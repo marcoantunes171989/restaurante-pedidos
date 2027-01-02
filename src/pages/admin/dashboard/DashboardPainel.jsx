@@ -1,9 +1,9 @@
 import { useState } from "react";
 import FiltroPeriodo from "../../../components/FiltroPeriodo.jsx";
-import GraficoBarras from "./GraficoBarras.jsx";
-import { Cartao, ListaDeBarras, Mudanca } from "./Pecas.jsx";
-import { SEM_VALOR, inteiro, parteDe, reais } from "./formatos.js";
-import "./dashboardPainel.css";
+import GraficoBarras from "../../../components/painel/GraficoBarras.jsx";
+import { Cartao, ListaDeBarras, Mudanca } from "../../../components/painel/Cartao.jsx";
+import { SEM_VALOR, inteiro, parteDe, reais } from "../../../components/painel/valores.js";
+import "../../../components/painel/estilos/base.css";
 
 const SEM_VENDA = "Nenhuma venda paga no período.";
 const AVISOS_A_VISTA = 4;

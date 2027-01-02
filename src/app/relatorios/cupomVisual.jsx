@@ -16,9 +16,9 @@ import { minutosEntreISO } from "./tempoEContato.js";
 import { GradeDeFatos } from "./fatos.jsx";
 import { PrimeButton } from "../../components/Prime.jsx";
 
-const VERDE_ETAPA = "#2F9E52";
+const VERDE_ETAPA = "#15803D";
 const PETROLEO_ETAPA = "#012E46";
-const VERMELHO_ETAPA = "#C81E4A";
+const VERMELHO_ETAPA = "#DC2626";
 const CINZA_TRILHO = "var(--pp-border)";
 
 const horaCurta = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -157,7 +157,7 @@ export function ModalVisualizarCupom({ pedido, lojaInfo, custoPorNome, anomalias
           {ajuste !== 0 && <LinhaDeValor rotulo={ajuste < 0 ? "Desconto" : "Acréscimo"}>{formatCurrency(ajuste)}</LinhaDeValor>}
           <div className="flex justify-between gap-3 bg-[rgba(1,46,70,0.035)] px-3 py-2.5 font-semibold text-[#012E46]"><dt>Total</dt><dd className="text-base tabular-nums">{formatCurrency(total)}</dd></div>
           {temCusto && (
-            <div className={LINHA_DE_VALOR}><dt className="text-[var(--pp-text-muted)]">{completo ? "Lucro estimado" : "Lucro estimado (só itens com custo)"}</dt><dd className="shrink-0 font-semibold tabular-nums" style={{ color: lucroBruto >= 0 ? "#1F7A3D" : VERMELHO_ETAPA }}>{formatCurrency(lucroBruto)} · {margemPct.toFixed(0)}%</dd></div>
+            <div className={LINHA_DE_VALOR}><dt className="text-[var(--pp-text-muted)]">{completo ? "Lucro estimado" : "Lucro estimado (só itens com custo)"}</dt><dd className="shrink-0 font-semibold tabular-nums" style={{ color: lucroBruto >= 0 ? "#15803D" : VERMELHO_ETAPA }}>{formatCurrency(lucroBruto)} · {margemPct.toFixed(0)}%</dd></div>
           )}
         </dl>
       </section>

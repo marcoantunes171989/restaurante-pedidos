@@ -1,7 +1,7 @@
 // Excel e PDF do que foi pesquisado. O Excel sai com números de verdade; o PDF abre a janela de impressão ("Salvar como PDF").
-import { estiloFonteImpressao } from "../../../lib/fonteImpressao.js";
-import { escHtml } from "../../../lib/relatorios/exportacao.js";
-import { chaveDia } from "../../../lib/relatorios/analiseVendas.js";
+import { estiloFonteImpressao } from "../../lib/fonteImpressao.js";
+import { escHtml } from "../../lib/relatorios/exportacao.js";
+import { chaveDia } from "../../lib/relatorios/analiseVendas.js";
 import { textoDe, tipoDe, valorDe } from "./formatos.js";
 import { naTela } from "./pesquisa.js";
 

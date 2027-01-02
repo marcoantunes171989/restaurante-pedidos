@@ -1,4 +1,4 @@
-/* Análise Gerencial (docs/dev/analise-gerencial.md): usa a base de dashboardPainel.css e só acrescenta o que é dela. */
+/* Análise Gerencial (docs/dev/analise-gerencial.md): usa a base de components/painel/estilos/base.css e só acrescenta o que é dela. */
 .ag .ag-resumo{font-size:var(--pp-fs-item);line-height:24px}
 .ag-causas{flex:0 1 440px;min-width:0}
 .ag-causas p+p{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:10px 0;border-bottom:1px solid #EDF1F3}
@@ -39,7 +39,7 @@
 /* Em resumo, produtos e grupos */
 .ag-frases{flex:1;display:flex;flex-direction:column;justify-content:space-around}
 .ag-frases li{min-height:60px}
-.dp-ponto.ag-bom{background:#2F9E52}
+.dp-ponto.ag-bom{background:var(--pp-success)}
 .ag .dp-lista .dp-mudanca{flex:none;font-weight:600}
 .ag-pares{gap:18px}
 .ag-barra-agora,.ag-barra-antes{height:7px;border-radius:4px}

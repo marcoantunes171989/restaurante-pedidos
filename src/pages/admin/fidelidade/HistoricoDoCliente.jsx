@@ -42,7 +42,7 @@ export default function HistoricoDoCliente({ supabase, lojaId, clienteId, onFech
                     <span className="min-w-0"><span className="font-semibold">{rotuloDoLancamento(m)}</span> · {dataHora(m.quando)}
                       <span className={APOIO}>{[m.descricao, m.pedidos?.join(", "), m.pedidos && textoDaNota(m.notas?.[0]), m.cupom && `Cupom ${m.cupom}`, m.tipo !== "expire" && m.pontos > 0 && m.venceEm && `vence em ${dia(m.venceEm)}`].filter(Boolean).join(" · ")}</span>
                     </span>
-                    <span className={`shrink-0 font-semibold tabular-nums ${m.pontos < 0 ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{comSinal(m.pontos)}</span>
+                    <span className={`shrink-0 font-semibold tabular-nums ${m.pontos < 0 ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{comSinal(m.pontos)}</span>
                   </li>
                 ))}
               </ul>
@@ -59,7 +59,7 @@ export default function HistoricoDoCliente({ supabase, lojaId, clienteId, onFech
                     </span>
                     <span className="shrink-0 text-right font-semibold tabular-nums">
                       <span className={v.estornada ? "line-through opacity-60" : ""}>{formatCurrency(v.total)}</span>
-                      {v.estornada && <span className="block text-xs text-[#C81E4A]">Estornada</span>}
+                      {v.estornada && <span className="block text-xs text-[var(--pp-danger)]">Estornada</span>}
                     </span>
                   </li>
                 ))}

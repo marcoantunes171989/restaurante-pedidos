@@ -67,7 +67,7 @@ function ResumoPlano({ planoAtual, assinaturaAtual }) {
       </div>
       {!planoAtual && (
         <p className="mt-4 rounded-xl bg-[#F7F9FA] px-4 py-3 text-[13px] text-[var(--pp-text-body)]">
-          Sua empresa ainda não tem um plano vinculado — o acesso está <b className="text-[#3F6420]">completo</b>. Fale com a gente para enquadrar no plano ideal.
+          Sua empresa ainda não tem um plano vinculado — o acesso está <b className="text-[var(--pp-success)]">completo</b>. Fale com a gente para enquadrar no plano ideal.
         </p>
       )}
     </section>
@@ -115,7 +115,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
   }
 
   const travado = "cursor-not-allowed opacity-60";
-  const obrigatorio = <span className="text-[#C81E4A]">*</span>;
+  const obrigatorio = <span className="text-[var(--pp-danger)]">*</span>;
   return (
     <form className={CARTAO} onSubmit={salvar} noValidate data-testid="gerenciar-assinatura">
       <h2 className={TITULO}>Gerenciar assinatura</h2>
@@ -144,7 +144,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
           <span className={CAMPO_LABEL_CLS}>Fim do trial {form.status === "trial" && obrigatorio}</span>
           <input type="date" name="trial" disabled={form.status !== "trial"} value={form.dataTrialFim || ""} onChange={(e) => setForm({ ...form, dataTrialFim: e.target.value })} className={`${CAMPO_INPUT_CLS} ${form.status !== "trial" ? travado : ""}`} />
           {diasTrial != null && (
-            <span className={`mt-1 block text-xs font-semibold ${diasTrial < 0 ? "text-[#C81E4A]" : diasTrial <= 7 ? "text-[#012E46]" : "text-[#3F6420]"}`}>
+            <span className={`mt-1 block text-xs font-semibold ${diasTrial < 0 ? "text-[var(--pp-danger)]" : diasTrial <= 7 ? "text-[#012E46]" : "text-[var(--pp-success)]"}`}>
               {diasTrial < 0 ? `Trial vencido há ${Math.abs(diasTrial)} dia(s) — acesso bloqueado` : `Faltam ${diasTrial} dia(s) para o vencimento`}
             </span>
           )}
@@ -174,7 +174,7 @@ function GerenciarAssinatura({ assinaturaAtual, planos, lojaInfo, lojaAtual, def
         <p className="mt-2 text-xs font-semibold text-[#012E46]">Ao salvar como "Em atraso", a empresa terá 7 dias com aviso aos usuários; depois o acesso é bloqueado automaticamente.</p>
       )}
       {erro && (
-        <p role="alert" className="mt-3 flex items-center gap-2 rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-2.5 text-[13px] font-semibold text-[#C81E4A]">
+        <p role="alert" className="mt-3 flex items-center gap-2 rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-danger-text)]">
           <AlertTriangle size={15} className="shrink-0" aria-hidden="true" />{erro}
         </p>
       )}

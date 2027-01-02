@@ -1,5 +1,5 @@
 // Busca, filtros e ordem das tabelas de Resultados. Funções puras.
-import { normalizarBusca } from "../../../lib/buscaPedido.js";
+import { normalizarBusca } from "../../lib/buscaPedido.js";
 import { tipoDe, valorDe } from "./formatos.js";
 
 export const naTela = (colunas) => colunas.filter((c) => !c.soExcel);

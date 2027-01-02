@@ -30,10 +30,11 @@
 .op-linhas{margin-top:10px!important}
 .op-linha{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 0;border-top:1px solid #EDF1F3}
 .op-lado{flex:0 0 62px}.dp .op-lado b{display:block;font-family:var(--pp-fonte-titulo);font-size:var(--pp-fs-metrica);line-height:26px;font-weight:700}.dp .op-lado.dp-ruim b{color:inherit}
+.dp .op-pares .dp-ruim{color:var(--pp-danger-text)}
 .op-texto{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
 .op-titulo{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
 .op-titulo .dp-detalhe{font-weight:500}
-.dp .op-bom{color:var(--pp-verde-texto)}.dp .op-ruim{color:#B4234D}.dp .op-atencao{color:#8A4300}
+.dp .op-bom{color:var(--pp-verde-texto)}.dp .op-ruim{color:var(--pp-danger)}.dp .op-atencao{color:#8A4300}
 .op-acoes{display:flex;flex-wrap:wrap;gap:8px}
 .op-alerta{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px;padding:14px 20px}
 .op-alerta p{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}

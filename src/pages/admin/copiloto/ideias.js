@@ -1,7 +1,7 @@
 // "Ideias para vender mais": o que os últimos 30 dias mostram sem ninguém perguntar. Só entra o que os dados confirmam.
 import { ehPago, rankingProdutos } from "../../../lib/relatorios/analiseVendas.js";
 import { porDiaDaSemana } from "../dashboard/graficosDoPainel.js";
-import { inteiro, pct, reais } from "../dashboard/formatos.js";
+import { inteiro, pct, reais } from "../../../components/painel/valores.js";
 import { montarContexto, novaMensagem } from "./contexto.js";
 import { MARGEM_BAIXA, PERGUNTAS, responder } from "./motor.js";
 

@@ -22,8 +22,8 @@ export default function AoVivoSefaz({ ultimaLeitura, recebidoEm, intervaloMs }) 
 
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--pp-text-muted)]" data-testid="monitor-atualizado">
-      <span className={`inline-flex items-center gap-1 font-semibold ${vivo ? "text-[#1F7A3D]" : "text-[#8A5300]"}`}>
-        <span className={`h-2 w-2 rounded-full ${vivo ? "animate-pulse bg-[#1F7A3D]" : "bg-[#E59A0B]"}`} aria-hidden="true" />
+      <span className={`inline-flex items-center gap-1 font-semibold ${vivo ? "text-[var(--pp-success)]" : "text-[#8A5300]"}`}>
+        <span className={`h-2 w-2 rounded-full ${vivo ? "animate-pulse bg-[var(--pp-success)]" : "bg-[#E59A0B]"}`} aria-hidden="true" />
         {vivo ? "Ao vivo" : "Atrasado"}
       </span>
       <span>Último minuto lido: <strong className="font-semibold text-[#012E46]">{horaMinuto(ultimaLeitura)}</strong>{haTexto}</span>

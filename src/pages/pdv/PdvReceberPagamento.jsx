@@ -39,7 +39,7 @@ function LinhaPagamento({ pagamento: p, aoEstornar }) {
     <li className="flex items-center justify-between gap-2 border-b border-[#E5E7EB] py-1 last:border-0">
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pp-text)]">
-          <CheckCircle2 size={15} className="shrink-0 text-[#1F7A3D]" aria-hidden="true" />
+          <CheckCircle2 size={15} className="shrink-0 text-[var(--pp-success)]" aria-hidden="true" />
           {rotuloFormaCurto(p.forma)}
         </span>
         {p.pagador ? <span className="block break-words pl-5 text-xs font-semibold text-[var(--pp-text-muted)]">{p.pagador}</span> : null}
@@ -73,7 +73,7 @@ function LinhaDoCliente({
         <button
           type="button"
           onClick={onIdentificarCliente}
-          className={botao("secundario", "compacto", identificado ? "!border-[#BFE3CB] !bg-[#F2FBF5] !text-[#1F7A3D]" : "")}
+          className={botao("secundario", "compacto", identificado ? "!border-[#BFE3CB] !bg-[#F2FBF5] !text-[var(--pp-success-text)]" : "")}
         >
           <IconeCliente size={14} aria-hidden="true" />
           {identificado ? (cliente.nome || cliente.telefone) : "Identificar cliente"}
@@ -81,7 +81,7 @@ function LinhaDoCliente({
         </button>
       )}
       {fidelidadeAtiva && pontosGanhar > 0 && (
-        <span className="flex items-center gap-1 text-xs font-semibold text-[#1F7A3D]">
+        <span className="flex items-center gap-1 text-xs font-semibold text-[var(--pp-success)]">
           <Gift size={13} aria-hidden="true" /> Ganha {pontosGanhar} {pontosGanhar === 1 ? "ponto" : "pontos"}
         </span>
       )}
@@ -237,7 +237,7 @@ export default function PdvReceberPagamento({
             />
             {quitado && (
               <Cartao className="text-center" data-testid="receber-quitado">
-                <CheckCircle2 size={40} className="mx-auto text-[#1F7A3D]" aria-hidden="true" />
+                <CheckCircle2 size={40} className="mx-auto text-[var(--pp-success)]" aria-hidden="true" />
                 <p className="mt-2 text-base font-semibold text-[#012E46]">Pagamento completo</p>
                 <p className="text-[13px] text-[var(--pp-text-muted)]">Confira os lançamentos e finalize. Para mudar, estorne um pagamento.</p>
               </Cartao>
@@ -308,7 +308,7 @@ export default function PdvReceberPagamento({
       <RodapeDeAcao>
         <div className="mx-auto grid w-full max-w-[1176px] grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
           {quitado
-            ? <p className="hidden items-center text-[13px] font-semibold text-[#1F7A3D] lg:flex">Conta quitada: finalize a venda.</p>
+            ? <p className="hidden items-center text-[13px] font-semibold text-[var(--pp-success)] lg:flex">Conta quitada: finalize a venda.</p>
             : null}
           <div className={quitado ? "hidden" : "flex flex-col justify-end gap-2"}>
             {trocoPrevisto > 0 && <Troco rotulo="Troco previsto" valor={formatCurrency(trocoPrevisto)} data-testid="receber-troco-previsto" />}

@@ -80,13 +80,13 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
           </button>
 
           {analisando && <p className="text-sm font-semibold text-[#012E46]">Lendo e validando a planilha…</p>}
-          {erro && <p className="rounded-xl border border-[rgba(200,30,74,0.24)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+          {erro && <p className="rounded-xl border border-[rgba(220,38,38,0.24)] bg-[rgba(220,38,38,0.06)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
 
           {/* Análise */}
           {resultado && !concluido && (<>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] p-4">
-                <p className="text-2xl font-semibold text-[#1F7A3D]">{resultado.validos.length}</p>
+              <div className="rounded-xl border border-[rgba(21,128,61,0.3)] bg-[rgba(21,128,61,0.06)] p-4">
+                <p className="text-2xl font-semibold text-[var(--pp-success)]">{resultado.validos.length}</p>
                 <p className="text-xs font-semibold text-[var(--pp-text-body)]">NCM(s) válidos para importar</p>
               </div>
               <div className="rounded-xl border border-[var(--pp-border)] bg-white p-4">
@@ -115,15 +115,15 @@ export default function ImportarNcmModal({ existentes = [], importar, onFechar }
             {importando && (
               <div>
                 <div className="mb-1 flex justify-between text-xs font-semibold text-[var(--pp-text-body)]"><span>Importando…</span><span>{progresso.feito} / {progresso.total} ({pct}%)</span></div>
-                <div className="h-3 w-full overflow-hidden rounded-full bg-[rgba(1,46,70,0.1)]"><div className="h-full rounded-full bg-[#2F9E52] transition-all duration-200" style={{ width: `${pct}%` }} /></div>
+                <div className="h-3 w-full overflow-hidden rounded-full bg-[rgba(1,46,70,0.1)]"><div className="h-full rounded-full bg-[var(--pp-success)] transition-all duration-200" style={{ width: `${pct}%` }} /></div>
               </div>
             )}
           </>)}
 
           {concluido != null && (
-            <div className="rounded-xl border border-[rgba(47,158,82,0.3)] bg-[rgba(47,158,82,0.06)] p-5 text-center">
-              <CheckCircle2 className="mx-auto h-8 w-8 text-[#1F7A3D]" aria-hidden="true" />
-              <p className="mt-1 text-lg font-semibold text-[#1F7A3D]">{concluido} NCM(s) importado(s)!</p>
+            <div className="rounded-xl border border-[rgba(21,128,61,0.3)] bg-[rgba(21,128,61,0.06)] p-5 text-center">
+              <CheckCircle2 className="mx-auto h-8 w-8 text-[var(--pp-success)]" aria-hidden="true" />
+              <p className="mt-1 text-lg font-semibold text-[var(--pp-success)]">{concluido} NCM(s) importado(s)!</p>
               <p className="text-[13px] text-[var(--pp-text-muted)]">Já disponíveis no cadastro de NCM e para vincular aos produtos.</p>
             </div>
           )}

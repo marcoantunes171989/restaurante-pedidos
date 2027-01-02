@@ -1,6 +1,6 @@
-import GraficoBarras from "../dashboard/GraficoBarras.jsx";
-import { Cartao, Mudanca } from "../dashboard/Pecas.jsx";
-import { SEM_VALOR, reais } from "../dashboard/formatos.js";
+import GraficoBarras from "../../../components/painel/GraficoBarras.jsx";
+import { Cartao, Mudanca } from "../../../components/painel/Cartao.jsx";
+import { SEM_VALOR, reais } from "../../../components/painel/valores.js";
 
 const SEM_DADOS = "Nenhum movimento no período.";
 

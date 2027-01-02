@@ -42,13 +42,13 @@ Pensar sempre em milhares de lojas ao mesmo tempo.
 - **Componentes oficiais:** `PageHeader`, `PrimeButton`, `FilterChip`, `EmptyState` (`components/Prime.jsx`); gráficos, `Indicador`, `Dado`, `BotaoAcao`, `Paginador` (`components/graficos/Graficos.jsx`).
 - **Rótulo de campo:** todo campo tem nome acessível. Use `CampoTexto`, `CampoSelect`, `CampoMoeda` ou `CampoRotulado` (`components/Prime.jsx`), que já ligam o rótulo; fora deles, `htmlFor` + `id` ou `aria-label`. Placeholder não substitui rótulo.
 - **Cabeçalho:** `PageHeader` em uma linha (título e ação), sem cartão em volta. A descrição abre no botão de ajuda; aviso, prazo ou horário usa `descricaoVisivel`.
-- **Lista de cadastro (visual anterior; no de referência, peças de `operacao/Pecas.jsx`):** `components/Lista.jsx`: `BarraDaLista` com `CampoBusca` e `FiltroContado` (a quantidade aparece só no filtro, sem cartões de total), lista em linhas com `CLASSE_LISTA`/`CLASSE_LINHA`, `Situacao` e `AcaoDaLinha`. Vermelho só para excluir, cancelar e suspender. Referência: Usuários.
+- **Lista de cadastro (visual anterior; no de referência, peças de `components/painel/`):** `components/Lista.jsx`: `BarraDaLista` com `CampoBusca` e `FiltroContado` (a quantidade aparece só no filtro, sem cartões de total), lista em linhas com `CLASSE_LISTA`/`CLASSE_LINHA`, `Situacao` e `AcaoDaLinha`. Vermelho só para excluir, cancelar e suspender. Referência: Usuários.
 - `MaisFiltros` (filtros usados de vez em quando, com a contagem dos ativos) e `Numeros` (números da tela em uma faixa só, no lugar de um cartão para cada). `FiltroContado` com mais de 5 opções vira lista de seleção no celular.
 - **Cartão:** `Cartao` (`graficos/Graficos.jsx`) ou `rounded-xl border border-[var(--pp-border)] bg-white`, sem sombra. Sombra só no que flutua (menu, aviso, janela).
 - **Tabela:** `<table className="pp-tabela">` dentro de `overflow-x-auto`. Espaço, bordas e cabeçalho vêm da classe; na célula, só alinhamento e cor. Páginas: `Paginacao` ou `Paginador`.
 - **Vazio e espera:** `EmptyState` (`compacto` em coluna ou lista curta) e `CarregandoTexto` (`components/Estados.jsx`); esqueleto `Carregando` e erro `AvisoErro` em `graficos/Graficos.jsx`.
 - **Formulário e confirmação do painel:** `PrimeModal`, que usa a `ModalCentral` por dentro.
-- **Detalhe de um item da lista:** ao lado dela no computador e no lugar dela em tela menor (`Detalhe`, em `pages/admin/operacao/Pecas.jsx`).
+- **Detalhe de um item da lista:** ao lado dela no computador e no lugar dela em tela menor (`Detalhe`, em `components/painel/Pecas.jsx`).
 - **Janelas:** cadastro, edição e subtela usam `components/ModalCentral.jsx` (central, ampla, tela cheia no celular; subtela abre **dentro** da anterior, com "Voltar"). Não criar gaveta que cobre a tela pelo lado. `colunas={2}` quando houver várias seções.
 - **Período:** só `components/FiltroPeriodo.jsx` com os períodos de `lib/periodos.js`.
 - **Menu:** campos "empresa em foco" e "buscar telas" com a mesma medida; um grupo aberto por vez; tela nova entra no grupo certo e na busca.

@@ -5,7 +5,7 @@ import { whatsappAutomaticoApi } from "../../../lib/whatsappAutomatico";
 import Painel from "../resultados/Painel.jsx";
 import TabelaDaTela from "../resultados/TabelaDaTela.jsx";
 import FichaDoContato from "./FichaDoContato.jsx";
-import Pagina from "./Pagina.jsx";
+import Pagina from "../../../components/painel/Pagina.jsx";
 import { baseDoWhatsapp, montarClientes, prepararContatos } from "./clientes.js";
 import { usePeriodo } from "./usePeriodo.js";
 

@@ -29,10 +29,10 @@ const TAMANHOS_CHIP = {
 // Cores semânticas opcionais (marcador, nunca o único indicador: o rótulo
 // já diferencia a opção). Usadas em grupos como "Status" via a prop `tone`.
 const CORES_MARCADOR_CHIP = {
-  success: "#16A34A",
+  success: "#15803D",
   warning: "#F38525",
   error: "#DC2626",
-  info: "#7C3AED",
+  info: "#2563EB",
 };
 
 const CLASSE_CHIP_BASE =
@@ -245,9 +245,9 @@ export function ActiveFiltersSummary({ className = "", grupos, onClearAll }) {
 // ═══════════════════════════════════════════════════════════
 
 const COR_INDICADOR = {
-  ok: "text-[var(--pp-success-text)]",
+  ok: "text-[var(--pp-success)]",
   alerta: "text-[var(--pp-warning-text)]",
-  erro: "text-[#C81E4A]",
+  erro: "text-[var(--pp-danger)]",
   gold: "text-[var(--pp-warning-text)]",
 };
 const COR_INDICADOR_PADRAO = "text-[var(--pp-text-muted)]";
@@ -308,7 +308,7 @@ const CLASSES_DA_VARIANTE_PRIME = {
   blue: "bg-[#012E46] text-white hover:opacity-90",
   destaque: "bg-[var(--pp-laranja)] text-[#012E46] hover:opacity-90",
   ghost: "border border-[var(--pp-border)] bg-white text-[#012E46] hover:bg-[rgba(1,46,70,0.04)]",
-  danger: "border border-[rgba(200,30,74,0.24)] bg-white text-[#C81E4A] hover:bg-[rgba(200,30,74,0.08)]",
+  danger: "border border-[rgba(220,38,38,0.24)] bg-white text-[var(--pp-danger)] hover:bg-[rgba(220,38,38,0.08)]",
 };
 const CLASSE_BOTAO_PRIME_BASE =
   "font-display inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46]";
@@ -337,7 +337,7 @@ export function PrimeButton({ children, onClick, variante = "blue", compacto = f
 export function BotaoIcone({ perigo = false, className = "", children, ...rest }) {
   return (
     <button type="button" {...rest}
-      className={`pp-controle-livre inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46] ${perigo ? "text-[#C81E4A] hover:border-[#C81E4A]" : "text-[#012E46] hover:border-[#012E46]"} ${className}`}>
+      className={`pp-controle-livre inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white transition disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#012E46] ${perigo ? "text-[var(--pp-danger)] hover:border-[var(--pp-danger)]" : "text-[#012E46] hover:border-[#012E46]"} ${className}`}>
       {children}
     </button>
   );

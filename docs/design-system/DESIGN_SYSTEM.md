@@ -84,7 +84,5 @@ Conferência automática, sem banco: `node e2e/conforto-dispositivos.mjs`. Aceit
 
 | Pendência | Situação |
 |---|---|
-| Cores de sucesso, erro e informação | Aprovadas; entram no código na etapa dos componentes |
-| Peças do visual de referência presas ao CSS de cada módulo (`dp-`, `rs-`, `wz-`, `op-`, `ge-`) | Virar componentes comuns |
-| Cor de atenção | Segue o laranja da marca; `#D97706` aguarda decisão do dono |
-| `StatusBadge` (`Prime.jsx`) | Ainda tem cores de fundo escuro; não usar em tela nova |
+| Telas no visual anterior | Uma etapa por módulo; situação em `INVENTARIO_TELAS.md` |
+| `StatusBadge` (`Prime.jsx`) | Sem uso e com cores de fundo escuro; não usar |

@@ -3,11 +3,11 @@ import { AvisoErro, Carregando } from "../../../components/graficos/Graficos.jsx
 import { FormularioCaptacao, RelatorioFunil } from "../../../components/admin/CrmGestao";
 import { ListaTarefas } from "../../../components/admin/CrmRotina";
 import { crmFunilApi, diasNaEtapa, estaParada, filtrarOportunidades, hojeLocal, montarColunas, resumoQuadro, situacaoTarefa, tarefasPendentes } from "../../../lib/crmFunil";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Alternar } from "../resultados/Pesquisa.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Alternar } from "../../../components/painel/Pesquisa.jsx";
 import { JanelaFunil, JanelaOportunidade } from "./JanelasDeOportunidade.jsx";
-import Pagina, { Aviso, Botao } from "./Pagina.jsx";
+import Pagina, { Aviso, Botao } from "../../../components/painel/Pagina.jsx";
 
 const QUANDO = { atrasada: "Atrasada: ", hoje: "Hoje: ", futura: "" };
 const NOVO = "novo";

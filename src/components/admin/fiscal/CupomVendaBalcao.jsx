@@ -71,7 +71,7 @@ export default function CupomVendaBalcao({ venda, lojaInfo, emitente = null, onF
         <iframe title="Cupom da venda" data-testid="cupom-papel" srcDoc={documentoCupomSemValorFiscal(dados)} onLoad={ajustarAltura}
           className="mx-auto block w-[calc(80mm+3px)] max-w-full border-0 bg-white shadow" style={{ height: altura }} />
       </div>
-      {erro && <p role="alert" className="text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p role="alert" className="text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
     </ModalCentral>
   );
 }

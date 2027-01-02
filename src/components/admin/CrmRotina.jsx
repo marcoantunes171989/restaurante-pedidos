@@ -8,10 +8,10 @@ import { TIPOS_TAREFA, dataBr, hojeLocal, situacaoTarefa } from "../../lib/crmFu
 
 const nomeTipo = (id) => TIPOS_TAREFA.find((t) => t.id === id)?.rotulo || "Tarefa";
 const SELO = {
-  atrasada: ["Atrasada", "bg-[rgba(200,30,74,0.1)] text-[#C81E4A]"],
+  atrasada: ["Atrasada", "bg-[rgba(220,38,38,0.1)] text-[var(--pp-danger-text)]"],
   hoje: ["Hoje", "bg-[rgba(243,133,37,0.15)] text-[#8A5200]"],
   futura: ["Agendada", "bg-[rgba(1,46,70,0.08)] text-[#012E46]"],
-  feita: ["Feita", "bg-[rgba(94,140,49,0.15)] text-[#3F6420]"],
+  feita: ["Feita", "bg-[rgba(21,128,61,0.15)] text-[var(--pp-success-text)]"],
 };
 
 function Selo({ quando }) {
@@ -149,7 +149,7 @@ function LinhaAutomacao({ etapa, atual, lojaId, api, onMudou }) {
   const mudou = titulo !== (atual?.titulo || "") || (titulo && (tipo !== atual?.tipo || Number(dias) !== atual?.dias));
   return (
     <div className="space-y-1.5 rounded-xl border border-[var(--pp-border)] p-3">
-      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}{atual ? <span className="ml-2 text-xs text-[#3F6420]">ligada</span> : null}</p>
+      <p className="text-[13px] font-semibold text-[var(--pp-text)]">{etapa.nome}{atual ? <span className="ml-2 text-xs text-[var(--pp-success)]">ligada</span> : null}</p>
       <div className="grid gap-2 sm:grid-cols-[1fr_auto_6rem_auto]">
         <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} placeholder="Vazio = sem tarefa automática" aria-label={`Tarefa automática de ${etapa.nome}`} className={campo} />
         <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label={`Tipo da tarefa de ${etapa.nome}`} className={campo}>

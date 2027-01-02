@@ -39,7 +39,7 @@ function Barra({ rotulo: nome, feito, meta, formatar }) {
         <span className="text-xs text-[var(--pp-text-muted)]">{meta > 0 ? `${pct(feito, meta)} de ${formatar(meta)}` : "sem meta"}</span>
       </p>
       <div className="mt-1 h-2 overflow-hidden rounded-full bg-[rgba(1,46,70,0.08)]" role="progressbar" aria-label={nome} aria-valuemin={0} aria-valuemax={100} aria-valuenow={parte}>
-        <div className={`h-full rounded-full ${parte >= 100 ? "bg-[#2F9E52]" : "bg-[#012E46]"}`} style={{ width: `${parte}%` }} />
+        <div className={`h-full rounded-full ${parte >= 100 ? "bg-[var(--pp-success)]" : "bg-[#012E46]"}`} style={{ width: `${parte}%` }} />
       </div>
     </div>
   );

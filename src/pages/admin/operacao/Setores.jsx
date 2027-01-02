@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { impressoraDoProduto } from "../../../lib/impressaoCozinha.js";
-import { inteiro } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Aviso } from "../whatsapp/Pagina.jsx";
-import { Alerta, Botao, Campo, Chave, Detalhe, Faixas, Quadro, Tela, Vazio } from "./Pecas.jsx";
+import { inteiro } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Aviso } from "../../../components/painel/Pagina.jsx";
+import { Alerta, Botao, Campo, Chave, Detalhe, Faixas, Quadro, Tela, Vazio } from "../../../components/painel/Pecas.jsx";
 
 const PRODUTO = ["produto", "produtos"];
 const mesmoTexto = (a, b) => (a || "").trim().toLowerCase() === b.trim().toLowerCase();

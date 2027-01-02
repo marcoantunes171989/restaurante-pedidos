@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { numeroDeTexto } from "../../../lib/valorEmReais.js";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Aviso } from "../whatsapp/Pagina.jsx";
-import { Botao, Campo, Chave, Detalhe, Faixas, Linha, Quadro, Tela, Vazio } from "../operacao/Pecas.jsx";
-import { AvisoGeral, CampoReais, Excluir } from "./Pecas.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Aviso } from "../../../components/painel/Pagina.jsx";
+import { Botao, Campo, Chave, Detalhe, Faixas, Linha, Quadro, Tela, Vazio } from "../../../components/painel/Pecas.jsx";
+import { AvisoGeral, CampoReais, Excluir } from "../../../components/painel/PecasDeCadastro.jsx";
 
 const UNIDADE = ["cupom", "cupons"];
 const CANAIS = [["ambos", "Na loja e na entrega"], ["interno", "Só na loja"], ["externo", "Só na entrega"]];

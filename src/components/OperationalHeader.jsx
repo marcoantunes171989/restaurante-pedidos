@@ -6,7 +6,7 @@ import NotificationSettings from "./NotificationSettings";
 import { useOnline } from "../lib/useOnline";
 
 const CLASSE_CHIP_BASE = "mb-1.5 inline-flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
-const CLASSE_CHIP_ONLINE = "border-[var(--pp-success)]/25 bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]";
+const CLASSE_CHIP_ONLINE = "border-[var(--pp-success-border)] bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]";
 const CLASSE_CHIP_OFFLINE = "border-[var(--pp-border)] bg-[var(--pp-bg)] text-[var(--pp-text-muted)]";
 const TRANSICAO_DE_ENTRADA = { duration: 0.25 };
 const SEPARADOR = <span aria-hidden="true" className="text-[var(--pp-border)]">·</span>;
@@ -108,7 +108,7 @@ export default function OperationalHeader({
             onClick={onFechar}
             aria-label="Sair"
             title="Sair"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] transition-colors duration-150 hover:border-[var(--pp-danger)]/30 hover:bg-[var(--pp-danger-soft)] hover:text-[var(--pp-danger)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text-body)] transition-colors duration-150 hover:border-[var(--pp-danger-border)] hover:bg-[var(--pp-danger-soft)] hover:text-[var(--pp-danger)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]"
           >
             <LogOut aria-hidden="true" size={18} />
           </button>

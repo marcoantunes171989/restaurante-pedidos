@@ -1,5 +1,5 @@
 // Os tipos de coluna das tabelas de Resultados: como aparecem na tela, no PDF e no Excel.
-import { SEM_VALOR, duracao, inteiro, pct, quantidade, reais } from "../dashboard/formatos.js";
+import { SEM_VALOR, duracao, inteiro, pct, quantidade, reais } from "./valores.js";
 
 const comCasas = (n) => (v) => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: n, maximumFractionDigits: n });
 const ou = (formatar) => (v) => (v == null ? SEM_VALOR : formatar(v));

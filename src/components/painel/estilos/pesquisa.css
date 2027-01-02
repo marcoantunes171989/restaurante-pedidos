@@ -1,8 +1,8 @@
-/* Resultados (docs/dev/resultados.md): usa a base de dashboardPainel.css e só acrescenta o que é dele. */
+/* Resultados (docs/dev/resultados.md): usa a base de components/painel/estilos/base.css e só acrescenta o que é dele. */
 .rs .dp-cabeca{align-items:flex-start}
 .rs-controles{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px}
 .rs-trocar{display:none}
-.dp-ponto.rs-bom{background:#2F9E52}
+.dp-ponto.rs-bom{background:var(--pp-success)}
 .rs .rs-barras li:first-child .dp-trilho span{background:#A9C3D0}
 .rs .rs-barras li.rs-maior .dp-trilho span{background:var(--pp-petroleo)}
 .rs-corpo{display:flex;align-items:flex-start;gap:20px;margin-top:20px}
@@ -44,8 +44,8 @@
 .rs .rs-tabela .rs-n{text-align:right}
 .rs .rs-tabela .rs-forte{font-weight:600;color:var(--pp-petroleo)}
 .rs .rs-tabela .rs-apoio{color:var(--pp-cinza-texto)}
-.rs .rs-tabela td.dp-bom{color:var(--pp-verde-texto)}.rs .rs-tabela td.dp-ruim{color:#B4234D}
-.rs .rs-tabela tbody tr:is(:hover,.rs-aberta){background:#F0F4F6}
+.rs .rs-tabela td.dp-bom{color:var(--pp-verde-texto)}.rs .rs-tabela td.dp-ruim{color:var(--pp-danger)}
+.rs .rs-tabela tbody tr:is(:hover,.rs-aberta){background:#F0F4F6}.rs .rs-tabela tr.rs-aberta .dp-ruim{color:var(--pp-danger-text)}
 .rs .rs-tabela tfoot :is(th,td){height:50px;border-top-color:#C9D5DC;font-weight:600;color:var(--pp-petroleo)}
 .rs .rs-link{min-height:36px;padding:0;border:0;background:none;color:inherit;font-size:inherit;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:#A9C3D0;text-underline-offset:4px;cursor:pointer}
 .rs :is(.rs-cartoes,.rs-total){display:none}

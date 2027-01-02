@@ -145,7 +145,7 @@ export default function LojaNfcePreValidacao({ lojaInfo, produtos = [], importad
           </div>
           <PrimeButton onClick={emitir} disabled={!pv.apto} carregando={emitindo}>{emitindo ? "Emitindo…" : "Emitir simulação"}</PrimeButton>
         </div>
-        {erroEmissao && <p role="alert" className="text-sm font-semibold text-[#C81E4A]">{erroEmissao}</p>}
+        {erroEmissao && <p role="alert" className="text-sm font-semibold text-[var(--pp-danger)]">{erroEmissao}</p>}
         {historico.length > 0 && (
           <ul className={CLASSE_LISTA} aria-label="Notas simuladas">
             {historico.map((n) => (

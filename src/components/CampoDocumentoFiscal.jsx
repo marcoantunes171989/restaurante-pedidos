@@ -32,7 +32,7 @@ export default function CampoDocumentoFiscal({
   const validacao = docNorm ? validarDocumentoFiscal(docNorm) : null;
   const invalido = !!validacao && !validacao.valido;
   const corInvalida = "text-[var(--pp-danger)]";
-  const corValida = "text-[var(--pp-success-text)]";
+  const corValida = "text-[var(--pp-success)]";
 
   const input = (
     <input

@@ -51,7 +51,7 @@ export default function LayoutDoCaixa({ supabase, lojaId }) {
       descricao="Como o PDV inicia o atendimento, em todos os caixas da empresa."
       detalhe={<><strong>Completo</strong> mostra mesas, comandas e balcão juntos. <strong>Por mesa</strong> abre o mapa de mesas em tela cheia e depois os produtos. <strong>Por comanda</strong> exige a identificação da comanda antes dos produtos.</>}>
       <EscolhaUnica rotulo="Layout do caixa" opcoes={OPCOES} valor={modo} disabled={salvando} onChange={escolher} />
-      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
+      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{aviso.texto}</p>}
     </LinhaConfig>
   );
 }

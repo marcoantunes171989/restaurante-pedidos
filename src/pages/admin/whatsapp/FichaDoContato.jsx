@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { crmFunilApi } from "../../../lib/crmFunil";
 import { ETAPAS, ETAPA_POR_ID, ORIGENS, mensagemSugerida, nomeDoContato, telefoneWhats } from "../../../lib/crmWhatsapp";
 import { formatarNumeroWhats } from "../../../lib/whatsappAutomatico";
-import { inteiro, reais } from "../dashboard/formatos.js";
-import { Aviso, Botao } from "./Pagina.jsx";
+import { inteiro, reais } from "../../../components/painel/valores.js";
+import { Aviso, Botao } from "../../../components/painel/Pagina.jsx";
 import { nomeDoCliente, situacaoDe } from "./clientes.js";
 import { quando } from "./conversas.js";
 

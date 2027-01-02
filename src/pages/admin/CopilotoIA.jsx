@@ -8,7 +8,7 @@ import { LIMITE_DA_CONVERSA, buscarConversas, guardarPergunta, porDia } from "./
 import { montarIdeias } from "./copiloto/ideias.js";
 import { PERGUNTAS } from "./copiloto/motor.js";
 import { useResposta } from "./copiloto/useResposta.js";
-import "./dashboard/dashboardPainel.css";
+import "../../components/painel/estilos/base.css";
 import "./copiloto/copiloto.css";
 
 const SEM_PESQUISAS = [];

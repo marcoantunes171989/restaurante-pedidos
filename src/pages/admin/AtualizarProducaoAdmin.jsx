@@ -70,7 +70,7 @@ function CopiarSha({ sha }) {
       title="Copiar SHA completo"
       className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 font-mono text-[13px] font-semibold text-[var(--pp-text)] transition hover:bg-[rgba(1,46,70,0.06)]">
       {curto(sha)} <Copy className="h-3 w-3 text-[var(--pp-text-muted)]" />
-      {copiado && <span className="text-xs font-semibold text-[#3F6420]">copiado!</span>}
+      {copiado && <span className="text-xs font-semibold text-[var(--pp-success)]">copiado!</span>}
     </button>
   );
 }
@@ -89,9 +89,9 @@ function Cartao({ titulo, children, acao = null }) {
 }
 
 const CAIXA = {
-  ok: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]",
+  ok: "border-[#15803D]/30 bg-[#15803D]/10 text-[var(--pp-success-text)]",
   alerta: "border-[rgba(243,133,37,0.4)] bg-[rgba(243,133,37,0.1)] text-[#012E46]",
-  erro: "border-[#C81E4A]/30 bg-[#C81E4A]/10 text-[#A0173B]",
+  erro: "border-[#DC2626]/30 bg-[#DC2626]/10 text-[var(--pp-danger-text)]",
   neutro: "border-[var(--pp-border)] bg-white text-[var(--pp-text-muted)]",
 };
 
@@ -106,9 +106,9 @@ function Selo({ tipo = "neutro", children }) {
 }
 
 function IconeEtapa({ estado }) {
-  if (estado === "feito") return <CheckCircle2 className="h-5 w-5 text-[#5E8C31]" />;
+  if (estado === "feito") return <CheckCircle2 className="h-5 w-5 text-[var(--pp-success)]" />;
   if (estado === "andando") return <Loader2 className="h-5 w-5 animate-spin text-[rgba(243,133,37,1)]" />;
-  if (estado === "erro") return <XCircle className="h-5 w-5 text-[#C81E4A]" />;
+  if (estado === "erro") return <XCircle className="h-5 w-5 text-[var(--pp-danger)]" />;
   return <Circle className="h-5 w-5 text-[var(--pp-text-muted)]" />;
 }
 
@@ -515,9 +515,9 @@ function HistoricoReleasesSecao() {
 
 // Uma linha das conferências antes de publicar.
 const CONFERENCIA = {
-  ok: [CheckCircle2, "text-[#5E8C31]"],
-  erro: [XCircle, "text-[#C81E4A]"],
-  info: [Info, "text-[#012E46]"],
+  ok: [CheckCircle2, "text-[var(--pp-success)]"],
+  erro: [XCircle, "text-[var(--pp-danger)]"],
+  info: [Info, "text-[var(--pp-info)]"],
   andando: [Loader2, "animate-spin text-[#012E46]"],
 };
 function Conferencia({ estado, children }) {
@@ -876,7 +876,7 @@ export default function AtualizarProducaoAdmin({ onIrVersoes = null }) {
                 onChange={(e) => { setAgendarQuando(e.target.value); setAgendarErro(""); }}
                 className="w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none focus:border-[#012E46] focus:ring-2 focus:ring-[rgba(1,46,70,0.12)]" />
               <span className="mt-1 block text-xs text-[var(--pp-text-muted)]">Mínimo de 5 minutos a partir de agora.</span>
-              {agendarErro && <span role="alert" className="mt-1 block text-xs font-semibold text-[#C81E4A]">{agendarErro}</span>}
+              {agendarErro && <span role="alert" className="mt-1 block text-xs font-semibold text-[var(--pp-danger)]">{agendarErro}</span>}
             </label>
             <div className="mt-5 flex gap-3">
               <PrimeButton onClick={() => setAgendarAberto(false)} disabled={agendando} variante="ghost" className="flex-1">Cancelar</PrimeButton>

@@ -24,7 +24,7 @@ export default function RecebimentoDaFormaModal({ forma, atual, supabase, lojaId
   return (
     <PrimeModal titulo={`Taxa e prazo: ${forma.nome}`} subtitulo="Para o Financeiro mostrar o dinheiro no dia em que cai, já sem a taxa." onFechar={onFechar} maxWidth="max-w-md"
       footer={<>
-        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-sm font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-3 py-2 text-sm font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
         <PrimeButton variante="ghost" onClick={onFechar}>Cancelar</PrimeButton>
         <PrimeButton data-testid="recebimento-salvar" onClick={salvar} disabled={t == null || p == null || !diaValido} carregando={salvando}>Salvar</PrimeButton>
       </>}>
@@ -33,8 +33,8 @@ export default function RecebimentoDaFormaModal({ forma, atual, supabase, lojaId
         <CampoTexto rotulo="Cai em quantos dias" inputMode="numeric" value={prazo} onChange={(e) => setPrazo(e.target.value)} placeholder="Ex.: 30" />
         <CampoTexto rotulo="Vale para vendas a partir de" type="date" max={hoje} value={desde} onChange={(e) => setDesde(e.target.value)} className="sm:col-span-2" />
       </div>
-      {t == null && <p className="mt-2 text-xs font-semibold text-[#C81E4A]">A taxa vai de 0 a 99,99, com até duas casas.</p>}
-      {p == null && <p className="mt-2 text-xs font-semibold text-[#C81E4A]">O prazo vai de 0 a 365 dias.</p>}
+      {t == null && <p className="mt-2 text-xs font-semibold text-[var(--pp-danger)]">A taxa vai de 0 a 99,99, com até duas casas.</p>}
+      {p == null && <p className="mt-2 text-xs font-semibold text-[var(--pp-danger)]">O prazo vai de 0 a 365 dias.</p>}
       {t != null && p != null && (t > 0 || p > 0) && (
         <p className="mt-4 text-sm text-[var(--pp-text-body)]">Numa venda de {formatCurrency(100)}, entram <b className="font-semibold">{formatCurrency(100 - t)}</b> {p > 0 ? `${p} ${p === 1 ? "dia" : "dias"} depois` : "no mesmo dia"}.</p>
       )}

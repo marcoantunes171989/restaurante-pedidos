@@ -25,7 +25,7 @@ export default function CorrigirFormaModal({ parcela, formas, supabase, onCorrig
   return (
     <PrimeModal titulo="Corrigir forma de pagamento" subtitulo={[parcela.venda.referencia, parcela.venda.mesa, formatCurrency(parcela.valor)].filter(Boolean).join(" · ")} onFechar={onFechar} maxWidth="max-w-md"
       footer={<>
-        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-3 py-2 text-sm font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="w-full rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-3 py-2 text-sm font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
         <PrimeButton variante="ghost" onClick={onFechar} disabled={gravando}>Cancelar</PrimeButton>
         <PrimeButton data-testid="corrigir-gravar" onClick={gravar} disabled={!pode} carregando={gravando}>Corrigir</PrimeButton>
       </>}>
@@ -45,7 +45,7 @@ export default function CorrigirFormaModal({ parcela, formas, supabase, onCorrig
         <ul className="list-disc space-y-1 pl-5 text-xs text-[var(--pp-text-muted)]">
           <li>O valor e o total da venda não mudam. O caixa, os relatórios e o Financeiro passam a usar a forma certa.</li>
           <li>A correção fica no histórico, com seu nome, e não pode ser apagada.</li>
-          {parcela.venda.comNota && <li className="font-semibold text-[#C81E4A]">Esta venda tem nota fiscal, que continua com a forma antiga: avise o contador.</li>}
+          {parcela.venda.comNota && <li className="font-semibold text-[var(--pp-danger)]">Esta venda tem nota fiscal, que continua com a forma antiga: avise o contador.</li>}
         </ul>
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
       </form>

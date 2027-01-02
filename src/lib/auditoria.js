@@ -4,10 +4,10 @@ const AUDIT_ACAO = { login: { l: "Login realizado" }, logout: { l: "Logout reali
 
 // Níveis de risco e suas cores oficiais (verde / laranja / vermelho — duas intensidades)
 export const AUDIT_RISCO = {
-  baixo:   { label: "Baixo",   classes: "border-[#5E8C31]/30 bg-[#5E8C31]/10 text-[#3F6420]", dot: "bg-[#5E8C31]" },
+  baixo:   { label: "Baixo",   classes: "border-[#15803D]/30 bg-[#15803D]/10 text-[var(--pp-success-text)]", dot: "bg-[var(--pp-success)]" },
   medio:   { label: "Médio",   classes: "border-[#F38525]/40 bg-[#F38525]/10 text-[#012E46]", dot: "bg-[#F38525]" },
-  alto:    { label: "Alto",    classes: "border-[#C81E4A]/25 bg-[#C81E4A]/[0.06] text-[#A0173B]", dot: "bg-[#C81E4A]/70" },
-  critico: { label: "Crítico", classes: "border-[#C81E4A]/40 bg-[#C81E4A]/10 text-[#A0173B]", dot: "bg-[#C81E4A]" },
+  alto:    { label: "Alto",    classes: "border-[#DC2626]/25 bg-[#DC2626]/[0.06] text-[var(--pp-danger-text)]", dot: "bg-[#DC2626]/70" },
+  critico: { label: "Crítico", classes: "border-[#DC2626]/40 bg-[#DC2626]/10 text-[var(--pp-danger-text)]", dot: "bg-[var(--pp-danger)]" },
 };
 export const RISCO_PESO = { baixo: 0, medio: 1, alto: 2, critico: 3 };
 

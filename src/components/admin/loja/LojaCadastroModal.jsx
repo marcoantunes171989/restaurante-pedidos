@@ -32,7 +32,7 @@ import { PrimeButton, BotaoIcone } from "../../Prime.jsx";
 
 const LBL = "mb-1 block text-xs font-semibold text-[var(--pp-text)]";
 const INP = "w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none transition focus:border-[#012E46] placeholder:text-[var(--pp-text-muted)]";
-const INP_ERR = "border-[#C81E4A] focus:border-[#C81E4A]";
+const INP_ERR = "border-[var(--pp-danger)] focus:border-[var(--pp-danger)]";
 const INP_FALTA = "border-[#F38525] bg-[rgba(243,133,37,0.04)] focus:border-[#F38525]"; // obrigatório para emitir e ainda em branco
 
 // email estrutural simples (não consulta MX)
@@ -298,7 +298,7 @@ function LojaCadastroModal({
   // contagem de erros por aba (badges)
   const errosPorAba = {};
   for (const c of Object.keys(erros)) { if (erros[c]) { const a = CAMPO_ABA[c]; errosPorAba[a] = (errosPorAba[a] || 0) + 1; } }
-  const barra = pct >= 100 ? "#5E8C31" : pct >= 60 ? "#F38525" : "#C81E4A";
+  const barra = pct >= 100 ? "#15803D" : pct >= 60 ? "#F38525" : "#DC2626";
   const inpCls = (campo) => `${INP}${erros[campo] ? " " + INP_ERR : emissaoLigada && faltaObrig(campo) ? " " + INP_FALTA : ""}`;
 
   return (
@@ -344,7 +344,7 @@ function LojaCadastroModal({
               <button key={t.id} role="tab" aria-selected={ativo} id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} onClick={() => setAba(t.id)}
                 className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-3 text-[13px] font-semibold transition ${ativo ? "border-[#012E46] text-[#012E46]" : "border-transparent text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"}`}>
                 <t.Icone className="h-4 w-4 shrink-0" aria-hidden="true" />{t.rotulo}
-                {nErro > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#C81E4A] px-1 text-xs font-semibold text-white">{nErro}</span>}
+                {nErro > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[var(--pp-danger)] px-1 text-xs font-semibold text-white">{nErro}</span>}
                 {nErro === 0 && (faltaPorAba[t.id] || 0) > 0 && <span title="Campos obrigatórios para emitir nota que ainda faltam nesta aba" className="grid h-4 min-w-4 place-items-center rounded-full bg-[var(--pp-destaque)] px-1 text-xs font-semibold text-[#012E46]">{faltaPorAba[t.id]}</span>}
               </button>
             );
@@ -360,7 +360,7 @@ function LojaCadastroModal({
               {/* ══ EMPRESA ══ */}
               {aba === "empresa" && (
                 <div role="tabpanel" id="panel-empresa" aria-labelledby="tab-empresa" className="grid gap-3 sm:grid-cols-2">
-                  <div><label htmlFor="lc-nome" className={LBL}>Nome da empresa no Pedido Prime *{chips("nome")}</label><input id="lc-nome" value={form.nome} onChange={(e) => setField("nome", e.target.value)} aria-invalid={!!erros.nome} className={inpCls("nome")} placeholder="Ex.: Pizzaria Bella" />{erros.nome && <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{erros.nome}</p>}</div>
+                  <div><label htmlFor="lc-nome" className={LBL}>Nome da empresa no Pedido Prime *{chips("nome")}</label><input id="lc-nome" value={form.nome} onChange={(e) => setField("nome", e.target.value)} aria-invalid={!!erros.nome} className={inpCls("nome")} placeholder="Ex.: Pizzaria Bella" />{erros.nome && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erros.nome}</p>}</div>
                   <div><label htmlFor="lc-razao" className={LBL}>Razão Social{chips("razaoSocial")}</label><input id="lc-razao" value={form.razaoSocial} onChange={(e) => setField("razaoSocial", e.target.value)} className={inpCls("razaoSocial")} placeholder="Razão social do emitente" /></div>
                   <div><label htmlFor="lc-fantasia" className={LBL}>Nome Fantasia{chips("nomeFantasia")}</label><input id="lc-fantasia" value={form.nomeFantasia} onChange={(e) => setField("nomeFantasia", e.target.value)} className={INP} placeholder={form.nome} /></div>
                   <div>
@@ -371,8 +371,8 @@ function LojaCadastroModal({
                       const v = d.length === 14 ? validarDocumentoFiscal(d) : null;
                       if (v?.valido && v.tipo === "cnpj" && d !== ultimoCnpjRef.current) buscarCnpj(d); // só quando o usuário digita (não ao abrir)
                     }} aria-invalid={!!erros.documento} className={`${inpCls("documento")} font-mono`} placeholder="00.000.000/0000-00 ou 000.000.000-00" />
-                    {erros.documento ? <p className="mt-1 text-xs font-semibold text-[#C81E4A]"><X className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erros.documento}</p>
-                      : docValidacao ? <p className={`mt-1 text-xs font-semibold ${docValidacao.valido ? "text-[#3F6420]" : "text-[#C81E4A]"}`}>{docValidacao.valido ? <Check className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /> : <X className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />}{docValidacao.motivo}</p> : null}
+                    {erros.documento ? <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]"><X className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erros.documento}</p>
+                      : docValidacao ? <p className={`mt-1 text-xs font-semibold ${docValidacao.valido ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>{docValidacao.valido ? <Check className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /> : <X className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />}{docValidacao.motivo}</p> : null}
                     {docAlfanumerico && <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Documento alfanumérico — letras preservadas.</p>}
                   </div>
                   <div className="sm:col-span-2" data-testid="painel-cnpj">
@@ -383,7 +383,7 @@ function LojaCadastroModal({
                       </PrimeButton>
                       <span className="text-xs text-[var(--pp-text-muted)]">Digitar o CNPJ preenche os campos em branco; o botão atualiza TODOS os campos com os dados públicos da Receita Federal (menos Inscrição Estadual, Inscrição Municipal e o nome no sistema). Só o CNPJ é enviado ao serviço de consulta (BrasilAPI).</span>
                     </div>
-                    {resultadoCnpj && !resultadoCnpj.ok && <p role="alert" className="mt-2 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">{resultadoCnpj.motivo}</p>}
+                    {resultadoCnpj && !resultadoCnpj.ok && <p role="alert" className="mt-2 rounded-xl border border-[rgba(220,38,38,0.25)] bg-[rgba(220,38,38,0.06)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger-text)]">{resultadoCnpj.motivo}</p>}
                     {resultadoCnpj?.ok && (
                       <div role="status" className="mt-2 space-y-1.5 rounded-xl border border-[var(--pp-border)] bg-[rgba(1,46,70,0.035)] px-3 py-2.5 text-xs text-[var(--pp-text)]">
                         <p className="font-semibold text-[#012E46]">{resultadoCnpj.preenchidos.length ? `${resultadoCnpj.sobrescreveu ? "Atualizei" : "Preenchi"} ${resultadoCnpj.preenchidos.length} campo(s) com os dados da Receita.` : "Nenhum campo precisou ser preenchido: o cadastro já está igual à Receita."}</p>
@@ -397,11 +397,11 @@ function LojaCadastroModal({
                             <PrimeButton onClick={usarDadosDaReceita} variante="ghost" compacto className="mt-1.5">Usar os dados da Receita nestes campos</PrimeButton>
                           </div>
                         )}
-                        {resultadoCnpj.avisos.map((a) => <p key={a} className={`font-semibold ${/Situação cadastral/.test(a) ? "text-[#C81E4A]" : "text-[var(--pp-text-muted)]"}`}>{/Situação cadastral/.test(a) ? <TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /> : <Info className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />}{a}</p>)}
+                        {resultadoCnpj.avisos.map((a) => <p key={a} className={`font-semibold ${/Situação cadastral/.test(a) ? "text-[var(--pp-danger)]" : "text-[var(--pp-text-muted)]"}`}>{/Situação cadastral/.test(a) ? <TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" /> : <Info className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />}{a}</p>)}
                       </div>
                     )}
                   </div>
-                  <div><label htmlFor="lc-ie" className={LBL}>Inscrição Estadual{chips("inscricaoEstadual")}</label><input id="lc-ie" value={form.inscricaoEstadual} onChange={(e) => setField("inscricaoEstadual", limparInscricaoEstadual(e.target.value))} aria-invalid={!!erros.inscricaoEstadual} className={inpCls("inscricaoEstadual")} placeholder="Só números, ou ISENTO" />{erros.inscricaoEstadual ? <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{erros.inscricaoEstadual}</p> : <p className="mt-1 text-xs text-[var(--pp-text-muted)]">De 2 a 14 números.</p>}</div>
+                  <div><label htmlFor="lc-ie" className={LBL}>Inscrição Estadual{chips("inscricaoEstadual")}</label><input id="lc-ie" value={form.inscricaoEstadual} onChange={(e) => setField("inscricaoEstadual", limparInscricaoEstadual(e.target.value))} aria-invalid={!!erros.inscricaoEstadual} className={inpCls("inscricaoEstadual")} placeholder="Só números, ou ISENTO" />{erros.inscricaoEstadual ? <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erros.inscricaoEstadual}</p> : <p className="mt-1 text-xs text-[var(--pp-text-muted)]">De 2 a 14 números.</p>}</div>
                   <div><label htmlFor="lc-im" className={LBL}>Inscrição Municipal{chips("inscricaoMunicipal")}</label><input id="lc-im" value={form.inscricaoMunicipal} onChange={(e) => setField("inscricaoMunicipal", e.target.value.slice(0, 20))} className={INP} /></div>
                   <div><label htmlFor="lc-cnae" className={LBL}>CNAE Principal{chips("cnaePrincipal")}</label><input id="lc-cnae" value={mascaraCnae(form.cnaePrincipal)} onChange={(e) => setField("cnaePrincipal", soDig(e.target.value).slice(0, 7))} className={`${INP} font-mono`} placeholder="0000-0/00" /></div>
                   <div><label htmlFor="lc-seg" className={LBL}>Segmento do estabelecimento{chips("segmento")}</label>
@@ -427,7 +427,7 @@ function LojaCadastroModal({
                     <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs text-[var(--pp-text)] sm:grid-cols-3">
                       {[["CNPJ/CPF", "CNPJ/CPF"], ["Razão Social", "Razão Social"], ["Inscrição Estadual", "Inscrição Estadual"], ["Regime Tributário (CRT)", "Regime Tributário (CRT)"], ["Endereço", "Logradouro"], ["Código IBGE do Município", "Código IBGE do Município"], ["UF", "UF"], ["Série NFC-e", "Série NFC-e"]].map(([lbl, chave]) => {
                         const pend = pendencias.includes(chave);
-                        return <span key={lbl} className="flex items-center gap-1.5">{pend ? <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-[var(--pp-destaque)]" aria-label="Pendente" /> : <Check className="h-3.5 w-3.5 shrink-0 text-[#3F6420]" aria-label="Preenchido" />}{lbl}</span>;
+                        return <span key={lbl} className="flex items-center gap-1.5">{pend ? <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-[var(--pp-destaque)]" aria-label="Pendente" /> : <Check className="h-3.5 w-3.5 shrink-0 text-[var(--pp-success)]" aria-label="Preenchido" />}{lbl}</span>;
                       })}
                     </div>
                     <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Homologação/produção exigem o cadastro fiscal mínimo completo.</p>
@@ -445,7 +445,7 @@ function LojaCadastroModal({
               {/* ══ ENDEREÇO & CONTATO ══ */}
               {aba === "endereco" && (
                 <div role="tabpanel" id="panel-endereco" aria-labelledby="tab-endereco" className="grid gap-3 sm:grid-cols-2">
-                  <div><label htmlFor="lc-cep" className={LBL}>CEP{chips("cep")}</label><input id="lc-cep" inputMode="numeric" value={mascaraCep(form.cep)} onChange={(e) => setField("cep", soDig(e.target.value).slice(0, 8))} aria-invalid={!!erros.cep} className={`${inpCls("cep")} font-mono`} placeholder="00000-000" />{erros.cep && <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{erros.cep}</p>}</div>
+                  <div><label htmlFor="lc-cep" className={LBL}>CEP{chips("cep")}</label><input id="lc-cep" inputMode="numeric" value={mascaraCep(form.cep)} onChange={(e) => setField("cep", soDig(e.target.value).slice(0, 8))} aria-invalid={!!erros.cep} className={`${inpCls("cep")} font-mono`} placeholder="00000-000" />{erros.cep && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erros.cep}</p>}</div>
                   <div><label htmlFor="lc-uf" className={LBL}>UF{chips("uf")}</label>
                     <select id="lc-uf" value={form.uf || ""} onChange={(e) => setField("uf", e.target.value)} className={inpCls("uf")}>
                       <option value="">—</option>{UFS.map((u) => <option key={u} value={u}>{u}</option>)}
@@ -457,9 +457,9 @@ function LojaCadastroModal({
                   <div><label htmlFor="lc-comp" className={LBL}>Complemento{chips("complemento")}</label><input id="lc-comp" value={form.complemento} onChange={(e) => setField("complemento", e.target.value)} className={INP} /></div>
                   <div><label htmlFor="lc-bairro" className={LBL}>Bairro{chips("bairro")}</label><input id="lc-bairro" value={form.bairro} onChange={(e) => setField("bairro", e.target.value)} className={inpCls("bairro")} /></div>
                   <div><label htmlFor="lc-mun" className={LBL}>Município{chips("municipio")}</label><input id="lc-mun" value={form.municipio} onChange={(e) => setField("municipio", e.target.value)} className={inpCls("municipio")} /></div>
-                  <div><label htmlFor="lc-ibge" className={LBL}>Código IBGE do Município{chips("codigoMunicipioIbge")}</label><input id="lc-ibge" inputMode="numeric" value={form.codigoMunicipioIbge} onChange={(e) => setField("codigoMunicipioIbge", soDig(e.target.value).slice(0, 7))} aria-invalid={!!erros.codigoMunicipioIbge} className={`${inpCls("codigoMunicipioIbge")} font-mono`} placeholder="Ex.: 3550308" />{erros.codigoMunicipioIbge && <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{erros.codigoMunicipioIbge}</p>}</div>
-                  <div><label htmlFor="lc-tel" className={LBL}>Telefone{chips("telefoneFiscal")}</label><input id="lc-tel" inputMode="numeric" value={mascaraTelefone(form.telefoneFiscal)} onChange={(e) => setField("telefoneFiscal", soDig(e.target.value).slice(0, 11))} aria-invalid={!!erros.telefoneFiscal} className={inpCls("telefoneFiscal")} placeholder="(00) 00000-0000" />{erros.telefoneFiscal && <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{erros.telefoneFiscal}</p>}</div>
-                  <div><label htmlFor="lc-email" className={LBL}>E-mail fiscal{chips("emailFiscal")}</label><input id="lc-email" type="email" value={form.emailFiscal} onChange={(e) => setField("emailFiscal", e.target.value)} aria-invalid={!!erros.emailFiscal} className={inpCls("emailFiscal")} placeholder="fiscal@empresa.com.br" />{erros.emailFiscal && <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{erros.emailFiscal}</p>}</div>
+                  <div><label htmlFor="lc-ibge" className={LBL}>Código IBGE do Município{chips("codigoMunicipioIbge")}</label><input id="lc-ibge" inputMode="numeric" value={form.codigoMunicipioIbge} onChange={(e) => setField("codigoMunicipioIbge", soDig(e.target.value).slice(0, 7))} aria-invalid={!!erros.codigoMunicipioIbge} className={`${inpCls("codigoMunicipioIbge")} font-mono`} placeholder="Ex.: 3550308" />{erros.codigoMunicipioIbge && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erros.codigoMunicipioIbge}</p>}</div>
+                  <div><label htmlFor="lc-tel" className={LBL}>Telefone{chips("telefoneFiscal")}</label><input id="lc-tel" inputMode="numeric" value={mascaraTelefone(form.telefoneFiscal)} onChange={(e) => setField("telefoneFiscal", soDig(e.target.value).slice(0, 11))} aria-invalid={!!erros.telefoneFiscal} className={inpCls("telefoneFiscal")} placeholder="(00) 00000-0000" />{erros.telefoneFiscal && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erros.telefoneFiscal}</p>}</div>
+                  <div><label htmlFor="lc-email" className={LBL}>E-mail fiscal{chips("emailFiscal")}</label><input id="lc-email" type="email" value={form.emailFiscal} onChange={(e) => setField("emailFiscal", e.target.value)} aria-invalid={!!erros.emailFiscal} className={inpCls("emailFiscal")} placeholder="fiscal@empresa.com.br" />{erros.emailFiscal && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erros.emailFiscal}</p>}</div>
                 </div>
               )}
 
@@ -490,8 +490,8 @@ function LojaCadastroModal({
                           </div>
                           <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{AMBIENTES_NFCE.find((a) => a.valor === (form.nfceAmbiente || "simulacao"))?.nota}</p>
                         </div>
-                        <div><label htmlFor="lc-serie" className={LBL}>Série NFC-e{chips("nfceSerie")}</label><input id="lc-serie" inputMode="numeric" value={form.nfceSerie ?? 1} onChange={(e) => setField("nfceSerie", soDig(e.target.value).slice(0, 3))} aria-invalid={!!erros.nfceSerie} className={`${inpCls("nfceSerie")} font-mono`} /><p className="mt-1 text-xs text-[var(--pp-text-muted)]">1 a 999 (leiaute NFC-e).</p>{erros.nfceSerie && <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{erros.nfceSerie}</p>}</div>
-                        {form.nfceAmbiente === "homologacao" && !homologLiberada && <p className="sm:col-span-2 rounded-xl border border-[rgba(200,30,74,0.25)] bg-[rgba(200,30,74,0.06)] px-3 py-2 text-xs font-semibold text-[#C81E4A]">Não é possível ativar homologação — complete o cadastro fiscal mínimo (aba Fiscal/Endereço).</p>}
+                        <div><label htmlFor="lc-serie" className={LBL}>Série NFC-e{chips("nfceSerie")}</label><input id="lc-serie" inputMode="numeric" value={form.nfceSerie ?? 1} onChange={(e) => setField("nfceSerie", soDig(e.target.value).slice(0, 3))} aria-invalid={!!erros.nfceSerie} className={`${inpCls("nfceSerie")} font-mono`} /><p className="mt-1 text-xs text-[var(--pp-text-muted)]">1 a 999 (leiaute NFC-e).</p>{erros.nfceSerie && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erros.nfceSerie}</p>}</div>
+                        {form.nfceAmbiente === "homologacao" && !homologLiberada && <p className="sm:col-span-2 rounded-xl border border-[rgba(220,38,38,0.25)] bg-[rgba(220,38,38,0.06)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger-text)]">Não é possível ativar homologação — complete o cadastro fiscal mínimo (aba Fiscal/Endereço).</p>}
                       </div>
                     )}
                     <p className="mt-2 text-xs text-[var(--pp-text-muted)]">Situação: <b>{rotuloAmbienteNfce(form.nfceAmbiente)}</b>. Produção liberada após homologação; certificado e CSC serão necessários antes da transmissão à SEFAZ.</p>
@@ -511,7 +511,7 @@ function LojaCadastroModal({
                 <div role="tabpanel" id="panel-operacao" aria-labelledby="tab-operacao" className="grid gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2"><label htmlFor="lc-pfx" className={LBL}>Prefixo da comanda *{chips("prefixo")}</label>
                     <input id="lc-pfx" value={form.prefixo} disabled={!operacaoEditavel} onChange={(e) => setField("prefixo", e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5))} aria-invalid={!!erros.prefixo} className={`${inpCls("prefixo")} font-mono tracking-widest ${!operacaoEditavel ? "opacity-60" : ""}`} placeholder="Ex.: PZB" />
-                    {erros.prefixo ? <p className="mt-1 text-xs font-semibold text-[#C81E4A]">{erros.prefixo}</p>
+                    {erros.prefixo ? <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erros.prefixo}</p>
                       : <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Use de 2 a 5 letras (sem espaços). Comandas: {form.prefixo || "PFX"}-000001…</p>}
                   </div>
                   <div className="sm:col-span-2">
@@ -544,7 +544,7 @@ function LojaCadastroModal({
                       </div>
                     </div>
                     <p className="mt-2 text-xs text-[var(--pp-text-muted)]">PNG, JPG ou WebP · máx. 2 MB · proporção quadrada (1:1). Aparece no tablet do cliente.</p>
-                    {erroLogo && <p className="mt-1 text-xs font-semibold text-[#C81E4A]"><X className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroLogo}</p>}
+                    {erroLogo && <p className="mt-1 text-xs font-semibold text-[var(--pp-danger)]"><X className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroLogo}</p>}
                     {!operacaoEditavel && <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Prefixo, modo de uso e logo são gerenciados pelo administrador da plataforma.</p>}
                   </div>
                 </div>
@@ -555,7 +555,7 @@ function LojaCadastroModal({
 
         {/* Rodapé fixo */}
         <div className="shrink-0 space-y-2 border-t border-[var(--pp-border)] px-5 py-3.5">
-          {erroGeral && <p className="text-xs font-semibold text-[#C81E4A]"><TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroGeral}</p>}
+          {erroGeral && <p className="text-xs font-semibold text-[var(--pp-danger)]"><TriangleAlert className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{erroGeral}</p>}
           <div className="flex gap-2">
             <PrimeButton onClick={fecharComGuarda} variante="ghost">Cancelar</PrimeButton>
             <PrimeButton onClick={salvar} disabled={carregando || uploadando} carregando={salvando} className="flex-1">{salvando ? "Salvando…" : ehEdicao ? "Salvar alterações" : "Cadastrar empresa"}</PrimeButton>

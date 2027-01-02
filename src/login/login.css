@@ -29,9 +29,9 @@
 .pp-login-shell .lg-caixa input::placeholder{color:#66717F;font-weight:400;letter-spacing:normal}
 .pp-login-shell .lg-caixa input:focus{border-color:#012E46;box-shadow:0 0 0 3px rgba(1,46,70,.1)}
 .pp-login-shell .lg-caixa.lg-com-acao input{padding-right:56px}
-.pp-login-shell .lg-caixa.lg-valido input{border-color:#2F9E52}
+.pp-login-shell .lg-caixa.lg-valido input{border-color:var(--pp-success)}
 .pp-login-shell .lg-caixa.lg-erro input{border-color:var(--login-error);background:#FFF7F3}
-.lg-caixa>svg{position:absolute;right:16px;top:17px;color:#2F9E52;pointer-events:none}
+.lg-caixa>svg{position:absolute;right:16px;top:17px;color:var(--pp-success);pointer-events:none}
 .lg-olho{position:absolute;right:5px;top:5px;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:#5B6577}
 .lg-olho:hover{background:#F0F4F6;color:#012E46}
 .lg-nota{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;line-height:20px}

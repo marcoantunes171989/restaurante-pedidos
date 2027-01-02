@@ -22,18 +22,22 @@ criar outros tons.
 
 ## Situação
 
-| Situação | Valor oficial | No código hoje |
-|---|---|---|
-| Sucesso | `#15803D` | `--pp-success` `#2F9E52`; texto `#1F7A3D` |
-| Erro | `#DC2626` | `--pp-danger` `#C81E4A`; `#B4234D` no visual de referência |
-| Informação | `#2563EB` | `--pp-info` petróleo |
-| Atenção | Laranja da marca (`#D97706` aguarda decisão) | `--pp-warning` laranja; texto petróleo |
+| Situação | Cor | Token | Letra sobre o fundo suave |
+|---|---|---|---|
+| Sucesso | `#15803D` | `--pp-success` | `--pp-success-text` `#166534` |
+| Erro | `#DC2626` | `--pp-danger` | `--pp-danger-text` `#B91C1C` |
+| Informação | `#2563EB` | `--pp-info` | `--pp-info-text` `#1D4ED8` |
+| Atenção | Laranja da marca `#F38525` | `--pp-warning` | `--pp-warning-text` petróleo |
 
-Os valores oficiais foram aprovados em 01/01/2027 e entram no código de uma vez, na etapa dos componentes. Até lá, usar o
-token, nunca o código da cor: assim a tela muda junto.
+Decisão do dono em 01/01/2027. O laranja da marca é o único laranja do sistema: `#D97706` não é usado.
 
-`--pp-info` também pinta dados e elementos institucionais. Na troca, esses usos passam para `--pp-petroleo`; só aviso
-informativo fica azul.
+- Sobre branco, a letra usa a cor cheia. Sobre o fundo suave (`--pp-*-soft`), usa o token `-text`, porque ali a cor cheia
+  fica abaixo de 4,5:1. Borda: `--pp-danger-border` e `--pp-success-border`.
+- Informação é só aviso informativo. Pedido recebido e conta em aberto são andamento: petróleo (`--pp-petroleo-soft`).
+- Sempre pelo token. O código da cor só entra em desenho que não lê token (mapa, `canvas`, série de gráfico) e em classe
+  com opacidade (`bg-[#DC2626]/10`).
+- O cardápio e o tablet do cliente usam os mesmos valores em `--client-success` e `--client-error`.
+- Ficaram de fora: impressão, site, cores das etapas do funil e a cor de cada módulo no celular do garçom.
 
 Cor de situação nunca é decoração e vem sempre com texto ou ícone.
 

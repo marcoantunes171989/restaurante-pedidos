@@ -35,7 +35,7 @@ const PAGAMENTOS_NA_LISTA = 30;
 // Cores de texto e peças de estilo repetidas no resumo.
 const COR = {
   azul: "text-[#012E46]",
-  verde: "text-[#1F7A3D]",
+  verde: "text-[var(--pp-success)]",
   destaque: "text-[var(--pp-primary-text)]",
   normal: "text-[var(--pp-text)]",
   corpo: "text-[var(--pp-text-body)]",

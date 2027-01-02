@@ -236,8 +236,8 @@ export function montarFilasImpressaoPedido(pedido, ctx = {}, origem = "sistema")
 const CHIP_NEUTRO = "bg-[#EDF0F4] text-[#52606D]";
 const STATUS_IMPRESSAO = new Map([
   ["pendente", { label: "Pendente", chip: "bg-[#FBEFC4] text-[#012E46]" }],
-  ["impresso", { label: "Impresso", chip: "bg-[#DFF3E6] text-[#1F7A3D]" }],
-  ["erro", { label: "Erro", chip: "bg-[#FDE8E8] text-[#B42318]" }],
+  ["impresso", { label: "Impresso", chip: "bg-[#DFF3E6] text-[var(--pp-success-text)]" }],
+  ["erro", { label: "Erro", chip: "bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]" }],
   ["cancelado", { label: "Cancelado", chip: CHIP_NEUTRO }],
   ["reimpresso", { label: "Reimpresso", chip: "bg-[#E0F0F4] text-[#012E46]" }],
 ]);

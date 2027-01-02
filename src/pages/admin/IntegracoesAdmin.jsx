@@ -24,7 +24,7 @@ const ROTULO = "text-[13px] text-[var(--pp-text-muted)]";
 
 const TOM = { ok: "ok", atencao: "destaque", neutro: "neutro" };
 const NIVEL = { critico: ["Crítico", "erro"], atencao: ["Atenção", "destaque"], info: ["Aviso", "neutro"] };
-const COR_LIMITE = { ok: "#012E46", atencao: "#F38525", estourado: "#C81E4A" };
+const COR_LIMITE = { ok: "#012E46", atencao: "#F38525", estourado: "#DC2626" };
 
 const Selo = ({ tom = "neutro", children }) => <Situacao tom={TOM[tom]}>{children}</Situacao>;
 
@@ -107,7 +107,7 @@ function ServicoDaLoja({ loja, servico, onSalvar }) {
       </div>
       <p className="mt-2 text-xs text-[var(--pp-text-body)]">
         <b className="font-semibold text-[#012E46]">{fmtNumero(servico.uso)}</b> {servico.unidade} no período
-        {servico.falhas > 0 && <span className="text-[#C81E4A]"> · {fmtNumero(servico.falhas)} com falha</span>}
+        {servico.falhas > 0 && <span className="text-[var(--pp-danger)]"> · {fmtNumero(servico.falhas)} com falha</span>}
         {" · "}<b className="font-semibold text-[#012E46]">{fmtNumero(servico.usadoMes)}</b> neste mês
       </p>
       {servico.limite && (
@@ -332,7 +332,7 @@ export default function IntegracoesAdmin({ cliente = supabase }) {
 
       <FiltroPeriodo valor={periodo} onMudar={setPeriodo} ini={ini} fim={fim} onIni={setIni} onFim={setFim} className="lg:w-fit" />
 
-      {erro && <p role="alert" className="rounded-xl bg-[#FDECEF] px-4 py-3 text-sm font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p role="alert" className="rounded-xl bg-[var(--pp-danger-soft)] px-4 py-3 text-sm font-semibold text-[var(--pp-danger-text)]">{erro}</p>}
       {carregando && !dados && !erro && <CarregandoTexto />}
 
       {dados && (

@@ -144,7 +144,7 @@ function CartaoDoCupom({ o, nome, aoAbrir }) {
       </div>
       <div className="text-right shrink-0">
         <p className="text-sm font-semibold text-[var(--pp-text)]">{qtd} un</p>
-        <p className="text-sm font-semibold text-[#1F7A3D]">{formatCurrency(valor)}</p>
+        <p className="text-sm font-semibold text-[var(--pp-success)]">{formatCurrency(valor)}</p>
       </div>
       <PrimeButton onClick={aoAbrir} title="Ver cupom não fiscal (imprimir / WhatsApp)"
         variante="ghost" className="shrink-0">Cupom</PrimeButton>

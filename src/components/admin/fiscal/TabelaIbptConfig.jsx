@@ -117,7 +117,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
             : <>A Lei 12.741/2012 exige informar ao consumidor o valor aproximado dos tributos. Esta tabela vale para <b>todas as lojas do mesmo estado</b> e tem prazo de validade: vencida, a nota sai <b>sem</b> o valor.</>}
         </p>
         {carregando && <CarregandoTexto className="mt-3" />}
-        {erro && <p role="alert" className="mt-3 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+        {erro && <p role="alert" className="mt-3 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
         {!carregando && !erro && !conectada && !toleradaAte && semTabelaDaLoja && (
           <p role="alert" className="mt-3 rounded-xl bg-[#FEF3E2] px-3 py-2 text-xs font-semibold text-[#012E46]">
             Não há tabela IBPT para {ufLoja}: as notas estão saindo sem o valor aproximado dos tributos.
@@ -207,7 +207,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
             )}
 
             {conferencia.bloqueios.length > 0 && (
-              <ul role="alert" className="space-y-1 rounded-xl bg-[#FDE8EE] p-3 text-xs font-semibold text-[#C81E4A]">
+              <ul role="alert" className="space-y-1 rounded-xl bg-[#FDE8EE] p-3 text-xs font-semibold text-[var(--pp-danger)]">
                 {conferencia.bloqueios.map((b) => <li key={b}><CircleX className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />{b}</li>)}
               </ul>
             )}
@@ -227,7 +227,7 @@ export default function TabelaIbptConfig({ supabase, lojaInfo }) {
             </div>
           </div>
         )}
-        {msg && <p role="status" className={`mt-3 text-xs font-semibold ${msg.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{msg.texto}</p>}
+        {msg && <p role="status" className={`mt-3 text-xs font-semibold ${msg.tipo === "erro" ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{msg.texto}</p>}
       </section>
     </div>
   );

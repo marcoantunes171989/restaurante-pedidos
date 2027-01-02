@@ -73,15 +73,15 @@ export const mensagemDeComandaDeOutraLoja = (codigo, prefixoLoja, lojaNome) =>
   `Comanda inválida! Esta comanda (${prefixoDaComanda(codigo)}) não pertence à ${lojaNome || "loja atual"} (${prefixoLoja}). Verifique a comanda do estabelecimento atual.`;
 
 const BORDA_DO_MODAL = {
-  sucesso: "border-[#1F7A3D] bg-white",
+  sucesso: "border-[var(--pp-success)] bg-white",
   erro: "border-[var(--pp-border)] bg-white",
 };
 export const BORDA_PADRAO_DO_MODAL = "border-[var(--pp-border)] bg-white";
 export const bordaDoModal = (status) => BORDA_DO_MODAL[status] || BORDA_PADRAO_DO_MODAL;
 
 const BARRA_DE_MENSAGEM = {
-  sucesso: "text-[#1F7A3D] bg-[rgba(31,122,61,0.08)]",
-  erro: "text-[#C81E4A] bg-[rgba(200,30,74,0.06)]",
+  sucesso: "text-[var(--pp-success-text)] bg-[rgba(21,128,61,0.08)]",
+  erro: "text-[var(--pp-danger-text)] bg-[rgba(220,38,38,0.06)]",
   lendo: "text-[var(--pp-petroleo)] bg-[rgba(1,46,70,0.04)]",
 };
 export const barraDeMensagem = (status) => BARRA_DE_MENSAGEM[status] || "text-[var(--pp-text-muted)]";

@@ -12,7 +12,7 @@ import { categoriaPadrao, convenioRecebido, diaDoDinheiro, haConvenioNaoConferid
 import { metaDoPeriodo } from "../../../lib/metaFaturamento.js";
 import { MOTIVOS_DE_CANCELAMENTO } from "../../../lib/motivosCancelamento.js";
 import { dataLocal, diasAte } from "../../../lib/periodos.js";
-import { inteiro, pct, reais } from "./formatos.js";
+import { inteiro, pct, reais } from "../../../components/painel/valores.js";
 import { graficosDoPainel, listasDoPainel } from "./graficosDoPainel.js";
 
 const SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];

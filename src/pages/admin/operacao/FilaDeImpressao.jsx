@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { rotuloStatusImpressao } from "../../../lib/impressaoCozinha";
 import { imprimirFilaProducao } from "../../pdv/pdvCuponsTermicos";
-import { inteiro } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Alerta, Botao, Faixas, Linha, Quadro, Tela, Vazio, VerMais } from "./Pecas.jsx";
-import { useAosPoucos } from "./lista.js";
+import { inteiro } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Alerta, Botao, Faixas, Linha, Quadro, Tela, Vazio, VerMais } from "../../../components/painel/Pecas.jsx";
+import { useAosPoucos } from "../../../components/painel/lista.js";
 import { nomeDaMesa } from "./comandas.js";
 
 const UNIDADE = ["impressão", "impressões"];

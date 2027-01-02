@@ -141,7 +141,7 @@ export default function LicencasAdmin({ lojas = [], usuarios = [], setLicencaEmp
                     {aberto === l.id && (
                       <div className="mt-2 border-t border-[var(--pp-border)] pt-3" data-testid="licenca-historico">
                         {historico.status === "carregando" && <CarregandoTexto rotulo="Carregando histórico…" />}
-                        {historico.status === "erro" && <p className="text-xs text-[#C81E4A]">Não foi possível carregar o histórico agora.</p>}
+                        {historico.status === "erro" && <p className="text-xs text-[var(--pp-danger)]">Não foi possível carregar o histórico agora.</p>}
                         {historico.status === "ok" && historico.itens.length === 0 && <p className="text-xs text-[var(--pp-text-muted)]">Nenhum registro de licença ainda.</p>}
                         {historico.status === "ok" && historico.itens.length > 0 && (
                           <ul className="space-y-2">

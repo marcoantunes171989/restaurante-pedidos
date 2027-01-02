@@ -123,8 +123,8 @@ export default function AtualizacoesFiscais({ supabase, lojaId = null }) {
         <p>{ultima ? `Fontes oficiais lidas em ${diaHora(ultima)}.` : "As fontes oficiais ainda não foram lidas."}</p>
         {falhas.length > 0 && <p className="font-semibold text-[#8A5200]" data-testid="fontes-nao-lidas">{admin ? `Fonte não lida: ${falhas.join("; ")}.` : "Alguma fonte oficial não respondeu."} Pode haver novidade que ainda não aparece aqui.</p>}
       </div>
-      {erro && <p role="alert" className="text-sm font-semibold text-[#C81E4A]">{erro}</p>}
-      {recado && <p role="status" className="text-sm font-semibold text-[#1F7A3D]">{recado}</p>}
+      {erro && <p role="alert" className="text-sm font-semibold text-[var(--pp-danger)]">{erro}</p>}
+      {recado && <p role="status" className="text-sm font-semibold text-[var(--pp-success)]">{recado}</p>}
       {lista.length === 0 && <div className={CLASSE_LISTA}><SemResultado>{VAZIO[atual]}</SemResultado></div>}
       {lista.length > 0 && <ul className={CLASSE_LISTA}>
         {lista.slice(0, limite).map((p) => (

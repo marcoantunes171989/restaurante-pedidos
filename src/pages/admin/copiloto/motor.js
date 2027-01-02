@@ -13,7 +13,7 @@ import {
   resumoVendas, totalPedido, variacaoPct, vendasPorHoraDoDia,
 } from "../../../lib/relatorios/analiseVendas.js";
 import { motivoDoCancelamento } from "../dashboard/dadosDoDashboard.js";
-import { inteiro, pct, quantidade, reais } from "../dashboard/formatos.js";
+import { inteiro, pct, quantidade, reais } from "../../../components/painel/valores.js";
 
 const DIA_MS = 864e5;
 export const DIAS_SEM_COMPRAR = 30;

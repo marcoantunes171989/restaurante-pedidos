@@ -5,7 +5,7 @@ import { PrimeButton } from "../Prime.jsx";
 import { CLASSE_LINHA, CLASSE_LISTA } from "../Lista.jsx";
 
 const TOM = {
-  erro: "border-[#F5C2CD] bg-[#FDECEF] text-[#C81E4A]",
+  erro: "border-[var(--pp-danger-border)] bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]",
   alerta: "border-[#F8D9A8] bg-[#FEF3E2] text-[#012E46]",
 };
 
@@ -16,7 +16,7 @@ export default function AlertasFiscais({ alertas = [], onIr = null }) {
     <div role="alert" aria-label="Alertas fiscais" className={CLASSE_LISTA} data-testid="alertas-fiscais">
       {alertas.map((a) => (
         <div key={a.id} className={CLASSE_LINHA}>
-          <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]"><span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${a.nivel === "erro" ? "bg-[#C81E4A]" : "bg-[var(--pp-laranja)]"}`} aria-hidden="true" />{a.nivel === "erro" && <b className="font-semibold text-[#C81E4A]">Urgente: </b>}{a.texto}</p>
+          <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]"><span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${a.nivel === "erro" ? "bg-[var(--pp-danger)]" : "bg-[var(--pp-laranja)]"}`} aria-hidden="true" />{a.nivel === "erro" && <b className="font-semibold text-[var(--pp-danger)]">Urgente: </b>}{a.texto}</p>
           {onIr && (
             <PrimeButton onClick={() => onIr(a.destino)} variante="ghost" compacto>
               {a.destino === "emissao" ? "Abrir Emissão" : "Ver notas"}

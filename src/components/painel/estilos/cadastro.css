@@ -5,7 +5,7 @@
 .ge-duas{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}.ge-duas>*{min-width:0}
 .ge-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px!important}
 .ge-chips li{display:flex;align-items:center;gap:4px;min-height:36px;padding:0 4px 0 12px;border-radius:12px;background:#F0F4F6;color:var(--pp-petroleo);font-weight:500}
-.dp .ge-chips button{min-width:36px;min-height:36px;border:0;background:none;color:#B4234D;font-weight:600;cursor:pointer}
+.dp .ge-chips button{min-width:36px;min-height:36px;border:0;background:none;color:var(--pp-danger);font-weight:600;cursor:pointer}
 .dp .ge-linha{display:flex;flex-wrap:wrap;gap:8px}.ge-linha>.wz-campo{flex:1 1 140px}
 .ge-ajuste{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;border-top:1px solid #EDF1F3}
 .ge-ajuste>div:first-child{flex:1 1 220px;min-width:0}.ge-ajuste b{display:block}

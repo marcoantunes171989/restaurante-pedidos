@@ -14,8 +14,8 @@ import { PrimeButton, BotaoIcone } from "../../Prime.jsx";
 const PETROLEO = "#012E46";
 const LARANJA = "#F38525";
 const BORDA = "#D1D5DB";
-const VERDE = "#3F6420";
-const VERMELHO = "#C81E4A";
+const VERDE = "#15803D";
+const VERMELHO = "#DC2626";
 const AMBAR = "#F38525";
 
 const ICONES = { ShieldCheck, BadgeCheck, CircleDollarSign, ChefHat, Utensils, Monitor, User };
@@ -132,12 +132,12 @@ export default function UsuarioFormModal({
   const label = "mb-1 block text-sm font-semibold text-[var(--pp-text)]";
   const help = "mt-1 text-xs text-[var(--pp-text-muted)]";
   const inputBase = "min-h-[44px] w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-[var(--pp-text)] outline-none transition placeholder:text-[var(--pp-text-muted)] focus:ring-2 focus:ring-[#012E46]/30 focus:border-[#012E46]";
-  const inputCls = (campo) => `${inputBase} ${mostrar(campo) ? "border-[#C81E4A]" : ""}`;
+  const inputCls = (campo) => `${inputBase} ${mostrar(campo) ? "border-[var(--pp-danger)]" : ""}`;
   const inputStyle = (campo) => (mostrar(campo) ? {} : { borderColor: BORDA });
   const tituloSecao = "mb-1 flex items-center gap-2 text-sm font-semibold text-[#012E46]";
 
   const erroDe = (campo) =>
-    mostrar(campo) ? <p className="mt-1 text-xs text-[#C81E4A]" role="alert">{erros[campo]}</p> : null;
+    mostrar(campo) ? <p className="mt-1 text-xs text-[var(--pp-danger)]" role="alert">{erros[campo]}</p> : null;
 
   return (
     // Celular: folha que ocupa a tela (cantos de cima arredondados); do
@@ -211,7 +211,7 @@ export default function UsuarioFormModal({
                   placeholder="Ex.: Maria Souza" autoComplete="off"
                   aria-invalid={!!mostrar("nome")} aria-describedby={mostrar("nome") ? "uf-nome-err" : undefined}
                   className={inputCls("nome")} style={inputStyle("nome")} />
-                {mostrar("nome") && <p id="uf-nome-err" className="mt-1 text-xs text-[#C81E4A]" role="alert">{erros.nome}</p>}
+                {mostrar("nome") && <p id="uf-nome-err" className="mt-1 text-xs text-[var(--pp-danger)]" role="alert">{erros.nome}</p>}
               </div>
               <div>
                 <label htmlFor="uf-usuario" className={label}>Usuário de acesso *</label>
@@ -225,7 +225,7 @@ export default function UsuarioFormModal({
                     className={`${inputCls("usuario")} pl-9`} style={inputStyle("usuario")} />
                 </div>
                 {mostrar("usuario")
-                  ? <p id="uf-usuario-err" className="mt-1 text-xs text-[#C81E4A]" role="alert">{erros.usuario}</p>
+                  ? <p id="uf-usuario-err" className="mt-1 text-xs text-[var(--pp-danger)]" role="alert">{erros.usuario}</p>
                   : <p className={help}>O login é feito com este usuário e a senha.</p>}
               </div>
               <div className="sm:col-span-2">
@@ -238,7 +238,7 @@ export default function UsuarioFormModal({
                     className={`${inputCls("email")} pl-9`} style={inputStyle("email")} />
                 </div>
                 {mostrar("email")
-                  ? <p id="uf-email-err" className="mt-1 text-xs text-[#C81E4A]" role="alert">{erros.email}</p>
+                  ? <p id="uf-email-err" className="mt-1 text-xs text-[var(--pp-danger)]" role="alert">{erros.email}</p>
                   : <p className={help}>Só para contato. Não é usado para entrar no sistema.</p>}
               </div>
             </div>
@@ -357,7 +357,7 @@ export default function UsuarioFormModal({
           </div>
 
           {erroServidor && (
-            <div className="rounded-lg border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-3 text-sm text-[#C81E4A]" role="alert">{erroServidor}</div>
+            <div className="rounded-lg border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-4 py-3 text-sm text-[var(--pp-danger-text)]" role="alert">{erroServidor}</div>
           )}
           {submitAttempted && !valido && !erroServidor && (
             <p className="text-xs text-[var(--pp-text-muted)]">Preencha os campos obrigatórios destacados para continuar.</p>

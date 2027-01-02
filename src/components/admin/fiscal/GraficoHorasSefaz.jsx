@@ -10,7 +10,7 @@ import { PrimeButton } from "../../Prime.jsx";
 //   - Barras: uma por hora, dividida pelos minutos lidos em cada situação.
 // ════════════════════════════════════════════════════════════
 
-const COR = { operando: "#1F7A3D", instavel: "#E59A0B", indisponivel: "#C81E4A", sem_dados: "#9AA5AD" };
+const COR = { operando: "#15803D", instavel: "#E59A0B", indisponivel: "#DC2626", sem_dados: "#9AA5AD" };
 // Altura de cada situação no desenho (0 = topo, 100 = base).
 const NIVEL = { operando: 16, instavel: 50, indisponivel: 84 };
 const NIVEIS = [["operando", "Opera"], ["instavel", "Instável"], ["indisponivel", "Fora"]];

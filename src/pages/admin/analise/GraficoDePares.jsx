@@ -1,7 +1,7 @@
-import { Mudanca } from "../dashboard/Pecas.jsx";
-import { reais } from "../dashboard/formatos.js";
+import { Mudanca } from "../../../components/painel/Cartao.jsx";
+import { reais } from "../../../components/painel/valores.js";
 import { maiorPonto } from "../dashboard/graficosDoPainel.js";
-import { posicaoDoBalao, useEscolhaDeBarra } from "../dashboard/useEscolhaDeBarra.js";
+import { posicaoDoBalao, useEscolhaDeBarra } from "../../../components/painel/useEscolhaDeBarra.js";
 
 const maiuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 

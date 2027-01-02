@@ -32,7 +32,7 @@ export default function AuditoriaMesmaPessoa({ supabase, lojaId }) {
       detalhe={<>Com <strong>Não</strong>, quem recebeu ou conferiu a tesouraria não valida o próprio recebimento.</>}>
       <EscolhaUnica rotulo="A mesma pessoa pode receber e validar na auditoria?" opcoes={OPCOES} valor={cfg.permitir} disabled={salvando || !cfg.gestao} onChange={escolher} />
       {!cfg.gestao && <p className="text-[13px] text-[var(--pp-text-muted)]">Só a gestão da empresa muda esta opção.</p>}
-      {erro && <p role="alert" className="text-[13px] font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p role="alert" className="text-[13px] font-semibold text-[var(--pp-danger)]">{erro}</p>}
     </LinhaConfig>
   );
 }

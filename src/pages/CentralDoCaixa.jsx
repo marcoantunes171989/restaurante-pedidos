@@ -120,7 +120,7 @@ function ModalConfirmacaoPagamento({
           <p className="mt-3 text-xs text-[var(--pp-text-body)]">Entregar em: <b>{enderecoEmLinha(enderecoDoPedido)}</b></p>
         )}
         {erro && (
-          <p role="alert" className="mt-3 rounded-xl border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>
+          <p role="alert" className="mt-3 rounded-xl border border-[var(--pp-danger-border)] bg-[var(--pp-danger-soft)] px-3 py-2 text-xs font-semibold text-[var(--pp-danger-text)]">{erro}</p>
         )}
         <div className="mt-5 grid grid-cols-2 gap-2">
           <button

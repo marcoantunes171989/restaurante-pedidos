@@ -12,7 +12,7 @@ const HORAS_NO_DIA = 24;
 // caem no sino neutro, nunca em terracota (reservado a ações).
 const VISUAL_POR_TIPO = {
   caixa_aguardando: { Icone: CreditCard, tom: "bg-[var(--pp-warning-soft)] text-[var(--pp-warning-text)]" },
-  novo_pedido: { Icone: ClipboardList, tom: "bg-[var(--pp-info-soft)] text-[var(--pp-info)]" },
+  novo_pedido: { Icone: ClipboardList, tom: "bg-[var(--pp-petroleo-soft)] text-[var(--pp-petroleo)]" },
 };
 const VISUAL_NEUTRO = { Icone: Bell, tom: "bg-[var(--pp-bg)] text-[var(--pp-text-muted)]" };
 export const visualDoTipo = (tipo) => VISUAL_POR_TIPO[tipo] || VISUAL_NEUTRO;

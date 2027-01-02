@@ -7,16 +7,16 @@ import { formatCurrency } from "../../../lib/formatCurrency.js";
 import { dataHora } from "../../../lib/relatorios/historicos.js";
 import { useConsulta } from "../relatorios/useConsulta.js";
 
-const PONTOS = { feito: "bg-[#012E46]", ok: "bg-[#1F7A3D]", perigo: "bg-[#C81E4A]", falta: "border-2 border-[#F38525] bg-white" };
-const SELOS = { validar: ["A validar", "bg-[#E8EDF0] text-[#012E46]"], aguarda: ["Aguarda tesouraria", "bg-[#FFF4E5] text-[#012E46]"], validado: ["Validado", "bg-[#ECFDF3] text-[#1F7A3D]"] };
+const PONTOS = { feito: "bg-[#012E46]", ok: "bg-[var(--pp-success)]", perigo: "bg-[var(--pp-danger)]", falta: "border-2 border-[#F38525] bg-white" };
+const SELOS = { validar: ["A validar", "bg-[#E8EDF0] text-[#012E46]"], aguarda: ["Aguarda tesouraria", "bg-[#FFF4E5] text-[#012E46]"], validado: ["Validado", "bg-[#ECFDF3] text-[var(--pp-success)]"] };
 
 /** O resultado da última ação, sempre à vista: no pé da lista ou da janela. */
 export function AvisoDaAuditoria({ aviso }) {
   const erro = aviso?.tipo === "erro";
   return (
     <>
-      <div role="status">{aviso && !erro && <p className="rounded-xl border border-[#1F7A3D]/30 bg-[#ECFDF3] px-4 py-2.5 text-[13px] font-semibold text-[#1F7A3D]">{aviso.texto}</p>}</div>
-      {erro && <p role="alert" className="rounded-xl border border-[#C81E4A]/40 bg-[#FDF2F5] px-4 py-2.5 text-[13px] font-semibold text-[#7A1230]">{aviso.texto}</p>}
+      <div role="status">{aviso && !erro && <p className="rounded-xl border border-[#15803D]/30 bg-[#ECFDF3] px-4 py-2.5 text-[13px] font-semibold text-[var(--pp-success)]">{aviso.texto}</p>}</div>
+      {erro && <p role="alert" className="rounded-xl border border-[#DC2626]/40 bg-[#FDF2F5] px-4 py-2.5 text-[13px] font-semibold text-[#7A1230]">{aviso.texto}</p>}
     </>
   );
 }

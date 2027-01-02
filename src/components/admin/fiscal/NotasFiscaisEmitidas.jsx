@@ -70,7 +70,7 @@ function PainelEvento({ nota, acao, onFechar, onConcluido, onCancelada, supabase
       <textarea id={`evento-texto-${nota.id}`} rows={cancelar ? 2 : 4} maxLength={max} value={texto} onChange={(e) => setTexto(e.target.value)}
         className="mt-1 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 py-2 text-[13px] text-[var(--pp-text)] outline-none focus:border-[#012E46]" />
       <p className={`text-xs ${erroTexto && texto ? "text-[#012E46]" : "text-[var(--pp-text-muted)]"}`}>{erroTexto && texto ? erroTexto : `${texto.trim().length}/${max} caracteres (mínimo 15).`}</p>
-      {resultado && <p role="status" className={`mt-2 text-xs font-semibold ${resultado.ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{resultado.texto}</p>}
+      {resultado && <p role="status" className={`mt-2 text-xs font-semibold ${resultado.ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>{resultado.texto}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         {!resultado?.ok && !confirmando && (
           <PrimeButton compacto disabled={!!erroTexto} onClick={() => setConfirmando(true)}>{cancelar ? "Cancelar nota" : "Enviar correção"}</PrimeButton>
@@ -129,8 +129,8 @@ function AvisoContingencia({ resumo, supabase, onConcluido }) {
   }
   const urgente = resumo.vencidas > 0;
   return (
-    <div role="alert" className={`rounded-xl border p-3 ${urgente ? "border-[#F5C2CD] bg-[#FDECEF]" : "border-[#F8D9A8] bg-[#FEF3E2]"}`}>
-      <p className={`text-[13px] font-semibold ${urgente ? "text-[#C81E4A]" : "text-[#012E46]"}`}>
+    <div role="alert" className={`rounded-xl border p-3 ${urgente ? "border-[var(--pp-danger-border)] bg-[var(--pp-danger-soft)]" : "border-[#F8D9A8] bg-[#FEF3E2]"}`}>
+      <p className={`text-[13px] font-semibold ${urgente ? "text-[var(--pp-danger)]" : "text-[#012E46]"}`}>
         {resumo.pendentes} nota(s) em contingência aguardando envio à SEFAZ
       </p>
       <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">
@@ -157,7 +157,7 @@ function PainelDescartar({ nota, supabase, onFechar, onConcluido }) {
   if (feito) {
     return (
       <div className="mt-2 rounded-xl border border-[var(--pp-border)] p-3" data-testid="inutilizacao-resultado">
-        <p role="status" className="text-[13px] font-semibold text-[#1F7A3D]">
+        <p role="status" className="text-[13px] font-semibold text-[var(--pp-success)]">
           {feito.inutilizado ? `Número inutilizado na SEFAZ. Protocolo ${feito.protocolo}.` : "Número registrado como não usado."}
         </p>
         {!feito.inutilizado && feito.aviso && <p className="mt-1 text-xs text-[var(--pp-text-muted)]">{feito.aviso}</p>}
@@ -171,7 +171,7 @@ function PainelDescartar({ nota, supabase, onFechar, onConcluido }) {
       <label className="block text-xs font-semibold text-[var(--pp-text-body)]" htmlFor={`descartar-${nota.id}`}>Por que este número não será usado? (mínimo 15 letras)</label>
       <input id={`descartar-${nota.id}`} value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-[var(--pp-border)] bg-white px-3 text-[13px]" placeholder="Ex.: venda cancelada antes de ser transmitida" />
       <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Antes de inutilizar, o sistema confere na SEFAZ que esta nota não existe lá. Se o seu estado ainda tem o serviço, a inutilização é enviada e o protocolo fica guardado. Em SP, BA e AC (sem o serviço desde 11/11/2026) o número fica só registrado como não usado, sem protocolo. Nota autorizada não se inutiliza: se foi cancelada, use Cancelar nota.</p>
-      {erro && <p role="status" className="mt-1 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
+      {erro && <p role="status" className="mt-1 text-xs font-semibold text-[var(--pp-danger)]">{erro}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         <PrimeButton compacto disabled={curto} carregando={enviando} onClick={confirmar}>{enviando ? "Conferindo na SEFAZ…" : "Inutilizar número"}</PrimeButton>
         <PrimeButton variante="ghost" compacto disabled={enviando} onClick={onFechar}>Voltar</PrimeButton>
@@ -363,7 +363,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
   if (estado.carregando) return <CarregandoTexto />;
-  if (estado.erro) return <p role="alert" className="text-sm font-semibold text-[#C81E4A]">{estado.erro}</p>;
+  if (estado.erro) return <p role="alert" className="text-sm font-semibold text-[var(--pp-danger)]">{estado.erro}</p>;
 
   return (
     <section className="space-y-4" aria-label="Notas emitidas" data-testid="notas-fiscais-emitidas">
@@ -412,7 +412,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                     <div className="px-4 pb-4" data-testid="nota-detalhe">
                         {(n.protocolo || n.cartasCorrecao > 0) && <p className="text-xs text-[var(--pp-text-muted)]">{[n.protocolo && `protocolo ${n.protocolo}`, n.cartasCorrecao > 0 && `${n.cartasCorrecao} correção(ões)`].filter(Boolean).join(" · ")}</p>}
                         <ChaveAcessoNota nota={n} />
-                        {(n.status === "rejeitado" || n.status === "erro") && n.xMotivo && <p className={`mt-0.5 text-xs ${n.contingenciaNumero && Number(n.cStat) === 217 ? "text-[var(--pp-text-muted)]" : "text-[#C81E4A]"}`}>{n.xMotivo}</p>}
+                        {(n.status === "rejeitado" || n.status === "erro") && n.xMotivo && <p className={`mt-0.5 text-xs ${n.contingenciaNumero && Number(n.cStat) === 217 ? "text-[var(--pp-text-muted)]" : "text-[var(--pp-danger)]"}`}>{n.xMotivo}</p>}
                         {n.ultimoEvento?.status === "rejeitado" && <p className="mt-0.5 text-xs text-[#012E46]">Último pedido recusado pela SEFAZ: {n.ultimoEvento.xmotivo}</p>}
                         {[6, 7].includes(n.tpEmis) && n.contingencia && !n.contingencia.prazo && !["autorizado", "cancelado"].includes(n.status) && (
                           <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">
@@ -429,7 +429,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
                         {n.contingenciaNumero && !["autorizado", "cancelado"].includes(n.status) && Number(n.cStat) !== 217 && (
                           <p className="mt-0.5 text-xs text-[var(--pp-text-body)]">A venda saiu na {n.modelo === 65 ? "NFC-e" : "NF-e"} nº {n.contingenciaNumero} (contingência). Esta nota não será reenviada: só consultada.</p>
                         )}
-                        {avisos[n.id] && <p role="status" data-testid="aviso-nota" className={`mt-1 text-xs font-semibold ${avisos[n.id].sugerir ? "text-[#012E46]" : avisos[n.id].ok ? "text-[#1F7A3D]" : "text-[#C81E4A]"}`}>{avisos[n.id].texto}</p>}
+                        {avisos[n.id] && <p role="status" data-testid="aviso-nota" className={`mt-1 text-xs font-semibold ${avisos[n.id].sugerir ? "text-[#012E46]" : avisos[n.id].ok ? "text-[var(--pp-success)]" : "text-[var(--pp-danger)]"}`}>{avisos[n.id].texto}</p>}
                         {aberto?.id !== n.id && (
                           <AcoesDaLinha className="mt-2 sm:!-ml-2.5">
                             {a.emitir && <PrimeButton compacto carregando={ocupado === n.id} onClick={() => emitirAgora(n)}>{ocupado === n.id ? "Enviando…" : "Emitir agora"}</PrimeButton>}
@@ -483,7 +483,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
           <PrimeButton variante="ghost" compacto carregando={!!anteriores.carregando} onClick={carregarAnteriores} data-testid="notas-carregar-anteriores">
             {anteriores.carregando ? "Carregando…" : "Carregar notas anteriores"}
           </PrimeButton>
-          {anteriores.erro && <p className="w-full text-xs font-semibold text-[#C81E4A]">{anteriores.erro}</p>}
+          {anteriores.erro && <p className="w-full text-xs font-semibold text-[var(--pp-danger)]">{anteriores.erro}</p>}
         </div>
       )}
       {pergunta && <PerguntaEstornoDaNota supabase={supabase} documentoId={pergunta.documentoId} motivo={pergunta.motivo} onFechar={() => setPergunta(null)} />}

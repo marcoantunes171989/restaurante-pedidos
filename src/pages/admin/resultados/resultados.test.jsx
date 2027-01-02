@@ -6,9 +6,9 @@ import * as XLSX from "xlsx";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELATORIOS_IDS } from "../../../lib/relatoriosNav.js";
 import { montarBase } from "./base.js";
-import { folhaDeInformacoes, htmlDaPesquisa, montarPlanilha } from "./exportar.js";
-import { textoDe } from "./formatos.js";
-import { criterios, filtrosDe, ordenar, pesquisar } from "./pesquisa.js";
+import { folhaDeInformacoes, htmlDaPesquisa, montarPlanilha } from "../../../components/painel/exportar.js";
+import { textoDe } from "../../../components/painel/formatos.js";
+import { criterios, filtrosDe, ordenar, pesquisar } from "../../../components/painel/pesquisa.js";
 import { MONTAR, folhasDoFechamento } from "./telas/index.js";
 
 vi.mock("../../../lib/supabase", () => ({ supabase: { rpc: async () => ({ data: null, error: null }) } }));

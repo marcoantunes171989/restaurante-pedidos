@@ -372,7 +372,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
                       <span className="pp-cabe text-xs text-[var(--pp-text-muted)]">{detalhe}</span>
                       {c.solicitada && <span className="shrink-0 rounded-full bg-[#FBEFC4] px-2 py-0.5 text-xs font-semibold text-[#012E46]">Pediu a conta</span>}
                     </LinhaDoCard>
-                    {pago > 0 && <span data-testid="lista-unica-parcial" className="block text-xs font-semibold text-[#1F7A3D]">Pago {formatCurrency(pago)} · parte em aberto</span>}
+                    {pago > 0 && <span data-testid="lista-unica-parcial" className="block text-xs font-semibold text-[var(--pp-success)]">Pago {formatCurrency(pago)} · parte em aberto</span>}
                   </button>
                   {typeof onPreConta === "function" && !emMultiDelivery && (
                     <button type="button" onClick={() => onPreConta(c)} aria-label={`Imprimir pré-conta · ${titulo}`} title="Imprimir pré-conta" data-testid="lista-unica-preconta"
@@ -388,7 +388,7 @@ const PdvListaUnica = forwardRef(function PdvListaUnica({
           {livresNoTodos.length > 0 && (
             <div className={visiveis.length > 0 ? "mt-3" : ""} data-testid="lista-mesas-livres">
               <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
-                <span className="h-2 w-2 rounded-full bg-[#2F9E52]" aria-hidden="true" /> Mesas disponíveis · {livresNoTodos.length}
+                <span className="h-2 w-2 rounded-full bg-[var(--pp-success)]" aria-hidden="true" /> Mesas disponíveis · {livresNoTodos.length}
               </h3>
               {grade(livresNoTodos)}
             </div>

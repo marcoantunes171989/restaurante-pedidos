@@ -5,7 +5,7 @@ import { formatCurrency } from "../../lib/formatCurrency.js";
 import { buscarConfigDaQuebra, buscarQuebraDoCaixa, definirLimiteDaQuebra, htmlDaPromissoria, htmlDoTitulo, imprimirVia } from "../../lib/quebraDeCaixa.js";
 
 const dia = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join("/");
-const ERRO_CLS = "text-[13px] font-semibold text-[#C81E4A]";
+const ERRO_CLS = "text-[13px] font-semibold text-[var(--pp-danger)]";
 
 /** Parâmetro da empresa. Some quando o banco não tem a 416 ou a pessoa não é do financeiro. */
 export function LimiteDeQuebra({ supabase, lojaId }) {
@@ -67,7 +67,7 @@ export function QuebraDoCaixa({ supabase, caixaId, conferido, diferenca }) {
     if (conferido || dados.limite == null || !(falta > dados.limite)) return null;
     if (!dados.operador) return <p data-testid="quebra-aviso" className={ERRO_CLS}>Falta acima do limite, mas este caixa não tem operador identificado: nenhum título será gerado.</p>;
     return (
-      <p data-testid="quebra-aviso" className="rounded-xl border border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.08)] px-4 py-3 text-sm text-[var(--pp-text)]">
+      <p data-testid="quebra-aviso" className="rounded-xl border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.08)] px-4 py-3 text-sm text-[var(--pp-text)]">
         Falta de <b>{formatCurrency(falta)}</b>, acima do limite de {formatCurrency(dados.limite)}. Ao concluir, será gerado um título em nome de <b>{dados.operador}</b>.
       </p>
     );
@@ -76,7 +76,7 @@ export function QuebraDoCaixa({ supabase, caixaId, conferido, diferenca }) {
   if (t.situacao === "cancelado") return <p data-testid="quebra-cancelado" className="text-sm text-[var(--pp-text-muted)]">O título de quebra QC-{t.numero} deste caixa foi cancelado.</p>;
   const imprimir = (html) => setBloqueada(!imprimirVia(html));
   return (
-    <section data-testid="quebra-titulo" aria-label="Título de quebra de caixa" className="overflow-hidden rounded-xl border border-[rgba(200,30,74,0.3)] bg-white">
+    <section data-testid="quebra-titulo" aria-label="Título de quebra de caixa" className="overflow-hidden rounded-xl border border-[rgba(220,38,38,0.3)] bg-white">
       <h2 className="border-b border-[var(--pp-border)] px-4 py-3 text-sm font-semibold text-[#012E46]">Título de quebra de caixa · QC-{t.numero}</h2>
       <div className="space-y-3 p-4">
         <p className="text-sm text-[var(--pp-text-body)]">

@@ -108,7 +108,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
     : conteudo);
   if (lojaId == null) return comFinanceiro(<p className="rounded-xl border border-[var(--pp-border)] bg-white p-4 text-sm text-[var(--pp-text-body)]">Selecione uma empresa para configurar o caixa.</p>);
   if (estado.fase === "carregando") return comFinanceiro(<CarregandoTexto rotulo="Carregando parâmetros…" />);
-  if (estado.fase === "erro") return comFinanceiro(<p role="alert" className="rounded-xl border border-[#C81E4A]/30 bg-[#C81E4A]/10 p-4 text-sm text-[#A0173B]">{estado.texto}</p>);
+  if (estado.fase === "erro") return comFinanceiro(<p role="alert" className="rounded-xl border border-[#DC2626]/30 bg-[#DC2626]/10 p-4 text-sm text-[var(--pp-danger-text)]">{estado.texto}</p>);
   if (estado.fase === "sem-banco") return comFinanceiro(semBanco);
 
   const alterado = JSON.stringify(form) !== JSON.stringify(gravado);
@@ -149,7 +149,7 @@ export default function ParametrosCaixa({ supabase, lojaId, semBanco = null, fin
             <Limite nome="Acréscimo" form={form} campoPct="acrescimoPercentual" campoValor="acrescimoValor" mudar={mudar} />
           </LinhaConfig>
         </GrupoConfig>
-        {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[#C81E4A]" : "text-[#1F7A3D]"}`}>{aviso.texto}</p>}
+        {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={`text-[13px] font-semibold ${aviso.tipo === "erro" ? "text-[var(--pp-danger)]" : "text-[var(--pp-success)]"}`}>{aviso.texto}</p>}
         <div className={`flex flex-wrap items-center justify-end gap-3 ${alterado ? "sticky bottom-3 z-10 rounded-xl border border-[var(--pp-border)] bg-white p-3 " : ""}`} data-testid="barra-salvar">
           {alterado && (
             <>

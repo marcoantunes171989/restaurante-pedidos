@@ -28,7 +28,7 @@ export default function ResumoFiscalCaixa({ supabase, lojaId, desdeIso, mostraVa
       <div className="mt-1 space-y-0.5 text-[var(--pp-text)]">
         <div className="flex justify-between"><span>Autorizadas</span><strong className="font-semibold text-[#012E46]">{r.autorizadas}{mostraValor && ` · ${brl(r.valorAutorizado)}`}</strong></div>
         {r.pendentes > 0 && <div className="flex justify-between text-[#B45309]"><span>Pendentes (contingência ou sem resposta)</span><strong>{r.pendentes}</strong></div>}
-        {r.rejeitadas > 0 && <div className="flex justify-between text-[#C81E4A]"><span>Rejeitadas</span><strong>{r.rejeitadas}</strong></div>}
+        {r.rejeitadas > 0 && <div className="flex justify-between text-[var(--pp-danger)]"><span>Rejeitadas</span><strong>{r.rejeitadas}</strong></div>}
         {r.canceladas > 0 && <div className="flex justify-between"><span>Canceladas</span><strong>{r.canceladas}</strong></div>}
       </div>
       {alerta && <p className="mt-1 text-xs text-[#B45309]">Veja em Fiscal › Notas Emitidas. Isso não impede fechar o caixa.</p>}

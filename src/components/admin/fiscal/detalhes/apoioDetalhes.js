@@ -4,12 +4,12 @@ import { mascaraDocumentoFiscal } from "../../../../lib/fiscal/xmlNota";
 export const CLASSE_ACAO_DISCRETA = "inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--pp-border)] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#012E46] hover:border-[#012E46]";
 export const CLASSE_TITULO_MINUSCULO = "text-[11px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]";
 export const CLASSE_CAIXA_CLARA = "mt-3 rounded-lg border border-[var(--pp-border)] bg-white px-3 py-2";
-export const CLASSE_COR_FALHA = "text-[#C81E4A]";
-export const CLASSE_COR_SUCESSO = "text-[#1F7A3D]";
+export const CLASSE_COR_FALHA = "text-[var(--pp-danger)]";
+export const CLASSE_COR_SUCESSO = "text-[var(--pp-success)]";
 
 // Cor do selo e da borda do cartão conforme o resultado da tentativa.
-const CORES_SUCESSO = ["bg-[#E8F5EC] text-[#1F7A3D]", "border-[#BFE3CB]"];
-const CORES_FALHA = ["bg-[#FDECEF] text-[#C81E4A]", "border-[#F5C2CD]"];
+const CORES_SUCESSO = ["bg-[#E8F5EC] text-[var(--pp-success)]", "border-[#BFE3CB]"];
+const CORES_FALHA = ["bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]", "border-[var(--pp-danger-border)]"];
 const CORES_ATENCAO = ["bg-[#FEF3E2] text-[#8A5200]", "border-[#F8D9A8]"];
 const CORES_NEUTRAS = ["bg-[#EEF2F5] text-[#012E46]", "border-[var(--pp-border)]"];
 export const CORES_POR_RESULTADO = {

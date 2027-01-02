@@ -2,7 +2,7 @@
 import { ETAPAS, ETAPA_POR_ID, ORIGENS, classificarTodos, contatosDaLoja, ehCliente, haQuanto, nomeDoContato, paraAbordar, telefoneWhats } from "../../../lib/crmWhatsapp";
 import { CANAIS, canalDoPedido } from "../../../lib/relatorios/analiseVendas.js";
 import { formatarNumeroWhats } from "../../../lib/whatsappAutomatico";
-import { inteiro, reais } from "../dashboard/formatos.js";
+import { inteiro, reais } from "../../../components/painel/valores.js";
 import { dozeMeses, montarBase, noPeriodo, pagosDoHistorico, parDe, pontosDosPedidos } from "../resultados/base.js";
 
 export const nomeDoCliente = (c) => nomeDoContato(c) || formatarNumeroWhats(telefoneWhats(c.telefone));

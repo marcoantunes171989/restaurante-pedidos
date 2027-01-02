@@ -16,9 +16,9 @@ const TEMAS = {
     caixa: "border border-[var(--pp-border)] bg-white",
     titulo: "text-[var(--pp-text)]",
     mensagem: "text-[var(--pp-text-body)]",
-    erro: "border-[rgba(200,30,74,0.3)] bg-[rgba(200,30,74,0.06)] text-[#C81E4A]",
+    erro: "border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.06)] text-[var(--pp-danger-text)]",
     cancelar: "border border-[var(--pp-border)] bg-white text-[var(--pp-text-body)] hover:bg-[rgba(1,46,70,0.04)]",
-    confirmarPerigo: "font-semibold bg-[#C81E4A] hover:bg-[#A8173D]",
+    confirmarPerigo: "font-semibold bg-[var(--pp-danger)] hover:bg-[#A8173D]",
     confirmarNormal: "font-semibold bg-[#012E46] hover:bg-[#0B4561]",
   },
 };
@@ -56,7 +56,7 @@ export default function ConfirmModal({
   const textoDoAviso = (
     <div className="text-center">
       {perigo
-        ? <TriangleAlert aria-hidden="true" size={36} className="mx-auto text-[#C81E4A]" />
+        ? <TriangleAlert aria-hidden="true" size={36} className="mx-auto text-[var(--pp-danger)]" />
         : <CircleQuestionMark aria-hidden="true" size={36} className="mx-auto text-[var(--pp-petroleo)]" />}
       <h2 className={`mt-3 text-lg font-semibold ${estilo.titulo}`}>{titulo}</h2>
       <p className={`mt-2 text-sm ${estilo.mensagem}`}>{mensagem}</p>

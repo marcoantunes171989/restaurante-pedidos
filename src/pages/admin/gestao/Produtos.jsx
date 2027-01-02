@@ -2,12 +2,12 @@ import { useMemo, useState } from "react";
 import { impressoraDoProduto } from "../../../lib/impressaoCozinha.js";
 import { canaisOcultos, semFoto, semParametroFiscal } from "../../../lib/listaProdutos.js";
 import { fallbackImage } from "../../../lib/fallbackImage.js";
-import { inteiro, pct, reais } from "../dashboard/formatos.js";
-import { dias, plural } from "../resultados/formatos.js";
+import { inteiro, pct, reais } from "../../../components/painel/valores.js";
+import { dias, plural } from "../../../components/painel/formatos.js";
 import TabelaDaTela from "../resultados/TabelaDaTela.jsx";
-import { Aviso } from "../whatsapp/Pagina.jsx";
-import { Alerta, Botao, Campo, Chave, Detalhe, Faixas, Pares, Tela } from "../operacao/Pecas.jsx";
-import { AvisoGeral, CampoReais, Foto } from "./Pecas.jsx";
+import { Aviso } from "../../../components/painel/Pagina.jsx";
+import { Alerta, Botao, Campo, Chave, Detalhe, Faixas, Pares, Tela } from "../../../components/painel/Pecas.jsx";
+import { AvisoGeral, CampoReais, Foto } from "../../../components/painel/PecasDeCadastro.jsx";
 import { DIAS_DE_ALERTA, MARGEM_BAIXA, montarProduto, vendasPorProduto } from "./vendas.js";
 
 const UNIDADE = ["produto", "produtos"];

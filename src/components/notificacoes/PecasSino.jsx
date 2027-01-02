@@ -7,8 +7,8 @@ function SemNotificacoes() {
     <div
       className="p-8 text-center"
     >
-      <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--pp-info-soft)]">
-        <Bell aria-hidden="true" size={22} className="text-[var(--pp-info)]" strokeWidth={1.8} />
+      <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--pp-petroleo-soft)]">
+        <Bell aria-hidden="true" size={22} className="text-[var(--pp-petroleo)]" strokeWidth={1.8} />
       </span>
       <p className="text-sm font-semibold text-[var(--pp-text)]">Não há notificações no momento.</p>
       <p className="mt-1 text-xs text-[var(--pp-text-body)]">As novas atualizações da operação aparecerão aqui.</p>
@@ -18,7 +18,7 @@ function SemNotificacoes() {
 
 function LinhaDeNotificacao({ notificacao, aoAbrir }) {
   const { Icone, tom } = visualDoTipo(notificacao.tipo);
-  const classeFundo = notificacao.lida ? "bg-[var(--pp-surface)]" : "bg-[var(--pp-info-soft)]";
+  const classeFundo = notificacao.lida ? "bg-[var(--pp-surface)]" : "bg-[var(--pp-petroleo-soft)]";
   return (
     <li>
       <button
@@ -36,7 +36,7 @@ function LinhaDeNotificacao({ notificacao, aoAbrir }) {
             className="flex items-center gap-2"
           >
             <span className="min-w-0 flex-1 break-words text-sm font-semibold text-[var(--pp-text)]">{notificacao.titulo}</span>
-            {!notificacao.lida && <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--pp-info)]" aria-label="Não lida" />}
+            {!notificacao.lida && <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--pp-petroleo)]" aria-label="Não lida" />}
           </span>
           <span className="mt-0.5 block break-words text-xs text-[var(--pp-text-body)]">{notificacao.corpo}</span>
           <span className="mt-1 block text-[11px] text-[var(--pp-text-muted)]">{descreverIdade(notificacao.criadoEmISO)}</span>

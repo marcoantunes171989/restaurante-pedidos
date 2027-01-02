@@ -4,9 +4,9 @@ import { chaveDoCliente } from "../../../../lib/chaveDoCliente.js";
 import { comandaVisivel, numeroPedidoDigitos, rotuloMesa } from "../../../../lib/numeroPedido.js";
 import { ajustePedido, canalDoPedido, distribuicaoPorValor, ehCancelado, ehPago, entregaPedido, porFormaPagamento, subtotalPedido, taxaPedido, totalPedido } from "../../../../lib/relatorios/analiseVendas.js";
 import { mapaDeCustos, margemDoCupom, tempoAteACozinha, tempoDaVenda, tempoDeFechamento, tempoDePreparo } from "../../../../app/relatorios/cupomAnalise.js";
-import { inteiro, pct, quantidade, reais } from "../../dashboard/formatos.js";
+import { inteiro, pct, quantidade, reais } from "../../../../components/painel/valores.js";
 import { parDe, porHora, somar } from "../base.js";
-import { plural } from "../formatos.js";
+import { plural } from "../../../../components/painel/formatos.js";
 
 const FAIXAS = [{ rotulo: "Até R$ 30", ate: 30 }, { rotulo: "R$ 30 a R$ 50", ate: 50 }, { rotulo: "R$ 50 a R$ 80", ate: 80 }, { rotulo: "R$ 80 a R$ 120", ate: 120 }, { rotulo: "Mais de R$ 120", ate: Infinity }];
 const SEM_NOME_DEMAIS = 30; // %

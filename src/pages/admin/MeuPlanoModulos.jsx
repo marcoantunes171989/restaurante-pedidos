@@ -62,7 +62,7 @@ function CartaoModulo({ s, gerenciar, adquirir }) {
           const estado = t.proprio ? estadoDaTela(t) : null;
           return (
             <li key={t.id} data-liberada={t.liberada ? "sim" : "nao"} className={`flex break-inside-avoid items-center gap-2 py-1 text-[13px] ${t.liberada ? "text-[var(--pp-text)]" : "text-[var(--pp-text-muted)]"}`}>
-              {t.liberada ? <Check size={14} className="shrink-0 text-[#1F7A3D]" aria-label="liberada" /> : <Lock size={13} className="shrink-0" aria-label="bloqueada" />}
+              {t.liberada ? <Check size={14} className="shrink-0 text-[var(--pp-success)]" aria-label="liberada" /> : <Lock size={13} className="shrink-0" aria-label="bloqueada" />}
               <span className="min-w-0 flex-1 pp-cabe">{t.nome}</span>
               {estado && <Selo tom={estado.tom}>{estado.texto}</Selo>}
             </li>
@@ -70,7 +70,7 @@ function CartaoModulo({ s, gerenciar, adquirir }) {
         })}
       </ul>
       {s.demoEncerrada && (
-        <p className="mt-1 flex items-start gap-1.5 text-[13px] leading-5 text-[#C81E4A]">
+        <p className="mt-1 flex items-start gap-1.5 text-[13px] leading-5 text-[var(--pp-danger)]">
           <Clock size={13} className="mt-1 shrink-0" aria-hidden="true" />Demonstração encerrada em {dataBR(s.demoEncerrada)}. Os registros estão guardados.
         </p>
       )}
@@ -183,7 +183,7 @@ function Historico({ lojaId, carregar, versao }) {
       <h2 className={TITULO}>Histórico de módulos</h2>
       <p className={`mt-0.5 ${APOIO}`}>Cada inclusão, remoção, demonstração e ativação desta empresa.</p>
       {linhas === null && <CarregandoTexto className="mt-3" />}
-      {erro && <p className="mt-3 text-[13px] text-[#C81E4A]">Não foi possível ler o histórico. Tente de novo mais tarde.</p>}
+      {erro && <p className="mt-3 text-[13px] text-[var(--pp-danger)]">Não foi possível ler o histórico. Tente de novo mais tarde.</p>}
       {linhas?.length === 0 && !erro && <p className={`mt-3 ${APOIO}`}>Nenhuma alteração registrada.</p>}
       {linhas?.length > 0 && (
         <ul className={`mt-3 ${CLASSE_LISTA}`}>

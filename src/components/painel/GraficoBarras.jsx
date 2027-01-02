@@ -1,5 +1,5 @@
-import { reais } from "./formatos.js";
-import { maiorPonto } from "./graficosDoPainel.js";
+import { reais } from "./valores.js";
+import { maiorPonto } from "../../pages/admin/dashboard/graficosDoPainel.js";
 import { minuscula, passoDoEixo, posicaoDoBalao, useEscolhaDeBarra } from "./useEscolhaDeBarra.js";
 
 /**

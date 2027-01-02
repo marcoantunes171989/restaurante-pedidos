@@ -123,7 +123,7 @@ function Acoes({ ativa, temAparelho, encerrando, excluindo, bloqueando, onEncerr
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        <PrimeButton onClick={onExcluir} disabled={ocupado} variante="ghost" className="!border-[#C81E4A]/30 !text-[#C81E4A]">
+        <PrimeButton onClick={onExcluir} disabled={ocupado} variante="ghost" className="!border-[#DC2626]/30 !text-[var(--pp-danger)]">
           {excluindo ? "Excluindo…" : "Excluir registro"}
         </PrimeButton>
         {temAparelho && (

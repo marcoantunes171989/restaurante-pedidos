@@ -4,11 +4,11 @@ import { CAMPO_INPUT_CLS, CampoRotulado, PrimeButton, PrimeModal } from "../../.
 import { MAX_NUMERO_COMANDA, chaveComanda, extrairCodigoComanda } from "../../../lib/comandaCadastro";
 import { rotuloNumeroPedidoDia } from "../../../lib/numeroPedido";
 import { uploadImagemProduto, validarImagemProduto } from "../../../lib/supabase";
-import { inteiro } from "../dashboard/formatos.js";
-import { plural } from "../resultados/formatos.js";
-import { Aviso } from "../whatsapp/Pagina.jsx";
-import { Botao, Campo, Chave, Escolhas, Faixas, Linha, Quadro, Tela, Vazio, VerMais } from "./Pecas.jsx";
-import { useAosPoucos } from "./lista.js";
+import { inteiro } from "../../../components/painel/valores.js";
+import { plural } from "../../../components/painel/formatos.js";
+import { Aviso } from "../../../components/painel/Pagina.jsx";
+import { Botao, Campo, Chave, Escolhas, Faixas, Linha, Quadro, Tela, Vazio, VerMais } from "../../../components/painel/Pecas.jsx";
+import { useAosPoucos } from "../../../components/painel/lista.js";
 import { nomeDaMesa } from "./comandas.js";
 import { MAX_COMANDAS_POR_LOTE, PREFIXO_MAX_LETRAS, PREFIXO_PADRAO, TAMANHOS_DE_IMPRESSAO, calcularIndicadores, filtrarComandas, gerarCodigo, gerarLoteDeQR, gerarQR, imprimirComandas } from "./etiquetas.js";
 

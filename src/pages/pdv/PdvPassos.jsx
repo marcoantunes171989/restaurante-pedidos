@@ -11,7 +11,7 @@ function aparenciaDaEtapa(atual, concluida) {
   if (atual) return { botao: "bg-[#EEF4F7] text-[#012E46]", bola: "bg-[#012E46] text-white" };
   return {
     botao: "text-[var(--pp-text-muted)] enabled:hover:bg-[#F7F9FA]",
-    bola: concluida ? "bg-[var(--pp-success)]/15 text-[var(--pp-success)]" : "bg-[#F2F4F7] text-[var(--pp-text-muted)]",
+    bola: concluida ? "bg-[var(--pp-success-soft)] text-[var(--pp-success-text)]" : "bg-[#F2F4F7] text-[var(--pp-text-muted)]",
   };
 }
 

@@ -73,7 +73,7 @@ export function ReautenticarAdminModal({ onConfirmar, onCancelar }) {
 }
 
 const CLASSE_REMOVER_TAG =
-  "relative flex h-7 w-7 items-center justify-center rounded-full bg-[rgba(1,46,70,0.15)] text-xs text-[#012E46] transition before:absolute before:-inset-2 before:content-[''] hover:bg-[rgba(200,30,74,0.2)] hover:text-[#C81E4A]";
+  "relative flex h-7 w-7 items-center justify-center rounded-full bg-[rgba(1,46,70,0.15)] text-xs text-[#012E46] transition before:absolute before:-inset-2 before:content-[''] hover:bg-[rgba(220,38,38,0.2)] hover:text-[var(--pp-danger)]";
 
 // Campo de tags (ingredientes etc.): aceita vários valores separados por vírgula.
 export function TagsInput({ tags, setTags, placeholder = "Adicionar + Enter" }) {

@@ -138,7 +138,7 @@ export function acoesDaMesa({
     await gravando(async () => {
       if (await atualizarClientePedidos(idsDaConta(), { customer: nome, clienteTelefone: telefone }) === false) return;
       setModal(null);
-      setAvisoCliente({ texto: `${frase} · ${nome}`, tom: "text-[#1F7A3D]" });
+      setAvisoCliente({ texto: `${frase} · ${nome}`, tom: "text-[var(--pp-success)]" });
       notify("success", `${frase}.`);
     });
   });
