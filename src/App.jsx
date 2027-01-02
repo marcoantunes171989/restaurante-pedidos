@@ -109,7 +109,7 @@ import { nomeDaTela } from "./lib/modulos.js";
 import { getCurrentCompanyPlan, MODULOS_LABEL, canAccessModule, getBlockedModuleMessage, bloqueadaPorAjuste, bloqueioAcessoEmpresa, avisoPagamentoPendente } from "./lib/plans";
 import PedidoRapido from "./components/admin/PedidoRapido";
 import { pedidosRealtimeGuard } from "./lib/pedidosRealtimeGuard";
-import { comandaVisivel, rotuloMesa, rotuloNumeroPedidoDia } from "./lib/numeroPedido";
+import { comandaVisivel } from "./lib/numeroPedido";
 import BlocoDoIfood from "./components/ifood/BlocoDoIfood.jsx";
 import EscolhaDoCaixa from "./components/caixa/EscolhaDoCaixa.jsx";
 import { useCaixaDoComputador } from "./hooks/useCaixaDoComputador.js";
@@ -243,6 +243,8 @@ import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
 import { composicaoDasVendas, separarVendasDivididas, FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente, vencidoDoConvenio } from "./lib/convenioControle";
+import { momentoDaVenda, nomeDaNota, notaDaVenda, textoDoCupom, useNotasDoConvenio } from "./lib/convenioCupom";
+import VendaDoConvenio from "./pages/admin/convenio/VendaDoConvenio.jsx";
 import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.jsx";
 import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
 import { Carregando } from "./components/graficos/Graficos.jsx";
@@ -2711,7 +2713,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const [clientesConv, setClientesConv] = useState([]); // p/ reimprimir 2ª via com o nome do cliente
   const [filtroCliente, setFiltroCliente] = useState(""); // setado pelo link "ver títulos" (aba Clientes vinculados)
   const [bloqueada, setBloqueada] = useState(false); // empresa com lote vencido sem pagamento (259/371)
-  const [vendaDetalhe, setVendaDetalhe] = useState(null); // título em visualização ("Ver venda")
+  const [vendaDetalhe, setVendaDetalhe] = useState(null); // venda aberta em "Ver venda"
   const [emitindoBoleto, setEmitindoBoleto] = useState(null); // id do fechamento com boleto em emissão
   const [modalBaixa, setModalBaixa] =
     useState(null); // fechamento em baixa (pede a data — migration 267)
@@ -2805,13 +2807,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   const dataBr = (iso) => { const [y, m, d] = String(iso || "").split("-"); return d && m && y ? `${d}/${m}/${y}` : (iso || "—"); };
   const nomeCliente = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.nome || "Cliente não identificado";
   const empresaNomeDe = (id) => empresas.find((e) => e.id === id)?.razaoSocial || "—";
-  // Nº da venda (identifica o pagamento que originou o título) e como essa venda
-  // específica foi documentada: NFC-e própria (com número), nota própria emitida mas
-  // sem número ainda em cache, ou "Venda Balcão" (sem nota própria — entra na NF-e
-  // consolidada do fechamento) — identificação pedida pelo usuário pra controle preciso
-  // no financeiro, sem precisar abrir "Ver venda" só pra descobrir.
+  // Nº da venda (o pagamento que originou o título) e o cupom fiscal dela, para conferir
+  // na própria lista, sem abrir "Ver venda". Venda sem cupom entra na NF-e do lote.
   const referenciaVenda = (t) => `Venda #${t.pagamentoId ?? "—"}`;
-  const refCupom = (t) => t.numeroCupomFiscal ? `NFC-e ${t.numeroCupomFiscal}` : (t.notaIndividualId ? "Nota própria emitida" : "Venda Balcão");
+  const refCupom = (t) => textoDoCupom(t, notasDoConvenio);
   function toggleFechamentoAberto(id) {
     setFechamentosAbertos((cur) => { const n = new Set(cur); n.has(id) ? n.delete(id) : n.add(id); return n; });
   }
@@ -2859,20 +2858,18 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const totalSelecionadoTitulos = gruposTitulosAbertos.filter((g) => gruposSelecionados.has(g.chave)).reduce((s, g) => s + g.valor, 0);
 
+  // Notas fiscais das vendas à vista: só são lidas com alguma lista de vendas aberta, desde a venda mais antiga dela.
+  const vendasAbertas = aba !== "titulos" ? [] : [
+    ...gruposTitulosAbertos.filter((g) => gruposTituloAbertos.has(g.chave)).flatMap((g) => g.titulos),
+    ...titulosEscopo.filter((t) => fechamentosAbertos.has(t.fechamentoConvenioId)),
+  ];
+  const notasDoConvenio = useNotasDoConvenio(supabase, lojaId, vendasAbertas.map((t) => t.data).filter(Boolean).sort()[0]);
+
   function toggleGrupoSelecionado(chave) {
     setGruposSelecionados((cur) => { const n = new Set(cur); n.has(chave) ? n.delete(chave) : n.add(chave); return n; });
   }
   function toggleGrupoTituloAberto(chave) {
     setGruposTituloAbertos((cur) => { const n = new Set(cur); n.has(chave) ? n.delete(chave) : n.add(chave); return n; });
-  }
-  async function verVenda(titulo) {
-    setVendaDetalhe({ titulo, carregando: true, pedidos: [] });
-    try {
-      const pedidos = await fetchPedidosDePagamentos([titulo.pagamentoId]);
-      setVendaDetalhe({ titulo, carregando: false, pedidos });
-    } catch (e) {
-      setVendaDetalhe({ titulo, carregando: false, pedidos: [], erro: e?.message || "Não encontrei os itens desta venda." });
-    }
   }
   // Fecha o lote (gera o fechamento) e já emite a NF-e consolidada em seguida — uma
   // única ação por grupo selecionado (empresa ou cliente, conforme "Ver por"). Processa
@@ -3162,15 +3159,18 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     a.click();
   }
 
-  function reimprimirSegundaVia(titulo) {
+  // `pedidos` e `nota` vêm de "Ver venda"; pela lista sai o resumo, com o cupom que ela já mostra.
+  function reimprimirSegundaVia(titulo, { pedidos = [], nota = notaDaVenda(titulo, notasDoConvenio) } = {}) {
+    const itens = pedidos.flatMap((p) => p.items || []);
+    const numeroDoCupom = nota ? nomeDaNota(nota) : titulo.numeroCupomFiscal || (titulo.notaIndividualId ? "consulte a venda" : "sem cupom fiscal");
     const cli = clientesConv.find((c) => c.id === titulo.clienteId);
     const emp = empresas.find((e) => e.id === titulo.empresaConvenioId);
     imprimirComprovanteConvenio({
       lojaInfo, cliente: cli?.nome || "", documentoCliente: cli?.documento || "",
       empresaRazaoSocial: emp?.razaoSocial || "", empresaCnpj: emp?.documentoTipo === "cpf" ? emp?.cpf : emp?.cnpj,
-      itens: [{ name: titulo.descricao, quantity: 1, price: titulo.valor }],
-      subtotal: titulo.valor, total: titulo.valor, numeroCupomFiscal: titulo.numeroCupomFiscal || "",
-      dataHora: titulo.data ? new Date(titulo.data) : new Date(),
+      itens: itens.length ? itens : [{ name: titulo.descricao, quantity: 1, price: titulo.valor }],
+      subtotal: titulo.valor, total: titulo.valor, numeroCupomFiscal: numeroDoCupom,
+      dataHora: momentoDaVenda(titulo),
     });
   }
   // Emite a NF-e consolidada do fechamento: reaproveita o MESMO motor de
@@ -3579,11 +3579,11 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                         <ul className="border-t border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] [&>*+*]:border-t [&>*+*]:border-[var(--pp-border)]">
                           {g.titulos.map((t) => (
                             <li key={t.id} className={CLASSE_LINHA}>
-                              <p className="min-w-0 flex-[1_1_14rem] pp-cabe text-[13px] text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[var(--pp-text-muted)]">{dataBr(t.data)}, {verPorTitulos === "empresa" ? nomeCliente(t.clienteId) : refCupom(t)}</span></p>
+                              <p className="min-w-0 flex-[1_1_14rem] pp-cabe text-[13px] text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[var(--pp-text-muted)]">{dataBr(t.data)}{verPorTitulos === "empresa" && `, ${nomeCliente(t.clienteId)}`}, {refCupom(t)}</span></p>
                               <p className="text-[13px] font-semibold tabular-nums text-[#012E46]">{formatCurrency(t.valor)}</p>
                               <AcoesDaLinha>
-                                <AcaoDaLinha onClick={() => verVenda(t)}>Ver venda</AcaoDaLinha>
-                                <AcaoDaLinha onClick={() => reimprimirSegundaVia(t)}>2ª via{t.numeroCupomFiscal ? "" : " (sem cupom)"}</AcaoDaLinha>
+                                <AcaoDaLinha onClick={() => setVendaDetalhe(t)}>Ver venda</AcaoDaLinha>
+                                <AcaoDaLinha onClick={() => reimprimirSegundaVia(t)}>2ª via</AcaoDaLinha>
                               </AcoesDaLinha>
                             </li>
                           ))}
@@ -3674,9 +3674,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
                         <ul className="border-t border-[var(--pp-border)] bg-[rgba(1,46,70,0.03)] [&>*+*]:border-t [&>*+*]:border-[var(--pp-border)]">
                           {[...titulosDoFechamento].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => (
                             <li key={t.id} className={CLASSE_LINHA}>
-                              <p className="min-w-0 flex-[1_1_14rem] pp-cabe text-[13px] text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[var(--pp-text-muted)]">{dataBr(t.data)}, {nomeCliente(t.clienteId)}</span></p>
+                              <p className="min-w-0 flex-[1_1_14rem] pp-cabe text-[13px] text-[var(--pp-text)]">{referenciaVenda(t)} <span className="text-[var(--pp-text-muted)]">{dataBr(t.data)}, {nomeCliente(t.clienteId)}, {textoDoCupom(t, notasDoConvenio, f)}</span></p>
                               <p className="text-[13px] font-semibold tabular-nums text-[#012E46]">{formatCurrency(t.valor)}</p>
-                              <AcoesDaLinha><AcaoDaLinha onClick={() => verVenda(t)}>Ver venda</AcaoDaLinha></AcoesDaLinha>
+                              <AcoesDaLinha><AcaoDaLinha onClick={() => setVendaDetalhe(t)}>Ver venda</AcaoDaLinha></AcoesDaLinha>
                             </li>
                           ))}
                         </ul>
@@ -3692,35 +3692,10 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
       <ModalBaixaFechamento baixa={modalBaixa} aoAlterarBaixa={setModalBaixa} aoConfirmar={concluirBaixa} formatarData={dataBr} />
       {vendaDetalhe && (
-        <PrimeModal titulo={`Venda · ${dataBr(vendaDetalhe.titulo?.data)}`} onFechar={() => setVendaDetalhe(null)} maxWidth="max-w-md">
-            {vendaDetalhe.carregando ? (
-              <CarregandoTexto />
-            ) : vendaDetalhe.erro ? (
-              <p role="alert" className="text-sm text-[#C81E4A]">{vendaDetalhe.erro}</p>
-            ) : !vendaDetalhe.pedidos.length ? (
-              <p className="text-sm text-[var(--pp-text-muted)]">Não encontrei os itens originais desta venda (pedido removido/arquivado).</p>
-            ) : (
-              <div className="space-y-3">
-                {vendaDetalhe.pedidos.map((p) => (
-                  <div key={p.id} className="rounded-xl border border-[var(--pp-border)] p-3">
-                    <p className="mb-1.5 text-xs font-semibold text-[var(--pp-text-muted)]">{rotuloMesa(p.table) || rotuloNumeroPedidoDia(p)}</p>
-                    <div className="space-y-1">
-                      {(p.items || []).map((it, i) => (
-                        <div key={i} className="flex items-center justify-between text-sm">
-                          <span className="text-[var(--pp-text)]">{it.quantity}× {it.name}</span>
-                          <span className="font-semibold text-[#012E46]">{formatCurrency((Number(it.price) || 0) * (Number(it.quantity) || 0))}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="mt-3 flex items-center justify-between border-t border-[var(--pp-border)] pt-3">
-              <span className="text-[13px] font-semibold text-[var(--pp-text)]">Total da venda</span>
-              <span className="text-[16px] font-semibold text-[#012E46]">{formatCurrency(vendaDetalhe.titulo?.valor || 0)}</span>
-            </div>
-        </PrimeModal>
+        <VendaDoConvenio key={vendaDetalhe.id} titulo={vendaDetalhe} notas={notasDoConvenio} supabase={supabase}
+          lote={todosFechamentos.find((f) => f.id === vendaDetalhe.fechamentoConvenioId) || null}
+          cliente={nomeCliente(vendaDetalhe.clienteId)} empresa={empresaNomeDe(vendaDetalhe.empresaConvenioId)}
+          onSegundaVia={reimprimirSegundaVia} onFechar={() => setVendaDetalhe(null)} />
       )}
     </main>
   );
