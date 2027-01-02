@@ -40,7 +40,7 @@ const clicar = (el) => act(async () => el.click());
 describe("Landing: página", () => {
   it("monta as seções na ordem aprovada", () => {
     expect($$("main section").map((s) => s.id)).toEqual(
-      ["sistema", "recursos", "novidades", "nota-fiscal", "negocios", "planos", "comeco", "duvidas", "contato"],
+      ["sistema", "canais", "recursos", "negocios", "novidades", "nota-fiscal", "planos", "comeco", "duvidas", "contato"],
     );
     expect($$("h1")).toHaveLength(1);
   });
@@ -87,26 +87,24 @@ describe("Landing: interações", () => {
     expect($$('#sistema button[aria-pressed="true"]')).toHaveLength(1);
   });
 
-  it("recursos e dúvidas abrem um por vez e fecham ao tocar de novo", async () => {
-    for (const secao of ["#recursos", "#duvidas"]) {
-      const botoes = $$(`${secao} button[aria-expanded]`);
-      const abertos = () => botoes.filter((b) => b.getAttribute("aria-expanded") === "true");
-      expect(abertos()).toEqual([botoes[0]]);
-      await clicar(botoes[2]);
-      expect(abertos()).toEqual([botoes[2]]);
-      await clicar(botoes[2]);
-      expect(abertos()).toEqual([]);
-    }
+  it("as dúvidas abrem uma por vez, nas duas colunas, e fecham ao tocar de novo", async () => {
+    const botoes = $$("#duvidas button[aria-expanded]");
+    const abertos = () => botoes.filter((b) => b.getAttribute("aria-expanded") === "true");
+    expect(botoes.map((b) => b.textContent)).toEqual(DUVIDAS.map((d) => d.pergunta));
+    expect(abertos()).toEqual([botoes[0]]);
+    await clicar(botoes.at(-1));
+    expect(abertos()).toEqual([botoes.at(-1)]);
+    await clicar(botoes.at(-1));
+    expect(abertos()).toEqual([]);
   });
 
-  it("os botões \"Agendar apresentação\" abrem o formulário de contato", async () => {
-    const botoes = $$("button").filter((b) => b.textContent === "Agendar apresentação");
-    expect(botoes).toHaveLength(3);
-    for (const botao of botoes) {
-      await clicar(botao);
-      expect($("#lead-form-titulo")).not.toBeNull();
-      await clicar($('button[aria-label="Fechar"]'));
-      expect($("#lead-form-titulo")).toBeNull();
+  it("\"Agendar apresentação\" do topo e da barra do celular levam ao formulário da página", async () => {
+    const links = $$('a[href="#agendar"]');
+    expect(links.map((l) => l.textContent)).toEqual(["Agendar apresentação", "Agendar apresentação"]);
+    for (const link of links) {
+      Element.prototype.scrollIntoView.mockClear();
+      await clicar(link);
+      expect(Element.prototype.scrollIntoView.mock.contexts[0]).toBe($("#contato form"));
     }
   });
 });

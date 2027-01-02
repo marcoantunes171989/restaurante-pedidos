@@ -26,16 +26,7 @@ export function Abre({ id, titulo, aberto, onAlternar, className, children }) {
   );
 }
 
-/** Etapas numeradas. */
-export function Etapas({ itens, className }) {
-  return (
-    <ol className={className}>
-      {itens.map(({ titulo, desc }, indice) => (
-        <li key={titulo}>
-          <span>{indice + 1}</span>
-          <div><h3>{titulo}</h3><p>{desc}</p></div>
-        </li>
-      ))}
-    </ol>
-  );
+/** Lista com marca de conferido. */
+export function Lista({ itens, className = "" }) {
+  return <ul className={`lp-lista ${className}`.trim()}>{itens.map((item) => <li key={item}>{item}</li>)}</ul>;
 }

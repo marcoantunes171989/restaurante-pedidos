@@ -51,6 +51,28 @@ export const PASSOS = [
   },
 ];
 
+// O caminho do pedido: por onde entra, um exemplo fictício e quem recebe.
+export const CANAIS = {
+  entradas: [
+    { nome: "QR Code da mesa" },
+    { nome: "Tablet na mesa" },
+    { nome: "Cardápio externo" },
+    { nome: "WhatsApp com IA" },
+    { nome: "Balcão, mesa e comanda" },
+    { nome: "iFood", selo: "Em breve" },
+  ],
+  exemplo: {
+    mesa: "Mesa 07",
+    itens: [
+      { item: "2 Filé ao molho madeira", setor: "Cozinha" },
+      { item: "1 Batata rústica", setor: "Cozinha" },
+      { item: "2 Suco de laranja", setor: "Bar" },
+    ],
+    nota: "Cada item é impresso e aparece na fila do próprio setor.",
+  },
+  saidas: [{ nome: "Cozinha" }, { nome: "Bar" }, { nome: "Painel de pedidos na TV" }, { nome: "Caixa" }, { nome: "Dashboard e relatórios" }],
+};
+
 export const RECURSOS = [
   { titulo: "Atendimento", itens: ["Cardápio digital com QR Code", "Pedido por tablet na mesa", "Mesas e comandas com QR Code", "Chamado do garçom pela mesa", "Pedido de conta pelo cliente"] },
   { titulo: "Cozinha e bar", itens: ["Fila separada por setor", "Novo, em preparo e pronto", "Impressão automática por setor", "Painel de pedidos na TV", "Cliente acompanha o pedido"] },
@@ -68,9 +90,17 @@ export const NOVIDADE_EM_DESTAQUE = {
   itens: ["Pedido montado a partir do seu cardápio", "Preço, horário e opções conferidos pelo sistema", "Avisos do andamento para o cliente", "Sua equipe assume a conversa quando quiser"],
 };
 
+// Exemplo fictício, só para mostrar como é a conversa.
+export const CONVERSA_DE_EXEMPLO = [
+  { de: "cliente", texto: "Oi! Quero um X-Burger da casa e uma batata frita média." },
+  { de: "loja", texto: "Anotado: 1 X-Burger da casa com bacon e queijo e 1 batata frita média. É entrega ou retirada?" },
+  { de: "cliente", texto: "Retirada. Pode tirar o bacon?" },
+  { de: "loja", texto: "Sem bacon, certo. Seu pedido foi para a cozinha e eu aviso quando ficar pronto." },
+];
+
 export const NOVIDADES = [
   { selo: "Em breve", ...moldeItem("Pedidos do iFood", "Aceite no próprio caixa e acompanhe junto com os pedidos da loja.") },
-  { selo: "Novo", ...moldeItem("Dashboard mais simples", "Quanto vendeu, os melhores horários e o que precisa de você, em uma tela.") },
+  { selo: "Novo", ...moldeItem("Clientes de volta", "Veja quem parou de comprar e envie uma mensagem pronta pelo WhatsApp.") },
   { selo: "Novo", ...moldeItem("Comida por quilo", "O peso da balança Toledo Prix entra direto na comanda, sem digitar.") },
   { selo: "Novo", ...moldeItem("Convênio com empresas", "Limite por empresa e por funcionário, com cobrança em um só fechamento.") },
 ];

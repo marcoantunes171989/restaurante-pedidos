@@ -17,14 +17,13 @@ const ERROS_DO_FORMULARIO = {
 };
 
 export const LEAD_FORM = {
-  gatilho: "Quero uma proposta",
-  titulo: "Vamos profissionalizar seu atendimento",
-  desc: "Preencha seus dados — um consultor entra em contato para entender sua operação e indicar o plano ideal.",
+  titulo: "Agende sua apresentação",
+  desc: "Um consultor entra em contato para entender sua operação e indicar o plano ideal.",
   campos: CAMPOS_DO_FORMULARIO,
   erros: ERROS_DO_FORMULARIO,
   aceite:
     "Quero receber mensagens do Pedido Prime no meu WhatsApp sobre o sistema, inclusive automáticas. Posso parar quando quiser respondendo PARAR.",
-  cta: "Enviar meus dados",
+  cta: "Agendar apresentação",
   enviando: "Enviando...",
   sucessoTitulo: "Dados enviados com sucesso!",
   sucessoDesc: "Um consultor do Pedido Prime vai falar com você em breve.",

@@ -1,5 +1,4 @@
-import { useCallback, useState } from "react";
-import { LeadForm } from "./components/LeadForm.jsx";
+import Canais from "./sections/Canais.jsx";
 import ComoFunciona from "./sections/ComoFunciona.jsx";
 import { BarraDoCelular, Contato, Rodape } from "./sections/Contato.jsx";
 import Duvidas from "./sections/Duvidas.jsx";
@@ -14,28 +13,25 @@ import "./landing.css";
 
 /** Página institucional do Pedido Prime, servida na raiz do site (docs/dev/landing.md). */
 export default function LandingPage({ navigate }) {
-  const [formularioAberto, setFormularioAberto] = useState(false);
-  const agendar = () => setFormularioAberto(true);
-  const fechar = useCallback(() => setFormularioAberto(false), []);
   useLandingAnalytics();
 
   return (
     <div className="pp-landing lp">
-      <Topo navigate={navigate} onAgendar={agendar} />
+      <Topo navigate={navigate} />
       <main>
         <ComoFunciona />
+        <Canais />
         <Recursos />
+        <Negocios />
         <Novidades />
         <NotaFiscal />
-        <Negocios />
         <Planos />
         <Comeco />
         <Duvidas />
-        <Contato onAgendar={agendar} />
+        <Contato />
       </main>
       <Rodape navigate={navigate} />
-      <BarraDoCelular onAgendar={agendar} />
-      <LeadForm aberto={formularioAberto} onFechar={fechar} />
+      <BarraDoCelular />
     </div>
   );
 }

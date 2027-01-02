@@ -20,7 +20,7 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  await act(async () => root.render(<LeadForm aberto onFechar={() => {}} />));
+  await act(async () => root.render(<LeadForm />));
 });
 
 afterEach(() => {
@@ -70,8 +70,7 @@ describe("LeadForm: aceite de contato no WhatsApp", () => {
   it("com e-mail pede a confirmação; sem e-mail não", async () => {
     await enviar();
     expect(invoke).not.toHaveBeenCalled();
-    await act(async () => root.render(<LeadForm aberto={false} onFechar={() => {}} />));
-    await act(async () => root.render(<LeadForm aberto onFechar={() => {}} />));
+    await act(async () => root.render(<LeadForm key="outro" />));
     digitar("lead-email", "ana@exemplo.com");
     await enviar();
     expect(invoke).toHaveBeenCalledWith("email-lead", { body: { whatsapp: "18999990001" } });
@@ -84,5 +83,12 @@ describe("LeadForm: aceite de contato no WhatsApp", () => {
     expect(chamadas()).toEqual(["pub_criar_lead_com_aceite"]);
     expect(document.querySelector('[role="status"]')).toBeNull();
     expect(document.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it("campo obrigatório vazio mostra o erro, leva o cursor até ele e não envia", async () => {
+    await act(async () => { document.querySelector("form").requestSubmit(); });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(document.querySelectorAll('[role="alert"]')).toHaveLength(3);
+    expect(document.activeElement).toBe(campo("lead-nome"));
   });
 });

@@ -10,7 +10,7 @@ function Marca() {
   );
 }
 
-export default function Topo({ navigate, onAgendar }) {
+export default function Topo({ navigate }) {
   return (
     <header id="topo" className="lp-topo" style={{ backgroundImage: `url(${FOTO_DO_TOPO})` }}>
       <div className="lp-faixa">
@@ -25,7 +25,7 @@ export default function Topo({ navigate, onAgendar }) {
           <h1>{TOPO.titulo}</h1>
           <p>{TOPO.desc}</p>
           <div className="lp-botoes">
-            <button type="button" className="lp-bt lp-laranja" onClick={onAgendar}>Agendar apresentação</button>
+            <a {...linkParaSecao("agendar")} className="lp-bt lp-laranja">Agendar apresentação</a>
             <a {...linkParaSecao("sistema")} className="lp-bt lp-contorno">Ver como funciona</a>
           </div>
           <small>{TOPO.apoio}</small>
