@@ -48,7 +48,7 @@ export default function FiscalAdmin({ supabase = null, ncm = [], carregandoNcm =
         acao={<PrimeButton variante="ghost" onClick={() => setAjuda(true)}>Como usar</PrimeButton>}
       />
 
-      <AlertasFiscais alertas={alertasSefaz} onIr={(destino) => onIr?.(destino)} />
+      <AlertasFiscais alertas={alertasSefaz} onIr={(destino, alerta) => onIr?.(destino, alerta)} />
 
       {/* Sub-navegação dos cadastros fiscais */}
       <FiltroContado rotulo="Cadastros fiscais" valor={aba} onMudar={setAba} opcoes={abas.map((t) => [t.id, t.label, t.badge])} />

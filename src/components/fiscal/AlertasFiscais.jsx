@@ -9,7 +9,7 @@ const TOM = {
   alerta: "border-[#F8D9A8] bg-[#FEF3E2] text-[#012E46]",
 };
 
-/** Lista de alertas (painel Fiscal). onIr(destino) leva à aba certa. */
+/** Lista de alertas (painel Fiscal). onIr(destino, alerta) leva à aba certa. */
 export default function AlertasFiscais({ alertas = [], onIr = null }) {
   if (!alertas.length) return null;
   return (
@@ -18,7 +18,7 @@ export default function AlertasFiscais({ alertas = [], onIr = null }) {
         <div key={a.id} className={CLASSE_LINHA}>
           <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]"><span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${a.nivel === "erro" ? "bg-[var(--pp-danger)]" : "bg-[var(--pp-laranja)]"}`} aria-hidden="true" />{a.nivel === "erro" && <b className="font-semibold text-[var(--pp-danger)]">Urgente: </b>}{a.texto}</p>
           {onIr && (
-            <PrimeButton onClick={() => onIr(a.destino)} variante="ghost" compacto>
+            <PrimeButton onClick={() => onIr(a.destino, a)} variante="ghost" compacto>
               {a.destino === "emissao" ? "Abrir Emissão" : "Ver notas"}
             </PrimeButton>
           )}
@@ -54,7 +54,7 @@ export function AvisoFiscalPdv({ alertas = [], onAbrirNotasFiscais = null }) {
           </ul>
           {onAbrirNotasFiscais && (
             <PrimeButton
-                            onClick={onAbrirNotasFiscais}
+                            onClick={() => onAbrirNotasFiscais(alertas.find((x) => x.destino === "notas") ?? null)}
               variante="ghost" compacto className="mt-1.5">
               Ver e corrigir em Notas Emitidas
             </PrimeButton>

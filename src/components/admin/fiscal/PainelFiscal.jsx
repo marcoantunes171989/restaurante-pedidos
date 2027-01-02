@@ -102,7 +102,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
             {alertas.map((a) => (
               <li key={a.id} className={CLASSE_LINHA}>
                 <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]"><span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${a.nivel === "erro" ? "bg-[var(--pp-danger)]" : "bg-[var(--pp-laranja)]"}`} aria-hidden="true" />{a.nivel === "erro" && <b className="font-semibold text-[var(--pp-danger)]">Urgente: </b>}{a.texto}</p>
-                <PrimeButton variante="ghost" compacto onClick={() => onIr(destinoDoAlerta(a.destino))}>{ROTULO_DO_ALERTA[a.destino] || "Ver notas"}</PrimeButton>
+                <PrimeButton variante="ghost" compacto onClick={() => onIr(destinoDoAlerta(a.destino, a))}>{ROTULO_DO_ALERTA[a.destino] || "Ver notas"}</PrimeButton>
               </li>
             ))}
           </ul>

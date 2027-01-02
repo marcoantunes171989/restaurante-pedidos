@@ -49,8 +49,15 @@ export const naoUsada = (d) => !!d?.contingenciaNumero && d.status === "erro" &&
 const ehContPendente = (d) => Number(d?.tpEmis || 1) !== 1 && PENDENTE_OFF.has(d?.status);
 const ehSvc = (d) => [6, 7].includes(Number(d?.tpEmis));
 
+/** Depois de tantos minutos, a nota reservada deixou de estar "em preparo": ela não foi enviada. */
+export const MINUTOS_SEM_RESPOSTA = 10;
+/** Nota normal que só reservou o número e nunca foi enviada à SEFAZ (ex.: sem certificado na hora da venda). */
+export const reservadaSemEnvio = (d, agora = new Date()) => d?.status === "reservado" && Number(d.tpEmis || 1) === 1 && !d.contingenciaNumero
+  && agora.getTime() - new Date(d.criadoEm).getTime() > MINUTOS_SEM_RESPOSTA * 60000;
+
 /** Situação considerando a contingência (E7). */
 export function situacaoDaNota(doc) {
+  if (reservadaSemEnvio(doc)) return { rotulo: "Não enviada à SEFAZ", tom: "alerta" };
   // Número que nunca foi usado: inutilizado na SEFAZ (tem protocolo) ou só registrado como não usado (SP, BA e AC não têm mais o serviço).
   if (doc?.status === "descartado") return doc?.protocolo ? { rotulo: "Inutilizada na SEFAZ", tom: "neutro" } : { rotulo: "Número não usado", tom: "neutro" };
   if (ehContPendente(doc) && ehSvc(doc)) return { rotulo: "Contingência SVC: enviar", tom: "alerta" };
@@ -130,7 +137,7 @@ export function filtrarNotas(notas = [], filtro = "todas") {
   switch (filtro) {
     case "nfce": return notas.filter((n) => Number(n.modelo) === 65);
     case "nfe": return notas.filter((n) => Number(n.modelo) === 55);
-    case "problema": return notas.filter((n) => situacaoDaNota(n).tom === "erro");
+    case "problema": return notas.filter((n) => situacaoDaNota(n).tom === "erro" || reservadaSemEnvio(n));
     case "contingencia": return notas.filter(ehContPendente);
     default: return notas;
   }
@@ -191,6 +198,15 @@ export async function lerNotasDesde(supabase, lojaId, desde = null, maximo = 100
     if (desde && new Date(antes) < desde) return { notas, coberto: true };
   }
   return { notas, coberto: false };
+}
+
+/**
+ * Leitura para abrir só as notas de um aviso: vai até a mais antiga delas (`desde`), mesmo que esteja muito atrás das
+ * mais recentes. `temMais`: pode haver notas ainda mais antigas.
+ */
+export async function lerNotasDoAviso(supabase, lojaId, desde) {
+  const { notas } = await lerNotasDesde(supabase, lojaId, desde);
+  return { notas, temMais: notas.length > 0 && notas.length % MAXIMO_POR_CHAMADA === 0 };
 }
 
 /** Junta a leitura das mais recentes com as anteriores já carregadas, sem repetir nem perder nenhuma. */
@@ -405,7 +421,7 @@ export function explicarNota(doc) {
   }
   if (doc.status === "reservado") {
     return { tom: "alerta", titulo: "Número reservado, nota ainda não enviada", causa: "A venda foi fechada, mas a nota não chegou a ser enviada (por exemplo, falta de certificado ou queda no momento da venda).",
-      passos: ["Clique em Emitir agora, ou em Descartar se esta venda não deve ter nota."] };
+      passos: ["Clique em Emitir agora, ou em Inutilizar número se esta venda não deve ter nota."] };
   }
   if (doc.status === "enviado" || doc.status === "erro") {
     if (doc.contingenciaNumero) return { tom: "alerta", titulo: "Venda saiu em contingência", causa: "A venda foi emitida em outra nota (contingência). Esta numeração só pode ser consultada.", passos: ["Use Consultar na SEFAZ."] };

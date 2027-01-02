@@ -4,6 +4,7 @@ import { PageHeader } from "../../components/Prime";
 import { AcaoDaLinha, FiltroContado } from "../../components/Lista.jsx";
 import AlertasFiscais from "../../components/fiscal/AlertasFiscais";
 import { useAlertasFiscais } from "../../hooks/useAlertasFiscais";
+import { focoDasNotas } from "../../lib/fiscal/painelFiscal";
 import LojaFiscalBiblioteca from "../../components/admin/fiscal/tributacao/BibliotecaRegras.jsx";
 import LojaFiscalMinhaLoja from "../../components/admin/fiscal/tributacao/MinhaLoja.jsx";
 import LojaFiscalSugestoes from "../../components/admin/fiscal/tributacao/SugestoesSegmento.jsx";
@@ -45,9 +46,9 @@ export default function LojaFiscalConfig({ importadas = [], regras = [], versoes
         descricao={`Regras fiscais da ${lojaInfo?.nome || "sua loja"}: importe as regras publicadas pela Central Fiscal Prime e vincule aos produtos. O que você ajusta aqui vale só para esta loja.`}
       />
 
-      <AlertasFiscais alertas={alertasFiscaisLoja} onIr={(destino) => {
+      <AlertasFiscais alertas={alertasFiscaisLoja} onIr={(destino, alerta) => {
         const tela = { notas: "notas-fiscais", emissao: "emissao-fiscal", ibpt: "tributos-ibpt" }[destino];
-        if (tela && onIrTela) onIrTela(tela); else setAba(destino);
+        if (tela && onIrTela) onIrTela(tela, focoDasNotas(alerta)); else setAba(destino);
       }} />
 
       {pendentes > 0 && aba !== "minha" && (

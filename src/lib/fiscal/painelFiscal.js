@@ -92,11 +92,15 @@ export function destinoDoPasso(alvo) {
   }
 }
 
-/** Destino dos alertas (notas / emissao / ibpt) → tela própria de cada assunto. */
-export function destinoDoAlerta(destino) {
+/** O que Notas emitidas deve mostrar ao abrir por um aviso: só as notas dele. null = a lista toda. */
+export const focoDasNotas = (alerta) => (alerta?.destino === "notas" && alerta.ids?.length ? { ids: alerta.ids, desde: alerta.desde ?? null, texto: alerta.texto } : null);
+
+/** Destino dos alertas (notas / emissao / ibpt) → tela própria de cada assunto. Com o alerta, "notas" leva junto quais são. */
+export function destinoDoAlerta(destino, alerta = null) {
   if (destino === "emissao") return { tela: "emissao-fiscal", aba: null };
   if (destino === "ibpt") return { tela: "tributos-ibpt", aba: null };
-  return { tela: "notas-fiscais", aba: null }; // "notas" e qualquer destino desconhecido
+  const foco = focoDasNotas(alerta);
+  return { tela: "notas-fiscais", aba: null, ...(foco && { foco }) }; // "notas" e qualquer destino desconhecido
 }
 
 /** Frase única de status para o topo do painel. */

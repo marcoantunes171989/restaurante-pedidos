@@ -13,7 +13,7 @@ import {
 import {
   baixarXml, buscarXmlDaNota, nomeArquivoXml,
 } from "../../../lib/fiscal/xmlNota";
-import { FILTROS_NOTAS, AMBIENTES_NOTAS, POR_PAGINA_NOTAS, filtrarNotas, filtrarPorAmbiente, paginarNotas, situacaoDaNota, acoesDaNota, validarTextoEvento, listarDocumentosFiscais, lerNotasRecentes, juntarNotas, NOTAS_POR_LEITURA, pedirEventoFiscal, resumoContingencia, textoPrazo, buscarVendaDaNota, refazerNota, inutilizarNota } from "../../../lib/fiscal/notasFiscais";
+import { FILTROS_NOTAS, AMBIENTES_NOTAS, POR_PAGINA_NOTAS, filtrarNotas, filtrarPorAmbiente, paginarNotas, situacaoDaNota, acoesDaNota, validarTextoEvento, listarDocumentosFiscais, lerNotasRecentes, lerNotasDoAviso, juntarNotas, NOTAS_POR_LEITURA, pedirEventoFiscal, resumoContingencia, textoPrazo, buscarVendaDaNota, refazerNota, inutilizarNota } from "../../../lib/fiscal/notasFiscais";
 import { refazerFiscalDaVenda } from "../../../lib/fiscal/vendaFiscal";
 import { emitirReservada } from "../../../lib/fiscal/emissaoPdv";
 import { imprimirNotaFiscal } from "../../../lib/fiscal/imprimirNota";
@@ -206,7 +206,7 @@ function Paginacao({ pag, onPagina, onPorPagina }) {
 
 const AUTO_ATUALIZAR_MS = 15000;
 
-export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = [], regrasLoja = [], ctxFiscal = {} }) {
+export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = [], regrasLoja = [], ctxFiscal = {}, aviso = null, onVerTodas = null }) {
   const lojaId = lojaInfo?.id ?? null;
   const [notas, setNotas] = useState([]);
   const [estado, setEstado] = useState({ carregando: true, erro: "" });
@@ -218,7 +218,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   const [ambiente, setAmbiente] = useState("todos"); // todos | producao | homologacao
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState(lerPorPagina);
-  const [expandidas, setExpandidas] = useState(() => new Set()); // notas com as informações abertas (+)
+  const [expandidas, setExpandidas] = useState(() => new Set(aviso?.ids ?? [])); // notas com as informações abertas (+)
   const alternarNota = (id) => setExpandidas((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   // Cada painel secundário guarda o id da nota em que está aberto (só um por tipo).
   const [manutId, setManutId] = useState(null); // Manutenção fiscal
@@ -234,6 +234,11 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   const lojaRef = useRef(lojaId);
   useEffect(() => { carregadasRef.current = notas.length; }, [notas]);
   useEffect(() => { lojaRef.current = lojaId; }, [lojaId]);
+
+  // Aberta por um aviso ("Ver notas"): mostra só as notas dele, já abertas, com as ações à vista.
+  const [idsDoAviso, setIdsDoAviso] = useState(() => aviso?.ids ?? null);
+  const desdeDoAviso = aviso?.desde ?? null;
+  function verTodas() { setIdsDoAviso(null); setExpandidas(new Set()); setPagina(1); onVerTodas?.(); }
 
   const buscar = useCallback(async (quantas) => {
     try { return await lerNotasRecentes(supabase, lojaId, quantas); } catch (e) { return { erro: e.message }; }
@@ -262,9 +267,10 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   useEffect(() => {
     if (lojaId == null) return undefined;
     let vivo = true;
-    buscar().then((r) => { if (vivo) aplicar(r); });
+    const primeira = desdeDoAviso ? lerNotasDoAviso(supabase, lojaId, desdeDoAviso).catch((e) => ({ erro: e.message })) : buscar();
+    primeira.then((r) => { if (vivo) aplicar(r); });
     return () => { vivo = false; };
-  }, [lojaId, buscar, aplicar]);
+  }, [supabase, lojaId, buscar, aplicar, desdeDoAviso]);
 
   // A lista só era lida ao abrir a tela: uma nota emitida no caixa depois disso não aparecia até o usuário clicar em
   // "Atualizar" ou reabrir. Agora relê sozinha a cada 15 s e ao voltar para esta aba do navegador.
@@ -355,7 +361,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   const resumo = resumoContingencia(notas);
   const variosAmbientes = ambiente !== "todos" || new Set(notas.map((n) => n.ambiente)).size > 1; // com um só, o filtro não separa nada
   const doAmbiente = useMemo(() => filtrarPorAmbiente(notas, ambiente), [notas, ambiente]);
-  const filtradas = useMemo(() => filtrarNotas(doAmbiente, filtro), [doAmbiente, filtro]);
+  const filtradas = useMemo(() => (idsDoAviso ? notas.filter((n) => idsDoAviso.includes(n.id)) : filtrarNotas(doAmbiente, filtro)), [idsDoAviso, notas, doAmbiente, filtro]);
   const pag = paginarNotas(filtradas, pagina, porPagina);
   const trocarFiltro = (f) => { setFiltro(f); setPagina(1); };
   const trocarAmbiente = (a) => { setAmbiente(a); setPagina(1); };
@@ -368,7 +374,13 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
   return (
     <section className="space-y-4" aria-label="Notas emitidas" data-testid="notas-fiscais-emitidas">
       {resumo.pendentes > 0 && <AvisoContingencia resumo={resumo} supabase={supabase} onConcluido={recarregar} />}
-      {notas.length > 0 && (
+      {idsDoAviso && (
+        <div className="flex flex-wrap items-center gap-3" data-testid="notas-do-aviso">
+          <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]">{aviso?.texto || "Notas do aviso."}</p>
+          <PrimeButton variante="ghost" onClick={verTodas}>Ver todas as notas</PrimeButton>
+        </div>
+      )}
+      {notas.length > 0 && !idsDoAviso && (
         <BarraDaLista>
           <div className="flex min-w-0 flex-wrap items-center gap-3 max-sm:w-full" data-testid="notas-filtros">
             <FiltroContado rotulo="Filtrar notas" valor={filtro} onMudar={trocarFiltro} opcoes={FILTROS_NOTAS.map((f) => [f.id, f.rotulo, filtrarNotas(doAmbiente, f.id).length])} />
@@ -386,7 +398,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
           <PrimeButton variante="ghost" className="mt-3" onClick={recarregar}>Atualizar</PrimeButton>
         </div>
       ) : filtradas.length === 0 ? (
-        <div className={CLASSE_LISTA}><SemResultado>Nenhuma nota neste filtro.</SemResultado></div>
+        <div className={CLASSE_LISTA}><SemResultado>{idsDoAviso ? "As notas deste aviso não foram encontradas. Veja todas as notas." : "Nenhuma nota neste filtro."}</SemResultado></div>
       ) : (
         <>
           <ul className={CLASSE_LISTA}>
@@ -477,7 +489,7 @@ export default function NotasFiscaisEmitidas({ supabase, lojaInfo, produtos = []
           <Paginacao pag={pag} onPagina={setPagina} onPorPagina={trocarPorPagina} />
         </>
       )}
-      {temMais && notas.length > 0 && (
+      {temMais && !idsDoAviso && notas.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2" data-testid="notas-anteriores">
           <p className="text-xs text-[var(--pp-text-muted)]">Carregadas as {notas.length} notas mais recentes. Os totais dos filtros contam só essas.</p>
           <PrimeButton variante="ghost" compacto carregando={!!anteriores.carregando} onClick={carregarAnteriores} data-testid="notas-carregar-anteriores">
