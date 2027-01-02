@@ -2,13 +2,13 @@
 
 > **Design System oficial (26/12/2026), vale acima de qualquer trecho antigo desta skill:**
 > ação principal = petróleo `#012E46` com texto e ícone brancos, em **todo** o sistema;
-> laranja `#F38525` = destaque, item ativo, ícone, borda e fundo, **nunca texto sobre fundo claro**
-> (2,56:1; use petróleo). Tokens em `docs/design-tokens.md`.
+> laranja `#F38525` = destaque e atenção, em ícone, borda e fundo, **nunca texto sobre fundo claro**
+> (2,56:1; use petróleo). Padrão completo em `docs/design-system/`.
 > **Transição:** telas que ainda têm botão laranja mudam na etapa da própria tela, sempre fundo
 > **e** texto juntos (cozinha e tablet da mesa já mudaram). Não trocar só o token
 > `--pp-primary` do `:root`: o texto petróleo sumiria sobre fundo petróleo.
 
-Fonte normativa da skill `padronizar-cores-pedido-prime`. Hexes abaixo são
+Resumo de `docs/design-system/COLOR_PALETTE.md`, que vence em caso de divergência. Usado pela skill `padronizar-cores-pedido-prime`. Hexes abaixo são
 **obrigatórios**; qualquer azul ou laranja fora destes valores é divergente.
 
 ## Cores de marca
@@ -16,7 +16,7 @@ Fonte normativa da skill `padronizar-cores-pedido-prime`. Hexes abaixo são
 | Papel | Hex | Uso |
 |---|---|---|
 | Azul-petróleo | `#012E46` | Ação principal, institucional, navegação, texto sobre laranja, cabeçalhos, dados |
-| Laranja | `#F38525` | Destaque, item ativo, seleção, atenção, séries de gráfico |
+| Laranja | `#F38525` | Destaque e atenção |
 | Texto principal | `#111111` | Títulos, dados, conteúdo (`--pp-text`) |
 | Texto auxiliar | `#6B7280` | Descrições (`--pp-text-muted`) |
 | Borda | `#D1D5DB` | Bordas e divisórias (`--pp-border`) |
@@ -28,14 +28,15 @@ Fonte normativa da skill `padronizar-cores-pedido-prime`. Hexes abaixo são
 
 1. Texto branco **somente** sobre `#012E46`.
 2. Sobre `#F38525`, texto e ícones usam `#012E46` (não branco).
-3. Fundo de tela permanece branco (`#FFFFFF`).
-4. Laranja marca item ativo, seleção e chamada de atenção.
-5. Gráficos: apenas `#012E46` e `#F38525` nas séries; diferenciação extra
+3. Quadros brancos; página em branco ou `#F6F8F9` no visual de referência.
+4. Laranja marca destaque e atenção; seleção é petróleo.
+5. Gráficos: `#012E46`, `#D3E0E7` e, para atenção, `#F38525`; diferenciação extra
    via rótulos, padrões ou marcadores — não com novas matizes.
 
 ## Estados (hover, foco, sucesso, alerta, erro)
 
-Não introduzir matiz nova. Preferir, nesta ordem:
+Sucesso, erro, atenção e informação usam os tokens de situação de
+`docs/design-system/COLOR_PALETTE.md`. Nos demais estados, não introduzir matiz nova. Preferir, nesta ordem:
 
 - borda ou sublinhado na cor oficial;
 - opacidade da cor oficial (hover/foco), desde que o fundo resultante **não**
@@ -60,9 +61,7 @@ pelo papel semântico (borda, muted, disabled).
 
 - Conteúdo do usuário (fotos de pratos, logos de loja).
 - Mídia e logos de terceiros (`src/assets/react.svg`, `vite.svg`, ícone WhatsApp `#10B981`).
-- Status normativos de pedido/pagamento: vermelho (`#EF4444`, `#DC2626`, `#C81E4A`) e
-  verdes de sucesso/oferta (`#2F9E52`, `#5E8C31`, `#16A34A`, `#10B981`) — não são
-  tokens de marca; mantidos por semântica operacional.
+- Situação de pedido e pagamento: pelos tokens de situação. Códigos antigos de verde e vermelho saem na etapa dos componentes.
 
 ## Tokens sugeridos (CSS)
 

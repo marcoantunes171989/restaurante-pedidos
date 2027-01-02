@@ -21,13 +21,13 @@ Aplicar a paleta e as regras de `references/paleta.md` a toda alteração visual
 
 ## Regras de implementação
 
-- Manter fundo de tela branco.
+- Quadros brancos; página branca ou `#F6F8F9` no visual de referência (`docs/design-system/`).
 - Usar texto branco somente sobre `#012E46`.
 - Usar `#012E46` para texto sobre `#F38525`.
-- Usar laranja para item ativo, seleção e chamada de atenção.
-- Usar somente azul-petróleo e laranja em séries de gráficos, complementados por rótulos, padrões ou marcadores para diferenciação.
+- Usar petróleo para ação e seleção; laranja só para destaque e atenção.
+- Usar petróleo, `#D3E0E7` e, para atenção, laranja em gráficos, complementados por rótulos, padrões ou marcadores para diferenciação.
 - Preservar cores externas apenas quando forem conteúdo do usuário, fotografias, mídia, logos de terceiros ou estados cujo significado normativo exija cor própria. Documentar cada exceção.
-- Não introduzir uma cor nova para hover, foco, sucesso, alerta ou erro. Usar borda, sublinhado, opacidade oficial ou cinzas neutros.
+- Sucesso, erro, atenção e informação usam os tokens de situação. Para passar o mouse e foco, opacidade oficial ou cinza neutro.
 - Nunca adicionar nem reproduzir a marca gráfica/logotipo do Pedido Prime em imagens ou mockups.
 
 ## Critério de conclusão

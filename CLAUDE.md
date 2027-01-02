@@ -53,8 +53,38 @@ Sempre que uma migration for criada ou alterada, entregar o script pela skill **
 
 Um hook (`.claude/settings.json`) regenera o bundle quando um arquivo de migration muda; a entrega continua manual.
 
+## Interface: regras permanentes
+
+Valem para **toda** tela, nova ou alterada, e para qualquer agente, sem precisar ser pedidas de novo. Antes de mexer em
+interface, ler `docs/design-system/DESIGN_SYSTEM.md` e o documento do assunto. Essa pasta vence skill e documento antigo.
+
+1. **Identidade:** profissional, limpa e clara. Evoluir o que existe, nunca criar outro sistema.
+2. **Cores:** petróleo `#012E46` para ação, menu e seleção; laranja `#F38525` só para destaque, nunca texto sobre claro;
+   texto `#111111`; fundo claro. Usar token, sem cor nova nem cor por módulo.
+3. **Letras:** só duas fontes, Manrope em títulos e números em destaque e Inter no resto.
+4. **Tamanhos:** escala de `src/styles/tipografia.css` (título 20, texto 13, mínimo 12; maiores no toque). Pesos de 400 a 700.
+5. **Componentes:** procurar em `COMPONENTS.md` antes de criar.
+6. **Botões:** um principal por tela, petróleo com letra branca. Vermelho só para excluir, cancelar ou suspender.
+7. **Formulários:** rótulo acima, obrigatório identificado, erro junto do campo, Cancelar e Salvar no fim.
+8. **Tabelas:** dinheiro à direita em reais, data `dd/mm/aaaa`, vazio, espera e erro tratados.
+9. **Cartões:** brancos, sem sombra, um número principal, sem informação repetida.
+10. **Janelas:** `ModalCentral` ou `PrimeModal`. Detalhe de item pode abrir ao lado da lista. Ação sem volta pede confirmação.
+11. **Menu lateral:** uma barra petróleo, sem ícones, tela atual em branco (`docs/dev/menu-lateral.md`).
+12. **Topo:** branco, com busca, empresa em foco e conta.
+13. **Navegação:** ids, rotas e permissões não mudam por motivo visual. Nenhum item sem função.
+14. **Espaços:** 4, 8, 12, 16, 24 e 32 px. Botão e campo com 44 px.
+15. **Responsividade:** computador, notebook, tablet e celular, reorganizando o conteúdo.
+16. **Uso:** o mais importante primeiro, texto em português claro, sem termo técnico.
+17. **Acessibilidade:** contraste AA, teclado, foco visível, rótulo em todo campo; cor nunca é o único sinal.
+18. **Reutilização:** o que serve a duas telas vira componente comum.
+19. **Preservação:** banco, RLS, APIs, integrações, cálculos, fiscal e financeiro não mudam por motivo visual. Se for
+    preciso, parar e pedir autorização.
+20. **Escopo:** alterar só o pedido. O resto: registrar, recomendar e aguardar. Redesenho tem mockup aprovado antes.
+
+Antes de concluir, cumprir a conferência de `DESIGN_SYSTEM.md`. Se o padrão mudar, atualizar o documento no mesmo commit.
+
 ## Onde ler
 
 - Regras: `docs/dev/DEV_RULES.md`, `RELEASE_CHECKLIST.md` e `ENVIRONMENT_MATRIX.md`. Situação: `docs/dev/DEV_STATUS.md`.
-- Telas, dados e isolamento entre empresas: skill `padrao-pedido-prime`. Tipografia: `docs/dev/tipografia.md`.
+- Interface: `docs/design-system/`. Dados e isolamento entre empresas: skill `padrao-pedido-prime`.
 - `docs/dev/CURRENT_BASELINE.md` é um retrato antigo (setembro de 2026), não a situação atual.

@@ -48,7 +48,7 @@ admin, o rótulo some.
    `color` branco sobre `background` petróleo.
 6. Adicionar/atualizar teste de regressão em `src/components/Prime.test.jsx`
    quando o contrato do FilterChip mudar.
-7. Commit + deploy (`$finalizar-tarefa`) quando a tarefa pedir publicação.
+7. Commit local (`$finalizar-tarefa-local`). Publicar só com autorização do dono.
 
 ## Anti-padrões
 

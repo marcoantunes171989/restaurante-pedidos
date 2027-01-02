@@ -32,20 +32,20 @@ Nunca remover:
 ## Parte 2 — Documentação em sincronia com o projeto
 Toda vez que um valor/decisão/estrutura muda, **atualize ou remova** a documentação
 relacionada para refletir a realidade — não deixe doc contradizendo o código.
-Inclui: comentários no código, `docs/` (ex.: `docs/design-tokens.md`), READMEs, e
+Inclui: comentários no código, `docs/` (ex.: `docs/design-system/`), READMEs, e
 as próprias skills quando descrevem cores/decisões.
 
 Casos comuns (paleta e desenvolvimento):
 - Comentário citando cor/token antigo (ex.: "dourado", "terracota", hex `#...`
   que não é mais usado) → atualizar para o valor atual da paleta oficial, ou remover.
-- Doc de tokens/cores que lista um valor já trocado → alinhar ao `identidade-visual`.
+- Doc de tokens/cores que lista um valor já trocado → alinhar a `docs/design-system/COLOR_PALETTE.md`.
 - Referência a componente/fluxo que foi unificado/removido → corrigir a menção.
 
 Regras:
 - Documentação **reflete o presente**: sem valores/decisões vencidos.
 - **Sem churn desnecessário:** só mexer no que está de fato desatualizado; não
   reescrever doc correta.
-- Preferir a **fonte única** (ex.: cores → skill `identidade-visual`); doc
+- Preferir a **fonte única** (ex.: cores → `docs/design-system/COLOR_PALETTE.md`); doc
   espalhada deve apontar/coincidir com ela, nunca divergir.
 
 ## Fluxo ao concluir uma tarefa

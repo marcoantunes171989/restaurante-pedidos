@@ -33,12 +33,12 @@ build passou, a tela caiu no error boundary em produção). Build ≠ funciona.
 - **`JSON.parse`/`localStorage`** sem `try/catch`.
 - **Hooks depois de early return** (quebra as regras dos hooks).
 - **Classe Tailwind `var()` + opacidade** (`bg-[var(--x)]/20`) — descartada no
-  build sem erro (ver `identidade-visual`/design-tokens): usar hex-literal ou token `-soft`.
+  build sem erro (ver `docs/design-system/COLOR_PALETTE.md`): usar hex-literal ou token `-soft`.
 - **`vh` em altura de tela cheia** (deve ser `dvh` — ver `compatibilidade-dispositivos`).
 
 ## Regra de ouro
 - **Falhou qualquer etapa → NÃO finaliza.** Corrige, roda tudo de novo, só então
-  segue para o commit/push (`finalizar-tarefa`).
+  segue para o commit local (`finalizar-tarefa-local`).
 - **Sem teste que cubra o que mudei?** Rodar os existentes mesmo assim (garante
   não-regressão) e, quando a mudança for de lógica testável (não só visual),
   considerar adicionar um teste — combinar com `manutencao-continua`.
@@ -48,6 +48,6 @@ build passou, a tela caiu no error boundary em produção). Build ≠ funciona.
 ## Fluxo ao concluir
 1. `npm run lint` → `npm run build` → `npm run test` (e `test:e2e` se aplicável).
 2. Passar o diff pelo checklist de risco de runtime acima.
-3. Tudo verde + sem risco pendente → seguir para `finalizar-tarefa` (commit PT-BR,
-   push no master, confirmar deploy Vercel).
+3. Tudo verde + sem risco pendente → seguir para `finalizar-tarefa-local` (commit local em
+   PT-BR, sem push). Publicar só com autorização do dono.
 4. Qualquer vermelho → corrigir e repetir do passo 1.

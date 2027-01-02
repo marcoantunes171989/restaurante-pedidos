@@ -22,8 +22,8 @@ como requisito obrigatório.
 9. Conferir padrão, hover, focus-visible, active, selected, pressed, loading e disabled em viewport desktop e móvel. Garantir que texto, ícone, spinner, badge e contador permaneçam visíveis.
 10. Executar novamente a sonda em runtime, auditoria estática, lint, testes e build. Capturar o mesmo controle depois da correção e comparar rótulo, cores computadas e dimensões.
 11. Adicionar um teste de regressão no componente compartilhado que renderize rótulo, ícone/marcador e contador nos contextos de tema que redefinem os tokens. O teste deve falhar se um remapeamento global voltar a vencer o contrato semântico.
-12. Ler o fluxo de publicação do repositório. Com a árvore contendo somente alterações da tarefa e todas as verificações relevantes aprovadas, criar commit explícito, publicar a branch prevista pelo projeto, acionar o deploy configurado e verificar o resultado. Nunca declarar deploy apenas porque o push terminou; registrar URL/status ou o bloqueio concreto da plataforma.
-13. Relatar causa raiz, seletor/regra vencedora, arquivo corrigido, alcance da variante, rotas verificadas, commit, deploy e evidências antes/depois. Não declarar conclusão com base apenas em busca textual, script estático ou build aprovado.
+12. Com a árvore contendo só alterações da tarefa e as verificações aprovadas, criar commit local (`finalizar-tarefa-local`). Push e deploy só com autorização do dono.
+13. Relatar causa raiz, seletor/regra vencedora, arquivo corrigido, alcance da variante, rotas verificadas, commit e evidências antes/depois. Não declarar conclusão com base apenas em busca textual, script estático ou build aprovado.
 
 ## Estratégia de manutenção em lote
 
@@ -43,4 +43,4 @@ como requisito obrigatório.
 
 ## Critério de conclusão
 
-Concluir somente quando a mesma rota apresentar o rótulo correto, a inspeção computada confirmar primeiro plano/fundo válidos, a captura posterior comprovar a correção, a variante compartilhada tiver sido verificada nas demais rotas, os testes relevantes passarem e o commit/deploy solicitado estiver verificado. Auditoria estática limpa não basta. Se o navegador, credenciais ou plataforma de deploy estiverem indisponíveis, interromper a etapa afetada e informar o bloqueio; nunca substituir a evidência ausente por inferência. Se o projeto executável não estiver disponível, não alterar nem liberar a skill como solução validada.
+Concluir somente quando a mesma rota apresentar o rótulo correto, a inspeção computada confirmar primeiro plano/fundo válidos, a captura posterior comprovar a correção, a variante compartilhada tiver sido verificada nas demais rotas, os testes relevantes passarem e o commit local estiver feito. Auditoria estática limpa não basta. Se o navegador, credenciais ou plataforma de deploy estiverem indisponíveis, interromper a etapa afetada e informar o bloqueio; nunca substituir a evidência ausente por inferência. Se o projeto executável não estiver disponível, não alterar nem liberar a skill como solução validada.

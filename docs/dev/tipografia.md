@@ -1,5 +1,7 @@
 # Fonte global do sistema
 
+> Regras e escala oficiais: `docs/design-system/TYPOGRAPHY.md`. Aqui ficam o detalhe técnico, as exceções e o histórico.
+
 Padrão pedido em 21/12/2026 e revisto em 24/12/2026 (h2 de 18 para 20 px, h3 de
 16 para 18 px, h4 criado com 16 px, cabeçalho de tabela de 12 para 13 px).
 

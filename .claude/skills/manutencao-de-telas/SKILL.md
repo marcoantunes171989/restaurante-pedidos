@@ -1,6 +1,6 @@
 ---
 name: manutencao-de-telas
-description: Manutenção sistemática de TODAS as telas do projeto restaurante-pedidos (Pedido Prime) — faz uma VARREDURA tela a tela e APLICA o padrão visual oficial (laranja de ação #F38525 + azul petróleo #012E46, texto branco em preenchimento sólido), corrige divergências e valida sem quebrar. Use quando pedirem "manutenção nas telas", "varredura", "padronize todas as telas", "revise o sistema inteiro", "aplique o padrão em tudo", "passe em todas as telas", ou ao finalizar um rebrand/consolidação de paleta. Orquestra as skills identidade-visual, botao-colorido-texto-branco, botao-laranja-degrade, botao-verde-degrade, responsabilidade-qualidade, compatibilidade-dispositivos, preview-navegavel, testes-apos-execucao e finalizar-tarefa.
+description: Manutenção sistemática de TODAS as telas do projeto restaurante-pedidos (Pedido Prime) — faz uma VARREDURA tela a tela e APLICA o padrão visual oficial (docs/design-system: ação em petróleo #012E46 com texto branco, laranja #F38525 só como destaque), corrige divergências e valida sem quebrar. Use quando pedirem "manutenção nas telas", "varredura", "padronize todas as telas", "revise o sistema inteiro", "aplique o padrão em tudo", "passe em todas as telas", ou ao finalizar um rebrand/consolidação de paleta. Orquestra as skills identidade-visual, botao-colorido-texto-branco, botao-laranja-degrade, botao-verde-degrade, responsabilidade-qualidade, compatibilidade-dispositivos, preview-navegavel, testes-apos-execucao e finalizar-tarefa-local.
 ---
 
 # Manutenção de telas — varredura + padronização do sistema inteiro
@@ -10,14 +10,14 @@ identificar o que está fora do padrão e **aplicar a correção com segurança*
 responsividade nem comportamento. É a "faxina visual" sistemática do Pedido Prime.
 
 Ela **não substitui** as skills de detalhe — ela as **orquestra**. A fonte de verdade das
-cores é sempre a skill `identidade-visual`.
+cores é sempre `docs/design-system/COLOR_PALETTE.md`. Redesenho só com mockup aprovado pelo dono.
 
 ## Padrão-alvo (resumo — detalhe em `identidade-visual`)
 - 🔵 **Azul petróleo `#012E46`** = AÇÃO principal (texto branco), seleção e institucional. Botão `.btn-petroleo`.
 - 🟧 **Laranja `#F38525`** = destaque, atenção e OFERTA: fundo, borda ou ícone, nunca texto sobre claro. Tokens `--pp-destaque` e `--client-offer`.
 - 🟩 **Verde** = só sucesso/confirmação. Botão `.btn-verde`.
-- ⬜ Fundo off-white `#FFFFFF`; cards branco; ▫️ bordas `#D1D5DB`; ⬛ texto `#111111`.
-- **Contraste:** todo preenchimento SÓLIDO colorido usa **texto/ícone BRANCO** (skill `botao-colorido-texto-branco`).
+- ⬜ Fundo claro; quadros brancos; ▫️ bordas `#D1D5DB`; ⬛ texto `#111111`.
+- **Contraste:** sobre petróleo, texto branco; sobre laranja, texto petróleo (skill `botao-colorido-texto-branco`).
 - **Botões:** ação usa `.btn-petroleo`; verde de sucesso usa `.btn-verde` (liso + texto branco).
 
 ## Inventário de telas (percorra TODAS)
@@ -42,7 +42,7 @@ Para **cada** tela:
    - É **sucesso**? → verde. É **oferta**? → laranja (`--client-offer`).
    - É **status/semântico** (aviso, preparando, erro) ou **exceção intencional**? → **NÃO troque** (ver Exceções).
 3. **Aplique** preferindo tokens (`var(--pp-primary)`, `var(--pp-*)`) e utilities (`.btn-petroleo`, `.btn-verde`); só use hex literal quando precisar de opacidade (`bg-[#F38525]/10`).
-4. **Garanta contraste:** preenchimento sólido colorido → texto/ícone branco.
+4. **Garanta contraste:** petróleo → texto branco; laranja → texto petróleo.
 5. **Confira responsividade** (celular → tablet → desktop) — nada pode quebrar. Use `compatibilidade-dispositivos`.
 6. **Preview** quando a mudança for visível (`preview-navegavel`): renderize e confira antes de seguir.
 
@@ -64,11 +64,11 @@ Na dúvida entre "é exceção?" ou "é divergência?": **não troque e registre
 
 ## Fechamento
 - Um **commit por grupo de telas** (ou por tela grande), mensagem descritiva em PT-BR.
-- Ao concluir, use `finalizar-tarefa` (lint+build, commit, push no branch de trabalho, deploy).
+- Ao concluir, use `finalizar-tarefa-local` (lint, build, testes e commit local). Publicar só com autorização.
 - **Registre no chat** o que mudou por tela e o que foi **preservado por ser exceção**, para o usuário ter rastro da varredura.
 
 ## Princípio
 Padronizar é **classificar antes de trocar**. Melhor deixar uma cor no lugar e perguntar do
-que pintar de laranja um status semântico. A meta é: **um único laranja de ação, um único
-azul petróleo institucional e um único verde de sucesso** — sem apagar as cores que
+que pintar de laranja um status semântico. A meta é: **um único laranja de destaque, um único
+azul petróleo de ação e um único verde de sucesso** — sem apagar as cores que
 carregam significado (status) ou identidade de módulo (Cozinha) e sem quebrar nenhuma tela.

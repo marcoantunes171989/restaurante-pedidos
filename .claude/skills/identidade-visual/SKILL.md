@@ -5,10 +5,12 @@ description: Paleta de cores OFICIAL e regras de identidade visual do projeto re
 
 # Identidade visual — Paleta OFICIAL (Pedido Prime)
 
+> Fonte única: `docs/design-system/COLOR_PALETTE.md`. Se algo aqui divergir, vale o documento.
+
 > **Design System oficial (26/12/2026), vale acima de qualquer trecho antigo desta skill:**
 > ação principal = petróleo `#012E46` com texto e ícone brancos, em **todo** o sistema;
-> laranja `#F38525` = destaque, item ativo, ícone, borda e fundo, **nunca texto sobre fundo claro**
-> (2,56:1; use petróleo). Tokens em `docs/design-tokens.md`.
+> laranja `#F38525` = destaque e atenção, em ícone, borda e fundo, **nunca texto sobre fundo claro**
+> (2,56:1; use petróleo). Padrão completo em `docs/design-system/`.
 > **Transição:** telas que ainda têm botão laranja mudam na etapa da própria tela, sempre fundo
 > **e** texto juntos (cozinha e tablet da mesa já mudaram). Não trocar só o token
 > `--pp-primary` do `:root`: o texto petróleo sumiria sobre fundo petróleo.
@@ -28,9 +30,9 @@ Paleta para transmitir **confiança, praticidade e eficiência**, unindo
 
 | Cor | Hex | Papel | Uso |
 |---|---|---|---|
-| 🟧 **Laranja** | `#F38525` | **Destaque** | Item ativo, seleção, atenção, ícone, borda, séries de gráfico |
+| 🟧 **Laranja** | `#F38525` | **Destaque** | Atenção, ícone, ponto, borda, fundo |
 | 🔵 **Azul-petróleo** | `#012E46` | **Principal / ação** | Botão principal, navegação, cabeçalhos, dados, texto sobre laranja |
-| ⬜ **Branco** | `#FFFFFF` | **Fundo de tela** | Fundo geral das telas |
+| ⬜ **Branco** | `#FFFFFF` | **Superfície** | Quadros, campos e janelas; página em branco ou `#F6F8F9` no visual de referência |
 | ⬛ **Preto** | `#111111` | **Texto** | Títulos, dados, conteúdo |
 | ▫️ **Cinza secundário** | `#6B7280` | **Apoio** | Descrições e textos auxiliares (sobre fundo tingido, `--pp-text-muted`) |
 | ▫️ **Cinza borda** | `#D1D5DB` | **Bordas** | Bordas, divisórias, contorno de campo |
@@ -38,11 +40,10 @@ Paleta para transmitir **confiança, praticidade e eficiência**, unindo
 ## Contraste (obrigatório)
 - Texto **branco** somente sobre `#012E46`.
 - Texto/ícone sobre `#F38525` → `#012E46` (não branco).
-- Fundo de tela → `#FFFFFF`.
-- Gráficos → só `#012E46` e `#F38525` nas séries.
+- Gráficos → petróleo e `#D3E0E7`; laranja só para atenção (skill `destaque-laranja-claro`).
 
 ## Laranja ÚNICO (decisão do dono — 07/12/2026, revista em 26/12/2026)
-Existe **um só laranja** no sistema: `#F38525`. Vale para ícone, borda, fundo e item ativo.
+Existe **um só laranja** no sistema: `#F38525`. Vale para ícone, ponto, borda e fundo.
 Como **texto sobre fundo claro** ele não é usado: a letra vai em petróleo `#012E46`.
 Exceção: a marca "PRIME" (classe `pp-marca`).
 - **Proibido** criar tons escurecidos/cobre/âmbar-laranja para "dar
@@ -53,17 +54,10 @@ Exceção: a marca "PRIME" (classe `pp-marca`).
 - Os tokens de texto do cardápio (`--client-copper-text`, `--client-promo-price`,
   `--client-preparing-text`) ainda usam `#A84A05`: mudam na etapa do cardápio.
 
-## Estados (hover, foco, sucesso, alerta, erro)
-Não introduzir matiz nova. Preferir borda/sublinhado, opacidade das cores
-oficiais ou cinzas neutros. Exceções normativas (conteúdo do usuário, logos
-de terceiros, semântica regulatória) devem ser documentadas.
-
-## Hexes legados (substituir)
-| Legado | Oficial |
-|---|---|
-| `#012E46`, `#012E46`, `#012E46` | `#012E46` |
-| `#F38525`, `#F38525`, `#F38525`, `#F38525` | `#F38525` |
-| `#FFFFFF` como fundo de tela | `#FFFFFF` |
+## Estados e situações
+- Passar o mouse, foco e desligado: opacidade das cores oficiais ou cinza neutro, sem cor nova.
+- Sucesso, erro, atenção e informação têm cores próprias, só para situação e sempre com texto ou ícone. Usar os tokens
+  `--pp-success`, `--pp-danger`, `--pp-warning` e `--pp-info`; valores na tabela do documento.
 
 ## Tokens CSS sugeridos
 ```css

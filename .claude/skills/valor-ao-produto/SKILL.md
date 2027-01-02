@@ -38,7 +38,7 @@ tela melhor, não só "funcionando".
    `compatibilidade-dispositivos`) e o contraste/legibilidade (`botao-colorido-texto-branco`).
 4. **Depois:** revisar o resultado pela mesma lente — sobrou algo que rouba
    destaque do produto, confunde ou destoa? Corrigir antes de finalizar.
-5. **Validar e publicar** (`testes-apos-execucao` → `finalizar-tarefa`).
+5. **Validar** (`testes-apos-execucao` → `finalizar-tarefa-local`). Publicar só com autorização.
 
 ## Regras
 - **Nunca aplicar uma mudança de tela sem passar pela lente** — nem "correção

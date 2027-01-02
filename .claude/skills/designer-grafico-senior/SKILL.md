@@ -19,8 +19,8 @@ correta (confiança), acentos de apetite/frescor nos pontos certos (alimentaçã
 ## Onde cada cor entra (resumo — detalhe na skill `identidade-visual`)
 - 🔵 **Azul petróleo `#012E46`** — ações principais (texto branco), item selecionado, barras, menus e navegação.
 - 🟧 **Laranja `#F38525`** — destaque, borda, ícone e aba ativa. Nunca texto sobre fundo claro.
-- 🟩 **Verde `#5E8C31`** — confirmações, status positivos e destaques.
-- ⬜ **Off-white `#FFFFFF`** / branco — fundos e superfícies neutras.
+- 🟩 **Verde** (`--pp-success`) — só confirmação e situação positiva.
+- ⬜ **Branco** e cinza muito claro — quadros e fundo da página.
 - ▫️ **Cinza `#D1D5DB`** — bordas e divisórias.
 - ⬛ **Preto `#111111`** — textos e ícones.
 
@@ -34,7 +34,7 @@ correta (confiança), acentos de apetite/frescor nos pontos certos (alimentaçã
 4. **Cor com propósito** — siga a **paleta oficial** (skill `identidade-visual`). Cor é para
    guiar e sinalizar, não para decorar. Petróleo = ação e marca; laranja = destaque; verde = positivo.
 5. **Tipografia** — escala tipográfica definida e poucos pesos. Títulos com peso/tamanho;
-   corpo legível (mín. ~14–16px); bom line-height; não use mais de 2 famílias.
+   corpo na escala de `docs/design-system/TYPOGRAPHY.md` (mínimo 12px); só Manrope e Inter.
 6. **Contraste e acessibilidade (WCAG AA)** — texto sempre legível; nunca dependa só de cor
    para transmitir estado (use ícone/rótulo junto).
 7. **Alinhamento e grid** — tudo alinhado a uma malha. Nada "quase alinhado".
