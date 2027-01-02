@@ -224,7 +224,11 @@ export async function listarDocumentosFiscais(supabase, lojaId, { limite = 50, a
     throw Object.assign(new Error(ausente ? "A lista de notas ainda não está instalada no banco (migration 179)." : "Não foi possível carregar as notas."), { code: ausente ? "MIGRACAO_PENDENTE" : "RPC_ERROR" });
   }
   if (data?.ok === false) throw Object.assign(new Error("Sem permissão para ver as notas desta loja."), { code: data.code });
-  return (data?.documentos || []).map((d) => ({
+  return (data?.documentos || []).map(notaDoBanco);
+}
+
+function notaDoBanco(d) {
+  return {
     id: d.id, modelo: d.modelo, serie: d.serie, numero: d.numero, ambiente: d.ambiente, status: d.status,
     chave: d.chave, protocolo: d.protocolo, cStat: d.cstat, xMotivo: d.xmotivo, valorTotal: Number(d.valor_total || 0),
     criadoEm: d.criado_em, dhAutorizacao: d.dh_autorizacao, cartasCorrecao: Number(d.cartas_correcao || 0), ultimoEvento: d.ultimo_evento || null,
@@ -233,7 +237,28 @@ export async function listarDocumentosFiscais(supabase, lojaId, { limite = 50, a
     contingencia: d.contingencia ? { prazo: d.contingencia.prazo, vencida: !!d.contingencia.vencida, tentativas: Number(d.contingencia.tentativas || 0),
       numeroOrigem: d.contingencia.numero_origem ?? null, assinada: d.contingencia.assinada !== false, epecProtocolo: d.contingencia.epec_protocolo ?? null } : null,
     contingenciaNumero: d.contingencia_numero ?? null,
-  }));
+  };
+}
+
+/** Migration 423: notas que pedem atenção, de qualquer data. Banco ainda sem a função: lista vazia (valem só as recentes). */
+async function listarNotasPendentes(supabase, lojaId) {
+  const { data, error } = await supabase.rpc("app_fiscal_notas_pendentes", { p_loja_id: lojaId });
+  if (error) {
+    if (/could not find the function|does not exist/i.test(String(error.message)) || ["42883", "PGRST202"].includes(String(error.code))) return [];
+    throw Object.assign(new Error("Não foi possível carregar as notas pendentes."), { code: "RPC_ERROR" });
+  }
+  return data?.ok ? (data.documentos || []).map(notaDoBanco) : [];
+}
+
+/**
+ * Notas para os avisos e os números do Painel Fiscal: as recentes (todas até `desde`) e, quando a loja tem mais notas do que
+ * uma leitura traz, também as pendentes antigas. Loja pequena continua com uma única chamada.
+ */
+export async function lerNotasParaAvisos(supabase, lojaId, desde = new Date()) {
+  const { notas } = await lerNotasDesde(supabase, lojaId, desde);
+  if (notas.length < MAXIMO_POR_CHAMADA) return notas;
+  const ids = new Set(notas.map((n) => n.id));
+  return [...notas, ...(await listarNotasPendentes(supabase, lojaId)).filter((n) => !ids.has(n.id))];
 }
 
 /**

@@ -4,6 +4,8 @@
 //  passo do assistente "Ativar nota fiscal" leva.
 // ════════════════════════════════════════════════════════════
 
+import { naoUsada } from "./notasFiscais.js";
+
 const DIA = 24 * 3600000;
 
 /** Mesmo dia (fuso de São Paulo) entre uma data ISO e "agora". */
@@ -13,15 +15,20 @@ function mesmoDiaBr(iso, agora) {
   return f(iso) === f(agora);
 }
 
+/** Começo do dia de "agora" no Brasil (São Paulo, UTC-3). */
+export const inicioDoDiaBr = (agora = new Date()) => new Date(`${agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })}T00:00:00-03:00`);
+
 /**
- * Indicadores das notas da loja.
+ * Indicadores das notas da loja. Os números de hoje contam só o `ambiente` em que a loja emite: nota de teste não soma
+ * com nota de verdade. Problema e contingência valem para os dois ambientes.
  * @returns {{ hoje:number, valorHoje:number, comProblema:number, emContingencia:number, autorizadasHoje:number }}
  */
-export function indicadoresNotas(notas = [], agora = new Date()) {
+export function indicadoresNotas(notas = [], agora = new Date(), ambiente = null) {
   const validas = notas.filter((n) => n && !["descartado", "cancelado"].includes(n.status));
-  const hoje = validas.filter((n) => mesmoDiaBr(n.criadoEm, agora));
+  const umAmbiente = ["producao", "homologacao"].includes(ambiente);
+  const hoje = validas.filter((n) => mesmoDiaBr(n.criadoEm, agora) && (!umAmbiente || n.ambiente === ambiente));
   const autorizadasHoje = hoje.filter((n) => n.status === "autorizado");
-  const comProblema = notas.filter((n) => n && (n.status === "rejeitado" || n.status === "erro") && agora.getTime() - new Date(n.criadoEm).getTime() <= 7 * DIA).length;
+  const comProblema = notas.filter((n) => n && (n.status === "rejeitado" || n.status === "erro") && !naoUsada(n) && agora.getTime() - new Date(n.criadoEm).getTime() <= 7 * DIA).length;
   const emContingencia = notas.filter((n) => n && Number(n.tpEmis || 1) !== 1 && ["contingencia", "enviado", "erro"].includes(n.status)).length;
   return {
     hoje: hoje.length,

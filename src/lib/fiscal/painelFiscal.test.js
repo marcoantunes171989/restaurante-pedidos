@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { indicadoresNotas, dataBr, alertaIbpt, destinoDoPasso, destinoDoAlerta, statusGeral } from "./painelFiscal.js";
+import { indicadoresNotas, inicioDoDiaBr, dataBr, alertaIbpt, destinoDoPasso, destinoDoAlerta, statusGeral } from "./painelFiscal.js";
 
 const AGORA = new Date("2026-11-19T15:00:00-03:00");
 const n = (o) => ({ status: "autorizado", valorTotal: 10, tpEmis: 1, criadoEm: "2026-11-19T12:00:00-03:00", ...o });
@@ -17,6 +17,18 @@ describe("indicadoresNotas", () => {
   });
   it("contingência pendente é contada à parte", () => {
     expect(indicadoresNotas([n({ status: "contingencia", tpEmis: 9 }), n({ status: "autorizado", tpEmis: 9 })], AGORA).emContingencia).toBe(1);
+  });
+  it("número não usado de venda que saiu em contingência não é problema", () => {
+    expect(indicadoresNotas([n({ status: "erro", cStat: 217, contingenciaNumero: 58 }), n({ status: "erro", cStat: 217 })], AGORA).comProblema).toBe(1);
+  });
+  it("hoje conta só o ambiente em que a loja emite", () => {
+    const notas = [n({ ambiente: "producao", valorTotal: 100 }), n({ ambiente: "homologacao", valorTotal: 7 })];
+    expect(indicadoresNotas(notas, AGORA, "producao")).toMatchObject({ hoje: 1, valorHoje: 100 });
+    expect(indicadoresNotas(notas, AGORA, "homologacao")).toMatchObject({ hoje: 1, valorHoje: 7 });
+    expect(indicadoresNotas(notas, AGORA, "desligada").hoje).toBe(2);
+  });
+  it("começo do dia é o de São Paulo, não o de Londres", () => {
+    expect(inicioDoDiaBr(new Date("2027-01-02T02:30:00Z")).toISOString()).toBe("2027-01-01T03:00:00.000Z");
   });
   it("lista vazia não quebra", () => {
     expect(indicadoresNotas([], AGORA)).toEqual({ hoje: 0, autorizadasHoje: 0, valorHoje: 0, comProblema: 0, emContingencia: 0 });
@@ -54,6 +66,7 @@ describe("destinos", () => {
     expect(destinoDoAlerta("ibpt")).toEqual({ tela: "tributos-ibpt", aba: null });
     expect(destinoDoAlerta("emissao")).toEqual({ tela: "emissao-fiscal", aba: null });
     expect(destinoDoAlerta("notas")).toEqual({ tela: "notas-fiscais", aba: null });
+    expect(destinoDoAlerta("notas", { destino: "notas", ids: ["a"], desde: "2026-12-01", texto: "t" })).toEqual({ tela: "notas-fiscais", aba: null, foco: { ids: ["a"], desde: "2026-12-01", texto: "t" } });
     expect(destinoDoAlerta("xyz")).toEqual({ tela: "notas-fiscais", aba: null });
   });
 });

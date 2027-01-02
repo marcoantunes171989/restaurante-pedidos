@@ -1,6 +1,6 @@
 // E9 parte 2: lê as notas (e o certificado, quando a pessoa pode ver) e calcula os alertas.
 import { useEffect, useState } from "react";
-import { listarDocumentosFiscais } from "../lib/fiscal/notasFiscais";
+import { lerNotasParaAvisos } from "../lib/fiscal/notasFiscais";
 import { resumoCredenciaisFiscais } from "../lib/fiscal/fiscalApi";
 import { alertasFiscais } from "../lib/fiscal/alertasFiscais";
 
@@ -14,7 +14,7 @@ export function useAlertasFiscais({ supabase, lojaId, ativo = true, comCertifica
     let vivo = true;
     const ler = async () => {
       const [notas, credenciais] = await Promise.all([
-        listarDocumentosFiscais(supabase, lojaId, { limite: 200 }).catch(() => []),
+        lerNotasParaAvisos(supabase, lojaId).catch(() => []),
         comCertificado ? resumoCredenciaisFiscais(supabase, lojaId).catch(() => null) : Promise.resolve(null),
       ]);
       if (vivo) setAlertas(alertasFiscais({ notas, credenciais }));

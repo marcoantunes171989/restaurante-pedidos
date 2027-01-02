@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import {
   buscarEmitenteFiscal, resumoCredenciaisFiscais, listarSeriesFiscais, buscarConfigFiscalVenda, resumoTabelasIbpt, resumoIbptApi,
 } from "../../../lib/fiscal/fiscalApi";
-import { listarDocumentosFiscais } from "../../../lib/fiscal/notasFiscais";
+import { lerNotasParaAvisos } from "../../../lib/fiscal/notasFiscais";
 import { alertasFiscais } from "../../../lib/fiscal/alertasFiscais";
 import { passosAtivacao } from "../../../lib/fiscal/ativacaoFiscal";
-import { indicadoresNotas, alertaIbpt, destinoDoPasso, destinoDoAlerta, statusGeral } from "../../../lib/fiscal/painelFiscal";
+import { indicadoresNotas, inicioDoDiaBr, alertaIbpt, destinoDoPasso, destinoDoAlerta, statusGeral } from "../../../lib/fiscal/painelFiscal";
 import { CarregandoTexto } from "../../Estados.jsx";
 import { PrimeButton } from "../../Prime.jsx";
 import { AcaoDaLinha, AcoesDaLinha, CLASSE_LINHA, CLASSE_LISTA, Numeros, Situacao } from "../../Lista.jsx";
@@ -29,6 +29,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
   const lojaId = lojaInfo?.id ?? null;
   const [estado, setEstado] = useState({ carregando: true, erro: "", dados: null });
   const [verPassos, setVerPassos] = useState(false);
+  const [leitura, setLeitura] = useState(0); // "Tentar de novo"
 
   useEffect(() => {
     if (lojaId == null) return undefined;
@@ -40,7 +41,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
           resumoCredenciaisFiscais(supabase, lojaId).catch(() => []),
           listarSeriesFiscais(supabase, lojaId).catch(() => []),
           buscarConfigFiscalVenda(supabase, lojaId).catch(() => ({ mapaMeios: {}, taxaServicoTratamento: null })),
-          listarDocumentosFiscais(supabase, lojaId, { limite: 200 }).catch(() => []),
+          lerNotasParaAvisos(supabase, lojaId, inicioDoDiaBr()).catch(() => null), // null = não leu: não é o mesmo que "sem notas"
           resumoTabelasIbpt(supabase, lojaId).catch(() => null),
           resumoIbptApi(supabase, lojaId).catch(() => null),
         ]);
@@ -50,7 +51,7 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
       }
     })();
     return () => { vivo = false; };
-  }, [supabase, lojaId, emitenteLegado]);
+  }, [supabase, lojaId, emitenteLegado, leitura]);
 
   const formas = useMemo(() => formasPagamento.filter((f) => f.active !== false && (f.nome || "").trim()), [formasPagamento]);
 
@@ -63,10 +64,11 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
     const feitos = passos.filter((p) => p.ok).length;
     const ativacao = { ...bruta, passos, feitos, prontos: passos.filter((p) => p.id !== "ligar").every((p) => p.ok) };
     const alertas = [
-      ...alertasFiscais({ notas: d.notas, credenciais: d.credenciais }),
+      ...(d.notas ? [] : [{ id: "notas-falha", nivel: "alerta", destino: "ler-de-novo", texto: "Não foi possível ler as notas agora: os números acima não estão disponíveis." }]),
+      ...alertasFiscais({ notas: d.notas || [], credenciais: d.credenciais }),
       ...[alertaIbpt(d.ibpt, new Date(), d.ibptApi)].filter(Boolean),
     ].sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "erro" ? -1 : 1));
-    return { ativacao, alertas, ind: indicadoresNotas(d.notas), status: statusGeral({ ativacao, alertas }) };
+    return { ativacao, alertas, ind: d.notas && indicadoresNotas(d.notas, new Date(), d.emitente?.nfceAmbiente), status: statusGeral({ ativacao, alertas }) };
   }, [estado.dados, formas, produtos, regrasLoja, ctxFiscal, lojaInfo?.documento]);
 
   if (lojaId == null) return <p className="text-[13px] text-[var(--pp-text-muted)]">Selecione uma empresa.</p>;
@@ -89,9 +91,9 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
 
       <div data-testid="painel-indicadores">
         <Numeros rotulo="Notas fiscais" itens={[
-          { rotulo: "Autorizado hoje", valor: brl(ind.valorHoje), apoio: ind.hoje === 1 ? "1 nota hoje" : `${ind.hoje} notas hoje` },
-          { rotulo: "Com problema em 7 dias", valor: ind.comProblema, cor: ind.comProblema ? "#DC2626" : null },
-          { rotulo: "Em contingência", valor: ind.emContingencia, apoio: ind.emContingencia ? "aguardando envio à SEFAZ" : null },
+          { rotulo: "Autorizado hoje", valor: ind ? brl(ind.valorHoje) : "—", apoio: ind && `${ind.hoje} ${ind.hoje === 1 ? "nota" : "notas"}${amb === "homologacao" ? " de teste" : ""} hoje` },
+          { rotulo: "Com problema em 7 dias", valor: ind ? ind.comProblema : "—", cor: ind?.comProblema ? "var(--pp-danger)" : null },
+          { rotulo: "Em contingência", valor: ind ? ind.emContingencia : "—", apoio: ind?.emContingencia ? "aguardando envio à SEFAZ" : null },
         ]} />
       </div>
 
@@ -102,7 +104,9 @@ export default function PainelFiscal({ supabase, lojaInfo, formasPagamento = [],
             {alertas.map((a) => (
               <li key={a.id} className={CLASSE_LINHA}>
                 <p className="min-w-0 flex-[1_1_14rem] text-sm text-[var(--pp-text)]"><span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${a.nivel === "erro" ? "bg-[var(--pp-danger)]" : "bg-[var(--pp-laranja)]"}`} aria-hidden="true" />{a.nivel === "erro" && <b className="font-semibold text-[var(--pp-danger)]">Urgente: </b>}{a.texto}</p>
-                <PrimeButton variante="ghost" compacto onClick={() => onIr(destinoDoAlerta(a.destino, a))}>{ROTULO_DO_ALERTA[a.destino] || "Ver notas"}</PrimeButton>
+                {a.destino === "ler-de-novo"
+                  ? <PrimeButton variante="ghost" compacto onClick={() => setLeitura((n) => n + 1)}>Tentar de novo</PrimeButton>
+                  : <PrimeButton variante="ghost" compacto onClick={() => onIr(destinoDoAlerta(a.destino, a))}>{ROTULO_DO_ALERTA[a.destino] || "Ver notas"}</PrimeButton>}
               </li>
             ))}
           </ul>
