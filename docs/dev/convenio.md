@@ -69,3 +69,4 @@ Decidido em 24/12 (371 aplicada em HML e PROD):
 - Os dois impressos (Fechamento e Relatório) ganharam a coluna "Cupom fiscal"; as demais informações continuam iguais.
 - `cuponsDoRelatorio` (`src/lib/convenioCupom.js`) lê as notas desde a venda mais antiga e confere pelos pedidos a venda sem nota ligada ao título. Venda faturada sem cupom próprio sai como "NF-e 26 (lote)".
 - Se as notas não puderem ser lidas, o relatório sai com "com cupom fiscal" ou "não conferido", e a tela avisa.
+- Na aba Relatório, o resumo separa "Já faturado" (e a parte já paga) de "TOTAL A FATURAR", e cada venda em lote sai marcada "já faturada" ou "paga". Sem venda faturada, o resumo é o de antes.

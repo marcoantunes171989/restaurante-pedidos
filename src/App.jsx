@@ -244,7 +244,7 @@ import { soDigitos } from "./lib/soDigitosTexto.js";
 import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
-import { composicaoDasVendas, separarVendasDivididas, FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente, vencidoDoConvenio } from "./lib/convenioControle";
+import { composicaoDasVendas, separarVendasDivididas, FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, marcaNoRelatorio, situacaoDoCliente, totaisDoRelatorio, vencidoDoConvenio } from "./lib/convenioControle";
 import { cuponsDoRelatorio, momentoDaVenda, nomeDaNota, notaDaVenda, textoDoCupom, useNotasDoConvenio } from "./lib/convenioCupom";
 import VendaDoConvenio from "./pages/admin/convenio/VendaDoConvenio.jsx";
 import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.jsx";
@@ -3094,11 +3094,12 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       const fechamentoTxt = emp?.diaFechamento ? `dia ${emp.diaFechamento}` : "—";
       const vencimentoTxt = emp?.condicaoVencimento === "prazo_dias" ? `${emp.prazoDias || 0} dias` : fechamentoTxt;
       const cobrancaLabel = (FORMAS_COBRANCA_CONVENIO.find((c) => c.id === emp?.formaCobranca)?.label || "Boleto").toLowerCase();
-      const totalBloco = bloco.titulos.reduce((s, t) => s + t.valor, 0);
+      const totais = totaisDoRelatorio(bloco.titulos);
+      const totalBloco = totais.vendas;
 
       const linhaVenda = (t) => {
         const itens = itensPorTitulo[t.id] || [];
-        const linhaBase = `<tr><td>V#${t.pagamentoId ?? "—"}</td><td>${escHtml(cupons.get(t.id))}</td><td>${dataBr(t.data)}</td><td>${escHtml(matriculaDe(t.clienteId))}</td><td class="r">${t.valor.toFixed(2).replace(".", ",")}</td></tr>`;
+        const linhaBase = `<tr><td>V#${t.pagamentoId ?? "—"}${marcaNoRelatorio(t) ? ` · ${marcaNoRelatorio(t)}` : ""}</td><td>${escHtml(cupons.get(t.id))}</td><td>${dataBr(t.data)}</td><td>${escHtml(matriculaDe(t.clienteId))}</td><td class="r">${t.valor.toFixed(2).replace(".", ",")}</td></tr>`;
         if (!opcoes.mostrarProdutos || itens.length === 0) return linhaBase;
         const linhasItens = itens.map((it) => `<tr class="produto-row"><td colspan="4">${escHtml(it.quantity)}x ${escHtml(it.name)}</td><td class="r">${(Number(it.price || 0) * Number(it.quantity || 0)).toFixed(2).replace(".", ",")}</td></tr>`).join("");
         return linhaBase + linhasItens;
@@ -3141,9 +3142,12 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         <div class="resumo"><table>
           <tr><td>Clientes</td><td class="r">${totalClientes}</td></tr>
           <tr><td>Vendas</td><td class="r">${bloco.titulos.length}</td></tr>
-          <tr class="total-row"><td>TOTAL A FATURAR</td><td class="r">${formatCurrency(totalBloco)}</td></tr>
+          ${totais.faturado > 0 ? `<tr><td>Total das vendas</td><td class="r">${formatCurrency(totais.vendas)}</td></tr>
+          <tr><td>Já faturado</td><td class="r">${formatCurrency(totais.faturado)}</td></tr>` : ""}
+          ${totais.pago > 0 ? `<tr><td>Do faturado, já pago</td><td class="r">${formatCurrency(totais.pago)}</td></tr>` : ""}
+          <tr class="total-row"><td>TOTAL A FATURAR</td><td class="r">${formatCurrency(totais.aFaturar)}</td></tr>
         </table></div>
-        <p class="nota">Após a conferência, este período vira um lote: é emitida uma NF-e para a empresa e gerado o ${escHtml(cobrancaLabel)} com vencimento em ${vencimentoTxt}. O relatório por cliente pode ser enviado ao RH para desconto em folha.</p>
+        ${totais.aFaturar > 0 ? `<p class="nota">Após a conferência, o valor a faturar vira um lote: é emitida uma NF-e para a empresa e gerado o ${escHtml(cobrancaLabel)} com vencimento em ${vencimentoTxt}. O relatório por cliente pode ser enviado ao RH para desconto em folha.</p>` : ""}
         ${opcoes.espacoAssinatura ? `<div class="assinaturas"><div>Conferido pelo estabelecimento</div><div>De acordo — ${empNomeHtml} (nome e data)</div></div>` : ""}
       </div>`;
     }).join("");

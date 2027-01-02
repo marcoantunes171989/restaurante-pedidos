@@ -141,6 +141,19 @@ it("venda faturada sai no relatório com o número da NF-e do lote", async () =>
   base.notas = [notaDb({ id: "n9", modelo: 55, numero: 26, pedidos_ids: ["P400"] })];
   const lerJanela = janelaFalsa();
   await abrirVendas(); await clicar("Relatório"); await clicar("Gerar relatório");
-  expect(linhasDoImpresso(lerJanela()).some((l) => l[0] === "V#400" && l[1] === "NF-e 26 (lote)")).toBe(true);
+  expect(linhasDoImpresso(lerJanela()).some((l) => l[0] === "V#400 · já faturada" && l[1] === "NF-e 26 (lote)")).toBe(true);
+  expect(lerJanela().body.textContent).not.toContain("vira um lote"); // nada a faturar
+  vi.unstubAllGlobals();
+});
+
+it("relatório separa o já faturado do que falta faturar, com todas as vendas na lista", async () => {
+  base.titulos = [titulo({ valor: 32.9 }), titulo({ id: 71, pagamentoId: 401, valor: 45.5 }), titulo({ id: 72, pagamentoId: 402, valor: 64.69, fechamentoConvenioId: 3 }), titulo({ id: 73, pagamentoId: 403, valor: 10.1, fechamentoConvenioId: 4, status: "pago" })];
+  const lerJanela = janelaFalsa();
+  const resumo = () => [...lerJanela().querySelectorAll(".resumo tr")].map((tr) => [...tr.children].map((c) => c.textContent.replace(/\s/g, " ")));
+  await abrirVendas(); await clicar("Relatório"); await clicar("Gerar relatório");
+  expect(resumo()).toEqual([["Clientes", "1"], ["Vendas", "4"], ["Total das vendas", "R$ 153,19"], ["Já faturado", "R$ 74,79"], ["Do faturado, já pago", "R$ 10,10"], ["TOTAL A FATURAR", "R$ 78,40"]]);
+  expect(linhasDoImpresso(lerJanela()).map((l) => l[0]).filter((v) => v.startsWith("V#"))).toEqual(["V#400", "V#401", "V#402 · já faturada", "V#403 · paga"]);
+  await clicar("Em aberto"); await clicar("Gerar relatório"); // sem nada faturado, o resumo continua curto
+  expect(resumo()).toEqual([["Clientes", "1"], ["Vendas", "2"], ["TOTAL A FATURAR", "R$ 78,40"]]);
   vi.unstubAllGlobals();
 });

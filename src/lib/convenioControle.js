@@ -51,6 +51,20 @@ export function addDiasIso(iso, dias) {
 /** Título ainda não incluído em nenhum fechamento (é o que consome o limite). */
 export const tituloEmAberto = (t) => t.status === "pendente" && !t.fechamentoConvenioId;
 
+/** Situação da venda no relatório impresso: null quando ainda está a faturar. */
+export const marcaNoRelatorio = (t) => (tituloEmAberto(t) ? null : t.status === "pago" ? "paga" : "já faturada");
+
+/** Totais do relatório: o que ainda falta faturar não se mistura com o que já entrou em lote (`pago` é parte do faturado). */
+export function totaisDoRelatorio(titulos) {
+  const total = (lista) => lista.reduce((s, t) => s + emCentavos(t.valor), 0) / 100;
+  return {
+    vendas: total(titulos),
+    faturado: total(titulos.filter((t) => !tituloEmAberto(t))),
+    pago: total(titulos.filter((t) => t.status === "pago")),
+    aFaturar: total(titulos.filter(tituloEmAberto)),
+  };
+}
+
 /** Último e próximo dia de fechamento de uma empresa com "dia fixo"; null nas demais. */
 export function datasDeFechamento(empresa, hoje) {
   if (empresa.condicaoVencimento === "prazo_dias" || !empresa.diaFechamento) return null;
