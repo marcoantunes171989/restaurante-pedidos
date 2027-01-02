@@ -65,7 +65,7 @@ const PEDIDOS_DA_CONTA = [{
   items: [{ productId: 45, name: 'X-Salada', price: 25.9, quantity: 2 }],
 }]
 const PRODUTOS_DA_LOJA = [{ id: 45, name: 'X-Salada', lojaId: 9, active: true, lojaFiscalRegraId: 3, fiscal: { creditoSnAliquota: 1.25 } }]
-const CONTEXTO_FISCAL = { lojaFiscalRegras: [{ id: 3, ncmCodigo: '21069090', cfopCodigo: '5102', csosn: '101', cstPis: '49', cstCofins: '49' }] }
+const CONTEXTO_FISCAL = { lojaFiscalRegras: [{ id: 3, ncmCodigo: '21069090', cfopCodigo: '5102', csosn: '102', cstPis: '49', cstCofins: '49' }] }
 const CONFIGURACAO_FISCAL = { mapaMeios: { 'id:1': '01', 'id:4': '17' }, regras: { taxaServico: 'outras_despesas' } }
 const FORMAS_DINHEIRO_E_PIX = [{ id: 1, nome: 'Dinheiro', tipo: 'dinheiro', active: true }, { id: 4, nome: 'PIX', tipo: 'pix', active: true }]
 const OPERADOR_ADMIN = { id: 1, name: 'Admin', role: 'admin', accessIds: ['cashier', 'admin'] }
@@ -161,7 +161,7 @@ describe('PDV: fechar a conta e a NFC-e', () => {
   })
 
   it('ctxFiscal.lojaFiscalRegras vazio em memória (realtime perdido): relê a regra da loja AGORA e emite, sem "Sem configuração fiscal"', async () => {
-    const regraLidaAgora = { id: 3, loja_id: 9, ncm_codigo: '21069090', cfop_codigo: '5102', csosn: '101', cst_pis: '49', cst_cofins: '49' }
+    const regraLidaAgora = { id: 3, loja_id: 9, ncm_codigo: '21069090', cfop_codigo: '5102', csosn: '102', cst_pis: '49', cst_cofins: '49' }
     const { tela } = await fecharConta({
       emitenteFiscal: emitenteEmHomologacao(), supabase: criarSupabaseComEmitente(EMITENTE_NO_BANCO_EM_HOMOLOGACAO, [regraLidaAgora]),
       ctxFiscal: { lojaFiscalRegras: [] }, // a aba nunca recebeu (ou perdeu) a atualização por realtime

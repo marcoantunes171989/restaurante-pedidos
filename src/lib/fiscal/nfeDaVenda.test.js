@@ -23,6 +23,9 @@ function venda(extra = {}) {
 }
 const BASE = { emitente: EMIT, documento: "12345678000195", modelo: 65, serie: 1, numero: 7, ambiente: "homologacao", dhEmi: "2026-11-15T15:30:00.000Z", cNF: "48213579" };
 
+// CSOSN 101 só existe na NF-e, que pede o destinatário completo.
+const DEST_101 = { documento: "11222333000181", nome: "Empresa Cliente Ltda", ender: { xLgr: "Av Paulista", nro: "1000", xBairro: "Bela Vista", cMun: "3550308", xMun: "São Paulo", UF: "SP", CEP: "01310100" } };
+
 describe("chave de acesso", () => {
   it("monta 44 posições com modelo, série, número e DV módulo 11", () => {
     const c = montarChaveAcesso({ cUF: "35", aamm: "2611", cnpj: "12345678000195", mod: 55, serie: 1, nNF: 7, tpEmis: 1, cNF: "48213579" });
@@ -115,7 +118,8 @@ describe("dadosNFeDaVenda", () => {
   });
   it("CSOSN 101 vira ICMSSN101 com pCredSN da regra, crédito por item e texto obrigatório em infCpl", () => {
     const v = venda({ ctxFiscal: { lojaFiscalRegras: [{ ...REGRA, csosn: "101", creditoSnAliquota: 1.25 }] } });
-    const r = dadosNFeDaVenda({ ...BASE, venda: v });
+    expect(dadosNFeDaVenda({ ...BASE, venda: v }).erro).toMatch(/CSOSN 101.*não é aceito na NFC-e.*102.*383/);
+    const r = dadosNFeDaVenda({ ...BASE, modelo: 55, destinatario: DEST_101, venda: v });
     expect(r.ok, r.erro).toBe(true);
     const total = r.dados.itens.reduce((s, i) => s + i.icms.vCredICMSSN, 0);
     expect(r.dados.itens[0].icms).toMatchObject({ grupo: "ICMSSN101", orig: "0", CSOSN: "101", pCredSN: 1.25 });
@@ -134,7 +138,7 @@ describe("dadosNFeDaVenda", () => {
   });
   it("CSOSN 101 sem alíquota de crédito é recusado com mensagem clara (não chuta valor)", () => {
     const v = venda({ ctxFiscal: { lojaFiscalRegras: [{ ...REGRA, csosn: "101", icmsAliquota: 0 }] } });
-    const r = dadosNFeDaVenda({ ...BASE, venda: v });
+    const r = dadosNFeDaVenda({ ...BASE, modelo: 55, destinatario: DEST_101, venda: v });
     expect(r.ok).toBe(false);
     expect(r.erro).toMatch(/CSOSN 101 exige a alíquota de crédito/);
   });
@@ -400,7 +404,7 @@ describe("CSOSN 900 e ST (201/202/203)", () => {
     expect(r.ok).toBe(false);
   });
   it("101 usa o campo creditoSnAliquota quando existe (vence a alíquota de ICMS da regra)", () => {
-    const r = dadosNFeDaVenda({ ...BASE, venda: venda({ ctxFiscal: { lojaFiscalRegras: [{ ...REGRA, csosn: "101", icmsAliquota: 18, creditoSnAliquota: 1.25 }] } }) });
+    const r = dadosNFeDaVenda({ ...BASE, modelo: 55, destinatario: DEST_101, venda: venda({ ctxFiscal: { lojaFiscalRegras: [{ ...REGRA, csosn: "101", icmsAliquota: 18, creditoSnAliquota: 1.25 }] } }) });
     expect(r.ok, r.erro).toBe(true);
     expect(r.dados.itens[0].icms.pCredSN).toBe(1.25);
   });

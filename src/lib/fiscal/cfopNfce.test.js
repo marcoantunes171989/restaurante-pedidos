@@ -37,6 +37,11 @@ describe("antes da emissão", () => {
     expect(ver("102", "5102")).toEqual([]);
     expect(ver("500", "5405")).toEqual([]);
   });
+  it("CSOSN 101 (crédito do Simples): barrado na NFC-e, aceito na NF-e", () => {
+    expect(ver("101", "5102")).toEqual(["CSOSN_NFCE"]);
+    expect(ver("101", "5102", { modelo: 55 })).toEqual([]);
+    expect(ver("101", "5102", { crt: "4" })).toEqual(["CSOSN_MEI"]);
+  });
   it("NF-e não muda e o MEI recebe só o aviso da regra dele", () => {
     expect(ver("102", "5405", { modelo: 55 })).toEqual([]);
     expect(ver("102", "5405", { crt: "4" })).toEqual(["CFOP_MEI"]);

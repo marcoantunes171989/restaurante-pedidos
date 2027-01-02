@@ -58,10 +58,10 @@ describe("prontidão para PRODUÇÃO (MEI)", () => {
     expect(p.problemas.join(" ")).toMatch(/5102/);
     expect(p.problemas.join(" ")).toMatch(/CSOSN 101 não vale para MEI/);
   });
-  it("CSOSN 101/900 só é recusado para MEI; no Simples comum (CRT 1) o 101 com crédito segue valendo", () => {
+  it("CSOSN 101 na NFC-e: o Simples comum (CRT 1) é avisado para usar o 102 e o MEI recebe a regra dele", () => {
     const regra101 = { ...REGRA, csosn: "101", cfopCodigo: "5102" };
     const prodSimples = produtosComProblemaDeProducao({ produtos: [{ ...PRODUTO, fiscal: { creditoSnAliquota: 1.25 } }], regrasLoja: [regra101], crt: "1" });
-    expect(prodSimples).toEqual([]);
+    expect(prodSimples[0].problemas).toEqual([expect.stringMatching(/CSOSN 101.*só na NF-e.*102/)]);
     const prodMei = produtosComProblemaDeProducao({ produtos: [{ ...PRODUTO, fiscal: { creditoSnAliquota: 1.25 } }], regrasLoja: [regra101], crt: "4" });
     expect(prodMei[0].problemas.join(" ")).toMatch(/MEI/);
   });

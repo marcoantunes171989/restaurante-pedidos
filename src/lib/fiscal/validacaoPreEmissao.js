@@ -224,6 +224,10 @@ function problemasDeImpostoDoItem(fiscal, { simples, mei, modelo, uf }, acrescen
   } else {
     problemasDoIcmsNormal(fiscal, { modelo, uf }).forEach((p) => acrescentar(p.codigo, p.msg));
   }
+  // Crédito do Simples é para quem compra com CNPJ: a NFC-e não aceita o 101 (rejeição 383). Na NF-e continua valendo.
+  if (simples && !mei && ehModelo(modelo, MODELO_NFCE) && String(fiscal.csosn ?? "").trim() === "101") {
+    acrescentar("CSOSN_NFCE", "CSOSN 101 (com crédito do Simples) não é aceito na NFC-e, só na NF-e: para o cupom, use o CSOSN 102. A SEFAZ rejeitaria com 383.");
+  }
   // O MEI tem regra própria, mais estreita (problemasMeiDoItem).
   const cfopErrado = simples && !mei && ehModelo(modelo, MODELO_NFCE) ? problemaCfopNfce({ cfop: fiscal.cfop, codigo: fiscal.csosn, uf }) : "";
   if (cfopErrado) acrescentar("CFOP_CSOSN", cfopErrado);
