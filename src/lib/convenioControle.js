@@ -125,9 +125,20 @@ export function separarVendasDivididas(titulos, pagamentos) {
 
 const PARTES_DA_COMPOSICAO = ["subtotal", "taxaServico", "taxaEntrega", "acrescimo", "descontoManual", "descontoCupom"];
 
+/** Motivo do acréscimo, no caixa, que é na verdade a taxa de entrega. */
+export const MOTIVO_TAXA_DE_ENTREGA = "Taxa de entrega";
+
+/** Acréscimo com o motivo "Taxa de entrega" conta como taxa de entrega: na NF-e do lote vai em frete. */
+function comEntregaSeparada(composicao) {
+  const c = composicao || {};
+  const acrescimo = emCentavos(c.acrescimo);
+  if (!acrescimo || String(c.motivoAjuste ?? "").trim() !== MOTIVO_TAXA_DE_ENTREGA) return c;
+  return { ...c, acrescimo: 0, taxaEntrega: (emCentavos(c.taxaEntrega) + acrescimo) / 100 };
+}
+
 /** Soma a composição gravada de cada venda (desconto, cupom, taxas), para a nota bater com o que foi cobrado. */
 export function composicaoDasVendas(titulos, pagamentos) {
-  const porId = new Map(pagamentos.map((p) => [p.id, p.composicao || {}]));
+  const porId = new Map(pagamentos.map((p) => [p.id, comEntregaSeparada(p.composicao)]));
   const somas = Object.fromEntries(PARTES_DA_COMPOSICAO.map((parte) =>
     [parte, titulos.reduce((s, t) => s + emCentavos(porId.get(t.pagamentoId)?.[parte]), 0) / 100]));
   // O limite de 10% da gorjeta vale para cada conta, não para a soma do lote.

@@ -9,6 +9,7 @@ import {
 } from "../../../lib/fiscal/fiscalApi";
 import { situacaoCertificado, conferirMapaMeios, textoProblemasMeios, validarSerieForm } from "../../../lib/fiscal/emissaoConfig";
 import { passosAtivacao } from "../../../lib/fiscal/ativacaoFiscal";
+import { gorjetaPodeSerItem } from "../../../lib/fiscal/gorjeta";
 import { validarEmitenteFiscal } from "../../../lib/emitenteFiscalService";
 import { lerTesteSalvo, salvarTeste } from "../../../lib/fiscal/testeConexaoSalvo";
 import AssistenteAtivacaoFiscal from "./AssistenteAtivacaoFiscal";
@@ -535,6 +536,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
                 <option value="item_separado">Gorjeta em item próprio (até 10%)</option>
                 <option value="fora_da_nota">Fica fora da nota</option>
               </select>
+              {taxa === "item_separado" && !gorjetaPodeSerItem(emitente) && <p role="status" data-testid="gorjeta-sem-efeito" className="mt-1.5 text-[12px] font-semibold text-[var(--pp-warning-text)]">{String(emitente?.crt) === "4" ? "Esta empresa é MEI" : "Esta empresa não é do Simples Nacional em SP"}: a opção não terá efeito, e a taxa vai sair em outras despesas.</p>}
               {taxa === "item_separado" && <p className="mt-1.5 text-[12px] text-[var(--pp-text-muted)]">Vale para empresa do Simples Nacional em SP, na NF-e e na NFC-e. Confirme com o contador: o serviço precisa ser opcional para o cliente. O que passar de 10% entra como outras despesas.</p>}
             </div>
             <PrimeButton type="submit" disabled={enviando === "pag"}>Salvar pagamentos</PrimeButton>

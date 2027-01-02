@@ -6,7 +6,8 @@ Atualizado em 02/01/2027.
 | Valor da venda | Na NF-e do fechamento do convênio |
 |---|---|
 | Taxa de entrega | `vFrete`, rateado nos produtos, com `modFrete` 3 (própria loja) ou 0 (terceiro), conforme a entrega da loja |
-| Acréscimo | `vOutro` |
+| Acréscimo com o motivo "Taxa de entrega" | igual à taxa de entrega |
+| Acréscimo com outro motivo | `vOutro` |
 | Taxa de serviço, opção "Outras despesas" | `vOutro` |
 | Taxa de serviço, opção "Gorjeta em item próprio" | item `GORJETA (TAXA DE SERVICO)` até 10% de cada conta; o excedente vai em `vOutro` |
 

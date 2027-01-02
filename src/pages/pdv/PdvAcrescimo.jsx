@@ -6,6 +6,7 @@ import { centavosDeReais, reaisDeCentavos } from "../../lib/valorEmReais.js";
 import { Janela, Tecla, Total } from "../../components/caixa/ui.jsx";
 import { botao, chip } from "../../components/caixa/estilos.js";
 import { emCentavos, limiteEmReais, textoDoLimite } from "../../lib/parametrosCaixa";
+import { MOTIVO_TAXA_DE_ENTREGA } from "../../lib/convenioControle";
 
 // ════════════════════════════════════════════════════════════════════════
 //  Acréscimo (F6) — mockup do usuário, 04/12/2026. Mesma ressalva da tela de
@@ -18,7 +19,7 @@ import { emCentavos, limiteEmReais, textoDoLimite } from "../../lib/parametrosCa
 //  reescrevendo uma tela.
 // ════════════════════════════════════════════════════════════════════════
 
-const MOTIVOS = ["Couvert artístico", "Taxa de entrega", "Embalagem", "Taxa de rolha", "Outro (descrever)"];
+const MOTIVOS = ["Couvert artístico", MOTIVO_TAXA_DE_ENTREGA, "Embalagem", "Taxa de rolha", "Outro (descrever)"];
 
 // textoDoLimite já devolve "até X% da compra" quando a empresa não configurou limite
 // (só nesse caso) — sem este guard, "até {textoDoLimite(...)}" duplicava o "até".

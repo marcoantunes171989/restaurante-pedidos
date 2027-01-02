@@ -27,6 +27,16 @@ describe("NF-e consolidada do convênio com desconto, cupom e taxas", () => {
     expect(v.totais).toMatchObject({ vProd: 79.9, vDesc: 6, vOutro: 11, vNF: 84.9 });
   });
 
+  it("acréscimo com o motivo Taxa de entrega vai em frete; com outro motivo, em outras despesas", () => {
+    const comMotivo = (motivoAjuste) => composicaoDasVendas([{ pagamentoId: 1 }, { pagamentoId: 2 }], [
+      { id: 1, composicao: { subtotal: 60, acrescimo: 7, motivoAjuste } },
+      { id: 2, composicao: { subtotal: 20, acrescimo: 1, taxaEntrega: 5, motivoAjuste: "Embalagem" } },
+    ]);
+    expect(comMotivo("Taxa de entrega")).toMatchObject({ acrescimo: 1, taxaEntrega: 12 });
+    expect(comMotivo("Couvert artístico")).toMatchObject({ acrescimo: 8, taxaEntrega: 5 });
+    expect(comMotivo(null)).toMatchObject({ acrescimo: 8, taxaEntrega: 5 });
+  });
+
   it("fecha com o cobrado quando a loja deixa as taxas fora da nota", () => {
     const v = nota({ taxaServico: "fora_da_nota", taxaEntrega: "fora_da_nota" });
     expect(v.pendencias).toEqual([]);

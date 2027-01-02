@@ -67,6 +67,15 @@ describe("Emissão: prontidão para produção e teste de conexão de produção
     expect(q("ambiente-atual").textContent).toBe("Homologação");
     expect(q("trocar-producao")).not.toBeNull();
   });
+  it("avisa que a gorjeta em item próprio não tem efeito para o MEI", async () => {
+    await montar();
+    const taxa = document.getElementById("emissao-taxa");
+    const escolher = (valor) => act(async () => { taxa.value = valor; taxa.dispatchEvent(new Event("change", { bubbles: true })); });
+    await escolher("item_separado");
+    expect(q("gorjeta-sem-efeito").textContent).toMatch(/é MEI/);
+    await escolher("outras_despesas");
+    expect(q("gorjeta-sem-efeito")).toBeNull();
+  });
   it("o botão de teste de homologação continua testando homologação", async () => {
     await montar();
     await act(async () => { document.getElementById("emissao-testar-65").click(); });
