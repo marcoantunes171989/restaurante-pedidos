@@ -10,19 +10,20 @@
 --  5. Imagens: cada empresa envia só para a própria pasta (ou logos, se for gestor).
 --  6. Notificações: o navegador só marca como lida; aparelho e preferências ficam na empresa do cadastro.
 --
+--  O item 6 só roda onde as tabelas da 064 existem. Se a 064 for aplicada depois, rode a 422 de novo.
 --  Não altera dados. Pode rodar de novo sem efeito. Teste: supabase/tests/isolamento-422-integration.sql
 --  Desfazer devolve as falhas de isolamento: use só em emergência.
 -- ════════════════════════════════════════════════════════════
 
-do $$ begin
-  if to_regprocedure('public.app_caller_email()') is null
-     or to_regprocedure('public.app_pode_receber_pagamento(bigint)') is null
-     or to_regprocedure('public.app_pp_gestor_da_loja(bigint)') is null
-     or to_regprocedure('public.app_pp_financeiro_pode(bigint)') is null
-     or to_regprocedure('public.app_convenio_cliente_definir_pin(bigint,text)') is null
-     or to_regprocedure('public.app_convenio_empresa_bloqueada(bigint)') is null
-     or to_regclass('public.tab_notificacoes') is null then
-    raise exception 'precheck 422: faltam funções ou tabelas de migrations anteriores; nada foi alterado.';
+do $$
+declare v_falta text;
+begin
+  select string_agg(x, ', ') into v_falta from unnest(array[
+    'app_caller_email()', 'app_pode_receber_pagamento(bigint)', 'app_pp_gestor_da_loja(bigint)', 'app_pp_financeiro_pode(bigint)',
+    'app_convenio_cliente_definir_pin(bigint,text)', 'app_convenio_empresa_bloqueada(bigint)', 'cupom_validar(bigint,text,numeric,text)']) x
+   where to_regprocedure('public.' || x) is null;
+  if v_falta is not null then
+    raise exception 'precheck 422: falta %; nada foi alterado.', v_falta;
   end if;
 end $$;
 
@@ -147,32 +148,42 @@ with check (
   )
 );
 
--- Notificações: o navegador só marca como lida; loja, usuário e texto não podem ser trocados.
-revoke insert, update, delete on public.tab_notificacoes from anon, authenticated;
-grant update (lido_em) on public.tab_notificacoes to authenticated;
-
--- Aparelho e preferências de aviso: a empresa é sempre a do cadastro (o administrador geral escolhe a empresa em foco).
-create or replace function public.fn_notif_loja_do_cadastro()
- returns trigger language plpgsql security definer set search_path to 'public'
-as $function$
-declare
-  v_loja  bigint;
-  v_super boolean;
+-- Notificações: só onde as tabelas existem.
+do $n$
 begin
-  select u.loja_id, coalesce(u.super_admin, false) into v_loja, v_super
-    from public.tab_usuarios u where u.id = new.usuario_id;
-  if found and not v_super then new.loja_id := v_loja; end if;
-  return new;
-end;
-$function$;
-revoke all on function public.fn_notif_loja_do_cadastro() from public, anon, authenticated;
+  if to_regclass('public.tab_notificacoes') is null or to_regclass('public.tab_push_subscriptions') is null
+     or to_regclass('public.tab_notificacao_prefs') is null then
+    return;
+  end if;
 
-drop trigger if exists trg_push_subs_loja_cadastro on public.tab_push_subscriptions;
-create trigger trg_push_subs_loja_cadastro before insert or update on public.tab_push_subscriptions
-  for each row execute function public.fn_notif_loja_do_cadastro();
-drop trigger if exists trg_notif_prefs_loja_cadastro on public.tab_notificacao_prefs;
-create trigger trg_notif_prefs_loja_cadastro before insert or update on public.tab_notificacao_prefs
-  for each row execute function public.fn_notif_loja_do_cadastro();
+  -- Notificações: o navegador só marca como lida; loja, usuário e texto não podem ser trocados.
+  revoke insert, update, delete on public.tab_notificacoes from anon, authenticated;
+  grant update (lido_em) on public.tab_notificacoes to authenticated;
+
+  -- Aparelho e preferências de aviso: a empresa é sempre a do cadastro (o administrador geral escolhe a empresa em foco).
+  create or replace function public.fn_notif_loja_do_cadastro()
+   returns trigger language plpgsql security definer set search_path to 'public'
+  as $f$
+  declare
+    v_loja  bigint;
+    v_super boolean;
+  begin
+    select u.loja_id, coalesce(u.super_admin, false) into v_loja, v_super
+      from public.tab_usuarios u where u.id = new.usuario_id;
+    if found and not v_super then new.loja_id := v_loja; end if;
+    return new;
+  end;
+  $f$;
+  revoke all on function public.fn_notif_loja_do_cadastro() from public, anon, authenticated;
+
+  drop trigger if exists trg_push_subs_loja_cadastro on public.tab_push_subscriptions;
+  create trigger trg_push_subs_loja_cadastro before insert or update on public.tab_push_subscriptions
+    for each row execute function public.fn_notif_loja_do_cadastro();
+  drop trigger if exists trg_notif_prefs_loja_cadastro on public.tab_notificacao_prefs;
+  create trigger trg_notif_prefs_loja_cadastro before insert or update on public.tab_notificacao_prefs
+    for each row execute function public.fn_notif_loja_do_cadastro();
+end;
+$n$;
 
 commit;
 
@@ -276,7 +287,15 @@ commit;
 -- drop policy if exists produto_imagens_insert on storage.objects;
 -- create policy produto_imagens_insert on storage.objects for insert to authenticated
 -- with check (bucket_id = 'produto-imagens');
--- drop trigger if exists trg_push_subs_loja_cadastro on public.tab_push_subscriptions;
--- drop trigger if exists trg_notif_prefs_loja_cadastro on public.tab_notificacao_prefs;
--- drop function if exists public.fn_notif_loja_do_cadastro();
--- grant insert, update, delete on public.tab_notificacoes to authenticated;
+-- do $n$
+-- begin
+--   if to_regclass('public.tab_notificacoes') is null or to_regclass('public.tab_push_subscriptions') is null
+--      or to_regclass('public.tab_notificacao_prefs') is null then
+--     return;
+--   end if;
+--   drop trigger if exists trg_push_subs_loja_cadastro on public.tab_push_subscriptions;
+--   drop trigger if exists trg_notif_prefs_loja_cadastro on public.tab_notificacao_prefs;
+--   drop function if exists public.fn_notif_loja_do_cadastro();
+--   grant insert, update, delete on public.tab_notificacoes to authenticated;
+-- end;
+-- $n$;

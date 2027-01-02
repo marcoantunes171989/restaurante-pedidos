@@ -45,6 +45,17 @@ describe("migration 422 — isolamento entre empresas", () => {
     expect(aplica).toContain("grant update (lido_em) on public.tab_notificacoes to authenticated;");
   });
 
+  it("aplica e desfaz também onde as tabelas de notificações não existem", () => {
+    const desfaz = sql.slice(sql.indexOf("-- Rollback:"));
+    for (const trecho of [aplica, desfaz]) {
+      const trava = trecho.indexOf("if to_regclass('public.tab_notificacoes') is null");
+      expect(trava).toBeGreaterThan(0);
+      expect(trava).toBeLessThan(trecho.search(/(revoke|grant) insert, update, delete on public\.tab_notificacoes/));
+      expect(trava).toBeLessThan(trecho.indexOf("drop trigger if exists trg_push_subs_loja_cadastro"));
+    }
+    expect(aplica.slice(0, aplica.indexOf("begin;\n\ncreate"))).not.toContain("to_regclass");
+  });
+
   it("tem rollback válido para a tela Atualizar Produção", () => {
     expect(verificarRollbackMigration(sql, ARQUIVO)).toMatchObject({ ok: true, escopo: "prod" });
   });
