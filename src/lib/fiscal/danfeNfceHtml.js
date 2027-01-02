@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════
 //  DANFE NFC-e em papel de 80 mm (Etapa E8, parte 2).
 //  Fonte: Manual de Especificações Técnicas do DANFE NFC-e e QR Code v6.0
-//  (mar/2025), item 3 — divisões I a IX, QR Code centralizado (figura 5),
+//  (mar/2025) e v6.1 (dez/2026: bloco "TRIBUTOS MERAMENTE INFORMATIVOS"), item 3 — divisões I a IX, QR Code centralizado (figura 5),
 //  QR com no mínimo 25 mm, valores com vírgula decimal e ponto de milhar,
 //  datas no horário local, chave em 11 blocos de 4.
 //  Recebe os dados que o servidor tirou do XML (server/fiscal/danfeNfce.js):
@@ -128,6 +128,14 @@ function blocoDeControle(d) {
   ${impressao}`;
 }
 
+/** IBS, CBS e IS do XML, logo após os pagamentos (manual v6.1). Já estão no preço: nada é somado. Some quando a nota não traz valor (MEI, por exemplo). */
+function blocoDeTributosInformativos(tributos) {
+  if (!(tributos || []).length) return "";
+  return `<div class="sep"></div>
+  <div class="c b">TRIBUTOS MERAMENTE INFORMATIVOS</div>
+  ${tributos.map((x) => linhaRotuloValor(`${esc(x.nome)} R$`, brl(x.valor))).join("")}`;
+}
+
 function umaVia(d, qrDataUrl, via) {
   const e = d.emitente || {};
   const t = d.totais || {};
@@ -164,6 +172,7 @@ function umaVia(d, qrDataUrl, via) {
   ${cabecalhoDeFormasDePagamento()}
   ${pagamentos}
   ${linhaTroco(d.troco)}
+  ${blocoDeTributosInformativos(t.tributos)}
   ${tributos}
   <div class="sep"></div>
   <div class="c b">Consulte pela Chave de Acesso em</div><div class="c">${esc(d.urlChave)}</div>

@@ -9,6 +9,8 @@
 //   - contingência: sem protocolo e com o aviso "EMITIDA EM CONTINGÊNCIA /
 //     Pendente de autorização"; homologação: "EMITIDA EM AMBIENTE DE
 //     HOMOLOGAÇÃO – SEM VALOR FISCAL".
+//  Manual v6.1 (dez/2026): totais de IBS, CBS e IS do XML (bloco informativo) e
+//  valor a pagar igual ao vNFTot, quando o XML traz.
 //  Só leitura de texto: nenhum segredo sai daqui.
 // ════════════════════════════════════════════════════════════
 
@@ -18,6 +20,18 @@ const bloco = (xml, n) => (new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}>`).
 const blocos = (xml, n) => [...String(xml || "").matchAll(new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}>`, "g"))].map((m) => m[1]);
 const de = (xml, n) => desc((new RegExp(`<${n}>([\\s\\S]*?)</${n}>`).exec(xml || "") || [])[1] ?? null);
 const num = (v) => (v == null || v === "" ? 0 : Number(v));
+
+// Totais de CBS, IBS e IS que constam do XML, só os que têm valor (o manual permite omitir os demais e proíbe estimar).
+// Simples Nacional (gTribSN, NT 2026.005): valores próprios do regime, mantidos à parte e identificados.
+function tributosInformativos(totalXml) {
+  const ibsTot = bloco(totalXml, "IBSCBSTot"), mono = bloco(ibsTot, "gMono"), sn = bloco(ibsTot, "gTribSN");
+  return [
+    ["CBS", de(bloco(ibsTot, "gCBS"), "vCBS")], ["IBS", de(bloco(ibsTot, "gIBS"), "vIBS")],
+    ["CBS - Simples Nacional", de(sn, "vCBSSN")], ["IBS - Simples Nacional", de(sn, "vIBSSN")],
+    ["CBS monofásica", de(mono, "vCBSMono")], ["IBS monofásico", de(mono, "vIBSMono")],
+    ["IS", de(bloco(totalXml, "ISTot"), "vIS")],
+  ].map(([nome, v]) => ({ nome, valor: num(v) })).filter((t) => t.valor > 0);
+}
 
 /**
  * @param {object} p
@@ -33,7 +47,7 @@ export function dadosDanfeNfce({ xml, documento = {}, fonte } = {}) {
   const chave = (/<infNFe[^>]*\sId="NFe([0-9A-Z]{44})"/.exec(x) || [])[1];
   if (!chave) throw new Error("XML sem chave de acesso.");
   const emit = bloco(inf, "emit"), ender = bloco(emit, "enderEmit"), dest = bloco(inf, "dest");
-  const tot = bloco(bloco(inf, "total"), "ICMSTot"), pag = bloco(inf, "pag"), supl = bloco(x, "infNFeSupl");
+  const totalXml = bloco(inf, "total"), tot = bloco(totalXml, "ICMSTot"), pag = bloco(inf, "pag"), supl = bloco(x, "infNFeSupl");
   const prot = bloco(x, "infProt");
   const tpEmis = Number(de(ide, "tpEmis") || 1);
   const autorizada = fonte === "autorizada" && de(prot, "cStat") === "100";
@@ -41,7 +55,8 @@ export function dadosDanfeNfce({ xml, documento = {}, fonte } = {}) {
   const itens = blocos(inf, "det").map((d) => {
     const p = bloco(d, "prod");
     return { cProd: de(p, "cProd"), xProd: de(p, "xProd"), qCom: num(de(p, "qCom")), uCom: de(p, "uCom"),
-      vUnCom: num(de(p, "vUnCom")), vProd: num(de(p, "vProd")) };
+      // Preço anunciado (manual v6.1): o valor final do XML, quando houver; no Simples e no MEI é igual ao do item.
+      vUnCom: num(de(p, "vUnComFinal") ?? de(p, "vUnCom")), vProd: num(de(p, "vProdFinal") ?? de(p, "vProd")) };
   });
   const enderecoDe = (b) => [
     [de(b, "xLgr"), de(b, "nro"), de(b, "xCpl")].filter(Boolean).join(", "),
@@ -55,9 +70,9 @@ export function dadosDanfeNfce({ xml, documento = {}, fonte } = {}) {
     emitente: { cnpj: de(emit, "CNPJ"), cpf: de(emit, "CPF"), nome: de(emit, "xNome"), fantasia: de(emit, "xFant"), endereco: enderecoEmit, ie: de(emit, "IE") },
     itens,
     totais: {
-      qtdItens: itens.length, vProd: num(de(tot, "vProd")), vDesc: num(de(tot, "vDesc")),
-      vAcresc: num(de(tot, "vFrete")) + num(de(tot, "vSeg")) + num(de(tot, "vOutro")), vNF: num(de(tot, "vNF")),
-      vTotTrib: num(de(tot, "vTotTrib")),
+      qtdItens: itens.length, vProd: num(de(totalXml, "vProdFinalTot") ?? de(tot, "vProd")), vDesc: num(de(tot, "vDesc")),
+      vAcresc: num(de(tot, "vFrete")) + num(de(tot, "vSeg")) + num(de(tot, "vOutro")), vNF: num(de(totalXml, "vNFTot") ?? de(tot, "vNF")),
+      vTotTrib: num(de(tot, "vTotTrib")), tributos: tributosInformativos(totalXml),
     },
     pagamentos: blocos(pag, "detPag").map((p) => ({ tPag: de(p, "tPag"), xPag: de(p, "xPag"), vPag: num(de(p, "vPag")) })),
     troco: num(de(pag, "vTroco")),

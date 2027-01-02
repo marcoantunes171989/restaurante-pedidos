@@ -92,6 +92,37 @@ describe("htmlDanfeNfce (Manual DANFE NFC-e v6.0)", () => {
   });
 });
 
+describe("IBS, CBS e IS no cupom (Manual DANFE NFC-e v6.1)", () => {
+  const TITULO = "TRIBUTOS MERAMENTE INFORMATIVOS";
+  const cupom = (xml) => htmlDanfeNfce(dadosDanfeNfce({ xml, fonte: "autorizada" }));
+  const linha = (rotulo, valor) => `<span>${rotulo} R$</span><span>${valor}</span>`;
+  const comTotais = (totais) => PROC.replace("</ICMSTot>", `</ICMSTot>${totais}`);
+
+  it("Simples Nacional: valores do XML gerado pelo sistema, identificados e sem somar no valor a pagar", () => {
+    const dSn = dadosNFeDaVenda({ venda, emitente: EMIT, documento: "12345678000195", modelo: 65, serie: 1, numero: 8, ambiente: "homologacao", dhEmi: "2027-03-02T18:30:00.000Z",
+      cNF: "48213580", ibsCbsSn: { ativo: true, cst: "200", cClassTrib: "200047", cAtivSN: "01", pIBSSN: "0,1", pCBSSN: "0,9" } });
+    expect(dSn.ok, dSn.erro).toBe(true);
+    const h = cupom(montarXmlNFe(dSn.dados).xml);
+    expect(h).toContain(TITULO);
+    expect(h).toContain(linha("CBS - Simples Nacional", "0,36")); // 40,00 × 0,9%
+    expect(h).toContain(linha("IBS - Simples Nacional", "0,04"));
+    expect(h).toContain(linha("Valor a Pagar", "40,00"));
+  });
+  it("regime regular: CBS, IBS e IS depois dos pagamentos e antes da consulta pela chave", () => {
+    const h = cupom(comTotais("<ISTot><vIS>0.50</vIS></ISTot><IBSCBSTot><gIBS><gIBSUF><vIBSUF>0.02</vIBSUF></gIBSUF><gIBSMun><vIBSMun>0.02</vIBSMun></gIBSMun><vIBS>0.04</vIBS></gIBS><gCBS><vCBS>3.60</vCBS></gCBS></IBSCBSTot>"));
+    for (const t of [linha("CBS", "3,60"), linha("IBS", "0,04"), linha("IS", "0,50")]) expect(h).toContain(t);
+    expect(h.indexOf("Troco R$")).toBeLessThan(h.indexOf(TITULO));
+    expect(h.indexOf(TITULO)).toBeLessThan(h.indexOf("Consulte pela Chave de Acesso"));
+  });
+  it("sem IBS/CBS no XML (MEI), ou tudo zerado: o bloco não aparece", () => {
+    expect(cupom(PROC)).not.toContain(TITULO);
+    expect(cupom(comTotais("<IBSCBSTot><vBCIBSCBS>0.00</vBCIBSCBS><gCBS><vCBS>0.00</vCBS></gCBS></IBSCBSTot>"))).not.toContain(TITULO);
+  });
+  it("valor a pagar igual ao vNFTot, quando o XML traz", () => {
+    expect(cupom(comTotais("<vNFTot>41.00</vNFTot>"))).toContain(linha("Valor a Pagar", "41,00"));
+  });
+});
+
 describe("ação danfe", () => {
   const base = (extra) => ({ podeEmitir: vi.fn().mockResolvedValue(true), ...extra });
   it("devolve os dados do XML", async () => {
