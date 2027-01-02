@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { comparar, mensagemDaTesouraria, parcelasDasVendas, textoDoImpedimento, trocasProvaveis } from "./tesouraria.js";
+import { comparar, explicarDiferencas, mensagemDaTesouraria, parcelasDasVendas, textoDoImpedimento, trocasProvaveis } from "./tesouraria.js";
 
 const ler = (n) => readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8").replace(/\r\n/g, "\n");
 
@@ -16,6 +16,14 @@ describe("resultado da contagem", () => {
     expect(trocasProvaveis(comparar(formas).linhas)).toEqual([{ de: "PIX", para: "Crédito", valor: 20 }]);
     expect(trocasProvaveis([{ forma: "PIX", diferenca: -20 }, { forma: "Débito", diferenca: 50 }, { forma: "Crédito", diferenca: 20 }])[0].para).toBe("Crédito");
     expect(trocasProvaveis([{ forma: "Dinheiro", diferenca: -5 }])).toEqual([]);
+  });
+  it("uma sobra explica uma falta só; o resto fica sem explicação", () => {
+    expect(explicarDiferencas([{ forma: "Dinheiro", diferenca: -20 }, { forma: "Débito", diferenca: -48 }, { forma: "PIX", diferenca: 48 }]))
+      .toEqual({ trocas: [{ de: "Débito", para: "PIX", valor: 48 }], semExplicacao: [{ forma: "Dinheiro", valor: -20 }] });
+    // Sem par exato, a sobra que restou ainda serve à próxima falta, mas nunca além dela.
+    expect(explicarDiferencas([{ forma: "A", diferenca: -30 }, { forma: "B", diferenca: -25.5 }, { forma: "C", diferenca: 40 }]))
+      .toEqual({ trocas: [{ de: "A", para: "C", valor: 30 }, { de: "B", para: "C", valor: 10 }], semExplicacao: [{ forma: "B", valor: -15.5 }] });
+    expect(explicarDiferencas([{ forma: "A", diferenca: 0 }])).toEqual({ trocas: [], semExplicacao: [] });
   });
   it("a venda com o valor que falta vem primeiro; a que não pode ser corrigida não é sugerida", () => {
     const vendas = [

@@ -96,15 +96,26 @@ export function comparar(formas = []) {
   return { linhas, esperado: soma("esperado"), contado: soma("contado"), diferenca: soma("diferenca"), bateu: linhas.every((l) => l.diferenca === 0) };
 }
 
-/** Sobra em uma forma e falta em outra: o sinal de venda lançada na forma errada. `[]` quando não é o caso. */
-export function trocasProvaveis(linhas) {
-  const faltas = linhas.filter((l) => l.diferenca < 0).sort((a, b) => a.diferenca - b.diferenca);
-  const sobras = linhas.filter((l) => l.diferenca > 0).sort((a, b) => b.diferenca - a.diferenca);
-  return faltas.flatMap((f) => {
-    const par = sobras.find((s) => centavos(s.diferenca) === -centavos(f.diferenca)) || sobras[0];
-    return par ? [{ de: f.forma, para: par.forma, valor: Math.min(-f.diferenca, par.diferenca) }] : [];
-  });
+/**
+ * Sobra em uma forma e falta em outra: o sinal de venda lançada na forma errada. Cada sobra explica uma falta só:
+ * primeiro os pares de mesmo valor, depois o que restou, do maior para o menor.
+ * `semExplicacao`: o que continua faltando ou sobrando em cada forma.
+ */
+export function explicarDiferencas(linhas) {
+  const restos = linhas.filter((l) => l.diferenca).map((l) => ({ forma: l.forma, resto: centavos(l.diferenca) }));
+  const faltas = restos.filter((r) => r.resto < 0).sort((a, b) => a.resto - b.resto);
+  const sobras = restos.filter((r) => r.resto > 0).sort((a, b) => b.resto - a.resto);
+  const trocas = [];
+  const usar = (f, s) => {
+    const valor = Math.min(-f.resto, s.resto);
+    f.resto += valor; s.resto -= valor;
+    trocas.push({ de: f.forma, para: s.forma, valor: valor / 100 });
+  };
+  faltas.forEach((f) => { const s = sobras.find((x) => x.resto === -f.resto); if (s) usar(f, s); });
+  faltas.forEach((f) => { const s = f.resto && sobras.filter((x) => x.resto > 0).sort((a, b) => b.resto - a.resto)[0]; if (s) usar(f, s); });
+  return { trocas, semExplicacao: restos.filter((r) => r.resto).map((r) => ({ forma: r.forma, valor: r.resto / 100 })) };
 }
+export const trocasProvaveis = (linhas) => explicarDiferencas(linhas).trocas;
 
 /** Parcelas do caixa em linhas; com troca provável, primeiro as que têm exatamente o valor que falta. */
 export function parcelasDasVendas(vendas = [], trocas = []) {

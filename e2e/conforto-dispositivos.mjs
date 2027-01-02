@@ -16,6 +16,7 @@ import { join, extname, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { respostaDoWhatsapp } from "./whatsapp-exemplo.mjs";
 import { respostaDaGestao } from "./gestao-exemplo.mjs";
+import { respostaDaTesouraria } from "./tesouraria-exemplo.mjs";
 
 const APARELHOS = [
   { nome: "computador-1920", largura: 1920, altura: 1080 },
@@ -34,7 +35,7 @@ const TELAS = ("dashboard analise-gerencial copiloto relatorios relatorios:venda
   + "config plano documentacao-melhorias users cargos access link controle-acessos audiencia-landing auditoria lojas central-fiscal licencas versoes atualizar-producao monitoramento-banco integracoes "
   + "op-tablet op-tablet-mesa op-cozinha op-painel op-cardapio").split(" ")
   // tela>texto do botão: abre a janela ou a etapa seguinte antes de medir.
-  .concat(["users>Cadastrar usuário", "cargos>Cadastrar cargo", "mesas>Nova mesa", "mesas>Pediu a conta", "comandas-gestao>Comanda 4", "comandas-gestao>Encerradas", "chamados>Atendidos", "comandas>Mais opções", "comandas>Registradas", "setores>Produtos", "setores>Novo setor", "setor-impressoras>Nova impressora", "impressoes>Impressas", "products>Novo produto", "products>X-Tudo", "products>Estoque acabando", "categorias>Editar Lanches", "promocoes>Nova promoção", "cupons>Novo cupom", "crm>Mariana Alves", "crm>Sumidos", "crm>Mudar as regras", "crm>Criar campanha", "fidelidade>Nova recompensa", "fidelidade>Usados neste mês",
+  .concat(["caixa-tesouraria>Conferidos", "caixa-tesouraria>Correções de forma", "caixa-tesouraria>Contar", "caixa-tesouraria>Contar>Digitar o total", "caixa-tesouraria>Continuar", "caixa-tesouraria>Continuar>Ver as vendas do caixa", "users>Cadastrar usuário", "cargos>Cadastrar cargo", "mesas>Nova mesa", "mesas>Pediu a conta", "comandas-gestao>Comanda 4", "comandas-gestao>Encerradas", "chamados>Atendidos", "comandas>Mais opções", "comandas>Registradas", "setores>Produtos", "setores>Novo setor", "setor-impressoras>Nova impressora", "impressoes>Impressas", "products>Novo produto", "products>X-Tudo", "products>Estoque acabando", "categorias>Editar Lanches", "promocoes>Nova promoção", "cupons>Novo cupom", "crm>Mariana Alves", "crm>Sumidos", "crm>Mudar as regras", "crm>Criar campanha", "fidelidade>Nova recompensa", "fidelidade>Usados neste mês",
     "cardapioext>Pedido:", "cardapioext>Pagamento:", "cardapioext>Entrega:", "cardapioext>Horários:", "cardapioext>Mesas:>Escolher todas", "entregadores>Equipe>Editar Diego Martins", "entregadores>Desempenho", "entregadores>Desempenho>Diego Martins", "ifood>Finalizados", "ifood>Configurar", "lancamentos>Novo lançamento", "op-cardapio>Ver cardápio", "op-cardapio>Ver cardápio>X-Burger",
     "whatsapp>Mariana Alves", "whatsapp>Mariana Alves>Cliente", "whatsapp-crm>Mariana Alves", "whatsapp-oportunidades>Nova oportunidade", "whatsapp-config>Robô e IA", "whatsapp-config>Horário e meta", "whatsapp-config>Avisos do pedido", "whatsapp-config>Respostas prontas", "whatsapp-config>Pix", "whatsapp-config>Pesquisa de satisfação"]);
 const escolha = (nome) => (process.env[nome] || "").split(",").filter(Boolean);
@@ -101,7 +102,7 @@ const resultado = [];
 let falhas = 0;
 for (const a of aparelhos) {
   const contexto = await navegador.newContext({ viewport: { width: a.largura, height: a.altura }, hasTouch: !!a.toque, isMobile: !!a.toque, reducedMotion: "reduce" });
-  await contexto.route(/teste\.invalid/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: LIBERADO, body: JSON.stringify(respostaDoWhatsapp(r.request()) ?? respostaDaGestao(r.request()) ?? RESPOSTAS[r.request().url().split("/rpc/")[1]?.split("?")[0]] ?? []) }));
+  await contexto.route(/teste\.invalid/, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: LIBERADO, body: JSON.stringify(respostaDaTesouraria(r.request()) ?? respostaDoWhatsapp(r.request()) ?? respostaDaGestao(r.request()) ?? RESPOSTAS[r.request().url().split("/rpc/")[1]?.split("?")[0]] ?? []) }));
   await contexto.route(/^https?:\/\/(?!localhost|teste\.invalid)/, (r) => r.abort());
   await contexto.route(/\/api\/ifood-webhook/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(respostaDaGestao(r.request())) }));
   const p = await contexto.newPage(); if (process.env.E2E_RELOGIO) await p.clock.setFixedTime(new Date(process.env.E2E_RELOGIO));

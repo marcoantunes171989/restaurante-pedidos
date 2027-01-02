@@ -99,7 +99,7 @@ situação no mesmo commit que redesenhar a tela.
 | Auditoria de recebimentos | `auditoria-recebimentos` | `AuditoriaRecebimentosAdmin` | 1 | 13 | Pendente |
 | Fechamento de Caixa | `caixa` | `CaixaSessaoAdmin` | 1 | 16 | Pendente |
 | Histórico de Caixas | `caixa-historico` | `HistoricoCaixasAdmin` | 1 | 3 | Pendente |
-| Conferência da Tesouraria | `caixa-tesouraria` | `TesourariaAdmin` | 1 | 9 | Pendente |
+| Conferência da Tesouraria | `caixa-tesouraria` | `Tesouraria` | 7 | 0 | Visual de referência |
 | Formas de Pagamento | `pagamento` | `PagamentoAdmin` | 1 | 0 | Pendente |
 | Fiscal de Caixa | `fiscal-caixa` | `FiscalCaixaAdmin` | 1 | 18 | Pendente |
 | Cadastro de PDV | `caixa-pdvs` | `PdvsCaixaAdmin` | 1 | 6 | Pendente |

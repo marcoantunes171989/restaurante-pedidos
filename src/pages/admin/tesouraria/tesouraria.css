@@ -1,0 +1,32 @@
+/* Conferência da Tesouraria (docs/dev/tesouraria.md): usa a base de Operação (op-) e só acrescenta o que é dela. */
+.te-duas{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.te-duas>*{display:grid;gap:16px;min-width:0}
+.te-lista{grid-template-columns:minmax(0,1fr) 340px}
+.te-aviso{margin-bottom:16px!important}
+.te-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.dp .te-topo>b{font-family:var(--pp-fonte-titulo);font-size:var(--pp-fs-metrica);line-height:28px;font-weight:700}
+.te-topo .wz-opcoes{margin-top:0}
+.dp .te-notas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:14px}
+.te-formas{display:grid;gap:12px;margin-top:14px}
+.te-forma{display:flex;align-items:flex-end;gap:8px}.te-forma>div{flex:1;min-width:0}
+.op .te-forma .rs-bt[aria-pressed=true]{background:var(--pp-petroleo);color:#fff}
+.wz .te-forma :disabled.wz-campo{opacity:.6}
+.te-total{display:flex;justify-content:space-between;gap:12px;padding:12px 16px!important;border-radius:14px;background:#F0F4F6}
+.te-caixa{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px;padding:14px 16px;border-radius:14px;background:#F0F4F6}
+.te-caixa>p{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}.te-caixa.te-destaque{background:var(--pp-warning-soft)}
+.te-caixa b{display:block}.op .te-caixa .rs-bt:not(.rs-principal){background:#fff}
+.op-quadro>.rs-bt{align-self:flex-start;margin-top:12px}
+.te-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.te-concluir{display:grid;gap:14px;margin-top:14px}.te-concluir .rs-bt{width:100%}
+.op-linha.te-sugestao{margin:0 -12px;padding-inline:12px;border-radius:14px;background:var(--pp-warning-soft)}
+.rs .te-atencao.te-atencao.te-atencao{color:var(--pp-petroleo);font-weight:600}.rs .te-ruim.te-ruim.te-ruim{color:var(--pp-danger);font-weight:600}.rs .te-bom.te-bom.te-bom{color:var(--pp-success);font-weight:600}
+.te-tabela .rs-rolar{margin-top:6px}
+@container (max-width:1099px){.te-duas,.te-lista{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:699px){
+  .te-tabela .rs-rolar{display:block}
+  .te-tabela.te-resultado :is(table,tbody,tfoot,tr){display:block}.te-tabela.te-resultado thead{display:none}
+  .te-tabela.te-resultado tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin:0 12px;padding:10px 0;border-top:1px solid #EDF1F3}
+  .rs .te-tabela.te-resultado .rs-tabela :is(th,td){display:block;height:auto;padding:2px 0;border:0;text-align:left}
+  .te-tabela.te-resultado tr>th{grid-column:1/-1}
+  .te-tabela.te-resultado td::before{content:attr(data-rotulo);display:block;color:var(--pp-cinza-texto);font-size:var(--pp-fs-label);font-weight:400}
+}

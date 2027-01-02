@@ -220,7 +220,6 @@ import { deveBloquearPorManutencao } from "./lib/sistemaStatus";
 import { PageHeader, PrimeButton, EmptyState, FilterChip, CAMPO_LABEL_CLS, CAMPO_INPUT_CLS, CAMPO_SELECT_CLS, CampoMoeda, CampoPeriodo, CampoSelect, PrimeModal, Segmentado, BotaoIcone } from "./components/Prime";
 import CaixaSessaoAdmin from "./pages/admin/CaixaSessaoAdmin";
 import HistoricoCaixasAdmin from "./pages/admin/HistoricoCaixasAdmin";
-import TesourariaAdmin from "./pages/admin/TesourariaAdmin";
 import AberturaDoCaixa from "./components/caixa/AberturaDoCaixa";
 import PagamentoAdmin from "./pages/admin/PagamentoAdmin";
 import ConfiguracoesAdmin from "./pages/admin/ConfiguracoesAdmin";
@@ -345,6 +344,7 @@ const CardapioQr = preguicoso(() => import("./pages/admin/gestao/CardapioQr.jsx"
 const CardapioExterno = preguicoso(() => import("./pages/admin/gestao/CardapioExterno.jsx"));
 const Entregadores = preguicoso(() => import("./pages/admin/gestao/Entregadores.jsx"));
 const Ifood = preguicoso(() => import("./pages/admin/gestao/Ifood.jsx"));
+const Tesouraria = preguicoso(() => import("./pages/admin/tesouraria/Tesouraria.jsx"));
 const IfoodAlerta = preguicoso(() => import("./components/admin/IfoodAlerta.jsx"));
 const ComoFuncionaFiscal = preguicoso(() => import("./components/admin/fiscal/ComoFuncionaFiscal.jsx"));
 const DadosEmpresaFiscal = preguicoso(() => import("./components/admin/fiscal/DadosEmpresaFiscal.jsx"));
@@ -4031,7 +4031,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           {ativo === "auditoria-recebimentos" && (precisaEmpresa ? avisoEmpresa : <AuditoriaRecebimentosAdmin key={lojaInfo?.id} supabase={supabase} lojaId={lojaInfo?.id} onTesouraria={() => setAdminSection(TELA_DA_TESOURARIA)} />)}
           {ativo === "caixa"      && (precisaEmpresa ? avisoEmpresa : <CaixaSessaoAdmin administrador={ehAdministrador(currentUser)} key={caixaAberto?.id ?? "fechado"} caixaAberto={caixaAberto} abertos={caixasAbertos} onEscolherCaixa={onEscolherCaixa} variosAbertos={caixasAbertos.length > 1} api={caixaApi} operadores={operadoresCaixa} operadoresApi={operadoresCaixaApi} supabase={supabase} politica={caixaPolitica} pdvs={pdvsCaixa} avisar={avisarCaixa} onAbrirCaixa={onAbrirCaixa} lojaInfo={lojaInfo} impressoras={impressoras} onVerHistorico={() => setAdminSection("caixa-historico")} />)}
           {ativo === "caixa-historico" && (precisaEmpresa ? avisoEmpresa : <HistoricoCaixasAdmin caixas={caixasLoja} api={caixaApi} operadores={operadoresCaixa} supabase={supabase} lojaId={lojaInfo?.id ?? null} onTesouraria={() => setAdminSection("caixa-tesouraria")} onMostrarValores={() => caixaApi?.auditar?.("ver_valores_antes_da_conferencia")} />)}
-          {ativo === "caixa-tesouraria" && (precisaEmpresa ? avisoEmpresa : <TesourariaAdmin key={lojaInfo?.id} supabase={supabase} lojaId={lojaInfo?.id ?? null} formasPagamento={formasPagamento} />)}
+          {ativo === "caixa-tesouraria" && (precisaEmpresa ? avisoEmpresa : <Tesouraria key={lojaInfo?.id} supabase={supabase} lojaId={lojaInfo?.id ?? null} nomeLoja={lojaInfo?.nome} formasPagamento={formasPagamento} caixas={caixasLoja} />)}
           {ativo === "caixa-pdvs" && (precisaEmpresa ? avisoEmpresa : <PdvsCaixaAdmin pdvs={pdvsCaixa} politica={caixaPolitica} api={pdvApi} lojaId={lojaInfo?.id ?? null} />)}
           {ativo === "caixa-operadores" && (precisaEmpresa ? avisoEmpresa : <OperadoresCaixaAdmin operadores={operadoresCaixa} api={operadoresCaixaApi} />)}
           {ativo === "users"      && <UsuariosAdmin  users={filtraLoja(users)} userForm={userForm} setUserForm={setUserForm} addUser={addUser} toggleUserStatus={toggleUserStatus} editarUsuario={editarUsuario} removerUsuario={removerUsuario} lojaInfo={lojaInfo} lojas={lojas} isSuperAdmin={isSuperAdmin} cargos={cargos} currentUser={currentUser} />}
