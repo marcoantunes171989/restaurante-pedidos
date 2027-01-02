@@ -20,6 +20,7 @@ import {
 import {
   grupoPisCofinsPorCst,
 } from "./nfeDaVenda.js";
+import { problemaCfopNfce } from "./cfopNfce.js";
 import { csosnPermitidosMei, cfopPermitidoMei } from "./validacaoPreEmissao.js";
 import {
   validarDocumentoFiscal,
@@ -427,6 +428,14 @@ export function aplicarAlteracoes(
     }
     aplicadas.push({ caminho: celula.caminho, rotulo: `${celula.grupo} › ${celula.rotulo}`, de: antes, para: valor });
   }
+
+  // CFOP e CSOSN são conferidos juntos só no fim: quem corrige os dois pode mudar um de cada vez.
+  const mexeuNoImposto = (i) => [`itens.${i}.icms.CSOSN`, `itens.${i}.CFOP`].map((c) => celulasPorCaminho.get(c)).find((c) => c && aplicadas.some((a) => a.caminho === c.caminho));
+  if (modelo === MODELO_NFCE) (nota.itens || []).forEach((item, i) => {
+    const celula = item.gorjeta ? null : mexeuNoImposto(i);
+    const problema = celula && problemaCfopNfce({ cfop: item.CFOP, codigo: item.icms?.CSOSN ?? item.icms?.CST, uf: nota.emit?.ender?.UF });
+    if (problema) registrarErro(celula, `${celula.grupo} › ${celula.rotulo}: ${problema}`);
+  });
   return { dados: nota, aplicadas, erros, errosPorCaminho };
 }
 

@@ -104,7 +104,7 @@ describe("dadosNFeDaVenda", () => {
     expect(dadosNFeDaVenda({ ...BASE, venda: venda(), emitente: { ...EMIT, nfceSerie: undefined } }).ok).toBe(true);
   });
   it("CSOSN 500 (ICMS cobrado antes por ST) vira ICMSSN500 só com origem e CSOSN, com aviso", () => {
-    const v = venda({ ctxFiscal: { lojaFiscalRegras: [{ ...REGRA, csosn: "500" }] } });
+    const v = venda({ ctxFiscal: { lojaFiscalRegras: [{ ...REGRA, csosn: "500", cfopCodigo: "5405" }] } });
     const r = dadosNFeDaVenda({ ...BASE, venda: v });
     expect(r.ok, r.erro).toBe(true);
     expect(r.dados.itens[0].icms).toEqual({ grupo: "ICMSSN500", orig: "0", CSOSN: "500" });

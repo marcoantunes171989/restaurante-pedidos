@@ -86,7 +86,7 @@ describe('validação dos itens', () => {
     expect(codigos({ csosn: '900' })).toEqual([])
   })
   it('CSOSN 500 sem CEST: barra na NF-e e não na NFC-e', () => {
-    const codigos = (modelo, cest) => codigosDe(problemasDosItens([itemComFiscal({ csosn: '500', cest })], { crt: '1', modelo }))
+    const codigos = (modelo, cest) => codigosDe(problemasDosItens([itemComFiscal({ csosn: '500', cfop: '5405', cest })], { crt: '1', modelo }))
     expect(codigos(55, '')).toContain('CEST_FALTA')
     expect(codigos(55, '03.007.00')).toEqual([])
     expect(codigos(65, '')).toEqual([])

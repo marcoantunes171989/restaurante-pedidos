@@ -40,7 +40,7 @@ const PRODUTOS = [
 // Regras de TESTE (formatos do XSD), não recomendação tributária.
 const REGRAS_SN = [
   { id: 50, ncmCodigo: "21069090", cfopCodigo: "5102", csosn: "102", cstPis: "49", cstCofins: "49" },
-  { id: 51, ncmCodigo: "22021000", cestCodigo: "0300700", cfopCodigo: "5405", csosn: "102", cstPis: "04", cstCofins: "04" },
+  { id: 51, ncmCodigo: "22021000", cestCodigo: "0300700", cfopCodigo: "5405", csosn: "500", cstPis: "04", cstCofins: "04" },
 ];
 const FORMAS = [{ id: 1, nome: "Dinheiro", tipo: "dinheiro" }, { id: 2, nome: "PIX", tipo: "pix" }, { id: 3, nome: "Crédito", tipo: "cartao_credito" }];
 const MAPA = { dinheiro: "01", pix: "17", cartao_credito: "03" };
@@ -193,7 +193,7 @@ describe("valor final do produto (NT 2026.012), ainda desligado", () => {
       preload: [{ fileName: "leiauteNFe_v4.00.xsd", contents: l }, ...["DFeTiposBasicos_v1.00.xsd", "tiposBasico_v4.00.xsd", "xmldsig-core-schema_v1.01.xsd"].map((f) => ({ fileName: f, contents: ler(f) }))] };
   }
   const montar = (crt, modelo) => {
-    const venda = montarVendaFiscal({ pedidos: [{ id: "P1", lojaId: 7, status: "delivered", items: VENDA_PADRAO }], produtos: PRODUTOS, ctxFiscal: { lojaFiscalRegras: REGRAS_SN.map((x) => ({ ...x, cfopCodigo: "5102" })) }, formas: FORMAS, mapaMeios: MAPA,
+    const venda = montarVendaFiscal({ pedidos: [{ id: "P1", lojaId: 7, status: "delivered", items: VENDA_PADRAO }], produtos: PRODUTOS, ctxFiscal: { lojaFiscalRegras: REGRAS_SN.map((x) => ({ ...x, cfopCodigo: "5102", csosn: "102" })) }, formas: FORMAS, mapaMeios: MAPA,
       ajustes: { descontoCupom: 10, acrescimo: 2 }, regras: { taxaServico: "outras_despesas" }, pagamento: { total: 97.3, troco: 0, detalhes: [{ forma: "PIX", valor: 97.3 }] } });
     const r = dadosNFeDaVenda({ venda, emitente: { ...EMIT, crt }, documento: "12345678000195", modelo, serie: 1, numero: 123, ambiente: "homologacao", dhEmi: "2027-04-05T15:30:00Z", destinatario: modelo === 55 ? DEST_NFE : null });
     expect(r.ok, r.erro).toBe(true);

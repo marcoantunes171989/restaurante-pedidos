@@ -11,6 +11,7 @@
 import { normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, ufValida, codigoUf, cepValido, codigoMunicipioIbgeValido, inscricaoEstadualValida, ieSpConfere, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
 import { descricaoProdutoFiscal as descricaoDoProduto } from "./nfeXml.js";
 import { aplicaIbsCbsSn, pendenciasIbsCbsSn, problemasIbsCbsDosItens } from "./ibsCbsSimples.js";
+import { problemaCfopNfce } from "./cfopNfce.js";
 import { problemasDoIcmsNormal } from "./icmsRegimeNormal.js";
 import { normalizarEntregaNfce, transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 
@@ -213,7 +214,7 @@ function problemaDeCsosnNaoSuportado(fiscal) {
 }
 
 /** Imposto do item: CSOSN para o Simples/MEI, CST de ICMS para os demais regimes; depois PIS, COFINS e CEST. */
-function problemasDeImpostoDoItem(fiscal, { simples, modelo, uf }, acrescentar) {
+function problemasDeImpostoDoItem(fiscal, { simples, mei, modelo, uf }, acrescentar) {
   if (simples) {
     if (!CSOSN_VALIDOS.has(String(fiscal.csosn ?? "").trim())) {
       acrescentar("CSOSN", `CSOSN ${fiscal.csosn || "(vazio)"} inválido para empresa do Simples Nacional (aceitos: ${[...CSOSN_VALIDOS].join(", ")}).`);
@@ -223,6 +224,9 @@ function problemasDeImpostoDoItem(fiscal, { simples, modelo, uf }, acrescentar) 
   } else {
     problemasDoIcmsNormal(fiscal, { modelo, uf }).forEach((p) => acrescentar(p.codigo, p.msg));
   }
+  // O MEI tem regra própria, mais estreita (problemasMeiDoItem).
+  const cfopErrado = simples && !mei && ehModelo(modelo, MODELO_NFCE) ? problemaCfopNfce({ cfop: fiscal.cfop, codigo: fiscal.csosn, uf }) : "";
+  if (cfopErrado) acrescentar("CFOP_CSOSN", cfopErrado);
   const naoSuportado = simples ? problemaDeCsosnNaoSuportado(fiscal) : null;
   if (naoSuportado) acrescentar("ICMS_NAO_SUPORTADO", naoSuportado);
   // Regra N23-10 (rejeição 806): a fonte consultada só a confirma para o modelo 55; na NFC-e não barra.
@@ -258,7 +262,7 @@ export function problemasDosItens(itens = [], { crt = "", modelo = MODELO_NFCE, 
       acrescentar("CFOP_NFCE", `CFOP ${cfop} não serve para NFC-e (venda ao consumidor dentro do estado: 5.xxx).`);
     }
     if (String(crt) === CRT_MEI) problemasMeiDoItem(item, cfop, modelo, acrescentar);
-    problemasDeImpostoDoItem(fiscal, { simples, modelo, uf }, acrescentar);
+    problemasDeImpostoDoItem(fiscal, { simples, mei: String(crt) === CRT_MEI, modelo, uf }, acrescentar);
   }
   return problemas;
 }

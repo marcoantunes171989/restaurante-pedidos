@@ -8,6 +8,8 @@
 //  Fontes: leiaute PL_010i; rejeições 382 (CFOP × CST na NFC-e), 806 (CEST), 928/930/931 (cBenef) e 934 (desoneração, GO e RJ);
 //  em SP, Decreto 69.981/2025 e Portaria SRE 70/2025 (cBenef desde 06/04/2026).
 // ════════════════════════════════════════════════════════════
+import { problemaCfopNfce } from "./cfopNfce.js";
+
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export const CST_ICMS_ATENDIDOS = ["00", "20", "40", "41", "60", "90"];
@@ -19,10 +21,6 @@ const SEM_BENEFICIO = ["00", "60"]; // com cBenef, rejeita (928): o código não
 export const CBENEF_REGIME_ALIMENTACAO_SP = "SP040100";
 export const TEXTO_REGIME_ALIMENTACAO_SP = "ICMS RECOLHIDO NOS TERMOS DO DECRETO 51.597/2007. ESTE DOCUMENTO NAO TRANSFERE CREDITO DO ICMS.";
 const FIM_REGIME_ALIMENTACAO_SP = "2026-12-31"; // última vigência publicada até 02/01/2027
-
-const CFOP_NFCE_TRIBUTADO = ["5101", "5102", "5103", "5104", "5115", "5910"];
-const CFOP_NFCE_ST = ["5405", "5656", "5667", "5910"];
-const CFOP_NFCE_EXCECAO = ["RS 90 5949", "ES 90 5949", "CE 90 5405"];
 
 const texto = (v) => String(v ?? "").trim();
 const numero = (v) => Number(v || 0);
@@ -44,14 +42,9 @@ export function problemasDoIcmsNormal(fiscal = {}, { modelo = 65, uf = "" } = {}
   const estado = texto(uf).toUpperCase();
   const aliquota = numero(fiscal.icmsAliquota), reducao = numero(fiscal.icmsReducao);
   const beneficio = codigoBeneficio(fiscal.beneficioCbenef);
-  const cfop = texto(fiscal.cfop);
 
-  if (Number(modelo) === 65 && /^5\d{3}$/.test(cfop)) {
-    const aceitos = cst === "60" ? CFOP_NFCE_ST : CFOP_NFCE_TRIBUTADO;
-    if (!aceitos.includes(cfop) && !CFOP_NFCE_EXCECAO.includes(`${estado} ${cst} ${cfop}`)) {
-      erro("CFOP_CST", `CFOP ${cfop} não combina com o CST ${cst} na NFC-e: use ${cst === "60" ? "5405" : "5101 (produção própria) ou 5102 (revenda)"}. A SEFAZ rejeitaria com 382.`);
-    }
-  }
+  const cfopErrado = Number(modelo) === 65 ? problemaCfopNfce({ cfop: fiscal.cfop, codigo: cst, uf: estado }) : "";
+  if (cfopErrado) erro("CFOP_CST", cfopErrado);
   if (cst === "20" && !(aliquota > 0 && aliquota < 100)) erro("ICMS_ALIQUOTA", "CST 20 (redução de base) exige a alíquota de ICMS na regra fiscal.");
   if (cst === "20" && !(reducao > 0 && reducao < 100)) erro("ICMS_REDUCAO", "CST 20 exige o percentual de redução da base (acima de 0 e abaixo de 100) na regra fiscal.");
   if (cst === "90" && fiscal.icmsSt) erro("ICMS_NAO_SUPORTADO", "CST 90 com substituição tributária ainda não é emitido pelo sistema. Fale com o contador.");

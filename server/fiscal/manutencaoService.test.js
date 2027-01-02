@@ -141,9 +141,13 @@ describe('manutenção fiscal: gravar as correções', () => {
 
   it('CSOSN 102 → 500 reagrupa o ICMS; 101 é recusado', async () => {
     const dependencias = montarDependencias()
-    await gravarManutencao(dependencias, alterar('itens.0.icms.CSOSN', '500'))
+    await gravarManutencao(dependencias, { alteracoes: [{ caminho: 'itens.0.icms.CSOSN', valor: '500' }, { caminho: 'itens.0.CFOP', valor: '5405' }] })
     expect(dependencias.salvarManutencao.mock.calls[0][0].dados.itens[0].icms).toEqual({ grupo: 'ICMSSN500', orig: '0', CSOSN: '500' })
     expect((await gravarManutencao(montarDependencias(), alterar('itens.0.icms.CSOSN', '101'))).code).toBe('ALTERACAO_INVALIDA')
+    // CSOSN 500 com CFOP 5102 na NFC-e: a SEFAZ recusaria (386), então nem é gravado
+    const soCsosn = montarDependencias()
+    expect((await gravarManutencao(soCsosn, alterar('itens.0.icms.CSOSN', '500'))).code).toBe('ALTERACAO_INVALIDA')
+    expect(soCsosn.salvarManutencao).not.toHaveBeenCalled()
   })
 })
 
