@@ -13,6 +13,8 @@ import ComandasQr from "./ComandasQr.jsx";
 import Mesas from "./Mesas.jsx";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+// Relógio parado ao meio-dia: "50 minutos atrás" precisa cair no mesmo dia, mesmo com os testes rodando de madrugada.
+vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-02T12:00:00-03:00") });
 let raiz; let el;
 afterEach(() => { act(() => raiz?.unmount()); el?.remove(); raiz = el = null; localStorage.clear(); vi.restoreAllMocks(); });
 async function abrir(tela) { el = document.body.appendChild(document.createElement("div")); raiz = createRoot(el); await act(async () => raiz.render(tela)); }

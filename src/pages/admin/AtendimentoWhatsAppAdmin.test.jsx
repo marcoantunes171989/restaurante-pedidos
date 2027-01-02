@@ -8,6 +8,8 @@ import AtendimentoWhatsAppAdmin from "./AtendimentoWhatsAppAdmin";
 import { pedidosDaConversa, telefoneParaPedido, atendenteAssumiu } from "../../lib/whatsappAutomatico";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+// Relógio parado ao meio-dia: "50 minutos atrás" precisa cair no mesmo dia, mesmo com os testes rodando de madrugada.
+vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-02T12:00:00-03:00") });
 
 let root;
 let container;
