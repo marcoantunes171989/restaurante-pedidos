@@ -10,7 +10,7 @@
 
 import { tributosAproximados } from "./ibpt.js";
 import { validarAntesDeEmitir, problemaNfeForaDaUf } from "./validacaoPreEmissao.js";
-import { aplicaIbsCbsSn, pendenciasIbsCbsSn, itemComIbsCbsSn, INICIO_PADRAO } from "./ibsCbsSimples.js";
+import { aplicaIbsCbsSn, pendenciasIbsCbsSn, problemasIbsCbsDosItens, itemComIbsCbs, INICIO_PADRAO } from "./ibsCbsSimples.js";
 import { transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 import { dataHoraFiscal } from "./nfeXml.js";
 import { informaValorFinal } from "./valorFinal.js";
@@ -188,7 +188,8 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
     ? { ok: true }
     : validarAntesDeEmitir({ emitente: e, documento, modelo, ambiente, venda, destinatario, cpfConsumidor, permitirInterestadual, ibsCbsSn, entrega: emEntrega, entregaNfce, entregaOpcoes, agora: dataDaConferencia });
   if (!conferencia.ok) return falha(`Dados fiscais com problema: ${conferencia.texto}`);
-  const simples = crt !== "3";
+  // O excesso de sublimite (CRT 2) recolhe o ICMS fora do Simples: usa CST, como o regime normal (rejeição 591).
+  const simples = crt === "1" || crt === "4";
   const avisoIe = avisoInscricaoEstadual(e.uf, e.inscricaoEstadual);
   if (avisoIe) avisos.push(avisoIe);
 
@@ -279,12 +280,15 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
       vDesc: it.vDesc, vOutro: it.vOutro, icms, pis, cofins,
     });
   }
-  // IBS/CBS do Simples (CRT 1): parâmetros da loja, desligados por padrão (ver ibsCbsSimples.js). A ordem dos itens é a da venda.
+  // IBS/CBS (CRT 1, 2 e 3): parâmetros da loja, desligados por padrão (ver ibsCbsSimples.js). A ordem dos itens é a da venda.
   if (aplicaIbsCbsSn({ config: ibsCbsSn, crt, ambiente, data: dhEmi || agora })) {
-    const faltaSn = pendenciasIbsCbsSn(ibsCbsSn);
-    if (!faltaSn.length) itens.forEach((x, i) => { itens[i] = itemComIbsCbsSn(x, ibsCbsSn, venda.itens[i]?.fiscal); });
-    else avisos.push(`IBS/CBS do Simples ligado, mas incompleto: falta ${faltaSn.join(", ")}.`); // só chega aqui na manutenção
-  } else if (crt === "1" && new Date(dhEmi || agora).getTime() >= Date.parse(`${INICIO_PADRAO}T00:00:00-03:00`)) {
+    const quando = dhEmi || agora;
+    const faltaSn = pendenciasIbsCbsSn(ibsCbsSn, crt, quando);
+    if (!faltaSn.length && !problemasIbsCbsDosItens(venda.itens, ibsCbsSn, crt).length) itens.forEach((x, i) => { itens[i] = itemComIbsCbs(x, ibsCbsSn, venda.itens[i]?.fiscal, { crt, data: quando }); });
+    else avisos.push(`IBS/CBS ligado, mas incompleto: falta ${faltaSn.join(", ") || "classificação de algum produto"}.`); // só chega aqui na manutenção
+  } else if (crt === "3") {
+    avisos.push("IBS/CBS não está ligado para esta loja, e no regime normal o destaque já é obrigatório: preencha com o contador (Parâmetros › Emissão).");
+  } else if (["1", "2"].includes(crt) && new Date(dhEmi || agora).getTime() >= Date.parse(`${INICIO_PADRAO}T00:00:00-03:00`)) {
     avisos.push("IBS/CBS do Simples Nacional não está ligado para esta loja: confira a obrigatoriedade com o contador (Parâmetros › Emissão).");
   }
   if (origemPadrao) avisos.push("Origem da mercadoria (orig) = 0 (nacional) nos itens sem origem cadastrada: conferir no cadastro do produto.");
@@ -295,7 +299,7 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
   // quando todos os itens têm alíquota; sem tabela, a nota segue sem o valor.
   let infCplFinal = infCpl;
   if (ibpt) {
-    const trib = tributosAproximados(itens.map((x) => ({ NCM: x.NCM, base: Number(x.vProd) - Number(x.vDesc || 0), orig: x.icms.orig })), ibpt, { agora });
+    const trib = tributosAproximados(itens.map((x) => ({ NCM: x.NCM, base: x.vCobrado != null ? x.vCobrado - Number(x.vOutro || 0) : Number(x.vProd) - Number(x.vDesc || 0), orig: x.icms.orig })), ibpt, { agora });
     if (trib.aplicavel) {
       itens.forEach((x, i) => { x.vTotTrib = trib.itens[i]; });
       infCplFinal = [infCpl, trib.texto].filter(Boolean).join(" ");

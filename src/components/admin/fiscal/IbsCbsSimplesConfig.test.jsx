@@ -33,6 +33,17 @@ describe("IBS/CBS do Simples na tela Emissão", () => {
     expect(document.querySelector("[role=status]").textContent).toMatch(/comece com os 3 números do CST/);
     expect(rpc).not.toHaveBeenCalled();
   });
+  it.each([["2", "excesso de sublimite", ["ibscbs-inicio", "ibscbs-ativ", "ibscbs-pcbs"], ["ibscbs-pibs"]], ["3", "regime normal", [], ["ibscbs-inicio", "ibscbs-ativ", "ibscbs-pibs", "ibscbs-pcbs", "ibscbs-mes"]]])(
+    "CRT %s (%s): só os campos do regime, com as alíquotas oficiais à vista", async (crt, titulo, tem, naoTem) => {
+      const rpc = vi.fn(async () => ({ data: { ok: true }, error: null }));
+      await mostrar(<IbsCbsSimplesConfig crt={crt} supabase={{ rpc }} lojaId={37} config={{ ativo: true, cst: "200", cClassTrib: "200047", ...(crt === "2" ? { cAtivSN: "01", pCBSSN: "0.9" } : {}) }} />);
+      expect(document.querySelector("h2").textContent).toContain(titulo);
+      for (const id of tem) expect(document.getElementById(id), id).not.toBeNull();
+      for (const id of naoTem) expect(document.getElementById(id), id).toBeNull();
+      expect(document.querySelector("[data-testid=ibscbs-oficiais]").textContent).toContain("IBS estadual 0,05%");
+      await salvar();
+      expect(rpc).toHaveBeenCalledWith("app_fiscal_salvar_ibscbs_sn", expect.objectContaining({ p_config: expect.objectContaining({ cClassTrib: "200047", ativo: true }) }));
+    });
   it("MEI vê que não há nada a preencher; regime normal não vê a explicação", async () => {
     await mostrar(<><IbsCbsOutroRegime crt="4" /><IbsCbsOutroRegime crt="3" /></>);
     expect(document.querySelectorAll("section")).toHaveLength(1);

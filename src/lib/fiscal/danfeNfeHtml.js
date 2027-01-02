@@ -167,12 +167,12 @@ function tributosDoItem(it) {
     par(["ICMS", p(it.pICMS)], ["CBS", p(r?.cbs.p)]),
     par(["IBS UF", p(r?.ibsUF.p)], ["IPI", p(it.pIPI)]),
     par(["IBS MUN", p(r?.ibsMun.p)], ["IS", is?.adRem ? `R$ ${unitario(is.p)}` : p(is?.p)]),
-    sn ? rv("CBS Simples Nac.", aliq(sn.pCBSSN)) + rv("IBS Simples Nac.", aliq(sn.pIBSSN)) : ""].filter(Boolean);
+    sn ? rv("CBS Simples Nac.", aliq(sn.pCBSSN)) + (sn.pIBSSN == null ? "" : rv("IBS Simples Nac.", aliq(sn.pIBSSN))) : ""].filter(Boolean);
   const valores = [
     par(["ICMS", brlOuVazio(it.vICMS)], ["CBS", brlOuVazio(r?.cbs.v)]),
     par(["IBS UF", brlOuVazio(r?.ibsUF.v)], ["IPI", brlOuVazio(it.vIPI)]),
     par(["IBS MUN", brlOuVazio(r?.ibsMun.v)], ["IS", brlOuVazio(is?.v)]),
-    sn ? rv("CBS Simples Nac.", brl(sn.vCBSSN)) + rv("IBS Simples Nac.", brl(sn.vIBSSN)) : ""].filter(Boolean);
+    sn ? rv("CBS Simples Nac.", brl(sn.vCBSSN)) + (sn.vIBSSN == null ? "" : rv("IBS Simples Nac.", brl(sn.vIBSSN))) : ""].filter(Boolean);
   return { bases, aliquotas, valores, linhas: Math.max(bases.length, aliquotas.length + (sn ? 1 : 0)) };
 }
 

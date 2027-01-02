@@ -209,6 +209,7 @@ function grupoIcms(icms, nItem) {
 
 function grupoPisCofins(tipo, d, nItem) {
   // tipo: "PIS" | "COFINS"
+  if (d === null) return ""; // regime normal com a CBS em cobrança: sem PIS e COFINS (Q01-20/S01-20 dispensam a partir de 2027)
   exigir(d && d.grupo, `Item ${nItem}: grupo de ${tipo} não informado.`);
   const sufixo = d.grupo.replace(tipo, ""); // Aliq | NT | Outr
   const pTag = tipo === "PIS" ? "pPIS" : "pCOFINS";
@@ -232,20 +233,21 @@ function grupoIbsCbs(x, nItem) {
   if (!x) return "";
   exigir(/^\d{3}$/.test(String(x.CST)), `Item ${nItem}: CST de IBS/CBS deve ter 3 dígitos.`);
   exigir(/^\d{6}$/.test(String(x.cClassTrib)), `Item ${nItem}: cClassTrib deve ter 6 dígitos.`);
-  // Simples Nacional sem regime regular (NT 2026.005): só o detalhamento gTribSN, sem gIBSCBS.
-  if (x.sn) {
-    const s = x.sn;
-    return g("IBSCBS", t("CST", x.CST) + t("cClassTrib", x.cClassTrib) + g("gTribSN",
-      g("gIBSSN", t("pIBSSN", dec(s.pIBSSN, 4)) + t("vIBSSN", dec(s.vIBSSN))) +
-      g("gCBSSN", t("pCBSSN", dec(s.pCBSSN, 4)) + t("vCBSSN", dec(s.vCBSSN)))));
-  }
+  // Simples Nacional sem regime regular (NT 2026.005): CRT 1 leva só o gTribSN, com IBS e CBS; CRT 2, o gIBSCBS e o gTribSN só com a CBS.
+  const s = x.sn;
+  const grupoSn = s ? g("gTribSN",
+    (s.vIBSSN === undefined ? "" : g("gIBSSN", t("pIBSSN", dec(s.pIBSSN, 4)) + t("vIBSSN", dec(s.vIBSSN)))) +
+    g("gCBSSN", t("pCBSSN", dec(s.pCBSSN, 4)) + t("vCBSSN", dec(s.vCBSSN)))) : "";
+  const cabeca = t("CST", x.CST) + t("cClassTrib", x.cClassTrib);
+  if (x.vBC === undefined) return g("IBSCBS", cabeca + grupoSn); // sem valores: Simples (CRT 1), imunidade e não incidência
+  const reducao = (efetiva) => (x.pRedAliq === undefined ? "" : g("gRed", t("pRedAliq", dec(x.pRedAliq, 4)) + t("pAliqEfet", dec(efetiva, 4))));
   const vIBS = Number(x.vIBSUF || 0) + Number(x.vIBSMun || 0);
   const corpo = t("vBC", dec(x.vBC)) +
-    g("gIBSUF", t("pIBSUF", dec(x.pIBSUF, 2)) + t("vIBSUF", dec(x.vIBSUF))) +
-    g("gIBSMun", t("pIBSMun", dec(x.pIBSMun, 2)) + t("vIBSMun", dec(x.vIBSMun))) +
+    g("gIBSUF", t("pIBSUF", dec(x.pIBSUF, 2)) + reducao(x.pEfetIBSUF) + t("vIBSUF", dec(x.vIBSUF))) +
+    g("gIBSMun", t("pIBSMun", dec(x.pIBSMun, 2)) + reducao(x.pEfetIBSMun) + t("vIBSMun", dec(x.vIBSMun))) +
     t("vIBS", dec(vIBS)) +
-    g("gCBS", t("pCBS", dec(x.pCBS, 2)) + t("vCBS", dec(x.vCBS)));
-  return g("IBSCBS", t("CST", x.CST) + t("cClassTrib", x.cClassTrib) + g("gIBSCBS", corpo));
+    g("gCBS", t("pCBS", dec(x.pCBS, 2)) + reducao(x.pEfetCBS) + t("vCBS", dec(x.vCBS)));
+  return g("IBSCBS", cabeca + g("gIBSCBS", corpo) + grupoSn);
 }
 
 // ── Documento ──────────────────────────────────────────────
@@ -339,10 +341,9 @@ export function montarXmlNFe(d = {}) {
   // Itens + totais
   const tot = { vBC: 0, vICMS: 0, vProd: 0, vDesc: 0, vOutro: 0, vPIS: 0, vCOFINS: 0, vBCIBSCBS: 0, vIBSUF: 0, vIBSMun: 0, vCBS: 0, vTotTrib: 0 };
   let temIbsCbs = false;
-  let temIbsCbsRegular = false;
-  // Simples sem regime regular: a nota com IBS/CBS leva o total do item (vItem) e da nota (vNFTot), NT 2025.002 (rejeições 1004 e 1094).
-  // O IBS e a CBS do Simples já estão no preço (gTribSN): não são somados, e vNFTot fica igual a vNF.
-  const comTotalDoItem = itens.some((it) => it.ibscbs?.sn) && !itens.some((it) => it.ibscbs && !it.ibscbs.sn);
+  // A nota com IBS/CBS leva o total do item (vItem) e da nota (vNFTot), NT 2025.002 (rejeições 1004 e 1094). O que é "por fora"
+  // (gIBSCBS, a partir do início da cobrança) soma aqui; o IBS e a CBS do Simples (gTribSN) já estão no preço e não somam.
+  const comTotalDoItem = itens.some((it) => it.ibscbs);
   let vNFTotC = 0;
   const final = { vProd: 0, vDesc: 0, vOutro: 0 };
   const fim = (nome, valor) => (d.valorFinal === true ? t(nome, dec(valor)) : "");
@@ -372,7 +373,7 @@ export function montarXmlNFe(d = {}) {
     const imposto = (temTotTrib ? t("vTotTrib", dec(it.vTotTrib)) : "") + g("ICMS", grupoIcms(it.icms, n)) + grupoPisCofins("PIS", it.pis, n) + grupoPisCofins("COFINS", it.cofins, n) + grupoIbsCbs(it.ibscbs, n);
     tot.vProd += vProd; tot.vDesc += Number(it.vDesc || 0); tot.vOutro += Number(it.vOutro || 0);
     final.vProd += Math.round(vProd * 100); final.vDesc += Math.round(Number(it.vDesc || 0) * 100); final.vOutro += Math.round(Number(it.vOutro || 0) * 100);
-    const vItemC = Math.round(vProd * 100) - Math.round(Number(it.vDesc || 0) * 100) + Math.round(Number(it.vOutro || 0) * 100);
+    const vItemC = Math.round(vProd * 100) - Math.round(Number(it.vDesc || 0) * 100) + Math.round(Number(it.vOutro || 0) * 100) + Math.round(Number(it.ibscbs?.porFora || 0) * 100);
     vNFTotC += vItemC;
     if (temTotTrib) { tot.vTotTrib += Number(it.vTotTrib); temTotTribGeral = true; }
     if (it.icms?.grupo === "ICMS00" || (it.icms?.grupo === "ICMSSN900" && it.icms.vICMS !== undefined)) { tot.vBC += Number(it.icms.vBC || 0); tot.vICMS += Number(it.icms.vICMS || 0); }
@@ -382,8 +383,8 @@ export function montarXmlNFe(d = {}) {
       temIbsCbs = true;
       if (it.ibscbs.sn) {
         totSn.tem = true; totSn.vIBSSN += Number(it.ibscbs.sn.vIBSSN || 0); totSn.vCBSSN += Number(it.ibscbs.sn.vCBSSN || 0);
-      } else {
-        temIbsCbsRegular = true;
+      }
+      if (it.ibscbs.vBC !== undefined) {
         tot.vBCIBSCBS += Number(it.ibscbs.vBC || 0); tot.vIBSUF += Number(it.ibscbs.vIBSUF || 0);
         tot.vIBSMun += Number(it.ibscbs.vIBSMun || 0); tot.vCBS += Number(it.ibscbs.vCBS || 0);
       }
@@ -401,10 +402,10 @@ export function montarXmlNFe(d = {}) {
     t("vPIS", dec(tot.vPIS)) + t("vCOFINS", dec(tot.vCOFINS)) + t("vOutro", dec(tot.vOutro)) + t("vNF", dec(vNF)) + (temTotTribGeral ? t("vTotTrib", dec(tot.vTotTrib)) : ""));
   const ibsTot = temIbsCbs ? g("IBSCBSTot",
     t("vBCIBSCBS", dec(tot.vBCIBSCBS)) +
-    (temIbsCbsRegular ? g("gIBS", g("gIBSUF", t("vDif", "0.00") + t("vDevTrib", "0.00") + t("vIBSUF", dec(tot.vIBSUF))) +
+    (tot.vIBSUF + tot.vIBSMun > 0 ? g("gIBS", g("gIBSUF", t("vDif", "0.00") + t("vDevTrib", "0.00") + t("vIBSUF", dec(tot.vIBSUF))) +
       g("gIBSMun", t("vDif", "0.00") + t("vDevTrib", "0.00") + t("vIBSMun", dec(tot.vIBSMun))) +
-      t("vIBS", dec(tot.vIBSUF + tot.vIBSMun)) + t("vCredPres", "0.00") + t("vCredPresCondSus", "0.00")) +
-    g("gCBS", t("vDif", "0.00") + t("vDevTrib", "0.00") + t("vCBS", dec(tot.vCBS)) + t("vCredPres", "0.00") + t("vCredPresCondSus", "0.00")) : "") +
+      t("vIBS", dec(tot.vIBSUF + tot.vIBSMun)) + t("vCredPres", "0.00") + t("vCredPresCondSus", "0.00")) : "") +
+    (tot.vCBS > 0 ? g("gCBS", t("vDif", "0.00") + t("vDevTrib", "0.00") + t("vCBS", dec(tot.vCBS)) + t("vCredPres", "0.00") + t("vCredPresCondSus", "0.00")) : "") +
     (totSn.tem ? g("gTribSN", t("vIBSSN", dec(totSn.vIBSSN)) + t("vCBSSN", dec(totSn.vCBSSN))) : "")) : "";
   // Totais do valor final (W01b a W01j): antes do ICMSTot, só os que algum item informou.
   const totaisFinais = fim("vProdFinalTot", final.vProd / 100) +
@@ -423,8 +424,9 @@ export function montarXmlNFe(d = {}) {
     return g("detPag", t("indPag", p.indPag) + t("tPag", p.tPag) + t("xPag", p.xPag, { texto: true }) + t("vPag", dec(p.vPag)) + card);
   }).join("");
   vPagTot = Math.round(vPagTot * 100) / 100;
-  exigir(vPagTot >= vNF, `Soma do pagamento (${dec(vPagTot)}) menor que o valor da nota (${dec(vNF)}).`);
-  const troco = d.pag?.vTroco != null ? Number(d.pag.vTroco) : Math.round((vPagTot - vNF) * 100) / 100;
+  const cobrado = comTotalDoItem ? vNFTotC / 100 : vNF; // com vNFTot, a SEFAZ confere pagamento e troco contra ele (YA03-10, YA03-20, YA09-10)
+  exigir(vPagTot >= cobrado, `Soma do pagamento (${dec(vPagTot)}) menor que o valor da nota (${dec(cobrado)}).`);
+  const troco = d.pag?.vTroco != null ? Number(d.pag.vTroco) : Math.round((vPagTot - cobrado) * 100) / 100;
   const pagCompleto = g("pag", pagXml + (troco > 0 ? t("vTroco", dec(troco)) : ""));
 
   const infAdic = d.infAdic?.infCpl ? g("infAdic", t("infCpl", d.infAdic.infCpl, { texto: true })) : "";
@@ -449,5 +451,5 @@ export function montarXmlNFe(d = {}) {
   const infNFe = ideXml + emitXml + destXml + detXml + totalXml + transpXml + pagCompleto + intermedXml + infAdic + respTec;
   // Atributos em ordem canônica (C14N ordena por nome: Id antes de versao).
   const xml = `<NFe xmlns="${LEIAUTE.namespace}"><infNFe Id="NFe${chave}" versao="${LEIAUTE.versao}">${infNFe}</infNFe></NFe>`;
-  return { xml, chave, totais: { vProd: tot.vProd, vDesc: tot.vDesc, vOutro: tot.vOutro, vNF, vPag: vPagTot, vTroco: troco }, avisos };
+  return { xml, chave, totais: { vProd: tot.vProd, vDesc: tot.vDesc, vOutro: tot.vOutro, vNF, vNFTot: cobrado, vPag: vPagTot, vTroco: troco }, avisos };
 }

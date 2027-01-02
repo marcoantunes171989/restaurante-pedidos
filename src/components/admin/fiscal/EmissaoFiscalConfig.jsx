@@ -14,6 +14,7 @@ import { lerTesteSalvo, salvarTeste } from "../../../lib/fiscal/testeConexaoSalv
 import AssistenteAtivacaoFiscal from "./AssistenteAtivacaoFiscal";
 import ProntidaoProducao from "./ProntidaoProducao";
 import IbsCbsSimplesConfig, { IbsCbsOutroRegime } from "./IbsCbsSimplesConfig";
+import { REGIMES_IBSCBS } from "../../../lib/fiscal/ibsCbsSimples";
 import EntregaNfceConfig from "./EntregaNfceConfig";
 import AmbienteEmissao from "./AmbienteEmissao";
 import { BlocoAmbiente, TabelaSeries } from "./emissao/PecasDoAmbiente";
@@ -539,7 +540,7 @@ export default function EmissaoFiscalConfig({ supabase, lojaInfo, formasPagament
           <Aviso msg={msg.pag} />
         </section>
 
-        {String(emitente?.crt || "") === "1" && <IbsCbsSimplesConfig key={lojaId} supabase={supabase} lojaId={lojaId} config={config?.ibsCbsSn} onSalvo={carregar} />}
+        {REGIMES_IBSCBS.includes(String(emitente?.crt || "")) && <IbsCbsSimplesConfig key={`${lojaId}-${emitente.crt}`} crt={String(emitente.crt)} supabase={supabase} lojaId={lojaId} config={config?.ibsCbsSn} onSalvo={carregar} />}
         <IbsCbsOutroRegime crt={String(emitente?.crt || "")} />
         {emitente?.nfceHabilitada && <EntregaNfceConfig key={`entrega-${lojaId}`} supabase={supabase} lojaId={lojaId} config={config?.entregaNfce} onSalvo={carregar} />}
       </div>

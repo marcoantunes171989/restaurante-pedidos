@@ -113,4 +113,10 @@ describe("IBS/CBS do Simples (CRT 1)", () => {
     const r = prontidaoProducao(simples(SN, { produtos: [PRODUTO, { ...PRODUTO, id: 11, name: "Suco", fiscal: { cstIbsCbs: "200 - Alíquota reduzida" } }] }));
     expect(r.itens.find((i) => i.id === "ibscbs-produtos").dica).toMatch(/^1 produto.*Suco/);
   });
+  it("CRT 2 avisa; CRT 3 impede a produção até ligar, e não cobra alíquota do mês", () => {
+    const do_ = (crt, sn) => prontidaoProducao(base({ emitente: { ...EMITENTE, crt }, config: { ...CONFIG, ibsCbsSn: sn } })).itens.filter((i) => i.id.startsWith("ibscbs"));
+    expect(do_("2", null)).toMatchObject([{ id: "ibscbs-sn", ok: false, bloqueia: false }]);
+    expect(do_("3", null)).toMatchObject([{ id: "ibscbs-sn", ok: false, bloqueia: true }]);
+    expect(do_("3", { ativo: true, cst: "000", cClassTrib: "000001" })).toMatchObject([{ id: "ibscbs-sn", ok: true }]);
+  });
 });

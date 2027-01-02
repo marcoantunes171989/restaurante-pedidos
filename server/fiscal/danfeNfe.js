@@ -13,6 +13,8 @@
 //  e o DANFE deixa em branco (item 4.4: não criar nem inferir dado).
 // ════════════════════════════════════════════════════════════
 
+import { precoComercialDoItem, tributosPorFora } from "./precoComercial.js";
+
 const ENT = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" };
 const desc = (v) => (v == null ? null : String(v).replace(/&(amp|lt|gt|quot|apos);/g, (m) => ENT[m]));
 const bloco = (xml, n) => (new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}>`).exec(xml || "") || [])[1] || "";
@@ -38,16 +40,18 @@ function ibsCbsDoItem(impostoXml) {
   const g = bloco(impostoXml, "IBSCBS");
   if (!g) return null;
   const cClassTrib = de(g, "cClassTrib");
-  const sn = bloco(g, "gTribSN");
-  if (sn) {
-    const ibsSn = bloco(sn, "gIBSSN"), cbsSn = bloco(sn, "gCBSSN");
-    return { cClassTrib, sn: { pIBSSN: num(de(ibsSn, "pIBSSN")), vIBSSN: num(de(ibsSn, "vIBSSN")),
-      pCBSSN: num(de(cbsSn, "pCBSSN")), vCBSSN: num(de(cbsSn, "vCBSSN")) } };
+  // Simples: CRT 1 só com o gTribSN; CRT 2 com o gTribSN (CBS) e o gIBSCBS (IBS).
+  const snXml = bloco(g, "gTribSN");
+  let sn = null;
+  if (snXml) {
+    const ibsSn = bloco(snXml, "gIBSSN"), cbsSn = bloco(snXml, "gCBSSN");
+    sn = { pIBSSN: numOuNulo(de(ibsSn, "pIBSSN")), vIBSSN: numOuNulo(de(ibsSn, "vIBSSN")),
+      pCBSSN: num(de(cbsSn, "pCBSSN")), vCBSSN: num(de(cbsSn, "vCBSSN")) };
   }
   const reg = bloco(g, "gIBSCBS");
-  if (!reg) return { cClassTrib }; // imune, isento, monofásico: só a classificação
+  if (!reg) return { cClassTrib, ...(sn ? { sn } : {}) }; // imune, isento, monofásico: só a classificação
   const ibsUF = bloco(reg, "gIBSUF"), ibsMun = bloco(reg, "gIBSMun"), cbs = bloco(reg, "gCBS");
-  return { cClassTrib, regular: {
+  return { cClassTrib, ...(sn ? { sn } : {}), regular: {
     vBC: num(de(reg, "vBC")),
     ibsUF: { p: aliquotaImpressa(ibsUF, "pIBSUF"), v: num(de(ibsUF, "vIBSUF")) },
     ibsMun: { p: aliquotaImpressa(ibsMun, "pIBSMun"), v: num(de(ibsMun, "vIBSMun")) },
@@ -76,7 +80,7 @@ function totaisIbsCbsIs(totalXml) {
     vCBS: numOuNulo(de(gCBS, "vCBS")), vIS: numOuNulo(de(isTot, "vIS")),
     mono: gMono ? { vIBSMono: num(de(gMono, "vIBSMono")), vCBSMono: num(de(gMono, "vCBSMono")),
       vIBSMonoReten: num(de(gMono, "vIBSMonoReten")), vCBSMonoReten: num(de(gMono, "vCBSMonoReten")) } : null,
-    sn: gTribSN ? { vIBSSN: num(de(gTribSN, "vIBSSN")), vCBSSN: num(de(gTribSN, "vCBSSN")) } : null,
+    sn: gTribSN ? { vIBSSN: gCBS || gIBS ? num(de(gTribSN, "vIBSSN")) || null : num(de(gTribSN, "vIBSSN")), vCBSSN: num(de(gTribSN, "vCBSSN")) } : null,
   };
 }
 
@@ -120,13 +124,14 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
   const totalXml = bloco(inf, "total"), tot = bloco(totalXml, "ICMSTot");
   const infAdic = bloco(inf, "infAdic");
   const ibsCbsIs = totaisIbsCbsIs(totalXml);
+  const porFora = tributosPorFora(totalXml);
   const itens = blocos(inf, "det").map((d) => {
     const imp = bloco(d, "imposto");
     const p = bloco(d, "prod"), icms = bloco(imp, "ICMS"), ipi = bloco(imp, "IPI");
     return {
       cProd: de(p, "cProd"), xProd: de(p, "xProd"), NCM: de(p, "NCM"), CFOP: de(p, "CFOP"), uCom: de(p, "uCom"),
-      qCom: num(de(p, "qCom")), // Preço comercial (NT 2026.010 v1.10): o valor final do XML, quando houver; no Simples e no MEI é igual ao do item.
-      vUnCom: num(de(p, "vUnComFinal") ?? de(p, "vUnCom")), vProd: num(de(p, "vProdFinal") ?? de(p, "vProd")), vDesc: num(de(p, "vDesc")),
+      qCom: num(de(p, "qCom")), // Preço comercial (NT 2026.010 v1.10): com IBS e CBS por fora, o do XML mais os tributos do item.
+      ...precoComercialDoItem(d, porFora > 0), vDesc: num(de(p, "vDesc")),
       cst: de(icms, "CSOSN") ? `${de(icms, "orig") ?? ""}${de(icms, "CSOSN")}` : `${de(icms, "orig") ?? ""}${de(icms, "CST") ?? ""}`,
       csosn: !!de(icms, "CSOSN"),
       vBC: numOuNulo(de(icms, "vBC")), vICMS: numOuNulo(de(icms, "vICMS")), pICMS: numOuNulo(de(icms, "pICMS")),
@@ -146,7 +151,7 @@ export function dadosDanfeNfe({ xml, documento = {}, fonte } = {}) {
       ender: endereco(bloco(dest, "enderDest")) },
     totais: {
       vBC: num(de(tot, "vBC")), vICMS: num(de(tot, "vICMS")), vBCST: num(de(tot, "vBCST")), vST: num(de(tot, "vST")),
-      vProd: num(de(totalXml, "vProdFinalTot") ?? de(tot, "vProd")), vFrete: num(de(tot, "vFrete")), vSeg: num(de(tot, "vSeg")), vDesc: num(de(tot, "vDesc")),
+      vProd: de(totalXml, "vProdFinalTot") ? num(de(totalXml, "vProdFinalTot")) : Math.round((num(de(tot, "vProd")) + porFora) * 100) / 100, vFrete: num(de(tot, "vFrete")), vSeg: num(de(tot, "vSeg")), vDesc: num(de(tot, "vDesc")),
       vOutro: num(de(tot, "vOutro")), vIPI: num(de(tot, "vIPI")), vNF: num(de(totalXml, "vNFTot") ?? de(tot, "vNF")),
       condicionados: Object.fromEntries(TOTAIS_CONDICIONADOS.map((n) => [n, num(de(tot, n))]).filter(([, v]) => v > 0)),
     },

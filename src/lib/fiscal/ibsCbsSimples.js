@@ -2,7 +2,8 @@
 //  IBS/CBS do Simples Nacional (CRT 1, SEM regime regular de IBS/CBS) — NT 2026.005.
 //  Parâmetros POR LOJA (migration 205), DESLIGADOS por padrão: os códigos e as alíquotas efetivas vêm do contador.
 //  Cada item leva cAtivSN e o grupo IBSCBS com CST, cClassTrib e gTribSN; os totais levam gTribSN.
-//  MEI (CRT 4) não informa o grupo. CRT 2, opção pelo regime regular e combustível monofásico (CST 620) NÃO são atendidos aqui.
+//  MEI (CRT 4) não informa o grupo. Opção do Simples pelo regime regular e combustível monofásico (CST 620) NÃO são atendidos.
+//  CRT 2 e CRT 3 usam os mesmos parâmetros da loja (só os campos de cada regime) e o cálculo de ibsCbsRegular.js.
 //  Os 3 primeiros números do cClassTrib são o CST (Informe Técnico 2025.002); par diferente é a rejeição 1024.
 //
 //  PREMISSAS A CONFIRMAR (norma oficial não lida; ver Documentacao/Fiscal/27, seção 7):
@@ -11,6 +12,9 @@
 //   • data de início padrão 01/03/2027 (editável por loja). Em homologação, ligado já envia, para testar antes.
 // ════════════════════════════════════════════════════════════
 
+import { aliquotasIbsCbs, itemComIbsCbsRegular, regraDoCClassTrib } from "./ibsCbsRegular.js";
+
+export const REGIMES_IBSCBS = ["1", "2", "3"];
 export const ATIVIDADES_SN = [
   ["01", "Revenda ou venda de mercadoria industrializada pela loja (Anexo I)"],
   ["02", "Outros bens materiais, sem incidência de ICMS (Anexo I)"],
@@ -75,28 +79,34 @@ export function classificacaoDoItem(config, fiscal = {}) {
 }
 
 /** Itens da venda cuja classificação de IBS/CBS a SEFAZ rejeitaria: [{ nome, problema }]. Use com a loja já sem pendências. */
-export function problemasIbsCbsDosItens(itens, config) {
-  return (itens || []).map((it) => ({ nome: it?.nome || "Produto", problema: classificacaoDoItem(config, it?.fiscal).problema })).filter((x) => x.problema);
+export function problemasIbsCbsDosItens(itens, config, crt = "1") {
+  return (itens || []).map((it) => {
+    const c = classificacaoDoItem(config, it?.fiscal);
+    // No Simples comum (CRT 1) o sistema não calcula pela tabela; nos demais, precisa conhecer a redução do código.
+    const semRegra = !c.problema && String(crt) !== "1" && !regraDoCClassTrib(c.cClassTrib);
+    return { nome: it?.nome || "Produto", problema: semRegra ? `o cClassTrib ${c.cClassTrib} ainda não é calculado pelo sistema. Confirme o código com o contador ou fale com o suporte.` : c.problema };
+  }).filter((x) => x.problema);
 }
 
 /** O que falta para os parâmetros da loja gerarem o grupo (lista vazia = completo). */
-export function pendenciasIbsCbsSn(c) {
+export function pendenciasIbsCbsSn(c, crt = "1", data = new Date()) {
   const x = normalizarIbsCbsSn(c);
   const p = [];
   if (!/^\d{3}$/.test(x.cst)) p.push("CST de IBS/CBS (3 números)");
   if (!/^\d{6}$/.test(x.cClassTrib)) p.push("classificação tributária cClassTrib (6 números)");
   else if (/^\d{3}$/.test(x.cst) && !parConfere(x.cst, x.cClassTrib)) p.push("cClassTrib que comece com os 3 números do CST");
-  if (!ATIVIDADE_VALIDA(x.cAtivSN)) p.push("código de atividade do Simples");
-  if (aliquota(x.pIBSSN) === null) p.push("alíquota efetiva do IBS (%)");
-  if (aliquota(x.pCBSSN) === null) p.push("alíquota efetiva da CBS (%)");
+  if (crt !== "3" && !ATIVIDADE_VALIDA(x.cAtivSN)) p.push("código de atividade do Simples");
+  if (crt === "1" && aliquota(x.pIBSSN) === null) p.push("alíquota efetiva do IBS (%)");
+  if (crt !== "3" && aliquota(x.pCBSSN) === null) p.push("alíquota efetiva da CBS (%)");
+  if (crt !== "1" && !aliquotasIbsCbs(data)) p.push("alíquota oficial de IBS e CBS deste ano (atualização do sistema)");
   return p;
 }
 
-/** O grupo entra nesta nota? Só CRT 1, ligado e: homologação, ou produção a partir da data de início (Brasília). */
+/** O grupo entra nesta nota? CRT 1, 2 ou 3 com o envio ligado. No Simples em produção, só a partir da data de início (Brasília); no regime normal a obrigação já vale. */
 export function aplicaIbsCbsSn({ config, crt, ambiente, data = new Date() } = {}) {
   const x = normalizarIbsCbsSn(config);
-  if (String(crt) !== "1" || !x.ativo) return false;
-  if (ambiente !== "producao") return true;
+  if (!REGIMES_IBSCBS.includes(String(crt)) || !x.ativo) return false;
+  if (ambiente !== "producao" || String(crt) === "3") return true;
   return new Date(data).getTime() >= Date.parse(`${x.inicio}T00:00:00-03:00`);
 }
 
@@ -122,4 +132,10 @@ export function itemComIbsCbsSn(item, config, fiscal = {}) {
       sn: { pIBSSN, vIBSSN: r2(base * pIBSSN / 100), pCBSSN, vCBSSN: r2(base * pCBSSN / 100) },
     },
   };
+}
+
+/** Acrescenta o IBS/CBS ao item conforme o regime da loja (parâmetros já sem pendências). */
+export function itemComIbsCbs(item, config, fiscal, { crt, data }) {
+  if (String(crt) === "1") return itemComIbsCbsSn(item, config, fiscal);
+  return itemComIbsCbsRegular(item, { crt, classificacao: classificacaoDoItem(config, fiscal), aliquotas: aliquotasIbsCbs(data), pCBSSN: aliquota(normalizarIbsCbsSn(config).pCBSSN) });
 }

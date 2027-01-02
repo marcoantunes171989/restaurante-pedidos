@@ -226,7 +226,7 @@ function celulasDestinatario(dados) {
 
 /** O CSOSN do item só é editável fora do regime normal e nos grupos ICMSSN102/ICMSSN500. */
 function csosnDoItemEhEditavel(dados, icms) {
-  if (dados.emit?.CRT === CRT_REGIME_NORMAL) return false;
+  if (["2", CRT_REGIME_NORMAL].includes(String(dados.emit?.CRT))) return false; // CRT 2 e 3 usam CST
   return icms.grupo === "ICMSSN102" || icms.grupo === "ICMSSN500";
 }
 
@@ -265,8 +265,9 @@ function celulasDoItem(dados, item, indice) {
       ? celulaEditavel(`${prefixo}.icms.orig`, secao, grupo, "Origem", "orig", icms.orig)
       : celulaTravada(`${prefixo}.icms.orig`, secao, grupo, "Origem", ""),
     celulaCsosnDoItem(dados, indice, grupo, icms),
-    celulaCstDoItem(`${prefixo}.pis.CST`, grupo, "CST PIS", item.pis?.CST),
-    celulaCstDoItem(`${prefixo}.cofins.CST`, grupo, "CST COFINS", item.cofins?.CST),
+    // Regime normal com a CBS em cobrança: a nota não leva PIS nem COFINS.
+    ...(item.pis === null ? [] : [celulaCstDoItem(`${prefixo}.pis.CST`, grupo, "CST PIS", item.pis?.CST)]),
+    ...(item.cofins === null ? [] : [celulaCstDoItem(`${prefixo}.cofins.CST`, grupo, "CST COFINS", item.cofins?.CST)]),
   ];
 }
 

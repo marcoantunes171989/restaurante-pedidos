@@ -14,6 +14,8 @@
 //  Só leitura de texto: nenhum segredo sai daqui.
 // ════════════════════════════════════════════════════════════
 
+import { precoComercialDoItem, tributosPorFora } from "./precoComercial.js";
+
 const ENT = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" };
 const desc = (v) => (v == null ? null : String(v).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&(amp|lt|gt|quot|apos);/g, (m) => ENT[m]));
 const bloco = (xml, n) => (new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}>`).exec(xml || "") || [])[1] || "";
@@ -32,7 +34,8 @@ function tributosInformativos(totalXml) {
     ["CBS - Simples Nacional", de(sn, "vCBSSN")], ["IBS - Simples Nacional", de(sn, "vIBSSN")],
     ["CBS Monof.", de(mono, "vCBSMono")], ["IBS Monof.", de(mono, "vIBSMono")],
     ["CBS Monof. Retenção", de(mono, "vCBSMonoReten")], ["IBS Monof. Retenção", de(mono, "vIBSMonoReten")],
-  ].filter(([, v]) => v != null && v !== "").map(([nome, v]) => ({ nome, valor: num(v) }));
+  // O leiaute obriga o total de IBS do Simples mesmo no CRT 2, que não o tem: zerado, não sai.
+  ].filter(([nome, v]) => v != null && v !== "" && !(nome === "IBS - Simples Nacional" && Number(v) === 0)).map(([nome, v]) => ({ nome, valor: num(v) }));
 }
 
 /**
@@ -54,11 +57,11 @@ export function dadosDanfeNfce({ xml, documento = {}, fonte } = {}) {
   const tpEmis = Number(de(ide, "tpEmis") || 1);
   const autorizada = fonte === "autorizada" && de(prot, "cStat") === "100";
 
+  const porFora = tributosPorFora(totalXml);
   const itens = blocos(inf, "det").map((d) => {
     const p = bloco(d, "prod");
     return { cProd: de(p, "cProd"), xProd: de(p, "xProd"), qCom: num(de(p, "qCom")), uCom: de(p, "uCom"),
-      // Preço anunciado (manual v6.1): o valor final do XML, quando houver; no Simples e no MEI é igual ao do item.
-      vUnCom: num(de(p, "vUnComFinal") ?? de(p, "vUnCom")), vProd: num(de(p, "vProdFinal") ?? de(p, "vProd")) };
+      ...precoComercialDoItem(d, porFora > 0) }; // preço anunciado (manual v6.1)
   });
   const enderecoDe = (b) => [
     [de(b, "xLgr"), de(b, "nro"), de(b, "xCpl")].filter(Boolean).join(", "),
@@ -72,7 +75,7 @@ export function dadosDanfeNfce({ xml, documento = {}, fonte } = {}) {
     emitente: { cnpj: de(emit, "CNPJ"), cpf: de(emit, "CPF"), nome: de(emit, "xNome"), fantasia: de(emit, "xFant"), endereco: enderecoEmit, ie: de(emit, "IE") },
     itens,
     totais: {
-      qtdItens: itens.length, vProd: num(de(totalXml, "vProdFinalTot") ?? de(tot, "vProd")), vDesc: num(de(tot, "vDesc")),
+      qtdItens: itens.length, vProd: de(totalXml, "vProdFinalTot") ? num(de(totalXml, "vProdFinalTot")) : Math.round((num(de(tot, "vProd")) + porFora) * 100) / 100, vDesc: num(de(tot, "vDesc")),
       vAcresc: num(de(tot, "vFrete")) + num(de(tot, "vSeg")) + num(de(tot, "vOutro")), vNF: num(de(totalXml, "vNFTot") ?? de(tot, "vNF")),
       vTotTrib: num(de(tot, "vTotTrib")), tributos: tributosInformativos(totalXml),
     },

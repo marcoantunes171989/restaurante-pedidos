@@ -19,7 +19,7 @@ const MODELO_NFE = 55;
 const MODELO_NFCE = 65;
 const CRT_MEI = "4";
 /** CRT do Simples Nacional (1 e 2) e do MEI (4): usam CSOSN, igual ao gerador do XML. */
-const CRTS_SIMPLES = ["1", "2", CRT_MEI];
+const CRTS_SIMPLES = ["1", CRT_MEI]; // usam CSOSN; o excesso de sublimite (CRT 2) usa CST, como o regime normal
 
 const ONDE_EMPRESA = "Parâmetros › Dados da Empresa";
 const ONDE_PRODUTO = "Parâmetros › Tributação › Produtos";
@@ -411,8 +411,8 @@ export function validarAntesDeEmitir({
 
   // IBS/CBS do Simples ligado e incompleto: barra antes de reservar número.
   const ibsCbsAplica = aplicaIbsCbsSn({ config: ibsCbsSn, crt: emitente?.crt, ambiente, data: agora });
-  const faltaIbsCbs = ibsCbsAplica ? pendenciasIbsCbsSn(ibsCbsSn) : [];
-  const itensIbsCbs = ibsCbsAplica && !faltaIbsCbs.length ? problemasIbsCbsDosItens(venda?.itens, ibsCbsSn) : [];
+  const faltaIbsCbs = ibsCbsAplica ? pendenciasIbsCbsSn(ibsCbsSn, String(emitente?.crt), agora) : [];
+  const itensIbsCbs = ibsCbsAplica && !faltaIbsCbs.length ? problemasIbsCbsDosItens(venda?.itens, ibsCbsSn, String(emitente?.crt)) : [];
   const nfeForaDaUf = ehModelo(modelo, MODELO_NFE) && !permitirInterestadual ? problemaNfeForaDaUf(destinatario?.ender?.UF, emitente?.uf) : null;
 
   const todos = [
@@ -441,7 +441,7 @@ export function validarAntesDeEmitir({
     }),
     ...(nfeForaDaUf ? [{ codigo: "DEST_FORA_UF", msg: nfeForaDaUf, onde: ONDE_CAIXA }] : []),
     ...problemasEntrega,
-    ...(faltaIbsCbs.length ? [{ codigo: "IBSCBS_SN", msg: `IBS/CBS do Simples incompleto: falta ${faltaIbsCbs.join(", ")}.`, onde: ONDE_IBSCBS }] : []),
+    ...(faltaIbsCbs.length ? [{ codigo: "IBSCBS_SN", msg: `IBS/CBS incompleto: falta ${faltaIbsCbs.join(", ")}.`, onde: ONDE_IBSCBS }] : []),
     ...itensIbsCbs.map((x) => ({ codigo: "IBSCBS_ITEM", msg: `${x.nome}: ${x.problema}`, onde: ONDE_PRODUTO })),
   ];
   const unicos = semRepetidos(todos);

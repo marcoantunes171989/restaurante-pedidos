@@ -212,7 +212,7 @@ export function resumoDoXml(
     chave: idDaNota[1] || "",
     protocolo: valorDaTag("nProt"),
     emissao: valorDaTag("dhEmi"),
-    valorNota: valorDaTag("vNF"),
+    valorNota: valorDaTag("vNFTot") || valorDaTag("vNF"), // com IBS e CBS por fora, o valor cobrado é o vNFTot
     emitente: valorDaTag("xNome", "emit"),
     destinatario: valorDaTag("xNome", "dest"),
     itens: quantidadeDeItens,

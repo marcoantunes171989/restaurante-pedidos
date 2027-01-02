@@ -18,12 +18,15 @@ describe("parâmetros do IBS/CBS do Simples", () => {
     expect(pendenciasIbsCbsSn(CFG)).toEqual([]);
     expect(pendenciasIbsCbsSn({ ...CFG, cst: "1", cAtivSN: "07", pCBSSN: "" })).toHaveLength(3);
   });
-  it("só CRT 1 ligado; homologação já envia; produção a partir da data (Brasília)", () => {
+  it("ligado: homologação já envia; no Simples (CRT 1 e 2), produção a partir da data (Brasília); no regime normal, sempre; MEI, nunca", () => {
     const em = (extra) => aplicaIbsCbsSn({ config: CFG, crt: "1", ambiente: "producao", data: "2027-03-01T03:00:00Z", ...extra });
     expect(em({})).toBe(true);
     expect(em({ data: "2027-03-01T02:59:59Z" })).toBe(false);
     expect(em({ ambiente: "homologacao", data: "2026-12-01T12:00:00Z" })).toBe(true);
-    for (const crt of ["2", "3", "4"]) expect(em({ crt }), crt).toBe(false);
+    expect(em({ crt: "2" })).toBe(true);
+    expect(em({ crt: "2", data: "2027-03-01T02:59:59Z" })).toBe(false);
+    expect(em({ crt: "3", data: "2027-01-15T12:00:00Z" })).toBe(true);
+    expect(em({ crt: "4" })).toBe(false);
     expect(em({ config: { ...CFG, ativo: false } })).toBe(false);
   });
   it("item: base = produto − desconto + outras; o par CST/cClassTrib do produto vale sobre o da loja", () => {
