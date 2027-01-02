@@ -31,6 +31,32 @@ export function textoDoCupom(titulo, notas = [], lote = null) {
   return `${nomeDaNota(nota)}${situacao}`;
 }
 
+const MAXIMO_NO_RELATORIO = 10000;
+const PAGAMENTOS_POR_LEITURA = 200; // a lista de ids vai na URL da consulta
+
+/**
+ * Cupom de cada venda para o relatório impresso: Map id do título → texto. Venda sem nota ligada é conferida pelos
+ * pedidos, porque o papel vai para a empresa conveniada e não pode dizer "sem cupom" de uma venda que tem.
+ * `lerComposicoes(ids)` devolve os pagamentos com `composicao.pedidos`.
+ */
+export async function cuponsDoRelatorio({ supabase, lojaId, titulos, fechamentos = [], lerComposicoes }) {
+  const desde = titulos.map((t) => t.data).filter(Boolean).sort()[0];
+  const semLigacao = titulos.filter((t) => !t.notaIndividualId && t.pagamentoId != null).map((t) => t.pagamentoId);
+  const partes = Array.from({ length: Math.ceil(semLigacao.length / PAGAMENTOS_POR_LEITURA) }, (_, i) => semLigacao.slice(i * PAGAMENTOS_POR_LEITURA, (i + 1) * PAGAMENTOS_POR_LEITURA));
+  const [{ notas }, ...composicoes] = await Promise.all([
+    lerNotasDesde(supabase, lojaId, desde ? new Date(`${desde}T00:00:00`) : null, MAXIMO_NO_RELATORIO),
+    ...partes.map(lerComposicoes),
+  ]);
+  const pedidosDe = new Map(composicoes.flat().map((p) => [p.id, p.composicao?.pedidos || []]));
+  return new Map(titulos.map((t) => {
+    const lote = fechamentos.find((f) => f.id === t.fechamentoConvenioId);
+    const daVenda = notaDaVenda(t, notas, pedidosDe.get(t.pagamentoId), lote?.documentoFiscalId);
+    if (notaVale(daVenda)) return [t.id, nomeDaNota(daVenda)];
+    const doLote = lote?.documentoFiscalId && notas.find((n) => n.id === lote.documentoFiscalId);
+    return [t.id, doLote ? `${nomeDaNota(doLote)} (lote)` : textoDoCupom(t, notas, lote)];
+  }));
+}
+
 /** Momento da venda para a 2ª via. Só a data, lida como UTC, sairia no dia anterior às 21h. */
 export const momentoDaVenda = (titulo) => new Date(titulo.criadoEmISO || (titulo.data ? `${titulo.data}T12:00:00` : Date.now()));
 

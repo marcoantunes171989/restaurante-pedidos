@@ -243,7 +243,7 @@ import { PLANO_WHATS } from "./lib/contatoComercial.js";
 import { formatarDoc } from "./lib/formatarDoc.js";
 import { emitirNotaDaVenda } from "./lib/fiscal/emissaoPdv";
 import { composicaoDasVendas, separarVendasDivididas, FORMAS_COBRANCA_CONVENIO, ehTituloDeConvenio, situacaoDoCliente, vencidoDoConvenio } from "./lib/convenioControle";
-import { momentoDaVenda, nomeDaNota, notaDaVenda, textoDoCupom, useNotasDoConvenio } from "./lib/convenioCupom";
+import { cuponsDoRelatorio, momentoDaVenda, nomeDaNota, notaDaVenda, textoDoCupom, useNotasDoConvenio } from "./lib/convenioCupom";
 import VendaDoConvenio from "./pages/admin/convenio/VendaDoConvenio.jsx";
 import EmpresasConvenioAdmin from "./pages/admin/convenio/EmpresasConvenioAdmin.jsx";
 import ControleConvenio from "./pages/admin/convenio/ControleConvenio.jsx";
@@ -2915,10 +2915,28 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     if (titulosDaEmpresa.length === 0) { setMsg({ tipo: "erro", texto: "Nenhum título em aberto para imprimir." }); return; }
     imprimirRelatorioDeEmpresa(empresaIdAlvo, ini, fim, titulosDaEmpresa);
   }
+  // A janela abre no clique (depois de uma leitura o navegador a bloqueia) e é preenchida quando os cupons chegam.
+  function abrirJanelaDoRelatorio() {
+    const janela = window.open("", "_blank", "width=900,height=700");
+    if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return null; }
+    janela.document.write('<p style="font-family:Arial;padding:16px">Preparando o relatório…</p>');
+    return janela;
+  }
+  async function lerCuponsDoRelatorio(titulos) {
+    try {
+      return await cuponsDoRelatorio({ supabase, lojaId, titulos, fechamentos: todosFechamentos, lerComposicoes: fetchComposicoesDePagamentos });
+    } catch {
+      setMsg({ tipo: "erro", texto: "O relatório foi gerado sem o número dos cupons, que não puderam ser lidos. Gere de novo para incluí-los." });
+      return new Map(titulos.map((t) => [t.id, t.notaIndividualId ? "com cupom fiscal" : "não conferido"]));
+    }
+  }
   // Monta e abre o PDF do "Relatório de fechamento de convênio" (mesmo modelo do
   // mockup impresso) para UMA empresa e um conjunto de títulos já filtrados —
   // reaproveitado pelo botão da aba "Títulos e fechamento" e pela prévia da aba "Relatório".
-  function imprimirRelatorioDeEmpresa(empresaIdAlvo, periodoIni, periodoFim, titulosDaEmpresa) {
+  async function imprimirRelatorioDeEmpresa(empresaIdAlvo, periodoIni, periodoFim, titulosDaEmpresa) {
+    const janela = abrirJanelaDoRelatorio();
+    if (!janela) return;
+    const cupons = await lerCuponsDoRelatorio(titulosDaEmpresa);
     const emp = empresas.find((e) => e.id === empresaIdAlvo);
     const vRef = (t) => `V#${t.pagamentoId ?? "—"}`;
     const matriculaDe = (clienteId) => clientesConv.find((c) => c.id === clienteId)?.matriculaConvenio || "—";
@@ -2945,8 +2963,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
     const vencimentoTxt = emp?.condicaoVencimento === "prazo_dias" ? `${emp.prazoDias || 0} dias` : fechamentoTxt;
     const cobrancaLabel = (FORMAS_COBRANCA_CONVENIO.find((c) => c.id === emp?.formaCobranca)?.label || "Boleto").toLowerCase();
 
-    const janela = window.open("", "_blank", "width=900,height=700");
-    if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return; }
+    janela.document.open();
     janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Relatório de fechamento — ${empNomeHtml}</title>
       <style>
         @page { size: A4; margin: 16mm; } * { box-sizing: border-box; }
@@ -2982,11 +2999,11 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         <div>Empresa: <b>${empNomeHtml}</b><br/>Fechamento: ${fechamentoTxt} · vencimento ${vencimentoTxt}</div>
         <div>CNPJ: ${empDocumento}<br/>Cobrança: ${escHtml(cobrancaLabel)}${emp?.emailNfe ? ` · ${escHtml(emp.emailNfe)}` : ""}</div>
       </div>
-      <table><thead><tr><th>Venda / Cupom</th><th>Data</th><th>Matrícula</th><th class="r">Valor (R$)</th></tr></thead><tbody>
+      <table><thead><tr><th>Venda</th><th>Cupom fiscal</th><th>Data</th><th>Matrícula</th><th class="r">Valor (R$)</th></tr></thead><tbody>
         ${gruposPorCliente.map((g) => `
-          <tr class="cliente-row"><td colspan="4">${escHtml(g.nome)}${g.documento ? ` · CPF ${escHtml(g.documento)}` : ""}</td></tr>
-          ${[...g.titulos].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => `<tr><td>${vRef(t)}</td><td>${dataBr(t.data)}</td><td>${escHtml(matriculaDe(t.clienteId))}</td><td class="r">${t.valor.toFixed(2).replace(".", ",")}</td></tr>`).join("")}
-          <tr class="subtotal-row"><td colspan="3">Subtotal ${escHtml(g.nome)} · ${g.titulos.length} venda${g.titulos.length === 1 ? "" : "s"}</td><td class="r">${g.subtotal.toFixed(2).replace(".", ",")}</td></tr>
+          <tr class="cliente-row"><td colspan="5">${escHtml(g.nome)}${g.documento ? ` · CPF ${escHtml(g.documento)}` : ""}</td></tr>
+          ${[...g.titulos].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map((t) => `<tr><td>${vRef(t)}</td><td>${escHtml(cupons.get(t.id))}</td><td>${dataBr(t.data)}</td><td>${escHtml(matriculaDe(t.clienteId))}</td><td class="r">${t.valor.toFixed(2).replace(".", ",")}</td></tr>`).join("")}
+          <tr class="subtotal-row"><td colspan="4">Subtotal ${escHtml(g.nome)} · ${g.titulos.length} venda${g.titulos.length === 1 ? "" : "s"}</td><td class="r">${g.subtotal.toFixed(2).replace(".", ",")}</td></tr>
         `).join("")}
       </tbody></table>
       <div class="resumo"><table>
@@ -3008,16 +3025,19 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
   // próprio infobox/desconto, já que fechamento/vencimento/desconto são por empresa.
   async function gerarRelatorioConvenio(titulosObjs, opcoes) {
     if (titulosObjs.length === 0) { setMsg({ tipo: "erro", texto: "Marque ao menos um título para gerar o relatório." }); return; }
+    const janela = abrirJanelaDoRelatorio();
+    if (!janela) return;
+    setGerandoRelatorio(true);
+    const cupons = await lerCuponsDoRelatorio(titulosObjs);
     let itensPorTitulo = {};
     if (opcoes.mostrarProdutos) {
-      setGerandoRelatorio(true);
       const pares = await Promise.all(titulosObjs.map(async (t) => {
         try { const pedidos = await fetchPedidosDePagamentos([t.pagamentoId]); return [t.id, pedidos.flatMap((p) => p.items || [])]; }
         catch { return [t.id, []]; }
       }));
       itensPorTitulo = Object.fromEntries(pares);
-      setGerandoRelatorio(false);
     }
+    setGerandoRelatorio(false);
 
     const cpfExibir = (doc) => {
       if (!doc) return "";
@@ -3053,9 +3073,9 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
 
       const linhaVenda = (t) => {
         const itens = itensPorTitulo[t.id] || [];
-        const linhaBase = `<tr><td>V#${t.pagamentoId ?? "—"}</td><td>${dataBr(t.data)}</td><td>${escHtml(matriculaDe(t.clienteId))}</td><td class="r">${t.valor.toFixed(2).replace(".", ",")}</td></tr>`;
+        const linhaBase = `<tr><td>V#${t.pagamentoId ?? "—"}</td><td>${escHtml(cupons.get(t.id))}</td><td>${dataBr(t.data)}</td><td>${escHtml(matriculaDe(t.clienteId))}</td><td class="r">${t.valor.toFixed(2).replace(".", ",")}</td></tr>`;
         if (!opcoes.mostrarProdutos || itens.length === 0) return linhaBase;
-        const linhasItens = itens.map((it) => `<tr class="produto-row"><td colspan="3">${escHtml(it.quantity)}x ${escHtml(it.name)}</td><td class="r">${(Number(it.price || 0) * Number(it.quantity || 0)).toFixed(2).replace(".", ",")}</td></tr>`).join("");
+        const linhasItens = itens.map((it) => `<tr class="produto-row"><td colspan="4">${escHtml(it.quantity)}x ${escHtml(it.name)}</td><td class="r">${(Number(it.price || 0) * Number(it.quantity || 0)).toFixed(2).replace(".", ",")}</td></tr>`).join("");
         return linhaBase + linhasItens;
       };
 
@@ -3072,14 +3092,14 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
         ).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
         totalClientes = gruposPorCliente.length;
         corpoTabela = gruposPorCliente.map((g, idxG) => `
-          <tr class="cliente-row${opcoes.umaPaginaPorCliente && idxG > 0 ? " quebra-pagina" : ""}"><td colspan="4">${escHtml(g.nome)}${g.documento ? ` · CPF ${escHtml(cpfExibir(g.documento))}` : ""}</td></tr>
+          <tr class="cliente-row${opcoes.umaPaginaPorCliente && idxG > 0 ? " quebra-pagina" : ""}"><td colspan="5">${escHtml(g.nome)}${g.documento ? ` · CPF ${escHtml(cpfExibir(g.documento))}` : ""}</td></tr>
           ${[...g.titulos].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map(linhaVenda).join("")}
-          <tr class="subtotal-row"><td colspan="3">Subtotal ${escHtml(g.nome)} · ${g.titulos.length} venda${g.titulos.length === 1 ? "" : "s"}</td><td class="r">${g.subtotal.toFixed(2).replace(".", ",")}</td></tr>
+          <tr class="subtotal-row"><td colspan="4">Subtotal ${escHtml(g.nome)} · ${g.titulos.length} venda${g.titulos.length === 1 ? "" : "s"}</td><td class="r">${g.subtotal.toFixed(2).replace(".", ",")}</td></tr>
         `).join("");
       } else {
         totalClientes = new Set(bloco.titulos.map((t) => t.clienteId)).size;
         corpoTabela = [...bloco.titulos].sort((a, b) => (a.data || "").localeCompare(b.data || "")).map(linhaVenda).join("")
-          + `<tr class="subtotal-row"><td colspan="3">Subtotal ${empNomeHtml} · ${bloco.titulos.length} venda${bloco.titulos.length === 1 ? "" : "s"}</td><td class="r">${totalBloco.toFixed(2).replace(".", ",")}</td></tr>`;
+          + `<tr class="subtotal-row"><td colspan="4">Subtotal ${empNomeHtml} · ${bloco.titulos.length} venda${bloco.titulos.length === 1 ? "" : "s"}</td><td class="r">${totalBloco.toFixed(2).replace(".", ",")}</td></tr>`;
       }
 
       return `
@@ -3090,7 +3110,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
           <div>Empresa: <b>${empNomeHtml}</b><br/>Fechamento: ${fechamentoTxt} · vencimento ${vencimentoTxt}</div>
           <div>CNPJ: ${empDocumento}<br/>Cobrança: ${escHtml(cobrancaLabel)}${emp?.emailNfe ? ` · ${escHtml(emp.emailNfe)}` : ""}</div>
         </div>
-        <table><thead><tr><th>Venda / Cupom</th><th>Data</th><th>Matrícula</th><th class="r">Valor (R$)</th></tr></thead><tbody>
+        <table><thead><tr><th>Venda</th><th>Cupom fiscal</th><th>Data</th><th>Matrícula</th><th class="r">Valor (R$)</th></tr></thead><tbody>
           ${corpoTabela}
         </tbody></table>
         <div class="resumo"><table>
@@ -3103,8 +3123,7 @@ function ConvenioAdmin({ lojaId = null, lojaInfo = null, emitenteFiscal = null, 
       </div>`;
     }).join("");
 
-    const janela = window.open("", "_blank", "width=900,height=700");
-    if (!janela) { setMsg({ tipo: "erro", texto: "Libere os pop-ups do navegador para gerar o PDF." }); return; }
+    janela.document.open();
     janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">${estiloFonteImpressao()}<title>Relatório de convênio</title>
       <style>
         @page { size: A4; margin: 16mm; } * { box-sizing: border-box; }

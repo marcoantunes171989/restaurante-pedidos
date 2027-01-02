@@ -75,7 +75,7 @@ describe("Mesas", () => {
 });
 
 describe("Comandas", () => {
-  const orders = [pedido(1, "received"), pedido(2, "preparing", { createdAtISO: ha(60 * 30) }), pedido(3, "ready"), pedido(4, "ready", { paymentStatus: "requested" }), pedido(5, "cancelled"), pedido(6, "delivered", { paymentStatus: "paid", createdAtISO: ha(60 * 24 * 3), cobrado: { taxa: 2, total: 12 } })];
+  const orders = [pedido(1, "received"), pedido(2, "preparing", { createdAtISO: ha(60 * 30) }), pedido(3, "ready"), pedido(4, "ready", { paymentStatus: "requested" }), pedido(5, "cancelled", { createdAtISO: new Date().toISOString() }), pedido(6, "delivered", { paymentStatus: "paid", createdAtISO: ha(60 * 24 * 3), cobrado: { taxa: 2, total: 12 } })];
   const linhas = () => el.querySelectorAll(".rs-tabela tbody tr").length;
 
   it("cada número do topo abre a mesma quantidade; aberta de outro dia continua aparecendo", async () => {

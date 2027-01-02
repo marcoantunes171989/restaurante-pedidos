@@ -16,6 +16,7 @@ vi.mock("../../../lib/supabase", async (original) => ({
   fetchEmpresasConvenio: async () => [{ id: 1, lojaId: 9, razaoSocial: "Alfa", diaFechamento: 10, ativo: true }],
   fetchClientes: async () => [{ id: 5, nome: "Ana", empresaConvenioId: 1 }], escutarEmpresasConvenio: () => () => {},
   boletoConvenioConfigurado: async () => false, fetchPedidosDePagamentos: async () => base.pedidos,
+  fetchComposicoesDePagamentos: async (ids) => ids.map((id) => ({ id, composicao: { pedidos: [`P${id}`] } })),
 }));
 vi.mock("../../../lib/fiscal/emissaoPdv", async (original) => ({
   ...(await original()),
@@ -103,4 +104,43 @@ it("regras: nota rejeitada é achada pelo pedido e a 2ª via não volta um dia",
   expect(notaDaVenda({}, [antiga], ["P1"], "n0")).toBeNull();
   expect(textoDoCupom({ notaIndividualId: "n7" }, [])).toBe("com cupom fiscal");
   expect(momentoDaVenda({ data: "2027-01-02" }).getDate()).toBe(2);
+});
+
+// Impresso: lê a janela aberta no clique.
+function janelaFalsa() {
+  let html = "";
+  vi.stubGlobal("open", () => ({ document: { open: () => { html = ""; }, write: (t) => { html += t; }, close: () => {} } }));
+  return () => new DOMParser().parseFromString(html, "text/html");
+}
+const linhasDoImpresso = (doc) => [...doc.querySelectorAll("table:first-of-type tr")].map((tr) => [...tr.children].map((c) => c.textContent));
+
+it("os dois relatórios trazem o cupom de cada venda e mantêm as outras informações", async () => {
+  base.titulos = [titulo({ notaIndividualId: "n1" }), titulo({ id: 71, pagamentoId: 401, valor: 12 }), titulo({ id: 72, pagamentoId: 402, valor: 8 })];
+  base.notas = [notaDb(), notaDb({ id: "n5", numero: 99, pedidos_ids: ["P402"] }), notaDb({ id: "n6", numero: 98, status: "rejeitado", pedidos_ids: ["P401"] })];
+  const lerJanela = janelaFalsa();
+  const conferir = (doc) => {
+    const linhas = linhasDoImpresso(doc);
+    const dia = hoje.split("-").reverse().join("/");
+    expect(linhas).toContainEqual(["Venda", "Cupom fiscal", "Data", "Matrícula", "Valor (R$)"]);
+    expect(linhas).toContainEqual(["V#400", "NFC-e 123", dia, "—", "30,00"]);
+    expect(linhas).toContainEqual(["V#401", "sem cupom fiscal", dia, "—", "12,00"]); // rejeitada não documenta a venda
+    expect(linhas).toContainEqual(["V#402", "NFC-e 99", dia, "—", "8,00"]); // nota que o banco não ligou ao título
+    for (const tr of doc.querySelectorAll(".bloco-empresa > table tr, body > table tr")) expect([...tr.children].reduce((n, c) => n + c.colSpan, 0)).toBe(5);
+    for (const texto of ["RELATÓRIO DE FECHAMENTO DE CONVÊNIO", "Alfa", "Subtotal Ana · 3 vendas", "TOTAL A FATURAR", "50,00", "Conferido pelo estabelecimento"]) expect(doc.body.textContent).toContain(texto);
+  };
+  await abrirVendas(); await clicar("Imprimir relatório do período");
+  conferir(lerJanela());
+  await clicar("Relatório"); await clicar("Gerar relatório");
+  conferir(lerJanela());
+  vi.unstubAllGlobals();
+});
+
+it("venda faturada sai no relatório com o número da NF-e do lote", async () => {
+  base.titulos = [titulo({ fechamentoConvenioId: 3 })];
+  base.lotes = [{ id: 3, empresaConvenioId: 1, status: "faturado", documentoFiscalId: "n9", valorTotal: 30, periodoInicio: hoje, periodoFim: hoje }];
+  base.notas = [notaDb({ id: "n9", modelo: 55, numero: 26, pedidos_ids: ["P400"] })];
+  const lerJanela = janelaFalsa();
+  await abrirVendas(); await clicar("Relatório"); await clicar("Gerar relatório");
+  expect(linhasDoImpresso(lerJanela()).some((l) => l[0] === "V#400" && l[1] === "NF-e 26 (lote)")).toBe(true);
+  vi.unstubAllGlobals();
 });

@@ -142,10 +142,12 @@ describe("helpers do atendimento", () => {
   describe("alerta de espera além da meta", () => {
     const agoraMs = Date.now();
     const atras = (m) => new Date(agoraMs - m * 60000).toISOString();
+    // Concluída ainda hoje: de madrugada, 50 minutos atrás já seria ontem.
+    const desdeMeiaNoite = Math.floor((agoraMs - new Date(agoraMs).setHours(0, 0, 0, 0)) / 60000);
     const esperando = [
       { id: 1, telefone: "5518999990001", nome: "Maria Souza", nao_lidas: 1, ultima_previa: "Cadê meu pedido?", ultima_direcao: "entrada", ultima_msg_em: atras(35), humano_ate: null },
       { id: 2, telefone: "5511988887777", nome: "João", nao_lidas: 1, ultima_previa: "Oi", ultima_direcao: "entrada", ultima_msg_em: atras(3), humano_ate: null },
-      { id: 3, telefone: "5518977770000", nome: "Ana", nao_lidas: 0, ultima_previa: "ok", ultima_direcao: "entrada", ultima_msg_em: atras(50), status_atendimento: "resolvida", humano_ate: null },
+      { id: 3, telefone: "5518977770000", nome: "Ana", nao_lidas: 0, ultima_previa: "ok", ultima_direcao: "entrada", ultima_msg_em: atras(Math.min(50, desdeMeiaNoite)), status_atendimento: "resolvida", humano_ate: null },
     ];
     const comSla = (over = {}) => apiFalsa({ conversas: vi.fn(async () => esperando), crmPassivoSla: vi.fn(async () => ({ sla: 10 })), ...over });
 

@@ -56,10 +56,16 @@ Decidido em 24/12 (371 aplicada em HML e PROD):
 - Venda de R$ 32,90 no convênio (sem nota no ato) e Lote 0008 de R$ 64,69 com NF-e 26 autorizada em homologação.
 - Duas vendas pagas em cartão/PIX + convênio (R$ 42,39) ficaram fora do lote, com aviso.
 
-## Cupom fiscal em "Ver vendas" (02/01/2027, branch `feat/convenio-cupom-da-venda`, não publicado)
+## Cupom fiscal em "Ver vendas" (02/01/2027, em HML: cff256e6)
 
 - Cada venda da lista mostra o cupom dela (`NFC-e 123`), "sem cupom fiscal" ou "na NF-e do lote". As notas são lidas só com uma lista aberta, desde a venda mais antiga dela, até 1.000.
 - "Ver venda" abre número, série, situação, emissão, consumidor, protocolo, chave e o próprio cupom, lidos do XML guardado (`VendaDoConvenio.jsx`, ação `danfe`). Sem cupom próprio, mostra os itens e a NF-e do lote, se houver.
 - `numero_cupom_fiscal` do título nunca é preenchido: o número vem da nota ligada (`nota_individual_id`).
 - A 2ª via saía com a data do dia anterior e cupom "em emissão"; agora usa o momento da venda e o número da nota. Aberta pela venda, traz os itens.
 - Sem migration.
+
+## Cupom no relatório de fechamento (02/01/2027)
+
+- Os dois impressos (Fechamento e Relatório) ganharam a coluna "Cupom fiscal"; as demais informações continuam iguais.
+- `cuponsDoRelatorio` (`src/lib/convenioCupom.js`) lê as notas desde a venda mais antiga e confere pelos pedidos a venda sem nota ligada ao título. Venda faturada sem cupom próprio sai como "NF-e 26 (lote)".
+- Se as notas não puderem ser lidas, o relatório sai com "com cupom fiscal" ou "não conferido", e a tela avisa.
