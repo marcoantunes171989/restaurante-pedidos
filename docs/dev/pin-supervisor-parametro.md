@@ -13,8 +13,8 @@ o commit `d8bef7de` dela é uma versão antiga do mesmo trabalho e não deve ser
   `pdvContas.js`, porque `escolherConta` reabre sozinha a conta mais antiga).
 - **Fechamento (F12):** só o Dinheiro é obrigatório; as outras finalizadoras são opcionais e saem como "não inf."
   na fita, fora do total e da quebra (`PdvFechamentoCaixa.jsx`, `relatorioFechamentoCaixa.js`, `pdvCuponsTermicos.js`).
-- **Todo campo de dinheiro é digitado em reais** ("10" = R$ 10,00; "10,5" = R$ 10,50): `EntradaReais` (só o campo) ou `CampoMoeda`
-  (com rótulo, em `Prime.jsx`). Desde 30/12/2026 não existe mais digitação a partir dos centavos.
+- **Todo campo de dinheiro é preenchido dos centavos para os reais** (1 → R$ 0,01; 157 → R$ 1,57; 15700 → R$ 157,00): `EntradaReais` (só o campo) ou `CampoMoeda`
+  (com rótulo, em `Prime.jsx`). Pedido do Marco em 01/01/2027; substitui a digitação em reais de 30/12/2026. Percentual continua digitado como número.
 - **Parâmetro "Exigir PIN de supervisor"** (migration `357_pin_supervisor_parametro.sql`):
   - Configurações › **Geral** (cartão "PIN de supervisor", acima da taxa de serviço); **padrão DESMARCADO**. Só o administrador altera; marcar exige supervisor com PIN.
   - Desmarcado: encerrar caixa, sangria, desconto/acréscimo acima do limite, cancelar conta/item, estorno parcial e

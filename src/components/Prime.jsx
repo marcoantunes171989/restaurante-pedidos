@@ -422,7 +422,7 @@ export function CampoSelect({ rotulo, className = "", children, ...rest }) {
 }
 
 /**
- * Campo de dinheiro rotulado, digitado em reais: "157" = R$ 157,00; "157,5" = R$ 157,50 (ver EntradaReais).
+ * Campo de dinheiro rotulado, preenchido dos centavos para os reais: 157 → R$ 1,57; 15700 → R$ 157,00 (ver EntradaReais).
  * `value`: número em reais (null/"" = vazio, útil para "sem limite"). `onChange(numero|null)`.
  */
 export function CampoMoeda({ rotulo, value, onChange, className = "", inputClassName = "", ...rest }) {

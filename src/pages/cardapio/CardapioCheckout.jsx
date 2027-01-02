@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { formatCurrency } from "../../App";
+import EntradaReais from "../../components/EntradaReais.jsx";
+import { numeroDeTexto, textoDoNumero } from "../../lib/valorEmReais.js";
 import { useScrollLock } from "../../lib/scrollLock";
 import { resumoDoItem } from "../../lib/resumoDoItem";
 import { CxCabecalhoInterno } from "../../components/cardapio/CxBase.jsx";
@@ -260,7 +262,7 @@ export default function CardapioCheckout({
                   {trocoResposta === "sim" && (
                     <>
                       <label className="cx-lbl">Troco para quanto?
-                        <input className="cx-in" type="text" inputMode="decimal" value={trocoValor} onChange={(e) => onTrocoValor(e.target.value)} placeholder={formatCurrency(total)} />
+                        <EntradaReais className="cx-in" type="text" valor={numeroDeTexto(trocoValor)} aoMudar={(v) => onTrocoValor(textoDoNumero(v))} placeholder={formatCurrency(total)} />
                       </label>
                       {trocoParaNum > 0 && trocoParaNum < total && <p className="cx-ck-erro">O valor deve ser de pelo menos {formatCurrency(total)} (total do pedido).</p>}
                       {trocoParaNum >= total && trocoParaNum > 0 && <p className="cx-ck-ok">Seu troco será de {formatCurrency(trocoParaNum - total)}.</p>}

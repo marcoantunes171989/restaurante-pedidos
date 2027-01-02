@@ -67,7 +67,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     expect(texto()).toContain("−R$ 20,00");
     expect(document.querySelector('[data-testid="fechamento-as-cegas"]')).toBeTruthy();
     await clicar(botao("Fechar caixa"));
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "100");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "100,00");
     nada();
     await clicar(botao("Confirmar fechamento")); // entrou venda: fecha com o esperado de agora, sem avisar que mudou
     expect(api.fechar).toHaveBeenCalledWith(100, 140, -40, 1);
@@ -78,7 +78,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     await clicar(botao("+ Suprimento"));
     expect(document.body.textContent).toContain("Registrar suprimento");
     expect(document.querySelector('[data-testid="sangria-fornecedor"]')).toBeNull();
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "25");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "25,00");
     await digitar(document.querySelector('input[placeholder="Ex.: reforço de troco"]'), "troco");
     await clicar(botao("Registrar"));
     expect(api.movimentar).toHaveBeenCalledWith("suprimento", 25, "troco");
@@ -95,7 +95,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const pin = () => document.querySelector('input[type="password"]');
     expect(Boolean(pin())).toBe(exigir);
     expect(document.querySelector('[data-testid="sangria-fornecedor"]').textContent).toBe("Pagou um fornecedor? A sangria não lança a despesa. Em Contas a Pagar, dê baixa na conta ou crie uma já como Pago.");
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "40");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "40,00");
     if (exigir) await digitar(pin(), "4321");
     await clicar(botao("Registrar"));
     expect(api.movimentar.mock.calls[0]).toEqual(esperado);
@@ -110,7 +110,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     await clicar(botao("+ Suprimento"));
     const pin = () => document.querySelector('input[type="password"]');
     expect(Boolean(pin())).toBe(exigir);
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "40");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "40,00");
     if (exigir) await digitar(pin(), "4321");
     await clicar(botao("Registrar"));
     expect(api.movimentar.mock.calls[0]).toEqual(esperado);
@@ -126,7 +126,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const api = await montar({ caixaAberto: ABERTO });
     await clicar(botao("Fechar caixa"));
     expect(document.body.textContent).toContain("Esperado em dinheiro");
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "90");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "90,00");
     expect(document.body.textContent).toMatch(/Diferença:\s*-?−?R\$\s*10,00/);
     await clicar(botao("Confirmar fechamento"));
     // o operador que fecha já vem preenchido com quem abriu o caixa (operadorAberturaId = 1)
@@ -140,7 +140,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     const pin = () => document.querySelector('input[type="password"]');
     expect(Boolean(pin())).toBe(exigir);
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "90");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "90,00");
     if (exigir) await digitar(pin(), "4321");
     await clicar(botao("Confirmar fechamento"));
     expect(api.fechar).toHaveBeenCalledWith(...esperado);
@@ -161,7 +161,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const api = { movimentar: vi.fn(), fechar: vi.fn(async () => true), fetchMovimentos: vi.fn().mockResolvedValueOnce([]).mockResolvedValue([venda]) };
     await montar({ caixaAberto: ABERTO, api, avisar });
     await clicar(botao("Fechar caixa"));
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "150");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "150,00");
     await clicar(botao("Confirmar fechamento"));
     expect(api.fechar).not.toHaveBeenCalled();
     expect(avisar).toHaveBeenCalledWith(expect.stringContaining("movimento novo"));
@@ -175,7 +175,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const api = { fechar: vi.fn(async () => true), fetchMovimentos: vi.fn().mockResolvedValueOnce([venda]).mockRejectedValue(new Error("rede")) };
     await montar({ caixaAberto: ABERTO, api, avisar });
     await clicar(botao("Fechar caixa"));
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "600");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "600,00");
     await clicar(botao("Confirmar fechamento"));
     await clicar(botao("Confirmar fechamento"));
     expect(api.fechar).not.toHaveBeenCalled();
@@ -188,7 +188,7 @@ describe("CaixaSessaoAdmin — Fechamento de Caixa (admin)", () => {
     const api = { fetchMovimentos: vi.fn(async () => []), movimentar: vi.fn(() => new Promise((r) => { concluir = r; })) };
     await montar({ caixaAberto: ABERTO, api });
     await clicar(botao("− Sangria"));
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "30");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "30,00");
     const registrar = botao("Registrar");
     await clicar(registrar);
     await clicar(registrar);

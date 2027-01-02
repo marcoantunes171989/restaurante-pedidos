@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════
-//  Máscaras de campo do painel administrativo. Dinheiro não fica aqui: a digitação é em reais
+//  Máscaras de campo do painel administrativo. Dinheiro não fica aqui: a digitação entra pelos centavos
 //  (src/components/EntradaReais.jsx e src/lib/valorEmReais.js).
 //  CPF/CNPJ NÃO fica aqui: o campo/máscara/validação canônicos do sistema
 //  são `CampoDocumentoFiscal` + `normalizarDocumentoFiscal`/

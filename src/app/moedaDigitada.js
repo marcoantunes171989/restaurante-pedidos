@@ -1,5 +1,5 @@
 // Texto de dinheiro guardado nos formulários ("R$ 1234,56") e a conversão para número.
-// A digitação é em reais e mora em src/components/EntradaReais.jsx.
+// A digitação entra pelos centavos e mora em src/components/EntradaReais.jsx.
 
 const FORMATO_REAIS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 

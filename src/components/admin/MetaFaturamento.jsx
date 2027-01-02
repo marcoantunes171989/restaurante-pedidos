@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { PrimeButton, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS } from "../Prime";
 import { buscarMetas, formularioDoAno, metasAlteradas, salvarMetas } from "../../lib/metaFaturamento";
 import { mensagemDeRecusaDoCaixa } from "../../lib/parametrosCaixa";
+import EntradaReais from "../EntradaReais.jsx";
+import { moedaDoCampo, numeroDeTexto } from "../../lib/valorEmReais.js";
 import { GrupoConfig, LinhaConfig } from "./LayoutConfig";
 import { CarregandoTexto } from "../Estados.jsx";
 
@@ -71,8 +73,8 @@ export default function MetaFaturamento({ supabase, lojaId, podeEditar = false, 
                 {MESES.map((nome, i) => (
                   <label key={nome} className="block min-w-0">
                     <span className={CAMPO_LABEL_CLS}>{nome} (R$)</span>
-                    <input className={CAMPO_INPUT_CLS} inputMode="decimal" value={textos[i]} placeholder="sem meta" readOnly={!podeEditar}
-                      onChange={(e) => mudar(i, e.target.value)} data-testid={`meta-mes-${i + 1}`} />
+                    <EntradaReais className={CAMPO_INPUT_CLS} maximo={999999999.99} valor={numeroDeTexto(textos[i])} placeholder="sem meta" readOnly={!podeEditar}
+                      aoMudar={(v) => mudar(i, moedaDoCampo(v))} data-testid={`meta-mes-${i + 1}`} />
                   </label>
                 ))}
               </div>

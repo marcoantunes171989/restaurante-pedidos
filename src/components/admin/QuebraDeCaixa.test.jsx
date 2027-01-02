@@ -87,7 +87,7 @@ describe("parâmetro", () => {
     await montar(<LimiteDeQuebra supabase={supabase} lojaId={1} />);
     const campo = container.querySelector("input");
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "20");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, "20,00");
       campo.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await act(async () => { botao("Gravar limite").click(); });

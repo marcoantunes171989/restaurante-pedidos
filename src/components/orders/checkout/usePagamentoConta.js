@@ -9,7 +9,7 @@ import { useState } from "react";
  *     percentual da taxa de serviço da empresa (10 quando não informado);
  *   • a soma das formas de pagamento tem que bater EXATAMENTE com o total
  *     (sem troco — nunca foi a regra aqui);
- *   • valores digitados em reais ("157" = R$ 157,00).
+ *   • valores em reais; a digitação entra pelos centavos (EntradaReais).
  *
  * `total` é o valor da conta (já com a taxa). Retorna o estado das linhas e os
  * utilitários usados pela UI.

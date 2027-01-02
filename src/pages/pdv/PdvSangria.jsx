@@ -52,7 +52,7 @@ export default function PdvSangria({
   const [tipo, setTipo] = useState("sangria");
   const t = TIPOS[tipo];
   const ehSangria = tipo === "sangria";
-  const [valorDigitado, setValorDigitado] = useState(null); // em reais: "157" é R$ 157,00
+  const [valorDigitado, setValorDigitado] = useState(null); // número em reais
   const [motivo, setMotivo] = useState(TIPOS.sangria.motivos[0]);
   const [motivoCustom, setMotivoCustom] = useState("");
   const [observacao, setObservacao] = useState("");

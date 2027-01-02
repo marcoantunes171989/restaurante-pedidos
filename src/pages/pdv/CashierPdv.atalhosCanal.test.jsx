@@ -195,7 +195,7 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
     await montar({ registrarMovimentoCaixa });
     await tecla("F11");
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    await digitar2(q("sangria-valor"), "100");
+    await digitar2(q("sangria-valor"), "100,00");
     await act(async () => { q("sangria-confirmar").click(); });
     await digitar2(el.querySelector('input[type="password"]'), "123456");
     await act(async () => {
@@ -382,7 +382,7 @@ describe("PDV: Alt+M/D/C/A/L trocam o filtro de verdade (achado testando em homo
 
     await tecla("F12");
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    await digitar2(q("fechamento-valor"), "100");
+    await digitar2(q("fechamento-valor"), "100,00");
     await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-encerrar").disabled).toBe(false);
 

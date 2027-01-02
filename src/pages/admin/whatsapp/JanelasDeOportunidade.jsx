@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { BotaoIcone, FilterChip, PrimeButton } from "../../../components/Prime";
+import EntradaReais from "../../../components/EntradaReais.jsx";
 import ModalCentral from "../../../components/ModalCentral";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_ROTULO as rotuloSecao, CRM_TEXTAREA } from "../../../components/admin/CrmUi";
 import { AutomacoesDasEtapas, HistoricoCrm, TarefasDaOportunidade } from "../../../components/admin/CrmRotina";
-import { CORES_ETAPA, MODELOS_FUNIL, ORIGENS_FUNIL, etapasDoModelo, lerValor } from "../../../lib/crmFunil";
+import { CORES_ETAPA, MODELOS_FUNIL, ORIGENS_FUNIL, etapasDoModelo } from "../../../lib/crmFunil";
 
 let serie = 0; // chave estável das etapas no editor (a etapa nova ainda não tem id)
 const comChave = (lista) => lista.map((e) => ({ ...e, chave: (serie += 1) }));
@@ -15,7 +16,7 @@ export function JanelaOportunidade({ op, etapas, motivos, rotina, agora, lojaId,
   const nova = !op.id;
   const [f, setF] = useState({
     titulo: op.titulo || "", contato_nome: op.contato_nome || "", telefone: op.telefone || "",
-    valor: op.valor ? String(op.valor).replace(".", ",") : "", etapa_id: op.etapa_id || etapas[0]?.id,
+    valor: Number(op.valor) || null, etapa_id: op.etapa_id || etapas[0]?.id,
     origem: op.origem || "", responsavel: op.responsavel || "", previsao_em: op.previsao_em || "", observacao: op.observacao || "",
   });
   const [motivo, setMotivo] = useState("");
@@ -33,7 +34,7 @@ export function JanelaOportunidade({ op, etapas, motivos, rotina, agora, lojaId,
     try { await acao(); await onMudou(); onFechar(); }
     catch (e) { setAviso({ tipo: "erro", texto: e.message }); setOcupado(false); }
   }
-  const dados = () => ({ ...f, id: op.id || null, valor: lerValor(f.valor) });
+  const dados = () => ({ ...f, id: op.id || null, valor: f.valor || 0 });
   const salvar = () => executar(() => api.salvar(lojaId, dados()));
 
   return (
@@ -71,7 +72,7 @@ export function JanelaOportunidade({ op, etapas, motivos, rotina, agora, lojaId,
           </select>
         </label>
         <label className={rotulo}>Valor (R$)
-          <input value={f.valor} onChange={muda("valor")} inputMode="decimal" placeholder="0,00" className={`${campo} mt-1`} />
+          <EntradaReais valor={f.valor} aoMudar={(valor) => setF((v) => ({ ...v, valor }))} className={`${campo} mt-1`} />
         </label>
         <label className={rotulo}>Nome do contato
           <input value={f.contato_nome} onChange={muda("contato_nome")} maxLength={120} className={`${campo} mt-1`} />

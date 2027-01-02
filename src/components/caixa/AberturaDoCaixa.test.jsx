@@ -53,7 +53,7 @@ describe("Abertura do caixa em 3 passos", () => {
     expect(document.querySelector('input[type="password"]')).toBeNull();
     await clicar(botao("Avançar"));
     expect(passo()).toContain("Passo 3 de 3");
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "150");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "150,00");
     await clicar(botao("Abrir caixa"));
     expect(abrirCaixa).toHaveBeenCalledWith(150, 7, { pdvId: 1, senha: "1234" });
     expect(onCaixaAberto).toHaveBeenCalled();
@@ -100,7 +100,7 @@ describe("Histórico de Caixas", () => {
     await render(<HistoricoCaixasAdmin caixas={caixas} api={api} />);
     expect(document.body.textContent).toContain("Conferido");
     await clicar(botao("Conferir"));
-    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "150");
+    await digitar(document.querySelector('input[placeholder="R$ 0,00"]'), "150,00");
     await clicar(botao("Confirmar conferência"));
     expect(api.conferir).toHaveBeenCalledWith(1, 150);
   });

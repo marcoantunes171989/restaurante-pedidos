@@ -12,19 +12,12 @@ import { formatCurrency } from "../../lib/formatCurrency.js";
 import { dataLocal } from "../../lib/periodos.js";
 import { planoIncluiTela, telaLiberadaNaEmpresa } from "../../lib/plans.js";
 import { DIAS_DEMO, MODULOS_CATALOGO, ajusteDe, nomeDoAlvo, situacaoModulo } from "../../lib/modulos.js";
+import EntradaReais from "../../components/EntradaReais.jsx";
 import { CarregandoTexto } from "../../components/Estados.jsx";
 
 const CARTAO = "rounded-xl border border-[var(--pp-border)] bg-white p-4 sm:p-5";
 const TITULO = "text-lg font-semibold text-[#012E46]";
 const APOIO = "text-[13px] leading-5 text-[var(--pp-text-muted)]";
-
-// "1.049,90" ou "49.90" → número; vazio → null; texto inválido → NaN.
-function lerValor(texto) {
-  const t = String(texto).replace(/\s|R\$/g, "");
-  if (!t) return null;
-  const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
-  return Number.isFinite(n) && n >= 0 ? n : NaN;
-}
 
 const dataBR = (v) => (v ? dataLocal(v).toLocaleDateString("pt-BR") : "—");
 const Selo = ({ tom = "neutro", children }) => <Situacao tom={tom}>{children}</Situacao>;
@@ -98,23 +91,20 @@ function Grupo({ testid, titulo, apoio, itens, render }) {
 
 function JanelaModulo({ s, empresa, onAcao, onFechar }) {
   const [obs, setObs] = useState("");
-  const [valor, setValor] = useState("");
+  const [valor, setValor] = useState(null);
   const [confirmar, setConfirmar] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState("");
 
   async function agir(alvoTipo, alvo, acao) {
     // Remover tira o acesso do cliente: pede um segundo toque.
     const chave = `${alvoTipo}:${alvo}`;
     if (acao === "remover" && confirmar !== chave) { setConfirmar(chave); return; }
     setConfirmar("");
-    const numero = acao === "contratar" ? lerValor(valor) : null;
-    if (Number.isNaN(numero)) { setErro("Informe o valor mensal só com números, por exemplo 49,90."); return; }
-    setErro("");
+    const numero = acao === "contratar" ? valor : null;
     setSalvando(true);
     const ok = await onAcao({ alvoTipo, alvo, acao, observacoes: obs.trim(), valorMensal: numero });
     setSalvando(false);
-    if (ok) { setObs(""); setValor(""); }
+    if (ok) { setObs(""); setValor(null); }
   }
 
   const m = s.modulo;
@@ -134,7 +124,7 @@ function JanelaModulo({ s, empresa, onAcao, onFechar }) {
           </label>
           <label className="block">
             <span className={CAMPO_LABEL_CLS}>Valor mensal do adicional</span>
-            <input name="valor-adicional" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={CAMPO_INPUT_CLS} placeholder="Opcional" />
+            <EntradaReais name="valor-adicional" prefixo valor={valor} aoMudar={setValor} className={CAMPO_INPUT_CLS} placeholder="Opcional" />
           </label>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
@@ -144,7 +134,6 @@ function JanelaModulo({ s, empresa, onAcao, onFechar }) {
           {(s.liberadas > 0 || s.demoAtiva) && <PrimeButton disabled={salvando} variante="danger" compacto onClick={() => agir("modulo", m.id, "remover")}>{remover("modulo", m.id)}</PrimeButton>}
           {s.ajuste && <PrimeButton disabled={salvando} variante="ghost" compacto onClick={() => agir("modulo", m.id, "restaurar")}>Voltar ao padrão do plano</PrimeButton>}
         </div>
-        {erro && <p role="alert" className="mt-2 text-xs font-semibold text-[#C81E4A]">{erro}</p>}
         {comAjusteProprio > 0 && <p className="mt-2 text-xs text-[var(--pp-text-muted)]">{comAjusteProprio} tela(s) com ajuste próprio: ele vale acima do módulo. Use “Padrão” na tela para seguir o módulo.</p>}
       </section>
       <section>

@@ -39,7 +39,7 @@ describe("PdvSangria (F11)", () => {
     const semValores = () => expect(el.textContent.replace(/\s/g, " ")).not.toMatch(/1\.045|545,50|445,50|Dinheiro na gaveta agora|Fica na gaveta/);
     semValores();
     expect(q("sangria-so-fundo")).toBeNull();
-    await digitarValor("600");
+    await digitarValor("600,00");
     semValores();
     expect(q("sangria-valor-final").textContent).toMatch(/600,00/);
     await digitarValor("9999,99");
@@ -47,7 +47,7 @@ describe("PdvSangria (F11)", () => {
     await act(async () => q("sangria-confirmar").click()); // recusar aqui revelaria a gaveta por tentativa
     expect([el.querySelector('[role="alert"]'), onConfirmar.mock.calls[0][0]]).toEqual([null, 9999.99]);
     semValores();
-    await digitarValor("600");
+    await digitarValor("600,00");
     await act(async () => q("sangria-confirmar").click());
     expect(onConfirmar).toHaveBeenLastCalledWith(600, "Recolhimento para o cofre", "", "sangria");
   });
@@ -61,7 +61,7 @@ describe("PdvSangria (F11)", () => {
   it("motivo padrão já vem selecionado; confirma com valor e motivo válidos", async () => {
     const onConfirmar = vi.fn();
     await montar({ onConfirmar });
-    await digitarValor("600"); // em reais: R$ 600,00
+    await digitarValor("600,00");
     await act(async () => q("sangria-confirmar").click());
     expect(onConfirmar).toHaveBeenCalledWith(600, "Recolhimento para o cofre", "", "sangria");
   });
@@ -73,7 +73,7 @@ describe("PdvSangria (F11)", () => {
     expect(el.textContent).toContain("Suprimento de caixa");
     expect(el.textContent).toMatch(/2 · R\$\s*80,00/);
     expect(q("sangria-so-fundo")).toBeNull();
-    await digitarValor("2000"); // R$ 2.000,00, acima dos 1.045,50 da gaveta
+    await digitarValor("2000,00"); // R$ 2.000,00, acima dos 1.045,50 da gaveta
     expect(q("sangria-confirmar").disabled).toBe(false);
     expect(el.textContent).toMatch(/R\$\s*3\.045,50/);
     await act(async () => q("sangria-confirmar").click());
@@ -87,7 +87,7 @@ describe("PdvSangria (F11)", () => {
     const motivo = (nome) => [...el.querySelectorAll("button")].find((b) => b.textContent === nome);
     await act(async () => motivo("Pagamento a fornecedor").click());
     expect(q("sangria-fornecedor").textContent).toBe("Esta sangria não lança a despesa. Avise a gestão para registrar o pagamento em Contas a Pagar.");
-    await digitarValor("120");
+    await digitarValor("120,00");
     await act(async () => q("sangria-confirmar").click());
     expect(onConfirmar.mock.calls).toEqual([[120, "Pagamento a fornecedor", "", "sangria"]]);
     await act(async () => motivo("Depósito bancário").click());
@@ -96,7 +96,7 @@ describe("PdvSangria (F11)", () => {
     expect(q("sangria-fornecedor")).toBeNull();
   });
 
-  it.each([["157", "157,00", 157], ["157,5", "157,50", 157.5], ["157.55", "157,55", 157.55], [",5", "0,50", 0.5]])("digita em reais: %s vira %s ao sair do campo", async (digitado, exibido, valor) => {
+  it.each([["5", "0,05", 0.05], ["157", "1,57", 1.57], ["15700", "157,00", 157], ["100050", "1.000,50", 1000.5]])("preenche dos centavos para os reais: %s vira %s", async (digitado, exibido, valor) => {
     const onConfirmar = vi.fn();
     await montar({ onConfirmar });
     await digitarValor(digitado);
@@ -108,7 +108,7 @@ describe("PdvSangria (F11)", () => {
 
   it("trocar entre sangria e suprimento zera o valor digitado", async () => {
     await montar();
-    await digitarValor("50");
+    await digitarValor("50,00");
     await act(async () => q("movimento-suprimento").click());
     expect(q("sangria-valor").value).toBe("");
     expect(q("sangria-confirmar").disabled).toBe(true);

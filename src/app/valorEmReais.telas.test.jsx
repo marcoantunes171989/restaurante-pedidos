@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Digitação em reais nas telas de dinheiro: "157" é R$ 157,00, nunca R$ 1,57. Confere o número que sai de cada tela.
+// Digitação dos centavos para os reais nas telas de dinheiro: 15700 é R$ 157,00. Confere o número que sai de cada tela.
 import { botao, cleanup, clicar, digitar, escolher, porId, porRotulo, render, sair } from "../lib/testing/telaDeTeste.jsx";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,9 +16,9 @@ afterEach(cleanup);
 
 describe.each([["desconto", PdvDesconto, () => escolher(porId("desconto-motivo"), "Erro no pedido")], ["acrescimo", PdvAcrescimo, () => clicar(porId("acrescimo-motivo-Embalagem"))]])("%s", (nome, Tela, motivar) => {
   const abrir = (extra) => { const onAplicar = vi.fn(); render(<Tela subtotal={200} totalAntes={200} onAplicar={onAplicar} {...extra} />); return onAplicar; };
-  it("em R$: 12,5 aplica 12,50", () => {
+  it("em R$: 1250 aplica 12,50", () => {
     const onAplicar = abrir(); motivar();
-    digitar(porId(`${nome}-valor`), "12,5"); clicar(porId(`${nome}-confirmar`));
+    digitar(porId(`${nome}-valor`), "1250"); clicar(porId(`${nome}-confirmar`));
     expect(onAplicar.mock.calls[0][0]).toBe(12.5);
   });
   it("em %: 10 é dez por cento, e trocar de tipo limpa o campo", () => {
@@ -31,32 +31,32 @@ describe.each([["desconto", PdvDesconto, () => escolher(porId("desconto-motivo")
   it("abre com o valor já aplicado", () => { abrir({ [`${nome}Atual`]: 7.5 }); expect(porId(`${nome}-valor`).value).toBe("7,50"); });
 });
 
-it("fechamento: moedas aceitam 1.50 como R$ 1,50 e somam no total", () => {
+it("fechamento: moedas: 150 é R$ 1,50 e somam no total", () => {
   render(<PdvFechamentoCaixa formasPagamento={[{ nome: "Dinheiro" }]} />);
-  digitar(porId("fechamento-cedula-50"), "2"); digitar(porId("fechamento-moedas"), "1.50");
+  digitar(porId("fechamento-cedula-50"), "2"); digitar(porId("fechamento-moedas"), "150");
   expect(porId("fechamento-valor").value).toBe("101,50");
   sair(porId("fechamento-moedas")); expect(porId("fechamento-moedas").value).toBe("1,50");
 });
 
-it("dividir por valor: 30 cobra R$ 30,00 da pessoa", () => {
+it("dividir por valor: 3000 cobra R$ 30,00 da pessoa", () => {
   render(<PdvReceberDividido total={100} recebido={0} formasPagamento={[{ id: 1, nome: "Dinheiro" }]} />);
   clicar(botao("Por valor"));
-  digitar(porRotulo("Quanto esta pessoa vai pagar"), "30");
+  digitar(porRotulo("Quanto esta pessoa vai pagar"), "3000");
   expect(porId("dividir-valor-parte").textContent).toBe("30,00");
 });
 
-it("Central do Caixa, cartão da conta: duas formas somam o total, digitando em reais", () => {
+it("Central do Caixa, cartão da conta: duas formas somam o total", () => {
   function Cartao() { const pagamento = usePagamentoConta(100); return <><PagamentoNoCard opcoes={["PIX", "Dinheiro"]} pagamento={pagamento} total={100} /><output>{JSON.stringify(pagamento.linhas)}</output></>; }
   render(<Cartao />);
   clicar(botao("PIX"));
   expect(porRotulo("Valor pago em PIX").value).toBe("100,00");
-  digitar(porRotulo("Valor pago em PIX"), "57,5"); clicar(botao("Dinheiro"));
+  digitar(porRotulo("Valor pago em PIX"), "5750"); clicar(botao("Dinheiro"));
   expect(JSON.parse(document.querySelector("output").textContent)).toEqual([{ forma: "PIX", valor: 57.5 }, { forma: "Dinheiro", valor: 42.5 }]);
   expect(botao("Finalizar pagamento").disabled).toBe(false);
 });
 it("Pontos seguem limitados ao saldo", () => {
   function Cartao() { return <PagamentoNoCard opcoes={["Pontos"]} pagamento={usePagamentoConta(100, { maxReais: 20 })} total={100} />; }
-  render(<Cartao />); clicar(botao("Pontos")); digitar(porRotulo("Valor pago em Pontos"), "35");
+  render(<Cartao />); clicar(botao("Pontos")); digitar(porRotulo("Valor pago em Pontos"), "3500");
   expect(porRotulo("Valor pago em Pontos").value).toBe("20,00");
 });
 

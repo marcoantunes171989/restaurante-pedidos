@@ -82,8 +82,7 @@ describe("MeuPlanoAdmin — Meu Plano (admin)", () => {
     await clicar(botao("Demonstração de 30 dias"));
     expect(definir).toHaveBeenLastCalledWith({ lojaId: 9, alvoTipo: "modulo", alvo: "fiscal", acao: "demo", observacoes: "", valorMensal: null });
     await digitar($('input[name="valor-adicional"]'), "abc");
-    await clicar(botao("Ativar como adicional"));
-    expect($('[role="alert"]').textContent).toContain("só com números");
+    expect($('input[name="valor-adicional"]').value).toBe(""); // letra não entra no campo
     await digitar($('input[name="valor-adicional"]'), "49.90");
     await clicar(botao("Ativar como adicional"));
     expect(definir).toHaveBeenLastCalledWith(expect.objectContaining({ valorMensal: 49.9 }));

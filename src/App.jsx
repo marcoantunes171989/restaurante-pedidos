@@ -190,7 +190,6 @@ import OperadoresCaixaAdmin from "./pages/admin/OperadoresCaixaAdmin";
 import { criarAcoesFormasPagamento, criarAcoesCargos, criarAcoesMesas, criarAcoesOperadoresCaixa, MSG_SEM_PERMISSAO_ADMIN } from "./app/acoesCadastrosBasicos.js";
 import { rawParaMoeda, moedaDoNumero, moedaParaNum, numeroDaMoeda } from "./app/moedaDigitada.js";
 import EntradaReais from "./components/EntradaReais.jsx";
-import { numeroDeTexto } from "./lib/valorEmReais.js";
 export { promoResumoDesconto, promocaoVigente };
 import { montarMenuDoAdmin } from "./app/menuDoAdmin.jsx";
 import { canAccess, createCartItem, itemDetails, orderTotal, pedidoAguardandoPagamento, semIfoodAberto, totalComTaxa } from "./app/pedidoUtil";
@@ -4511,10 +4510,10 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
     const d = novaOpcao[chaveGrupo(g)] || {};
     const nome = (d.nome || "").trim();
     if (!nome) return;
-    const precoDelta = (numeroDeTexto(d.precoDelta) || 0) * (/^\s*-/.test(d.precoDelta || "") ? -1 : 1); // opção mais barata: "-2"
+    const precoDelta = d.precoDelta || 0; // opção mais barata: valor negativo
     if (ehEdicao && opcoesApi) await opcoesApi.addOpcao(g.id, { nome, precoDelta });
     else setGruposNovos((cur) => cur.map((x) => (x._tid === g._tid ? { ...x, opcoes: [...(x.opcoes || []), { _tid: gerarTid(), nome, precoDelta }] } : x)));
-    setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { nome: "", precoDelta: "" } }));
+    setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { nome: "", precoDelta: null } }));
   }
   function removeOpcaoG(g, o) {
     if (ehEdicao && opcoesApi) opcoesApi.removerOpcao(o.id);
@@ -4790,7 +4789,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <div className="space-y-3">
                 {grupos.map((g) => {
                   const ops = opcoesDe(g);
-                  const nd = novaOpcao[chaveGrupo(g)] || { nome: "", precoDelta: "" };
+                  const nd = novaOpcao[chaveGrupo(g)] || { nome: "", precoDelta: null };
                   return (
                     <div key={chaveGrupo(g)} className="rounded-xl border border-[var(--pp-border)] bg-white p-2.5 sm:p-3.5">
                       {/* Celular: duas colunas alinhadas; do tablet para cima, uma linha só. */}
@@ -4815,7 +4814,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
                       </div>
                       <div className="mt-2 flex flex-wrap gap-2 sm:flex-nowrap">
                         <input value={nd.nome} onChange={(e) => setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { ...nd, nome: e.target.value } }))} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addOpcaoG(g))} aria-label="Nova opção" placeholder="Nova opção (ex.: Ao ponto)" className={`${PP_INP} flex-1 basis-full sm:basis-0`} />
-                        <input value={nd.precoDelta} onChange={(e) => setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { ...nd, precoDelta: e.target.value.replace(/[^\d.,-]/g, "") } }))} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addOpcaoG(g))} aria-label="Preço extra da opção" inputMode="decimal" placeholder="+ R$" className={`${PP_INP} min-w-0 flex-1 sm:w-24 sm:flex-none`} />
+                        <EntradaReais negativo valor={nd.precoDelta} aoMudar={(v) => setNovaOpcao((c) => ({ ...c, [chaveGrupo(g)]: { ...nd, precoDelta: v } }))} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addOpcaoG(g))} aria-label="Preço extra da opção" placeholder="+ R$" className={`${PP_INP} min-w-0 flex-1 sm:w-24 sm:flex-none`} />
                         <PrimeButton onClick={() => addOpcaoG(g)} className="shrink-0"><Plus className="h-4 w-4" aria-hidden="true" /> Incluir</PrimeButton>
                       </div>
                     </div>

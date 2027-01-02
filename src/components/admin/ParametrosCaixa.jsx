@@ -3,6 +3,8 @@ import { PrimeButton, CAMPO_INPUT_CLS, CAMPO_LABEL_CLS } from "../Prime";
 import {
   TETO_PERCENTUAL, buscarParametrosCaixa, configDoFormulario, formularioDosParametros, mensagemDeRecusaDoCaixa, salvarParametrosCaixa,
 } from "../../lib/parametrosCaixa";
+import EntradaReais from "../EntradaReais.jsx";
+import { numeroDeTexto, textoDoNumero } from "../../lib/valorEmReais.js";
 import { lerConfigTaxaServico } from "../../pages/pdv/pdvHelpers";
 import AuditoriaMesmaPessoa from "./AuditoriaMesmaPessoa";
 import ExigirPinSupervisor from "./ExigirPinSupervisor";
@@ -46,7 +48,7 @@ function Limite({ nome, form, campoPct, campoValor, mudar }) {
       </label>
       <label className="block">
         <span className={ROTULO}>{nome} máximo em reais (R$)</span>
-        <input className={CAMPO} inputMode="decimal" value={form[campoValor]} onChange={(e) => mudar({ [campoValor]: e.target.value })} placeholder="sem limite em reais" data-testid={`param-${campoValor}`} />
+        <EntradaReais className={CAMPO} valor={numeroDeTexto(form[campoValor])} aoMudar={(v) => mudar({ [campoValor]: textoDoNumero(v) })} placeholder="sem limite em reais" data-testid={`param-${campoValor}`} />
       </label>
     </div>
   );

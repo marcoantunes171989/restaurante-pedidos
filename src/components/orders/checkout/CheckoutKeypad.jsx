@@ -1,20 +1,20 @@
 import { Eraser, Delete, CheckCircle2 } from "lucide-react";
 
-// Teclado numérico do PDV ("Digite o código"). Alimenta um texto em reais
+// Teclado numérico do PDV ("Digite o código"). Alimenta os centavos (157 = R$ 1,57)
 // mantido pelo pai (CashierCheckout); LIMPAR zera, APAGAR remove o último
 // dígito e CONFIRMAR aplica o valor digitado à forma de pagamento ativa. É a
 // forma "de balcão" de lançar o valor recebido — funciona em conjunto com a
 // grade de formas de pagamento.
-const TECLAS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ","];
+const TECLAS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 export default function CheckoutKeypad({ onDigito, onLimpar, onApagar, onConfirmar, confirmarDesabilitado }) {
   return (
     <section className="rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4">
       <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pp-text-muted)]">Digite o código</h2>
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(5.5rem,1fr)] gap-2.5">
-        {/* Coluna 1-3 dos números (9 primeiras teclas) + 0 e vírgula na última linha */}
+        {/* Coluna 1-3 dos números (9 primeiras teclas) + 0 e 00 na última linha */}
         <div className="grid grid-cols-3 gap-2.5">
-          {TECLAS.slice(0, 9).map((t) => (
+          {TECLAS.map((t) => (
             <button key={t} type="button" onClick={() => onDigito(t)}
               className="grid h-14 place-items-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-xl font-semibold text-[var(--pp-text)] tabular-nums transition-colors hover:bg-[var(--pp-bg)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]">
               {t}
@@ -24,9 +24,9 @@ export default function CheckoutKeypad({ onDigito, onLimpar, onApagar, onConfirm
             className="col-span-2 grid h-14 place-items-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-xl font-semibold text-[var(--pp-text)] tabular-nums transition-colors hover:bg-[var(--pp-bg)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]">
             0
           </button>
-          <button type="button" onClick={() => onDigito(",")}
+          <button type="button" onClick={() => onDigito("00")}
             className="grid h-14 place-items-center rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-xl font-semibold text-[var(--pp-text)] transition-colors hover:bg-[var(--pp-bg)] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pp-primary)]">
-            ,
+            00
           </button>
         </div>
 

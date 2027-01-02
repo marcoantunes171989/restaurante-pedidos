@@ -67,16 +67,16 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
     expect(q("fechamento-valor").value).toMatch(/200,00/);
   });
 
-  it("lê o valor em reais, como na abertura do caixa: 157 é R$ 157,00 e não R$ 1,57", async () => {
+  it("preenche dos centavos para os reais: 15700 é R$ 157,00", async () => {
     montar();
-    await digitar("fechamento-valor", "157");
+    await digitar("fechamento-valor", "15700");
     await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-total-informado").textContent).toMatch(/157,00/);
   });
 
   it("informar uma finalizadora avança para a próxima e soma no total informado", async () => {
     montar();
-    await digitar("fechamento-valor", "540");
+    await digitar("fechamento-valor", "540,00");
     await act(async () => { q("fechamento-informar").click(); });
 
     expect(q("fechamento-finalizadora-Pix").className).toContain("border-[#012E46]");
@@ -90,7 +90,7 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
     expect(q("fechamento-finalizadora-Pix").textContent).toContain("opcional");
     expect(q("fechamento-finalizadora-Crédito").textContent).toContain("opcional");
 
-    await digitar("fechamento-valor", "10");
+    await digitar("fechamento-valor", "10,00");
     await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-encerrar").disabled).toBe(false);
   });
@@ -98,7 +98,7 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
   it("informar só opcionais (sem o Dinheiro) continua bloqueando o Encerrar", async () => {
     montar();
     act(() => { q("fechamento-finalizadora-Pix").click(); });
-    await digitar("fechamento-valor", "10");
+    await digitar("fechamento-valor", "10,00");
     await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-encerrar").disabled).toBe(true);
   });
@@ -106,7 +106,7 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
   it("encerrar só com o Dinheiro leva apenas o que foi informado (as opcionais não viram zero)", async () => {
     const onEncerrar = vi.fn();
     montar({ onEncerrar });
-    await digitar("fechamento-valor", "250");
+    await digitar("fechamento-valor", "250,00");
     await act(async () => { q("fechamento-informar").click(); });
     act(() => { q("fechamento-encerrar").click(); });
     expect(onEncerrar).toHaveBeenCalledWith({ Dinheiro: 250 }, null);
@@ -114,10 +114,10 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
 
   it("loja sem Dinheiro cadastrado mantém todas as finalizadoras obrigatórias", async () => {
     montar({ formasPagamento: [{ nome: "Pix" }, { nome: "Crédito" }] });
-    await digitar("fechamento-valor", "10");
+    await digitar("fechamento-valor", "10,00");
     await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-encerrar").disabled).toBe(true);
-    await digitar("fechamento-valor", "10");
+    await digitar("fechamento-valor", "10,00");
     await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-encerrar").disabled).toBe(false);
   });
@@ -126,7 +126,7 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
     montar({ pendencias: { mesasAbertas: 2, comandasAbertas: 0, externoAberto: 0 } });
     for (const forma of ["Dinheiro", "Pix", "Crédito"]) {
       act(() => { q(`fechamento-finalizadora-${forma}`).click(); });
-      await digitar("fechamento-valor", "10");
+      await digitar("fechamento-valor", "10,00");
       await act(async () => { q("fechamento-informar").click(); });
     }
     expect(q("fechamento-encerrar").disabled).toBe(true);
@@ -135,7 +135,7 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
 
   it("corrigir apaga o valor já informado e deixa informar de novo, às cegas", async () => {
     montar();
-    await digitar("fechamento-valor", "540");
+    await digitar("fechamento-valor", "540,00");
     await act(async () => { q("fechamento-informar").click(); });
     expect(q("fechamento-total-informado").textContent).toMatch(/540,00/);
 
@@ -149,7 +149,7 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
     montar({ onEncerrar });
     for (const forma of ["Dinheiro", "Pix", "Crédito"]) {
       act(() => { q(`fechamento-finalizadora-${forma}`).click(); });
-      await digitar("fechamento-valor", "10");
+      await digitar("fechamento-valor", "10,00");
       await act(async () => { q("fechamento-informar").click(); });
     }
     act(() => { q("fechamento-encerrar").click(); });
@@ -163,7 +163,7 @@ describe("PdvFechamentoCaixa — conferência cega (F12)", () => {
     await act(async () => { q("fechamento-informar").click(); });
     for (const forma of ["Pix", "Crédito"]) {
       act(() => { q(`fechamento-finalizadora-${forma}`).click(); });
-      await digitar("fechamento-valor", "10");
+      await digitar("fechamento-valor", "10,00");
       await act(async () => { q("fechamento-informar").click(); });
     }
     act(() => { q("fechamento-encerrar").click(); });
@@ -201,7 +201,7 @@ describe("PdvFechamentoCaixa — andamento e pendências (redesenho)", () => {
     montar();
     const passos = () => container.querySelector('[aria-label="Andamento do fechamento"]').textContent;
     expect(passos()).toContain("0 de 3");
-    await digitar("fechamento-valor", "100");
+    await digitar("fechamento-valor", "100,00");
     await act(async () => { q("fechamento-informar").click(); });
     expect(passos()).toContain("1 de 3");
   });

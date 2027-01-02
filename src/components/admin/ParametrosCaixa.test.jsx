@@ -30,7 +30,7 @@ describe("Parâmetros › Parâmetros do caixa", () => {
     const supabase = banco();
     await montar({ supabase });
     expect(q("param-descontoPercentual").value).toBe("15");
-    expect(q("param-acrescimoValor").value).toBe("20");
+    expect(q("param-acrescimoValor").value).toBe("20,00");
     await digitar("param-descontoValor", "50,00");
     await enviar();
     const [, args] = supabase.rpc.mock.calls.find(([n]) => n === "app_salvar_parametros_caixa");

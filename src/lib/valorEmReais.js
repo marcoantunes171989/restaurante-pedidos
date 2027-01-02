@@ -1,4 +1,14 @@
-// Valor em dinheiro digitado em reais, como se fala: "157" = R$ 157,00; "157,5" = R$ 157,50. Vale para o sistema todo.
+// Valor em dinheiro. Nos campos, a digitação entra pelos centavos: 1 → 0,01; 157 → 1,57; 15700 → 157,00 (EntradaReais.jsx).
+// Texto pronto (colado, guardado ou percentual) vale como está escrito: "157" = 157,00; "157,5" = 157,50.
+
+/** Só os dígitos do campo, lidos como centavos: "1,578" → 15.78. Sem dígito → null. */
+export function reaisDosDigitos(texto) {
+  const digitos = String(texto ?? "").replace(/\D/g, "");
+  return digitos ? Number(digitos) / 100 : null;
+}
+/** Número em reais para o campo de dinheiro, com ponto de milhar: 1234.5 → "1.234,50"; vazio segue vazio. */
+export const moedaDoCampo = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? "" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
 const COM_MILHAR = /^[1-9]\d{0,2}(\.\d{3})+$/; // "1.500", "1.234.567"
 const COLADO_EM_INGLES = /^\d{1,3}(,\d{3})+\.\d{1,2}$/; // "1,234.56"
 
@@ -17,11 +27,6 @@ export function textoDeReais(bruto) {
   if (limpo.includes(".") && !limpo.includes(",")) return limpo.replace(/^0+(?=\d)/, "").replace(/\.{2,}/g, ".").replace(/(\.\d{3})\d+$/, "$1");
   const { inteiro, centavos } = partes(limpo);
   return centavos === null ? inteiro : `${inteiro},${centavos}`;
-}
-/** Ao sair do campo, mostra os centavos: "157" vira "157,00"; "157,5" vira "157,50"; ",5" vira "0,50"; "1.500" vira "1500,00". */
-export function completarReais(texto) {
-  const { inteiro, centavos } = partes(texto);
-  return inteiro || centavos ? `${inteiro || "0"},${(centavos || "").padEnd(2, "0")}` : "";
 }
 /** Texto do campo para número em reais; vazio (ou só a vírgula) vira null. */
 export function numeroDeTexto(texto) {

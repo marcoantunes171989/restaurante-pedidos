@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Copy, Download } from "lucide-react";
 import { FilterChip, PrimeButton } from "../Prime";
 import { AvisoCrm, CRM_CAMPO as campo, CRM_TEXTAREA } from "./CrmUi";
-import { PERIODOS, dataBr, intervaloDoPeriodo, lerValor, rotuloOrigem } from "../../lib/crmFunil";
+import EntradaReais from "../EntradaReais.jsx";
+import { PERIODOS, dataBr, intervaloDoPeriodo, rotuloOrigem } from "../../lib/crmFunil";
 
 // Gestão do funil (migration 333): relatório de conversão, meta do mês e formulário público de captação.
 
@@ -46,14 +47,14 @@ function Barra({ rotulo: nome, feito, meta, formatar }) {
 
 function Meta({ meta, lojaId, funilId, api, onMudou }) {
   const [editando, setEditando] = useState(false);
-  const [valor, setValor] = useState(meta.valor ? String(meta.valor).replace(".", ",") : "");
+  const [valor, setValor] = useState(Number(meta.valor) || null);
   const [quantidade, setQuantidade] = useState(meta.quantidade || "");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const mes = dataBr(meta.mes).slice(3);
   async function salvar() {
     setOcupado(true); setErro("");
-    try { await api.salvarMeta(lojaId, funilId, { mes: meta.mes, valor: lerValor(valor), quantidade: Number(quantidade) || 0 }); await onMudou(); setEditando(false); }
+    try { await api.salvarMeta(lojaId, funilId, { mes: meta.mes, valor: valor || 0, quantidade: Number(quantidade) || 0 }); await onMudou(); setEditando(false); }
     catch (e) { setErro(e.message); }
     finally { setOcupado(false); }
   }
@@ -67,7 +68,7 @@ function Meta({ meta, lojaId, funilId, api, onMudou }) {
       <Barra rotulo="Negócios fechados" feito={Number(meta.feito_quantidade)} meta={Number(meta.quantidade)} formatar={(n) => String(n)} />
       {editando && (
         <div className="flex flex-wrap items-end gap-2">
-          <label className={rotulo}>Valor (R$)<input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" className={`${campo} mt-1 sm:w-40`} /></label>
+          <label className={rotulo}>Valor (R$)<EntradaReais valor={valor} aoMudar={setValor} maximo={999999999.99} className={`${campo} mt-1 sm:w-40`} /></label>
           <label className={rotulo}>Quantidade<input type="number" min="0" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} className={`${campo} mt-1 sm:w-28`} /></label>
           <PrimeButton disabled={ocupado} onClick={salvar}>Salvar meta</PrimeButton>
         </div>

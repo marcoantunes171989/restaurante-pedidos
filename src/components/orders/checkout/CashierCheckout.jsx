@@ -4,7 +4,7 @@ import { X, Utensils, CalendarClock, Star, TriangleAlert } from "lucide-react";
 import { formatCurrency } from "../../../App";
 import { empresaConvenioBloqueada } from "../../../lib/supabase";
 import { usePagamentoConta } from "./usePagamentoConta";
-import { numeroDeTexto, textoDeReais } from "../../../lib/valorEmReais.js";
+import { reaisDosDigitos } from "../../../lib/valorEmReais.js";
 import { taxaEntregaDoPedido } from "../../../lib/parametrosCaixa";
 import { pontosPor, reaisDosPontos } from "../../../lib/fidelidade";
 import { motivoRecusaConvenio } from "../../../lib/convenioControle";
@@ -51,7 +51,7 @@ export default function CashierCheckout({
   const pontosGanhar = (clienteIdent && valorPorPontoCx > 0) ? pontosPor(Math.max(0, total - entrega), valorPorPontoCx) : 0;
   const opcoesPag = maxPontosReais > 0 ? [...opcoes, "Pontos"] : opcoes;
   const { linhas, soma, restante, valido, sub, taxa, toggleForma, setLinhas, formaAtiva } = usePagamentoConta(total, { formaPontos: "Pontos", maxReais: maxPontosReais, percentual: pctTaxa, entrega });
-  const [entrada, setEntrada] = useState(""); // texto em reais ("157" = R$ 157,00), aplicado à forma ativa
+  const [entrada, setEntrada] = useState(""); // dígitos em centavos ("157" = R$ 1,57), aplicados à forma ativa
   const [pessoas, setPessoas] = useState(2);
 
   // Forma "alvo" do teclado = a última forma ligada. O valor digitado é aplicado
@@ -59,13 +59,13 @@ export default function CashierCheckout({
   const formaAlvo = linhas.length ? linhas[linhas.length - 1].forma : null;
   const aplicarValor = (texto) => {
     if (!formaAlvo) return;
-    const v = numeroDeTexto(texto) || 0;
+    const v = reaisDosDigitos(texto) || 0;
     setLinhas((cur) => cur.map((l) => (l.forma === formaAlvo ? { ...l, valor: v } : l)));
   };
   const onDigito = (d) => {
     if (!formaAlvo) return;
-    const next = textoDeReais(entrada + d);
-    if (numeroDeTexto(next) > 9999999.99) return;
+    const next = (entrada + d).replace(/^0+/, "");
+    if (reaisDosDigitos(next) > 9999999.99) return;
     setEntrada(next); aplicarValor(next);
   };
   const onApagar = () => { const next = entrada.slice(0, -1); setEntrada(next); aplicarValor(next); };
