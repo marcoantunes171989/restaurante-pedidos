@@ -177,8 +177,11 @@ export function resolverFiscalProduto(produto, ctx = {}) {
   const cstIbsProd = fisProd ? soCodigo(fisProd.cstIbsCbs) : "";
   const classProd = fisProd ? soCodigo(fisProd.cClassTrib) : "";
   const ativProd = fisProd ? soCodigo(fisProd.cAtivSN) : "";
+  // Código do benefício de ICMS: o da regra vale; sem ele, completa com o do produto.
+  const cBenefProd = fisProd ? str(fisProd.cBenef || fisProd.beneficio) : "";
   const comOrigem = (r) => ({
     ...r,
+    ...(!r.beneficioCbenef && cBenefProd ? { beneficioCbenef: cBenefProd } : {}),
     ...(/^\d{3}$/.test(cstIbsProd) ? { cstIbsCbs: cstIbsProd } : {}),
     ...(/^\d{6}$/.test(classProd) ? { cClassTrib: classProd } : {}),
     ...(/^\d{2}$/.test(ativProd) ? { cAtivSN: ativProd } : {}),

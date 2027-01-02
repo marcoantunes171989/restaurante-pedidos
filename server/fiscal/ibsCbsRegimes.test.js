@@ -20,11 +20,11 @@ const DEST = { documento: "11.222.333/0001-81", nome: "Empresa Cliente Ltda", ie
 const JANEIRO = "2027-01-15T15:30:00.000Z", MARCO = "2027-03-02T15:30:00.000Z";
 const ASSINATURA = (chave) => `<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/><Reference URI="#NFe${chave}"><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><DigestValue>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</DigestValue></Reference></SignedInfo><SignatureValue>AAAA</SignatureValue><KeyInfo><X509Data><X509Certificate>AAAA</X509Certificate></X509Data></KeyInfo></Signature>`;
 
-function nota({ crt, quando, modelo = 65, config = CFG, produtos = PRODUTOS, regra = REGRA }) {
+function nota({ crt, quando, modelo = 65, config = CFG, produtos = PRODUTOS, regra = REGRA, outrasRegras = [] }) {
   // 2 × 45,00 + 3 × 7,90 = 113,70; cupom 5,00; taxa 10,87 → 119,57; paga 120,00 e leva 0,43 de troco
   const venda = montarVendaFiscal({
     pedidos: [{ id: "P1", lojaId: 7, status: "delivered", items: [{ productId: 10, name: "Almoço executivo", price: 45, quantity: 2 }, { productId: 11, name: "Refrigerante lata", price: 7.9, quantity: 3 }] }],
-    produtos, ctxFiscal: { lojaFiscalRegras: [regra] }, formas: [{ id: 1, nome: "Dinheiro", tipo: "dinheiro" }], mapaMeios: { dinheiro: "01" }, ajustes: { descontoCupom: 5, taxaServico: 10.87 },
+    produtos, ctxFiscal: { lojaFiscalRegras: [regra, ...outrasRegras] }, formas: [{ id: 1, nome: "Dinheiro", tipo: "dinheiro" }], mapaMeios: { dinheiro: "01" }, ajustes: { descontoCupom: 5, taxaServico: 10.87 },
     regras: { taxaServico: "outras_despesas" }, pagamento: { total: 119.57, troco: 0.43, detalhes: [{ forma: "Dinheiro", valor: 120 }] } });
   expect(venda.pendencias).toEqual([]);
   return { venda, ...dadosNFeDaVenda({ venda, emitente: { ...EMIT, crt }, documento: "12345678000195", modelo, serie: 1, numero: 9, ambiente: "homologacao", dhEmi: quando, cNF: "48213580",
@@ -122,6 +122,42 @@ describe.each([["2", "excesso de sublimite"], ["3", "regime normal"]])("CRT %s (
     const semCst = validarAntesDeEmitir({ emitente: { ...EMIT, crt }, documento: "12345678000195", modelo: 65, ambiente: "homologacao", agora: new Date(MARCO), ibsCbsSn: CFG,
       venda: { itens: [{ nome: "X", quantidade: 1, valorBruto: 10, fiscal: { ncm: "21069090", cfop: "5102", csosn: "102", cstPis: "49", cstCofins: "49" } }], totais: { vNF: 10 } } });
     expect(semCst.problemas.map((p) => p.codigo)).toContain("CST_ICMS");
+  });
+
+  // Uma nota com dois itens: o prato com o CST em teste e a lata já com ST paga (CST 60).
+  const CASOS = [
+    ["20", { cstIcms: "20", icmsReducao: 33.33, beneficioCbenef: "SP020030" }, /<ICMS20><orig>0<\/orig><CST>20<\/CST><modBC>3<\/modBC><pRedBC>33\.3300<\/pRedBC><vBC>/],
+    ["40", { cstIcms: "40", beneficioCbenef: "SP010190" }, /<ICMS40><orig>0<\/orig><CST>40<\/CST><\/ICMS40>/],
+    ["41", { cstIcms: "41", beneficioCbenef: "SP030010" }, /<ICMS40><orig>0<\/orig><CST>41<\/CST><\/ICMS40>/],
+    ["90 com ICMS", { cstIcms: "90", icmsReducao: 10 }, /<ICMS90><orig>0<\/orig><CST>90<\/CST><modBC>3<\/modBC><vBC>[\d.]+<\/vBC><pRedBC>10\.0000<\/pRedBC><pICMS>/],
+    ["90 regime de alimentação SP", { cstIcms: "90", icmsAliquota: 0, beneficioCbenef: "SP040100" }, /<ICMS90><orig>0<\/orig><CST>90<\/CST><\/ICMS90>/],
+  ];
+  const LATA_ST = { id: 51, ncmCodigo: "22021000", cestCodigo: "0300700", cfopCodigo: "5405", cstIcms: "60", icmsAliquota: 18, cstPis: "04", pisAliquota: 0, cstCofins: "04", cofinsAliquota: 0 };
+  it.each(CASOS.flatMap(([nome, extra, re]) => [[65, JANEIRO], [65, MARCO], [55, JANEIRO], [55, MARCO]].map(([m, q]) => [nome, m, q, extra, re])))("CST %s e CST 60, modelo %i em %s: schema, contas e totais do ICMS", async (nome, modelo, quando, extra, re) => {
+    const regra = { ...REGRA, ...extra };
+    const r = nota({ crt, quando, modelo, regra, outrasRegras: [LATA_ST], produtos: [PRODUTOS[0], { ...PRODUTOS[1], lojaFiscalRegraId: 51 }] });
+    expect(r.ok, r.erro).toBe(true);
+    const { xml } = montarXmlNFe(r.dados);
+    const supl = modelo === 65 ? "<infNFeSupl><qrCode>https://www.homologacao.nfce.fazenda.sp.gov.br/qrcode?p=" + r.chave + "|3|2</qrCode><urlChave>https://www.homologacao.nfce.fazenda.sp.gov.br/consulta</urlChave></infNFeSupl>" : "";
+    expect((await validarNFeXsd(xml.replace("</infNFe></NFe>", `</infNFe>${supl}${ASSINATURA(r.chave)}</NFe>`))).erros).toEqual([]);
+    conferirContas(xml, { cobranca: quando === MARCO });
+    expect(xml).toMatch(re);
+    expect(xml).toContain("<ICMS60><orig>0</orig><CST>60</CST></ICMS60>");
+    // totais do ICMS = soma dos itens (rejeições 531 e 532), e valor = base × alíquota (528)
+    const icms = [...xml.matchAll(/<ICMS>([\s\S]*?)<\/ICMS>/g)].map((m) => m[1]);
+    const soma = (tag) => icms.reduce((s, x) => s + cent(um(x, tag) || 0), 0);
+    expect(cent(um(grupo(xml, "ICMSTot"), "vBC"))).toBe(soma("vBC"));
+    expect(cent(um(grupo(xml, "ICMSTot"), "vICMS"))).toBe(soma("vICMS"));
+    for (const x of icms) if (um(x, "vBC")) expect(Math.abs(cent(um(x, "vICMS")) - cent(um(x, "vBC")) * Number(um(x, "pICMS")) / 100)).toBeLessThanOrEqual(0.5001);
+    // cBenef só no item que tem benefício
+    expect(todos(xml, "cBenef")).toEqual(extra.beneficioCbenef ? [extra.beneficioCbenef] : []);
+    expect(xml.includes("DECRETO 51.597/2007")).toBe(extra.beneficioCbenef === "SP040100");
+    // a impressão mostra o CST de cada item
+    const proc = `<nfeProc>${xml}<protNFe><infProt><dhRecbto>${quando}</dhRecbto><nProt>135270000000009</nProt><cStat>100</cStat></infProt></protNFe></nfeProc>`;
+    if (modelo === 55) {
+      expect(dadosDanfeNfe({ xml: proc, fonte: "autorizada" }).itens.map((i) => i.cst)).toEqual([`0${regra.cstIcms}`, "060"]);
+      expect(htmlDanfeNfe(dadosDanfeNfe({ xml: proc, fonte: "autorizada" }))).toContain("CST 060");
+    } else expect(htmlDanfeNfce(dadosDanfeNfce({ xml: proc, fonte: "autorizada" }))).toContain("119,57");
   });
 
   it("desligado: a nota sai sem o grupo e avisa quando já é obrigatório", () => {

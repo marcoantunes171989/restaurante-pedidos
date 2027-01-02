@@ -11,6 +11,7 @@
 import { normalizarDocumentoFiscal, validarDocumentoFiscal, pendenciasEmitenteNfce, ufValida, codigoUf, cepValido, codigoMunicipioIbgeValido, inscricaoEstadualValida, ieSpConfere, normalizarInscricaoEstadual } from "../emitenteFiscalService.js";
 import { descricaoProdutoFiscal as descricaoDoProduto } from "./nfeXml.js";
 import { aplicaIbsCbsSn, pendenciasIbsCbsSn, problemasIbsCbsDosItens } from "./ibsCbsSimples.js";
+import { problemasDoIcmsNormal } from "./icmsRegimeNormal.js";
 import { normalizarEntregaNfce, transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 
 // ─── Constantes ──────────────────────────────────────────────
@@ -202,12 +203,7 @@ function problemasMeiDoItem(item, cfop, modelo, acrescentar) {
  * Códigos válidos na lei, mas que o emissor ainda não monta (ver nfeDaVenda.js). Barra ANTES de reservar número: sem isto,
  * a recusa só aparecia no servidor, com o número já reservado. Ao ensinar um código novo ao emissor, tirar daqui.
  */
-function problemaDeImpostoNaoSuportado(fiscal, simples) {
-  if (!simples) {
-    const cst = String(fiscal.cstIcms ?? "").trim();
-    if (!CST_ICMS_VALIDOS.has(cst) || cst === "00") return null;
-    return `CST de ICMS ${cst} ainda não é emitido pelo sistema (hoje só o 00, tributado integralmente). Fale com o suporte antes de emitir.`;
-  }
+function problemaDeCsosnNaoSuportado(fiscal) {
   const csosn = String(fiscal.csosn ?? "").trim();
   if (["201", "202", "203"].includes(csosn)) {
     return `CSOSN ${csosn} (substituição tributária cobrada na nota) ainda não é emitido pelo sistema. Se a mercadoria já veio com o imposto pago por ST, o contador deve indicar o CSOSN 500.`;
@@ -217,15 +213,17 @@ function problemaDeImpostoNaoSuportado(fiscal, simples) {
 }
 
 /** Imposto do item: CSOSN para o Simples/MEI, CST de ICMS para os demais regimes; depois PIS, COFINS e CEST. */
-function problemasDeImpostoDoItem(fiscal, simples, modelo, acrescentar) {
+function problemasDeImpostoDoItem(fiscal, { simples, modelo, uf }, acrescentar) {
   if (simples) {
     if (!CSOSN_VALIDOS.has(String(fiscal.csosn ?? "").trim())) {
       acrescentar("CSOSN", `CSOSN ${fiscal.csosn || "(vazio)"} inválido para empresa do Simples Nacional (aceitos: ${[...CSOSN_VALIDOS].join(", ")}).`);
     }
   } else if (!CST_ICMS_VALIDOS.has(String(fiscal.cstIcms ?? "").trim())) {
     acrescentar("CST_ICMS", `CST de ICMS "${fiscal.cstIcms || ""}" inválido.`);
+  } else {
+    problemasDoIcmsNormal(fiscal, { modelo, uf }).forEach((p) => acrescentar(p.codigo, p.msg));
   }
-  const naoSuportado = problemaDeImpostoNaoSuportado(fiscal, simples);
+  const naoSuportado = simples ? problemaDeCsosnNaoSuportado(fiscal) : null;
   if (naoSuportado) acrescentar("ICMS_NAO_SUPORTADO", naoSuportado);
   // Regra N23-10 (rejeição 806): a fonte consultada só a confirma para o modelo 55; na NFC-e não barra.
   if (ehModelo(modelo, MODELO_NFE) && simples && String(fiscal.csosn ?? "").trim() === "500" && !somenteDigitos(fiscal.cest)) {
@@ -238,8 +236,8 @@ function problemasDeImpostoDoItem(fiscal, simples, modelo, acrescentar) {
 
 /** Confere os itens da venda: o que cada produto precisa ter para a nota sair correta.
  * @param {object[]} itens  venda.itens, com .nome, .fiscal, .valorBruto e .quantidade
- * @param {{crt?:string, modelo?:number}} contexto */
-export function problemasDosItens(itens = [], { crt = "", modelo = MODELO_NFCE } = {}) {
+ * @param {{crt?:string, modelo?:number, uf?:string}} contexto */
+export function problemasDosItens(itens = [], { crt = "", modelo = MODELO_NFCE, uf = "" } = {}) {
   const problemas = [];
   const simples = CRTS_SIMPLES.includes(String(crt));
   for (const item of itens) {
@@ -260,7 +258,7 @@ export function problemasDosItens(itens = [], { crt = "", modelo = MODELO_NFCE }
       acrescentar("CFOP_NFCE", `CFOP ${cfop} não serve para NFC-e (venda ao consumidor dentro do estado: 5.xxx).`);
     }
     if (String(crt) === CRT_MEI) problemasMeiDoItem(item, cfop, modelo, acrescentar);
-    problemasDeImpostoDoItem(fiscal, simples, modelo, acrescentar);
+    problemasDeImpostoDoItem(fiscal, { simples, modelo, uf }, acrescentar);
   }
   return problemas;
 }
@@ -431,7 +429,7 @@ export function validarAntesDeEmitir({
     }),
     ...problemasDosItens(
       venda?.itens || [],
-      { crt: emitente?.crt, modelo },
+      { crt: emitente?.crt, modelo, uf: emitente?.uf },
     ),
     ...problemasDaVenda({
       modelo,

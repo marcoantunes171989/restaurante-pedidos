@@ -202,6 +202,25 @@ function grupoIcms(icms, nItem) {
       exigir(["0", "1", "2", "3"].includes(String(icms.modBC)), `Item ${nItem}: modBC inválido para ICMS00.`);
       return g("ICMS00", t("orig", icms.orig) + t("CST", "00") + t("modBC", icms.modBC) +
         t("vBC", dec(icms.vBC)) + t("pICMS", dec(icms.pICMS, 2)) + t("vICMS", dec(icms.vICMS)));
+    case "ICMS20":
+      exigir(String(icms.CST) === "20", `Item ${nItem}: grupo ICMS20 exige CST 20.`);
+      exigir(Number(icms.pRedBC) > 0 && Number(icms.pICMS) > 0, `Item ${nItem}: redução de base e alíquota são obrigatórias no CST 20.`);
+      return g("ICMS20", t("orig", icms.orig) + t("CST", "20") + t("modBC", icms.modBC) + t("pRedBC", dec(icms.pRedBC, 4)) +
+        t("vBC", dec(icms.vBC)) + t("pICMS", dec(icms.pICMS, 2)) + t("vICMS", dec(icms.vICMS)));
+    case "ICMS40":
+      // Isenta (40) ou não tributada (41). O valor desonerado (GO e RJ) ainda não é informado.
+      exigir(["40", "41"].includes(String(icms.CST)), `Item ${nItem}: grupo ICMS40 exige CST 40 ou 41.`);
+      return g("ICMS40", t("orig", icms.orig) + t("CST", icms.CST));
+    case "ICMS60":
+      // ICMS cobrado antes por ST: só origem + CST (ST retido e ICMS efetivo são opcionais no XSD).
+      exigir(String(icms.CST) === "60", `Item ${nItem}: grupo ICMS60 exige CST 60.`);
+      return g("ICMS60", t("orig", icms.orig) + t("CST", "60"));
+    case "ICMS90":
+      // Outras: ICMS próprio opcional. Aqui a redução vem DEPOIS da base (no ICMS20 é antes).
+      exigir(String(icms.CST) === "90", `Item ${nItem}: grupo ICMS90 exige CST 90.`);
+      exigir(icms.vBCST === undefined && icms.vICMSST === undefined, `Item ${nItem}: ST no CST 90 ainda não é suportado pelo gerador.`);
+      return g("ICMS90", t("orig", icms.orig) + t("CST", "90") + (icms.vICMS === undefined ? "" : t("modBC", icms.modBC) + t("vBC", dec(icms.vBC)) +
+        (Number(icms.pRedBC) > 0 ? t("pRedBC", dec(icms.pRedBC, 4)) : "") + t("pICMS", dec(icms.pICMS, 2)) + t("vICMS", dec(icms.vICMS))));
     default:
       throw new Error(`Item ${nItem}: grupo de ICMS ${icms.grupo} ainda não suportado pelo gerador.`);
   }
@@ -377,7 +396,8 @@ export function montarXmlNFe(d = {}) {
     const vItemC = Math.round(vProd * 100) - Math.round(Number(it.vDesc || 0) * 100) + Math.round(Number(it.vFrete || 0) * 100) + Math.round(Number(it.vOutro || 0) * 100) + Math.round(Number(it.ibscbs?.porFora || 0) * 100);
     vNFTotC += vItemC;
     if (temTotTrib) { tot.vTotTrib += Number(it.vTotTrib); temTotTribGeral = true; }
-    if (it.icms?.grupo === "ICMS00" || (it.icms?.grupo === "ICMSSN900" && it.icms.vICMS !== undefined)) { tot.vBC += Number(it.icms.vBC || 0); tot.vICMS += Number(it.icms.vICMS || 0); }
+    if (it.icms?.vICMS !== undefined) { // só os grupos com ICMS próprio
+      tot.vBC += Number(it.icms.vBC || 0); tot.vICMS += Number(it.icms.vICMS || 0); }
     if (it.pis?.v) tot.vPIS += Number(it.pis.v);
     if (it.cofins?.v) tot.vCOFINS += Number(it.cofins.v);
     if (it.ibscbs) {

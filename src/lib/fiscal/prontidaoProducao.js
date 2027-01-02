@@ -16,14 +16,14 @@ import { REGIMES_IBSCBS, normalizarIbsCbsSn, pendenciasIbsCbsSn, problemasIbsCbs
 const AMB = "producao";
 
 /** Produtos ativos cujo cadastro fiscal a SEFAZ de produção rejeitaria (usa o MESMO validador do caixa, com o regime da empresa). */
-export function produtosComProblemaDeProducao({ produtos = [], regrasLoja = [], ctxFiscal = {}, crt = "" } = {}) {
+export function produtosComProblemaDeProducao({ produtos = [], regrasLoja = [], ctxFiscal = {}, crt = "", uf = "" } = {}) {
   const ctx = { ...ctxFiscal, lojaFiscalRegras: regrasLoja };
   return produtos
     .filter((p) => p && p.active !== false && p.ativo !== false)
     .map((p) => {
       const fiscal = resolverFiscalProduto(p, ctx);
       const nome = p.name ?? p.nome ?? "Produto";
-      const problemas = problemasDosItens([{ nome, quantidade: 1, valorBruto: 1, fiscal, produtoId: p.id }], { crt, modelo: 65 }).map((x) => x.msg.replace(`${nome}: `, ""));
+      const problemas = problemasDosItens([{ nome, quantidade: 1, valorBruto: 1, fiscal, produtoId: p.id }], { crt, modelo: 65, uf }).map((x) => x.msg.replace(`${nome}: `, ""));
       return { id: p.id, nome, problemas };
     })
     .filter((x) => x.problemas.length > 0);
@@ -59,7 +59,7 @@ export function prontidaoProducao({
   const faltasBanco = Array.isArray(producao?.faltas) ? producao.faltas : [];
   const homologada = !faltasBanco.some((f) => /NFC-e autorizada em homologa/i.test(f));
   const pendEmitente = emitente ? pendenciasEmitenteNfce(emitente, documentoLoja) : ["Cadastro fiscal da empresa"];
-  const prods = produtosComProblemaDeProducao({ produtos, regrasLoja, ctxFiscal, crt });
+  const prods = produtosComProblemaDeProducao({ produtos, regrasLoja, ctxFiscal, crt, uf: emitente?.uf });
   const mei = crt === "4";
   // A trava também cobra a NF-e quando ela está habilitada: se a loja só emite NFC-e, a saída é desabilitar a NF-e.
   // Com a NF-e habilitada a série tem item próprio (serie-nfe), então a falta de série não é repetida (nem contada) aqui.

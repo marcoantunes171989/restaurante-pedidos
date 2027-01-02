@@ -11,6 +11,8 @@
 import { tributosAproximados } from "./ibpt.js";
 import { validarAntesDeEmitir, problemaNfeForaDaUf } from "./validacaoPreEmissao.js";
 import { aplicaIbsCbsSn, pendenciasIbsCbsSn, problemasIbsCbsDosItens, itemComIbsCbs, INICIO_PADRAO } from "./ibsCbsSimples.js";
+import { diaDeBrasilia } from "./ibsCbsRegular.js";
+import { icmsDoRegimeNormal, problemasDoIcmsNormal } from "./icmsRegimeNormal.js";
 import { transporteDaEntrega, intermediadorDaEntrega } from "./entregaNfce.js";
 import { dataHoraFiscal } from "./nfeXml.js";
 import { informaValorFinal } from "./valorFinal.js";
@@ -200,9 +202,10 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
   let unidadePadrao = false; // algum item sem unidade cadastrada → usou UN
   const unidadesDiferentes = []; // itens com unidade tributável diferente da comercial (sem fator de conversão no cadastro)
   const credito = { total: 0, aliquotas: new Set() }; // CSOSN 101: crédito do Simples (texto obrigatório em infCpl)
+  const complementosIcms = new Set(); // expressões que a legislação do ICMS manda pôr na nota
   for (const it of venda.itens) {
     const f = it.gorjeta ? fiscalDaGorjeta(modelo) : it.fiscal || {};
-    let icms;
+    let icms, cBenef = it.gorjeta ? f.beneficioCbenef : undefined;
     // Origem da mercadoria (0 a 8) do cadastro; sem ela, usa 0 (nacional) e avisa no fim.
     const origemValida = /^[0-8]$/.test(String(f.origemMercadoria ?? "").trim());
     const orig = origemValida ? String(f.origemMercadoria).trim() : "0";
@@ -258,11 +261,12 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
         return falha(`Item "${it.nome}": CSOSN ${csosn || "(vazio)"} ainda não suportado pelo emissor (suportados: 101, ${[...CSOSN_GRUPO_SN102, "500", "900"].join(", ")}).`);
       }
     } else {
-      const cst = String(f.cstIcms || "").trim();
-      if (cst !== "00") return falha(`Item "${it.nome}": CST de ICMS ${cst || "(vazio)"} ainda não suportado pelo emissor (suportado: 00).`);
-      const vBC = r2(it.valorLiquido);
-      // modBC 3 = "Valor da Operação" (documentação do XSD).
-      icms = { grupo: "ICMS00", orig, CST: "00", modBC: "3", vBC, pICMS: Number(f.icmsAliquota || 0), vICMS: r2(vBC * Number(f.icmsAliquota || 0) / 100) };
+      const problema = problemasDoIcmsNormal(f, { modelo, uf: e.uf })[0];
+      if (problema) return falha(`Item "${it.nome}": ${problema.msg}`);
+      const r = icmsDoRegimeNormal(f, { valor: it.valorLiquido, orig, uf: e.uf, dia: diaDeBrasilia(dhEmi || agora) });
+      ({ icms, cBenef } = r);
+      if (r.complemento) complementosIcms.add(r.complemento);
+      r.avisos.forEach((a) => { if (!avisos.includes(a)) avisos.push(a); });
     }
     const pisCofins = (tipo, cst, aliq) => {
       const gr = grupoPisCofinsPorCst(cst);
@@ -281,7 +285,7 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
       uCom, qCom: it.quantidade, vUnCom: it.valorUnitario, vProd: it.valorBruto,
       vDesc: it.vDesc, vOutro: it.vOutro, icms, pis, cofins,
       ...(it.vFrete > 0 ? { vFrete: it.vFrete } : {}),
-      ...(it.gorjeta ? { gorjeta: true, cBenef: f.beneficioCbenef } : {}),
+      ...(it.gorjeta ? { gorjeta: true } : {}), ...(cBenef ? { cBenef } : {}),
     });
   }
   // IBS/CBS (CRT 1, 2 e 3): parâmetros da loja, desligados por padrão (ver ibsCbsSimples.js). A ordem dos itens é a da venda.
@@ -316,6 +320,8 @@ export function dadosNFeDaVenda({ venda, emitente, documento, modelo, serie, num
   } else {
     avisos.push("Tabela IBPT não carregada: valor aproximado dos tributos (Lei 12.741/2012) não informado na nota.");
   }
+
+  if (complementosIcms.size) infCplFinal = [infCplFinal, ...complementosIcms].filter(Boolean).join(" ");
 
   // CSOSN 101: informação complementar obrigatória sobre o crédito do Simples Nacional (LC 123/2006, art. 23).
   if (credito.total > 0) {

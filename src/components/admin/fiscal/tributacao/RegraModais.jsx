@@ -96,6 +96,8 @@ export function EditarLojaRegraModal({ imp, api, onFechar }) {
         {numInput("MVA %", "mva")}
       </div>
       <label className="mt-2 flex items-center gap-2 text-sm font-semibold text-[var(--pp-text-body)]"><input type="checkbox" checked={v.icmsSt} onChange={(e) => set("icmsSt", e.target.checked)} className="h-4 w-4 accent-[#012E46]" /> ICMS ST</label>
+      <div className="mt-3"><label htmlFor="regra-modais-cbenef" className={PP_LBL}>Código do benefício fiscal (cBenef)</label><input id="regra-modais-cbenef" value={v.beneficioCbenef || ""} onChange={(e) => set("beneficioCbenef", e.target.value.toUpperCase())} maxLength={10} placeholder="Ex.: SP040100" className={PP_INP} />
+        <p className="mt-1 text-xs text-[var(--pp-text-muted)]">Regime normal: em São Paulo é obrigatório nos CST 20, 40 e 41. Peça o código ao contador.</p></div>
       <h4 className={secTitulo}>PIS · COFINS · IPI</h4>
       <div className="grid gap-3 sm:grid-cols-3">
         <div><label htmlFor="regra-modais-cst-pis" className={PP_LBL}>CST PIS</label><input id="regra-modais-cst-pis" value={v.cstPis} onChange={(e) => set("cstPis", e.target.value)} className={PP_INP} /></div>

@@ -73,7 +73,7 @@ describe('validação do certificado e do CSC', () => {
 })
 
 describe('validação dos itens', () => {
-  it.each(['10', '20', '40', '60', '90'])('regime normal com CST %s é barrado antes de reservar número (o emissor só monta o 00)', (cstIcms) => {
+  it.each(['10', '30', '50', '51', '70'])('regime normal com CST %s é barrado antes de reservar número (o emissor ainda não monta)', (cstIcms) => {
     expect(codigosDe(problemasDosItens([itemComFiscal({ csosn: '', cstIcms })], { crt: '3', modelo: 65 }))).toContain('ICMS_NAO_SUPORTADO')
   })
   it('regime normal com CST 00 passa', () => {

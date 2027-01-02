@@ -3900,7 +3900,7 @@ function AdminView({ onAbrirCaixa = () => {}, setAuditoria = () => {}, confirmar
           ))}
           {ativo === "crm"        && <Clientes key={lojaInfo?.id} {...daGestao} lojaId={lojaInfo?.id} clientes={clientes} orders={orders} fidTransacoes={fidTransacoes} fidRecompensas={fidRecompensas} lancarPontos={fidApi?.lancarPontos} configCrm={lojaInfo?.configCrm || {}} salvarConfigCrm={salvarConfigCrm} verComanda={verComanda} />}
           {ativo === "fidelidade" && (precisaEmpresa ? avisoEmpresa : <Fidelidade key={lojaInfo?.id ?? "sem-loja"} {...daGestao} supabase={supabase} lojaId={lojaInfo?.id ?? null} regra={fidRegra} recompensas={fidRecompensas} transacoes={fidTransacoes} clientes={clientes} api={fidApi} />)}
-          {ativo === "products"   && (precisaEmpresa ? avisoEmpresa : <ProductAdmin key={lojaInfo?.id} {...daGestao} products={products} orders={dashboardOrders} categoriasDb={categoriasDb} addProduct={addProduct} toggleProduct={toggleProduct} editarProduto={editarProduto} ajustarProduto={ajustarProduto} removerProduto={removerProduto} lojaId={lojaInfo?.id} opcoesApi={opcoesApi} setores={setores} impressoras={impressoras} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalCfop={fiscalCfop} fiscalPis={fiscalPis} fiscalCofins={fiscalCofins} fiscalIpi={fiscalIpi} fiscalCest={fiscalCest} lojaFiscalRegras={lojaFiscalRegras} crt={String(fiscalVendaPdv?.emitente?.crt || "")} />)}
+          {ativo === "products"   && (precisaEmpresa ? avisoEmpresa : <ProductAdmin key={lojaInfo?.id} {...daGestao} products={products} orders={dashboardOrders} categoriasDb={categoriasDb} addProduct={addProduct} toggleProduct={toggleProduct} editarProduto={editarProduto} ajustarProduto={ajustarProduto} removerProduto={removerProduto} lojaId={lojaInfo?.id} opcoesApi={opcoesApi} setores={setores} impressoras={impressoras} fiscalNcm={fiscalNcm} fiscalIcms={fiscalIcms} fiscalCfop={fiscalCfop} fiscalPis={fiscalPis} fiscalCofins={fiscalCofins} fiscalIpi={fiscalIpi} fiscalCest={fiscalCest} lojaFiscalRegras={lojaFiscalRegras} crt={String(fiscalVendaPdv?.emitente?.crt || "")} ufLoja={fiscalVendaPdv?.emitente?.uf || ""} />)}
           {ativo === "fiscal"     && (precisaEmpresa ? avisoEmpresa : <FiscalAdmin supabase={supabase} ncm={fiscalNcm} carregandoNcm={carregandoNcm} icms={fiscalIcms} cfop={fiscalCfop} pis={fiscalPis} cofins={fiscalCofins} ipi={fiscalIpi} cest={fiscalCest} loteLog={fiscalLoteLog} api={fiscalApi} produtos={products} categoriasDb={categoriasDb} lojaInfo={lojaInfo} onIr={(destino) => setAdminSection(destino === "notas" ? "notas-fiscais" : "emissao-fiscal")} />)}
           {ativo === "como-funciona-fiscal" && (
             <main className="space-y-3">
@@ -4257,7 +4257,7 @@ function AdicionaisEditor({ value = [], onChange }) {
   );
 }
 
-function ProductAdmin({ products, orders = [], categoriasDb = [], addProduct, toggleProduct, editarProduto, ajustarProduto, removerProduto, nomeLoja, telas, irPara, lojaId, opcoesApi = null, setores = [], impressoras = [], fiscalNcm = [], fiscalIcms = [], fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], lojaFiscalRegras = [], crt = "" }) {
+function ProductAdmin({ products, orders = [], categoriasDb = [], addProduct, toggleProduct, editarProduto, ajustarProduto, removerProduto, nomeLoja, telas, irPara, lojaId, opcoesApi = null, setores = [], impressoras = [], fiscalNcm = [], fiscalIcms = [], fiscalCfop = [], fiscalPis = [], fiscalCofins = [], fiscalIpi = [], fiscalCest = [], lojaFiscalRegras = [], crt = "", ufLoja = "" }) {
   const [edicao, setEdicao] = useState(null); // { produto, aba }
   const [paraExcluir, setParaExcluir] = useState(null);
   const [cadastrando, setCadastrando] = useState(false);
@@ -4268,7 +4268,7 @@ function ProductAdmin({ products, orders = [], categoriasDb = [], addProduct, to
   const fiscalVinc = { ncm: fiscalNcm, icms: fiscalIcms, cfop: fiscalCfop, pis: fiscalPis, cofins: fiscalCofins, ipi: fiscalIpi, cest: fiscalCest };
   // O que as duas janelas (criar e editar) recebem igualmente.
   const propsDaJanela = {
-    categoriasAtivas: categoriasHabilitadas, lojaId, setores, impressoras, opcoesApi, fiscalNcm, fiscalIcms, fiscalVinc, lojaFiscalRegras, crt,
+    categoriasAtivas: categoriasHabilitadas, lojaId, setores, impressoras, opcoesApi, fiscalNcm, fiscalIcms, fiscalVinc, lojaFiscalRegras, crt, ufLoja,
   };
 
   // O ProdutoAdminModal (modo="criar") mantém o próprio estado local.
@@ -4384,7 +4384,7 @@ function SeletorImagem({ urlAtual, onImageUrl, onFileChange, uploading = false, 
 const UNIDADES_DO_PRODUTO = ["UN - Unidade", "KG - Quilograma", "L - Litro", "PC - Pacote"];
 const ORIGENS_DO_PRODUTO = ["0 - Nacional", "1 - Estrangeira (importação direta)", "2 - Estrangeira (mercado interno)", "3 - Nacional (importação entre 40% e 70%)", "4 - Nacional (processos produtivos básicos)", "5 - Nacional (importação até 40%)", "6 - Estrangeira (importação direta, sem similar nacional)", "7 - Estrangeira (mercado interno, sem similar nacional)", "8 - Nacional (importação acima de 70%)"];
 
-function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = null, categoriasAtivas = [], onSalvar, onFechar, lojaId, setores = [], impressoras = [], opcoesApi = null, fiscalNcm = [], fiscalIcms = [], fiscalVinc = null, lojaFiscalRegras = [], crt = "" }) {
+function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = null, categoriasAtivas = [], onSalvar, onFechar, lojaId, setores = [], impressoras = [], opcoesApi = null, fiscalNcm = [], fiscalIcms = [], fiscalVinc = null, lojaFiscalRegras = [], crt = "", ufLoja = "" }) {
   const ehEdicao = modo === "editar";
   const toDisplay = (v) => {
     if (!v && v !== 0) return "";
@@ -4439,7 +4439,7 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
   // Situação fiscal do que está no formulário agora, antes de salvar.
   const resumoFiscal = resumoFiscalProduto({ id: produto?.id, name: f.name, ncmId, ...vinc, lojaFiscalRegraId, fiscal: fis }, {
     lojaFiscalRegras, fiscalNcm, fiscalIcms, fiscalCfop: fiscalVinc?.cfop, fiscalPis: fiscalVinc?.pis, fiscalCofins: fiscalVinc?.cofins, fiscalIpi: fiscalVinc?.ipi, fiscalCest: fiscalVinc?.cest,
-  }, crt);
+  }, crt, ufLoja);
   const nomeDoVinculoFiscal = (coluna, id) => {
     const lista = coluna === "loja_fiscal_regra_id" ? lojaFiscalRegras : fiscalVinc?.[coluna.replace("_id", "")] || [];
     const x = lista.find((i) => String(i.id) === String(id));
@@ -4946,15 +4946,16 @@ function ProdutoAdminModal({ modo = "criar", abaInicial = "geral", produto = nul
               <details className="mt-3 rounded-xl border border-[var(--pp-border)] bg-white p-3">
                 <summary className="min-h-11 cursor-pointer content-center text-xs font-semibold text-[var(--pp-text-body)]">Tributação manual do produto (ICMS, PIS, COFINS e IPI só valem sem parâmetro fiscal escolhido; CST, cClassTrib e atividade de IBS/CBS valem sempre)</summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-4">
-                  {fSel("cstIcms", "CST / CSOSN ICMS", ["102 - Tributada pelo Simples", "101 - Tributada com permissão de crédito", "500 - ICMS cobrado por ST", "00 - Tributada integralmente"])}
+                  {fSel("cstIcms", "CST / CSOSN ICMS", ["102 - Tributada pelo Simples", "101 - Tributada com permissão de crédito", "500 - ICMS cobrado por ST", "00 - Tributada integralmente", "20 - Com redução de base", "40 - Isenta", "41 - Não tributada", "60 - ICMS cobrado antes por ST", "90 - Outras"])}
                   {fIn("aliquotaIcms", "Alíquota ICMS (%)", "18,00")}
+                  {fIn("reducaoBase", "Redução da base do ICMS (%)", "33,33")}
                   {fSel("cstPis", "CST PIS", ["01 - Operação Tributável", "07 - Isenta", "49 - Outras"])}
                   {fIn("aliquotaPis", "Alíquota PIS (%)", "1,65")}
                   {fSel("cstCofins", "CST COFINS", ["01 - Operação Tributável", "07 - Isenta", "49 - Outras"])}
                   {fIn("aliquotaCofins", "Alíquota COFINS (%)", "7,60")}
                   {fSel("cstIpi", "CST IPI", ["53 - Saída não tributada", "50 - Saída tributada", "99 - Outras saídas"])}
                   {fIn("aliquotaIpi", "Alíquota IPI (%)", "0,00")}
-                  {fIn("cBenef", "cBenef", "Ex.: 123456")}
+                  {fIn("cBenef", "Benefício fiscal (cBenef)", "Ex.: SP040100")}
                   {fSel("cstIbsCbs", "CST IBS/CBS", ["000 - Tributação integral", "200 - Alíquota reduzida", "400 - Isenção"])}
                   {fIn("cClassTrib", "cClassTrib", "6 números, começa com o CST")}
                   {fSel("cAtivSN", "Atividade no Simples", ATIVIDADES_SN.map(([c, r]) => `${c} - ${r}`))}

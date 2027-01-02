@@ -17,13 +17,14 @@ function origemDoCampo(resolvido, campo) {
  * @param {object} rascunho  produto como está no formulário (ncmId, cfopId…, fiscal, lojaFiscalRegraId)
  * @param {object} ctx       cadastros e regras (o mesmo contexto do caixa)
  * @param {string} crt       regime da loja; sem ele, só a checagem mínima
+ * @param {string} uf        estado da loja; sem ele, não confere o que depende do estado (ex.: cBenef em SP)
  */
-export function resumoFiscalProduto(rascunho, ctx = {}, crt = "") {
+export function resumoFiscalProduto(rascunho, ctx = {}, crt = "", uf = "") {
   const r = resolverFiscalProduto(rascunho, ctx);
   const nome = rascunho?.name || "Produto";
   const faltas = pendenciasFiscais(r);
   const regras = r.fonte === "indefinido" || !crt ? []
-    : problemasDosItens([{ nome, quantidade: 1, valorBruto: 1, fiscal: r, produtoId: rascunho?.id }], { crt, modelo: 65 })
+    : problemasDosItens([{ nome, quantidade: 1, valorBruto: 1, fiscal: r, produtoId: rascunho?.id }], { crt, modelo: 65, uf })
       .filter((p) => p.codigo !== "DESCRICAO").map((p) => p.msg.replace(`${nome}: `, ""));
   const linha = (campo, rotulo, ajuda, valor, vazio = "Falta preencher", falta = !valor) => ({ campo, rotulo, ajuda, valor: valor || vazio, falta, origem: valor ? origemDoCampo(r, campo) : "" });
   const icms = r.csosn || r.cstIcms;
